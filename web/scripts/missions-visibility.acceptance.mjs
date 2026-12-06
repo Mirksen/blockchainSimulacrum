@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { skipsOf } from '../src/lib/startChoice.js';
 import { asReturningVisitor, menu, openTab, progressBefore } from './workbench.helpers.mjs';
 
 const RAIL = 'proofofwork-rail-collapsed';
@@ -7,6 +8,8 @@ const SEEN = 'proofofwork-missions-intro-seen';
 const PROGRESS = 'proofofwork-missions';
 const START = 'proofofwork-start';
 const HASH_SKIPS = ['see-a-fingerprint', 'change-one-letter'];
+// "Just let me play": every mission before the first workbench mission.
+const PLAY_SKIPS = skipsOf('play');
 const TITLES = { new: 'Hashes are new to me', hash: 'I know what a hash is', play: 'Just let me play' };
 // The live site is only read: "Hashes are new to me" is chosen against a local preview only.
 const isLocal = baseURL => ['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname);
@@ -156,43 +159,43 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         await page.waitForURL(/#\/$/);
         await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
         assert.equal(await stored(page, START), 'play');
-        assert.deepEqual((await storedProgress(page)).skipped, HASH_SKIPS, 'Skipped scenes stay skipped');
+        assert.deepEqual((await storedProgress(page)).skipped, PLAY_SKIPS, 'A new answer replaces the skips of the earlier one');
       }
       await page.context().close();
     }
     results.push(`Start question: ${local ? '"Hashes are new to me" and ' : ''}"I know what a hash is" store the answer, open the missions and the first Basics scene with its coach mark and tone${local ? '' : ' (the beginner answer is checked against a local preview only)'}; the second skips scenes 2 and 3; Starting point reopens the question with the answer marked`);
 
-    // "Just let me play": the workbench in free play, also after a reload, then the missions on demand.
+    // "Just let me play": the workbench in free play, its track starting at the first workbench mission.
+    // After block #1 a quiet line suggests that mission once; it opens the missions beside the simulator.
     for (const width of [1440, 390]) {
       const page = await visit({ width });
       await choice(page, 'play').click();
       await page.waitForURL(/#\/$/);
       await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
       assert.deepEqual([await stored(page, START), await stored(page, SEEN)], ['play', '1']);
-      assert.deepEqual(await storedProgress(page), progressBefore('copy-problem'), 'Free play starts with fresh progress');
+      assert.deepEqual(await storedProgress(page), progressBefore('copy-problem', { skipped: PLAY_SKIPS }),
+        'Free play starts at the first workbench mission');
       await page.reload();
       await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
       assert.equal(await question(page).count(), 0);
       await expectCollapsed(page);
-      // With fresh progress the missions open on the first Basics scene.
-      await access(page).click();
+      const suggestion = page.locator('.next-block-suggestion');
+      assert.equal(await suggestion.count(), 0, 'No suggestion before block #1');
+      await page.getByRole('button', { name: 'Start demo', exact: true }).click();
+      await suggestion.getByText('Want a goal? Next mission: Send your first coin.', { exact: true }).waitFor({ timeout: 30000 });
+      await suggestion.getByRole('button', { name: 'Start mission', exact: true }).click();
       await page.locator('.app-shell.is-rail-expanded').waitFor();
-      const tasks = width < 1024 ? page.getByRole('dialog', { name: 'Missions' }) : page.getByRole('complementary', { name: 'Missions' });
-      await tasks.getByRole('button', { name: 'Show me' }).click();
-      await page.waitForURL(/#\/basics$/);
-      await page.locator('[data-coach-target="basics.copy-photo"].is-active').waitFor();
-      for (const name of ['Send photo to Bob', 'Send coin to Bob', 'Send same coin to Carol']) await page.getByRole('button', { name, exact: true }).click();
-      await page.getByRole('switch', { name: 'Shared list' }).click();
-      for (const name of ['Send coin to Bob', 'Send same coin to Carol']) await page.getByRole('button', { name, exact: true }).click();
-      await page.getByRole('heading', { name: 'What you learned', exact: true }).waitFor();
-      assert.equal(await page.getByRole('heading', { level: 2, name: 'The copy problem', exact: true }).count(), 1, 'A done scene stays until Continue');
+      assert.match(page.url(), /#\/$/, 'The missions open beside the simulator');
+      await page.locator('[data-coach-target="workbench.new-transaction"].is-active').waitFor();
+      assert.equal(await suggestion.count(), 0, 'The suggestion is gone once the missions are open');
       const progress = await storedProgress(page);
-      assert.deepEqual(progress.completed, ['copy-problem']);
+      assert.deepEqual(progress.skipped, PLAY_SKIPS);
       await hide(page).click();
       await expectCollapsed(page);
-      await page.getByRole('button', { name: 'Back to simulator', exact: true }).waitFor();
+      assert.equal(await suggestion.count(), 0, 'Missions chosen once: no second suggestion');
       await page.reload();
       await expectCollapsed(page);
+      assert.equal(await suggestion.count(), 0, 'No second suggestion after a reload');
       assert.deepEqual(await storedProgress(page), progress);
       // Every view stays available and keeps the neutral missions entry.
       for (const name of ['Hash lab', 'Chain lab', 'Leaderboard', 'Basics', 'Workbench']) {
@@ -201,7 +204,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       }
       await access(page).click();
       if (width < 1024) await page.getByRole('button', { name: 'Close missions', exact: true }).click();
-      await page.waitForURL(/#\/basics$/);
+      await page.locator('[data-coach-target="workbench.new-transaction"].is-active').waitFor();
+      assert.match(page.url(), /#\/$/);
       await page.reload();
       await page.locator('.app-shell.is-rail-expanded').waitFor();
       assert.deepEqual(await storedProgress(page), progress);
@@ -209,7 +213,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       await verifyCollapsedCoaches(page, baseURL);
       await page.context().close();
     }
-    results.push('Start question: "Just let me play" opens the workbench in free play, also after a reload; desktop and phone open/close the missions on the first Basics scene, keep free labs and all tabs, saved expansion and earned progress; no workbench coach while hidden');
+    results.push('Start question: "Just let me play" opens the workbench in free play, also after a reload, with the track at "Send your first coin" and the earlier missions skipped; after block #1 one quiet line suggests that mission and opens the missions beside the simulator, never again once chosen; desktop and phone keep free labs and all tabs, saved expansion and earned progress; no workbench coach while hidden');
 
     // Deep links are never redirected, and they do not end the first visit.
     const linked = await visit({ path: '/#/hash-lab' });
@@ -258,7 +262,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       await menu(blocked, 'Starting point');
       await question(blocked).waitFor();
       await choice(blocked, id).click();
-      await expectCourseStart(blocked, true);
+      // Each answer replaces the skips of the earlier one: only "I know what a hash is" skips scenes.
+      await expectCourseStart(blocked, id === 'hash');
     }
     await blocked.goto('about:blank');
     await blocked.goto(baseURL);

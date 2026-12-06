@@ -25,7 +25,8 @@ import './Workbench.css';
 // whose controls call the session's actions. It owns only view state: the selected or held
 // block, the block a repair is about, the open chain checks, dismissed notes, the arrival of
 // a found block and the chain view. `onOpen({ kind: 'block' | 'transaction' | 'wallet' |
-// 'miner', ... })` opens details, `onNavigate(view)` another view.
+// 'miner', ... })` opens details, `onNavigate(view)` another view. `suggestion` ({ title,
+// onOpen } or null) is App's free-play pointer to the next mission, shown in the Next block card.
 
 // Below 1024 px the chain band turns compact, or, switched to the list, the chain
 // stands as a vertical list; either scrolls with the page under the ticker.
@@ -72,7 +73,7 @@ function WorkbenchNotes({ events, blocks, halvingInterval, targetSeconds, coinNa
   return notes.length > 0 && <aside className="wb-notes" aria-label="What changed"><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
 }
 
-export function Workbench({ session, coinName, identity, boardRows, coach, onOpen, onNavigate }) {
+export function Workbench({ session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
     halvingInterval, targetSeconds, nextBlock, loweringStartsNewChain, canAddMiner, chainValid, run, progress, raceWinner, backedMiner, settings, repeating,
@@ -290,7 +291,7 @@ export function Workbench({ session, coinName, identity, boardRows, coach, onOpe
           reward={nextBlock.subsidy / 1e8} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
-          backedMiner={backedMiner} onBack={actions.backMiner} coach={workbenchCoach}
+          backedMiner={backedMiner} onBack={actions.backMiner} coach={workbenchCoach} suggestion={suggestion}
           onCreateMiner={actions.createMiner} onRenameMiner={actions.renameMiner} onShare={actions.setMinerShare} onOpenMiner={openMiner} perMiner={progress.perMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
           signature={<MinerName identity={identity} rows={boardRows} locked={busy} />} />
       </div>

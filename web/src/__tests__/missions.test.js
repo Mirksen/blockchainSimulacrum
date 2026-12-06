@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHAPTERS, MISSIONS, PROGRESS_VERSION, STORAGE_KEY, activeMission, activeStep, earnedBadges, initialProgress,
-  load, missionStatus, reduce, save, skip, textOf, totalXp
+  load, missionStatus, reduce, save, setSkipped, skip, textOf, totalXp
 } from '../lib/missions';
 
 const hex = char => char.repeat(64);
@@ -302,6 +302,34 @@ describe('mission track', () => {
     expect(activeMission(all)).toBeNull();
     expect(activeStep(all)).toBeNull();
     expect(apply(all, [...ALL_EVENTS, ...NOISE])).toBe(all);
+  });
+
+  it('replaces the skipped missions, reopening earlier skips and never touching completed ones', () => {
+    const fresh = initialProgress();
+    expect(setSkipped(fresh, [])).toBe(fresh);
+    expect(setSkipped(fresh, 'copy-problem')).toBe(fresh);
+    expect(setSkipped(fresh, ['no-such-mission', 7, null])).toBe(fresh);
+    const before = MISSIONS.slice(0, MISSIONS.findIndex(mission => mission.id === 'send-first-coin')).map(mission => mission.id);
+    // Unknown and repeated ids drop out; the rest is kept in track order.
+    const play = setSkipped(fresh, [...before].reverse().concat(['no-such-mission', 'copy-problem']));
+    expect(play.skipped).toEqual(before);
+    expect(activeMission(play).id).toBe('send-first-coin');
+    expect(setSkipped(play, before)).toBe(play);
+    // A new list replaces the old one: the course is open again.
+    const course = setSkipped(play, ['see-a-fingerprint', 'change-one-letter']);
+    expect(course).toEqual({ ...fresh, skipped: ['see-a-fingerprint', 'change-one-letter'] });
+    expect(activeMission(setSkipped(course, [])).id).toBe('copy-problem');
+
+    // Completed missions stay completed and are never listed as skipped.
+    const done = apply(fresh, COMPLETE['copy-problem']);
+    const skipped = setSkipped(done, before);
+    expect(skipped).toMatchObject({ completed: ['copy-problem'], skipped: before.slice(1) });
+    expect(setSkipped(skipped, [])).toMatchObject({ completed: ['copy-problem'], skipped: [] });
+
+    // The step restarts only when the active mission changes.
+    const midway = apply(fresh, COMPLETE['copy-problem'].slice(0, 1));
+    expect(setSkipped(midway, ['sealed-pages'])).toMatchObject({ skipped: ['sealed-pages'], step: 1 });
+    expect(setSkipped(midway, before)).toMatchObject({ skipped: before, step: 0, data: {} });
   });
 
   it('requires a valid manual proof and never completes on a text edit alone', () => {

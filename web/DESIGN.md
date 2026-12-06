@@ -106,10 +106,13 @@ for fun: nothing is at stake", not "Back this miner".
   in, never level labels: "Hashes are new to me" (the Basics course from its
   first scene, plain words), "I know what a hash is" (the two fingerprint
   scenes count as skipped, technical words) and "Just let me play" (the
-  workbench). It is the main content, not a dialog; the top bar stays usable
-  and a deep link is never redirected. The answer sets where the track starts
-  and the tone of its texts, not a separate interface, and can be changed any
-  time under Starting point. A returning visitor lands on the workbench.
+  workbench; every mission before the first workbench mission, "Send your
+  first coin", counts as skipped). It is the main content, not a dialog; the
+  top bar stays usable and a deep link is never redirected. The answer sets
+  where the track starts and the tone of its texts, not a separate interface,
+  and can be changed any time under Starting point: a new answer replaces the
+  skips of the earlier one, completed missions stay done. A returning visitor
+  lands on the workbench.
 - **Basics is the course before the simulator** (see
   [Basics course](#basics-course)): six scenes in their own view.
 - **Workbench is the start page for everyone who has been here.** It shows the
@@ -469,6 +472,12 @@ decision, 2026-10-27):
 - **The start question replaces the first-visit invitation.** Choosing a
   guided start expands the rail and opens the first scene directly; a
   learner never has to look for where a mission happens.
+- **Free play suggests a goal once.** While the rail is collapsed and was
+  never opened or hidden, block #1 is mined and the active mission happens
+  on the workbench, the Next block card shows one quiet line below the race:
+  "Want a goal? Next mission: Send your first coin." with a non-filled "Start
+  mission". It expands the rail, so the step's coach ring appears, and the
+  line is gone for good.
 - When expanded, the rail lists the missions of the track in its chapters
   (Basics, Proof of work, The simulator, Going deeper) with progress; the
   active mission is expanded with its steps, a hint and its reward.

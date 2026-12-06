@@ -296,6 +296,23 @@ describe('NextBlockCard', () => {
       cleanup();
     }
   });
+
+  it('shows a free-play suggestion below the race with a quiet button that opens the missions', () => {
+    const onOpen = vi.fn();
+    const { rerender } = render(<NextBlockCard {...base} mode="idle" lastRound={lastRound} />);
+    expect(card().querySelector('.next-block-suggestion')).toBeNull();
+    rerender(<NextBlockCard {...base} mode="idle" lastRound={lastRound} suggestion={{ title: 'Send your first coin', onOpen }} />);
+    const line = card().querySelector('.next-block-suggestion');
+    expect(line.textContent).toContain('Want a goal? Next mission: Send your first coin.');
+    // Below the race, never a second filled primary, and it explains itself.
+    expect(card().querySelector('.next-block-body').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(filledPrimaries()).toHaveLength(1);
+    const open = within(line).getByRole('button', { name: 'Start mission' });
+    expect(open.classList.contains('btn-primary')).toBe(false);
+    expect(open.getAttribute('data-hint')).toContain('Send your first coin');
+    fireEvent.click(open);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('NextBlockCard miner popover', () => {

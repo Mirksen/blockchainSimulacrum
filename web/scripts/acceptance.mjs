@@ -736,7 +736,10 @@ try {
  results.push(...await verifyChainLab(page, output, before));
  results.push(...await verifyForkLab(page, output, before));
  results.push(...await verifyPool(page, output, before));
- // Opening the missions with fresh progress starts the guided track on the first Basics scene.
+ // A player who answered before the play track started at the workbench kept fresh progress:
+ // opening the missions then starts the guided track on the first Basics scene.
+ await page.evaluate(() => localStorage.setItem('proofofwork-missions', JSON.stringify({ version: 2, completed: [], skipped: [], step: 0, data: {} })));
+ await page.reload();
  await page.getByRole('button',{name:'Expand mission rail'}).click();
  const beforeMissionTelemetry=telemetryRequests.length;
  results.push(...await verifyMissions(page, output));

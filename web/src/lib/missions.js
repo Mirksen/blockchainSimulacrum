@@ -5,8 +5,8 @@
 // to load() and save().
 //
 // Completion is a set of mission ids, not an in-order prefix. A learner may skip
-// missions (skip()); the active mission is the first one in track order that is
-// neither completed nor skipped. Text fields may be a string or { plain, technical }
+// missions (skip(), setSkipped()); the active mission is the first one in track order
+// that is neither completed nor skipped. Text fields may be a string or { plain, technical }
 // (textOf()).
 //
 // Events (all plain objects with a `type`):
@@ -609,11 +609,21 @@ export function earnedBadges(progress) {
  * mission, its step and data restart. Returns the same object when nothing changes.
  */
 export function skip(progress, ids) {
+  return Array.isArray(ids) ? setSkipped(progress, [...skippedOf(progress), ...ids]) : progress;
+}
+
+/**
+ * Replaces the skipped missions with the known, not completed ids (a new starting point:
+ * missions skipped before become open again). Completed missions stay completed. When that
+ * changes the active mission, its step and data restart. Returns the same object when
+ * nothing changes.
+ */
+export function setSkipped(progress, ids) {
   if (!Array.isArray(ids)) return progress;
   const before = skippedOf(progress);
-  const added = ids.filter(id => BY_ID.has(id) && !progress.completed.includes(id) && !before.includes(id));
-  if (!added.length) return progress;
-  const next = { ...progress, skipped: inTrackOrder([...before, ...added]) };
+  const skipped = inTrackOrder(ids.filter(id => !progress.completed.includes(id)));
+  if (skipped.length === before.length && skipped.every((id, index) => id === before[index])) return progress;
+  const next = { ...progress, skipped };
   return activeMission(next) === activeMission(progress) ? next : { ...next, step: 0, data: {} };
 }
 

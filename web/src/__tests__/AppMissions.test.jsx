@@ -220,10 +220,68 @@ describe('optional missions in App', () => {
     expect(collapsed()).toBe(true);
     fireEvent.click(rail().getByRole('button', { name: 'Expand mission rail' }));
     expect(collapsed()).toBe(false);
-    await course();
+    // A player's track starts at the first workbench mission, so the workbench stays open.
+    expect(screen.getByTestId('workbench-coach').textContent).toBe('workbench.start-demo');
     fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hash lab', exact: true }));
     expect(await screen.findByText('Free hash lab', {}, LOAD)).toBeTruthy();
     expect(startQuestion()).toBeNull();
+  });
+});
+
+// Free play suggests the next workbench mission in the Next block card (web/DESIGN.md, "Mission rail").
+describe('the free-play suggestion', () => {
+  const FIRST_WORKBENCH = MISSIONS.findIndex(mission => mission.view === 'workbench');
+  const playProgress = { ...initialProgress(), skipped: MISSIONS.slice(0, FIRST_WORKBENCH).map(mission => mission.id) };
+  const suggestion = () => document.querySelector('.next-block .next-block-suggestion');
+  const startDemo = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Start demo', exact: true }));
+    await act(() => fixtureKeys.clock.advance(0));
+    // Block #1 is mined: the card now prepares #2 (the demo recap only shows with guidance on).
+    expect(screen.getByRole('region', { name: /^Next block 2(,|$)/ })).toBeTruthy();
+  };
+
+  it('appears after block #1, names the next mission and opens the missions on its step', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(playProgress));
+    render(<App />);
+    expect(suggestion()).toBeNull();
+    await startDemo();
+    expect(suggestion().textContent).toContain('Want a goal? Next mission: Send your first coin.');
+    expect(screen.getByTestId('workbench-coach').textContent).toBe('Free play');
+    fireEvent.click(within(suggestion()).getByRole('button', { name: 'Start mission' }));
+    expect(collapsed()).toBe(false);
+    expect(localStorage.getItem(RAIL)).toBe('0');
+    expect(location.hash).toBe('');
+    expect(screen.getByTestId('workbench-coach').textContent).toBe('workbench.new-transaction');
+    expect(suggestion()).toBeNull();
+    // Hidden again, the missions were chosen once: the line stays away, also after a reload.
+    fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));
+    expect(collapsed()).toBe(true);
+    expect(suggestion()).toBeNull();
+    reload();
+    await startDemo();
+    expect(suggestion()).toBeNull();
+  });
+
+  it('stays away for a learner who hid the missions before', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(playProgress));
+    localStorage.setItem(RAIL, '1');
+    render(<App />);
+    await startDemo();
+    expect(suggestion()).toBeNull();
+  });
+
+  it('stays away while the active mission lives outside the workbench', async () => {
+    render(<App />);
+    await startDemo();
+    expect(suggestion()).toBeNull();
+  });
+
+  it('stays away while the missions are open', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(playProgress));
+    localStorage.setItem(RAIL, '0');
+    render(<App />);
+    await startDemo();
+    expect(suggestion()).toBeNull();
   });
 });

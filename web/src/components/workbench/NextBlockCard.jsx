@@ -37,6 +37,8 @@ import { hint, term } from '../../lib/hints';
 // onRenameMiner(name, next) -> { ok, error } for this session. perMiner: { [name]: progress }
 // of the running or the last race, with each miner's newest attempts (`stream`).
 // During a race "All streams" shows every miner's attempts side by side.
+// suggestion: { title, onOpen } or null. In free play a quiet line below the race names the next
+// mission; its button (never filled) opens the missions.
 
 // The "M" key presses the button that announces it (aria-keyshortcuts="M"): Mining between
 // races, "Re-mine block #K" during a repair. It stays off while the learner types, with a
@@ -131,7 +133,7 @@ export function NextBlockCard({
   mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
   onStartDemo, onMine, onPause, onRemine, repair = null, miners = [], race = null, lastRound = null, payment = null,
   backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onRenameMiner, onShare, onOpenMiner, perMiner = {},
-  slowMotion = false, onSlowMotion, loweringStartsNewChain = false
+  slowMotion = false, onSlowMotion, loweringStartsNewChain = false, suggestion = null
 }) {
   const isMining = mode === 'mining';
   const isRepair = mode === 'repair';
@@ -219,6 +221,10 @@ export function NextBlockCard({
           : <LastRound payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
             onCreateMiner={onCreateMiner} minersFull={minersFull} onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
+      {suggestion && <div className="next-block-suggestion">
+        <span>Want a goal? Next mission: {suggestion.title}.</span>
+        <button type="button" className="card-kit-btn is-sm" {...hint('next.start-mission', suggestion.title)} onClick={suggestion.onOpen}>Start mission</button>
+      </div>}
     </section>
   );
 }
