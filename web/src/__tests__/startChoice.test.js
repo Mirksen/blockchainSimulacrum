@@ -60,17 +60,28 @@ describe('what a choice means', () => {
     expect(['new', 'hash', 'play', null].map(courseToneOf)).toEqual(['plain', 'technical', 'plain', 'plain']);
   });
 
-  it('skips the two fingerprint scenes for someone who knows hashes, nothing otherwise', () => {
+  it('skips the two fingerprint scenes for someone who knows hashes, nothing for a newcomer', () => {
     expect(skipsOf('hash')).toEqual(['see-a-fingerprint', 'change-one-letter']);
     for (const id of skipsOf('hash')) expect(MISSIONS.find(mission => mission.id === id)?.view).toBe('basics');
     expect(skipsOf('new')).toEqual([]);
-    expect(skipsOf('play')).toEqual([]);
     expect(skipsOf(null)).toEqual([]);
+  });
+
+  it('starts a player at the first workbench mission: everything before it is skipped', () => {
+    expect(skipsOf('play')).toEqual(['copy-problem', 'see-a-fingerprint', 'change-one-letter', 'change-fingerprint',
+      'why-guess', 'sealed-pages', 'earn-proof-of-work', 'change-the-past']);
+    const first = MISSIONS.findIndex(mission => mission.view === 'workbench');
+    expect(MISSIONS[first].id).toBe('send-first-coin');
+    expect(skipsOf('play')).toEqual(MISSIONS.slice(0, first).map(mission => mission.id));
+    expect(skipsOf('play').every(id => MISSIONS.find(mission => mission.id === id).view !== 'workbench')).toBe(true);
   });
 
   it('hands out a fresh list each time', () => {
     const first = skipsOf('hash');
     first.push('copy-problem');
     expect(skipsOf('hash')).toEqual(['see-a-fingerprint', 'change-one-letter']);
+    const play = skipsOf('play');
+    play.length = 0;
+    expect(skipsOf('play')).toHaveLength(8);
   });
 });

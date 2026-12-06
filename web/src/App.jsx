@@ -63,6 +63,9 @@ function readFlag(key, fallback = false) {
     return stored === '1' ? true : stored === '0' ? false : fallback;
   } catch { return fallback; }
 }
+function hasFlag(key) {
+  try { return globalThis.localStorage?.getItem(key) != null; } catch { return false; }
+}
 function writeFlag(key, value) { try { globalThis.localStorage?.setItem(key, value ? '1' : '0'); } catch { /* storage may be blocked */ } }
 const browserStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 // Below 768 px the top bar folds its tabs into the menu.
@@ -117,6 +120,8 @@ function App() {
   const [workComparison, setWorkComparison] = useState(null);
   // The rail starts collapsed (free play); the start question or the Missions entry opens it.
   const [railCollapsed, setRailCollapsed] = useState(() => readFlag(RAIL_KEY, true));
+  // Whether the learner ever opened or hid the missions (the rail flag is stored).
+  const [railChosen, setRailChosen] = useState(() => hasFlag(RAIL_KEY));
   const [proofSource, setProofSource] = useState(null);
   const [chainExperiment, setChainExperiment] = useState(() => missions.experimentOf(missions.activeMission(progress)?.id));
   const [tourSeen, setTourSeen] = useState(() => tour.seen(browserStorage()));
@@ -281,25 +286,26 @@ function App() {
   const expandRail = () => {
     writeFlag(RAIL_KEY, false);
     setRailCollapsed(false);
+    setRailChosen(true);
   };
   const toggleRail = () => {
     if (!railCollapsed) {
       writeFlag(RAIL_KEY, true);
       setRailCollapsed(true);
+      setRailChosen(true);
       return;
     }
     expandRail();
     // A Basics scene lives only in the course: opening the missions goes there.
     if (guide?.view === 'basics') showMe();
   };
-  // The answer to the start question: remembered, its skips applied, and the learner lands
-  // on the first scene of the course or on the workbench.
+  // The answer to the start question: remembered, its skips replace those of an earlier
+  // answer, and the learner lands on the first scene of the course or on the workbench.
   const chooseStart = next => {
     startChoice.save(browserStorage(), next);
     setChoice(next);
     void telemetry.track('start_chosen', { choice: next });
-    const skipped = missions.skip(progress, startChoice.skipsOf(next));
-    setProgress(skipped);
+    setProgress(missions.setSkipped(progress, startChoice.skipsOf(next)));
     if (next === 'play') { navigate('workbench'); return; }
     expandRail();
     // The course opens its active scene, or its first one for a learner who is past it.
@@ -339,6 +345,10 @@ function App() {
   const shareOfMiner = miner => Math.round(miner.hashpower / racingMiners.reduce((sum, m) => sum + m.hashpower, 0) * 100);
   const found = minerKey && participants.find(p => p.publicKey === minerKey && p.isMiner);
   const drawerMiner = found ? { ...found, color: colorOf(found.colorKey) ?? undefined } : null;
+  // Free play suggests the next workbench mission once, after block #1, to a learner who never
+  // opened or hid the missions; opening them shows its coach mark.
+  const suggestion = railCollapsed && !railChosen && blocks.length > 1 && activeMission?.view === 'workbench'
+    ? { title: missions.textOf(activeMission.title, tone), onOpen: toggleRail } : null;
   // A collapsed rail means free play: the labs open without the mission lesson.
   const hashLesson = !railCollapsed && activeMission ? HASH_LESSONS[activeMission.id] : undefined;
   const chainLesson = !railCollapsed && !proofSource && ['change-the-past', 'follow-stronger-chain', 'prove-a-payment'].includes(activeMission?.id);
@@ -367,7 +377,7 @@ function App() {
             onToggle={toggleRail} onShowMe={showMe} /></div>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart} /></div>}
           {view === 'workbench' && <Workbench session={session} coinName={coinName} identity={identity} boardRows={boardRows}
-            coach={touring ? null : coach}
+            coach={touring ? null : coach} suggestion={suggestion}
             onOpen={open} onNavigate={navigate} />}
           <Suspense fallback={<p role="status">Loading {VIEW_LABELS[view]}…</p>}>
           {view === 'basics' && <div className="wb-view">

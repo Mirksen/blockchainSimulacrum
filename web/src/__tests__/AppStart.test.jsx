@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { initialProgress, MISSIONS, STORAGE_KEY } from '../lib/missions';
+import { activeMission, initialProgress, MISSIONS, STORAGE_KEY } from '../lib/missions';
 import { START_KEY } from '../lib/startChoice';
 import { telemetry } from '../lib/telemetry';
 
@@ -45,6 +45,8 @@ vi.mock('../components/basics/BasicsCourse', () => ({ BasicsCourse: props => {
 const RAIL = 'proofofwork-rail-collapsed';
 const SEEN = 'proofofwork-missions-intro-seen';
 const BASICS = MISSIONS.filter(mission => mission.chapter === 'basics').map(mission => mission.id);
+// Everything before the first workbench mission: the Basics course and the two lab missions.
+const BEFORE_WORKBENCH = [...BASICS, 'earn-proof-of-work', 'change-the-past'];
 const LOAD = { timeout: 30000 };
 const startQuestion = () => screen.queryByRole('region', { name: 'Where do you want to start?' });
 const main = () => screen.getByRole('main');
@@ -120,7 +122,7 @@ describe('first visit', () => {
     expect(rail().getByText(MISSIONS[0].hint.technical)).toBeTruthy();
   });
 
-  it('"Just let me play" opens the workbench in free play', () => {
+  it('"Just let me play" opens the workbench in free play, its track starting at the first workbench mission', () => {
     render(<App />);
     choose('Just let me play');
     expect(localStorage.getItem(START_KEY)).toBe('play');
@@ -129,7 +131,9 @@ describe('first visit', () => {
     expect(screen.getByTestId('ticker')).toBeTruthy();
     expect(startQuestion()).toBeNull();
     expect(collapsed()).toBe(true);
-    expect(stored().skipped).toEqual([]);
+    expect(localStorage.getItem(RAIL)).toBeNull();
+    expect(stored()).toMatchObject({ completed: [], skipped: BEFORE_WORKBENCH, step: 0 });
+    expect(activeMission(stored()).id).toBe('send-first-coin');
     expect(course.props).toBeNull();
   });
 
@@ -199,6 +203,34 @@ describe('Starting point', () => {
     await findCourse();
     expect(course.props.tone).toBe('plain');
     expect(location.hash).toBe('#/basics');
+  });
+
+  it('replaces the skips of an earlier answer and keeps completed missions', async () => {
+    // A returning learner with one Basics scene done; the scenes before it count as skipped.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: ['change-one-letter'] }));
+    render(<App />);
+    const answer = title => {
+      fireEvent.click(screen.getByRole('button', { name: 'More' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+      choose(title);
+    };
+    answer('Just let me play');
+    expect(stored()).toMatchObject({ completed: ['change-one-letter'],
+      skipped: BEFORE_WORKBENCH.filter(id => id !== 'change-one-letter') });
+    expect(activeMission(stored()).id).toBe('send-first-coin');
+    // Hashes are new after all: the course is open again from its first scene.
+    answer('Hashes are new to me');
+    await findCourse();
+    expect(stored()).toMatchObject({ completed: ['change-one-letter'], skipped: [] });
+    expect(activeMission(stored()).id).toBe('copy-problem');
+    expect(course.props.coach).toMatchObject({ mission: 'copy-problem', target: 'basics.copy-photo' });
+    // Knowing hashes skips the fingerprint scenes that are not done yet, and nothing else.
+    answer('I know what a hash is');
+    await findCourse();
+    expect(stored()).toMatchObject({ completed: ['change-one-letter'], skipped: ['see-a-fingerprint'] });
+    answer('Just let me play');
+    expect(activeMission(stored()).id).toBe('send-first-coin');
+    expect(stored().completed).toEqual(['change-one-letter']);
   });
 
   it('is reachable through its address', () => {

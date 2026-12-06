@@ -4,12 +4,18 @@
 //
 //   'new'  Hashes are new to me: the Basics course in plain words.
 //   'hash' I know what a hash is: the fingerprint scenes are skipped.
-//   'play' Just let me play: the simulator, the course and missions stay one click away.
+//   'play' Just let me play: the track starts at the first workbench mission; the course
+//          and the labs before it stay one click away.
+
+import { MISSIONS } from './missions.js';
 
 export const START_KEY = 'proofofwork-start';
 
 const CHOICES = Object.freeze(['new', 'hash', 'play']);
 const HASH_SKIPS = Object.freeze(['see-a-fingerprint', 'change-one-letter']);
+// Every mission before the first workbench mission, in track order.
+const PLAY_SKIPS = Object.freeze(MISSIONS.slice(0, Math.max(0, MISSIONS.findIndex(mission => mission.view === 'workbench')))
+  .map(mission => mission.id));
 
 const isChoice = value => CHOICES.includes(value);
 
@@ -47,7 +53,8 @@ export function courseToneOf(choice) {
   return choice === 'hash' ? 'technical' : 'plain';
 }
 
-/** The mission ids a choice skips (lib/missions.js, skip). */
+/** The mission ids a choice skips (lib/missions.js, setSkipped): they replace earlier skips. */
 export function skipsOf(choice) {
-  return choice === 'hash' ? [...HASH_SKIPS] : [];
+  if (choice === 'hash') return [...HASH_SKIPS];
+  return choice === 'play' ? [...PLAY_SKIPS] : [];
 }
