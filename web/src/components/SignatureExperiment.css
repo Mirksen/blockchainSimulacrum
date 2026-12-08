@@ -1,0 +1,33 @@
+.signature-lab { min-width: 0; color: var(--text); font-size: 13px; line-height: 1.5; }
+.signature-lab *, .signature-lab *::before, .signature-lab *::after { box-sizing: border-box; }
+.signature-lab h3 { margin: 0 0 var(--s-2); font-size: 14px; }
+.signature-lab .btn { white-space: normal; }
+
+.signature-lab-people, .signature-lab-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-4) 0; }
+.signature-lab-person { min-width: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
+.signature-lab-card { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; height: 100%; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); }
+.signature-lab .signature-lab-card label { margin: 0; font-weight: 600; }
+.signature-lab-coach { display: block; min-width: 0; }
+
+.signature-lab-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-3); margin: 0; }
+.signature-lab-kv dt { color: var(--text-2); font-size: 12px; }
+.signature-lab-kv dd { display: flex; flex-direction: column; gap: var(--s-1); margin: 0; min-width: 0; }
+.signature-lab code, .signature-lab .signature-lab-hex { display: block; font: 12px/1.6 var(--mono); overflow-wrap: anywhere; white-space: normal; }
+.signature-lab-secret { margin-top: var(--s-2); font-size: 12px; }
+.signature-lab-secret summary { cursor: pointer; color: var(--text-2); }
+.signature-lab-secret code { margin-top: var(--s-1); }
+
+.signature-lab-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.signature-lab-choice legend { float: left; margin-right: var(--s-2); padding: 0; font-weight: 600; }
+.signature-lab-choice .btn[aria-pressed="true"] { color: var(--text); border-color: var(--blue-line); background: var(--blue-bg); }
+
+.signature-lab-quiet { color: var(--text-2); font-size: 12px; }
+.signature-lab-verdict { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); color: var(--text-2); background: var(--panel-2); }
+.signature-lab-verdict.is-valid { color: var(--green); background: var(--green-bg); }
+.signature-lab-verdict.is-invalid { color: var(--red); background: var(--red-bg); }
+.signature-lab-cause { color: var(--text-2); font-size: 12px; }
+
+@media (max-width: 700px) {
+  .signature-lab-people, .signature-lab-cards { grid-template-columns: minmax(0, 1fr); }
+  .signature-lab-kv { grid-template-columns: minmax(0, 1fr); }
+}

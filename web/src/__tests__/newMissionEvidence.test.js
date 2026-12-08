@@ -164,6 +164,7 @@ describe('new missions use real results', () => {
     expect(restored.skipped).toEqual(basics);
     expect(restored.step).toBe(0);
     expect(restored.data).toEqual({});
-    expect(activeMission(restored).id).toBe('get-payment-in');
+    // The next open mission is the first one added after version 1.
+    expect(activeMission(restored).id).toBe('predict-two-nodes');
   });
 });
