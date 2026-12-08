@@ -227,6 +227,23 @@ describe('optional missions in App', () => {
     expect(await screen.findByText('Free hash lab', {}, LOAD)).toBeTruthy();
     expect(startQuestion()).toBeNull();
   });
+
+  it('coaches every Chain lab mission and takes its evidence from the real lab', async () => {
+    const before = id => MISSIONS.slice(0, MISSIONS.findIndex(mission => mission.id === id)).map(mission => mission.id);
+    localStorage.setItem(RAIL, '0');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: before('sign-a-payment') }));
+    render(<App />);
+    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
+    const sign = await screen.findByRole('button', { name: 'Sign as Alice' }, LOAD);
+    expect(sign.closest('[data-coach-target]').getAttribute('data-coach-target')).toBe('chain-lab.keys-sign');
+    expect(sign.closest('.coach-mark').classList.contains('is-active')).toBe(true);
+    fireEvent.click(sign);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).step).toBe(1);
+    // The same wiring holds for each mission whose view is Chain lab.
+    const chainLab = MISSIONS.filter(mission => mission.view === 'chain-lab').map(mission => mission.id);
+    expect(chainLab).toEqual(['change-the-past', 'follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations',
+      'prove-a-payment', 'sign-a-payment']);
+  });
 });
 
 // Free play suggests the next workbench mission in the Next block card (web/DESIGN.md, "Mission rail").

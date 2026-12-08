@@ -351,7 +351,8 @@ function App() {
     ? { title: missions.textOf(activeMission.title, tone), onOpen: toggleRail } : null;
   // A collapsed rail means free play: the labs open without the mission lesson.
   const hashLesson = !railCollapsed && activeMission ? HASH_LESSONS[activeMission.id] : undefined;
-  const chainLesson = !railCollapsed && !proofSource && ['change-the-past', 'follow-stronger-chain', 'prove-a-payment'].includes(activeMission?.id);
+  // Every Chain lab mission takes its coaching and evidence from the lab (missions.js names the view).
+  const chainLesson = !railCollapsed && !proofSource && activeMission?.view === 'chain-lab';
   // Slow motion is a look at one miner in its drawer: leaving the workbench, closing the drawer
   // or opening another miner ends it.
   const lookingAt = view === 'workbench' ? drawerMiner?.publicKey ?? null : null;
