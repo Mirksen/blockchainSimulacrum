@@ -4,18 +4,23 @@ import { SEARCH_LIMIT } from '../lib/hashLab';
 import { CoachMark } from './workbench/CoachMark';
 import { ForkExperiment } from './ForkExperiment';
 import { NodeViews } from './NodeViews';
+import { DoubleSpendExperiment } from './DoubleSpendExperiment';
+import { SignatureExperiment } from './SignatureExperiment';
 import { HeaderBytes } from './HeaderBytes';
 import { MerkleProof } from './MerkleProof';
 import { hint, term } from '../lib/hints/labs';
 import { experimentOf } from '../lib/missions';
 import './ChainLab.css';
 
-const TITLES = { repair: 'Change the past. Follow the links.', fork: 'Competing branches', nodes: 'Two nodes', merkle: 'Prove a payment' };
+const TITLES = { repair: 'Change the past. Follow the links.', fork: 'Competing branches', nodes: 'Two nodes',
+  confirmations: 'Double spend and confirmations', merkle: 'Prove a payment', keys: 'Keys and signatures' };
 const INTROS = {
   nodes: 'Deliver the same valid blocks in a different order and compare the two local histories.',
   repair: 'Each block stores the previous block’s hash. Change a block, re-mine it, then follow the broken links.',
   fork: 'Explore which valid history this local network model follows, and why.',
-  merkle: 'Use a block header and a few sibling hashes to check that a payment is in the block.'
+  confirmations: 'A merchant ships after a number of confirmations while an attacker secretly mines a history without the payment. See how waiting changes the attacker’s chance.',
+  merkle: 'Use a block header and a few sibling hashes to check that a payment is in the block.',
+  keys: 'A private key signs a payment; anyone can check the signature with the matching public key.'
 };
 
 export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = null, experiment, onExperimentChange, proofSource = null, onUseExample }) {
@@ -96,8 +101,15 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
         onClick={() => switchExperiment('merkle')}>Prove a payment</button>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'nodes'} {...hint('lab.chain.nodes')}
         onClick={() => switchExperiment('nodes')}>Two nodes</button>
+      <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'confirmations'} {...hint('lab.chain.confirmations')}
+        onClick={() => switchExperiment('confirmations')}>Double spend</button>
+      <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'keys'} {...hint('lab.chain.keys')}
+        onClick={() => switchExperiment('keys')}>Sign a payment</button>
     </nav>
-    {shownExperiment === 'nodes' ? <NodeViews /> : shownExperiment === 'fork' ? <ForkExperiment onLessonEvent={onLessonEvent} coach={coach} />
+    {shownExperiment === 'nodes' ? <NodeViews onLessonEvent={onLessonEvent} coach={coach} />
+      : shownExperiment === 'confirmations' ? <DoubleSpendExperiment onLessonEvent={onLessonEvent} coach={coach} />
+      : shownExperiment === 'keys' ? <SignatureExperiment onLessonEvent={onLessonEvent} coach={coach} />
+      : shownExperiment === 'fork' ? <ForkExperiment onLessonEvent={onLessonEvent} coach={coach} />
       : shownExperiment === 'merkle' ? <MerkleProof key={proofSource ? `${proofSource.hash}:${proofSource.initialIndex}:${proofSource.txids.join(':')}` : 'example'}
         source={proofSource} onUseExample={onUseExample} onBack={onClose}
         onLessonEvent={!proofSource && coach?.target?.startsWith('chain-lab.merkle-') ? onLessonEvent : undefined} coach={proofSource ? null : coach} /> : <>

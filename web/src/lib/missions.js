@@ -16,8 +16,10 @@
 //              seals_repaired {zeros, hashes, valid, pageOneWasBroken}, lesson_reset
 //   Labs:      work_found {difficulty, attempts}, chain_checked {consistent, changedFirstBlock},
 //              fork_round {scenario, rounds, originalWork, alternativeWork, selected, reorganized},
-//              fork_reset, merkle_checked {root, txid, valid, malformed, editedSibling, failedAt},
-//              lesson_reset
+//              fork_reset (Chain lab switched experiments), merkle_checked {root, txid, valid, malformed,
+//              editedSibling, failedAt}, nodes_revealed {stage: 'tie'|'extend'|'switch', prediction, correct},
+//              double_spend_run {share, confirmations, attempts, reversed},
+//              signature_checked {valid, signer, checkedWith, messageChanged, signatureChanged}, lesson_reset
 //   Workbench: transaction_created, miner_backed {name}, block_mined {backedWon, epoch},
 //              block_tampered {blockIndex, signed, newest},
 //              block_remined {blockIndex, chainValid, hashesAndLinksValid, signatureInvalid, editPresent},
@@ -310,6 +312,32 @@ export const MISSIONS = freeze([
     reward: { xp: 80, badge: 'Fork watcher' }
   },
   {
+    id: 'predict-two-nodes', title: 'Predict what two nodes choose', chapter: 'deeper', view: 'chain-lab',
+    steps: [
+      { id: 'predict-tie', text: 'Predict which tip Node 2 selects when both competing blocks arrive, then deliver them.', target: 'chain-lab.nodes-predict' },
+      { id: 'predict-switch', text: 'Predict what Node 2 selects when block 4A finally reaches it, then deliver it.', target: 'chain-lab.nodes-predict' }
+    ],
+    hint: {
+      plain: 'Two computers each keep their own copy of the notebook and hear about new pages in a different order. Make your guess before every delivery, then compare it with what each computer does.',
+      technical: 'Each node selects a tip only from the blocks it has received. Predict before every delivery: equal work keeps the tip a node saw first, strictly more work switches it.'
+    },
+    result: 'With equal work each node kept the block it received first, so the two copies disagreed for a while. When block 4A gave branch A more work, Node 2 switched and both nodes agreed again. Both nodes run in this browser; no network is involved.',
+    reward: { xp: 60, badge: 'Network watcher' }
+  },
+  {
+    id: 'wait-for-confirmations', title: 'Wait for confirmations', chapter: 'deeper', view: 'chain-lab',
+    steps: [
+      { id: 'accept-unconfirmed', text: 'With 0 confirmations, run attempts until the attacker reverses the payment.', target: 'chain-lab.confirmations-run' },
+      { id: 'wait-six', text: 'Now wait for 6 confirmations and run 100 attempts at the same attacker share.', target: 'chain-lab.confirmations-batch' }
+    ],
+    hint: {
+      plain: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. The longer the shop waits, the further the cheat falls behind.',
+      technical: 'The merchant ships after z confirmations while the attacker mines a private branch without the payment. The attacker wins only if that branch gets strictly more work after shipping. Keep the attacker share between both steps.'
+    },
+    result: 'With no confirmation the attacker reversed the payment. Six confirmations made a reversal rare at the same hash share, though never impossible. Here each block goes to the attacker with the chance of its hash share; no real coins or network are involved.',
+    reward: { xp: 80, badge: 'Patient merchant' }
+  },
+  {
     id: 'get-payment-in', title: 'Get your payment in', chapter: 'deeper', view: 'workbench', hintKey: 'mission.fee-market',
     steps: [
       { id: 'wait-for-space', text: 'Fill the mempool until a low-fee payment waits because the block is full.', target: 'workbench.new-transaction' },
@@ -337,6 +365,20 @@ export const MISSIONS = freeze([
     reward: { xp: 60, badge: 'Proof reader' }
   },
   {
+    id: 'sign-a-payment', title: 'Sign a payment', chapter: 'deeper', view: 'chain-lab',
+    steps: [
+      { id: 'sign-and-check', text: 'Sign the payment as Alice and check it with Alice’s public key.', target: 'chain-lab.keys-sign' },
+      { id: 'change-amount', text: 'Change the amount in the checked payment. Watch the signature stop fitting.', target: 'chain-lab.keys-check' },
+      { id: 'sign-as-bob', text: 'Sign the same payment as Bob and check it with Alice’s public key.', target: 'chain-lab.keys-sign' }
+    ],
+    hint: {
+      plain: 'A private key is a secret only its owner has; the matching public key lets everyone check what was signed with it. A signature fits exactly one text and one key.',
+      technical: 'ECDSA on secp256k1 over the payment text’s SHA-256. The private key signs; the matching public key verifies. Any change to the text, or a signature from another key, fails the check.'
+    },
+    result: 'Only Alice’s private key made a signature that her public key accepted, and only for exactly the signed text. Bob could sign, but not as Alice. The keys were created in this browser for this experiment and never leave it.',
+    reward: { xp: 60, badge: 'Key holder' }
+  },
+  {
     id: 'test-a-signature', title: 'Try to steal a coin', chapter: 'deeper', view: 'workbench', hintKey: 'mission.signature',
     steps: [
       { id: 'edit-signed-payment', text: 'Mine a payment, then change a signed transfer’s amount in the newest block.', target: 'workbench.selected-block.tamper' },
@@ -356,6 +398,10 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 const isIndex = value => Number.isSafeInteger(value) && value >= 0;
 const isCount = value => Number.isSafeInteger(value) && value > 0;
 const isHash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+// Settings of the Chain lab experiments the mission rules accept (doubleSpendLab.js, signatureLab.js).
+export const CONFIRMATION_SHARES = Object.freeze([10, 25, 40]);
+export const CONFIRMATION_COUNTS = Object.freeze([0, 1, 2, 3, 6]);
+const SIGNERS = Object.freeze(['alice', 'bob']);
 
 // Per mission: advance(stepIndex, data, event) returns the next {step, data} or null to
 // ignore the event. step === steps.length completes the mission.
@@ -522,6 +568,34 @@ const RULES = {
         event.alternativeWork > event.originalWork ? { step: 2, data } : null;
     }
   },
+  'predict-two-nodes': {
+    advance(step, data, event) {
+      if (event.type !== 'nodes_revealed' || !['tie', 'extend', 'switch'].includes(event.stage) ||
+        typeof event.prediction !== 'string' || typeof event.correct !== 'boolean') return null;
+      if (step === 0) return event.stage === 'tie' ? { step: 1, data } : null;
+      return event.stage === 'switch' ? { step: 2, data } : null;
+    }
+  },
+  'wait-for-confirmations': {
+    advance(step, data, event) {
+      if (event.type !== 'double_spend_run' || !CONFIRMATION_SHARES.includes(event.share) ||
+        !CONFIRMATION_COUNTS.includes(event.confirmations) || !isCount(event.attempts) ||
+        !Number.isSafeInteger(event.reversed) || event.reversed < 0 || event.reversed > event.attempts) return null;
+      if (step === 0) return event.confirmations === 0 && event.reversed > 0 ? { step: 1, data: { share: event.share } } : null;
+      return event.confirmations === 6 && event.share === data.share && event.attempts >= 100 ? { step: 2, data } : null;
+    }
+  },
+  'sign-a-payment': {
+    advance(step, data, event) {
+      if (event.type !== 'signature_checked' || typeof event.valid !== 'boolean' || !SIGNERS.includes(event.signer) ||
+        !SIGNERS.includes(event.checkedWith) || typeof event.messageChanged !== 'boolean' ||
+        typeof event.signatureChanged !== 'boolean' || event.signatureChanged) return null;
+      const original = !event.messageChanged;
+      if (step === 0) return event.valid && original && event.signer === 'alice' && event.checkedWith === 'alice' ? { step: 1, data } : null;
+      if (step === 1) return !event.valid && !original && event.signer === 'alice' && event.checkedWith === 'alice' ? { step: 2, data } : null;
+      return !event.valid && original && event.signer === 'bob' && event.checkedWith === 'alice' ? { step: 3, data } : null;
+    }
+  },
   'beat-difficulty-adjustment': {
     advance: (step, data, event) => event.type === 'difficulty_changed' && event.manual !== true
       && (event.direction === 'up' || event.direction === 'down') ? { step: 1, data: { direction: event.direction } } : null
@@ -587,9 +661,14 @@ export function guideFirstPayment(active, needsFunds, canStartDemo) {
 }
 
 // The Chain lab experiment each mission runs in; every other mission opens the repair.
-const EXPERIMENTS = Object.freeze({ 'follow-stronger-chain': 'fork', 'prove-a-payment': 'merkle' });
+const EXPERIMENTS = Object.freeze({
+  'follow-stronger-chain': 'fork', 'predict-two-nodes': 'nodes', 'wait-for-confirmations': 'confirmations',
+  'prove-a-payment': 'merkle', 'sign-a-payment': 'keys'
+});
+// Missions whose experiment state is lost when Chain lab switches to another experiment.
+const RESTART_ON_SWITCH = Object.freeze(['follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations', 'sign-a-payment']);
 
-/** The Chain lab experiment ('repair' | 'fork' | 'merkle') for a mission id (or none). */
+/** The Chain lab experiment ('repair' | 'fork' | 'nodes' | 'confirmations' | 'merkle' | 'keys') for a mission id (or none). */
 export function experimentOf(missionId) {
   return Object.hasOwn(EXPERIMENTS, missionId ?? '') ? EXPERIMENTS[missionId] : 'repair';
 }
@@ -636,7 +715,7 @@ export function reduce(progress, event) {
   if (!mission || !isObject(event) || typeof event.type !== 'string') return progress;
   const lab = mission.view !== 'workbench';
   const restart = { ...progress, step: 0, data: {} };
-  if (event.type === 'fork_reset' && mission.id === 'follow-stronger-chain') return progress.step > 0 ? restart : progress;
+  if (event.type === 'fork_reset' && RESTART_ON_SWITCH.includes(mission.id)) return progress.step > 0 ? restart : progress;
   // A lab reset restarts any non-workbench mission (labs and Basics); a simulator reset only a workbench mission.
   if (event.type === 'lesson_reset') return lab && (progress.step !== 0 || Object.keys(progress.data).length) ? restart : progress;
   if (event.type === 'reset') return !lab && (progress.step !== 0 || Object.keys(progress.data).length) ? restart : progress;
