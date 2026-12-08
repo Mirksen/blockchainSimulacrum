@@ -31,7 +31,7 @@ describe('open rail', () => {
   it('mission 1: nothing done, the first Basics scene active with its steps', () => {
     const onShowMe = vi.fn();
     render(<MissionRail progress={MISSION_1} onShowMe={onShowMe} onToggle={() => {}} />);
-    expect(stats()).toBe('0 XP0 badges0 of 17 done');
+    expect(stats()).toBe('0 XP0 badges0 of 20 done');
     expect(statuses()).toEqual(['active', ...Array(MISSIONS.length - 1).fill('locked')]);
     expect(screen.getByText('Mission 1 · in progress')).toBeTruthy();
     expect(screen.getByText('0 of 3 steps')).toBeTruthy();
@@ -45,7 +45,7 @@ describe('open rail', () => {
     const onShowMe = vi.fn();
     render(<MissionRail progress={MISSION_10} onShowMe={onShowMe} />);
     const rail = screen.getByRole('complementary', { name: 'Missions' });
-    expect(stats()).toBe('240 XP3 badges9 of 17 done');
+    expect(stats()).toBe('240 XP3 badges9 of 20 done');
     expect(statuses()).toEqual([...Array(9).fill('done'), 'active', ...Array(MISSIONS.length - 10).fill('locked')]);
     expect(screen.getByText('Mission 9 · done')).toBeTruthy();
     expect(screen.getByText('Mission 11 · locked')).toBeTruthy();
@@ -62,7 +62,7 @@ describe('open rail', () => {
   it('mission 11: forge a block at the re-mine step', () => {
     render(<MissionRail progress={MISSION_11} onShowMe={() => {}} />);
     expect(statuses()).toEqual([...Array(10).fill('done'), 'active', ...Array(MISSIONS.length - 11).fill('locked')]);
-    expect(stats()).toBe('300 XP4 badges10 of 17 done');
+    expect(stats()).toBe('300 XP4 badges10 of 20 done');
     const active = missionItems()[10];
     expect(within(active).getByText('Forge a block without getting caught')).toBeTruthy();
     expect(within(active).getByText('1 of 3 steps')).toBeTruthy();
@@ -75,8 +75,8 @@ describe('open rail', () => {
     render(<MissionRail progress={ALL_DONE} onShowMe={() => {}} />);
     expect(statuses()).toEqual(Array(MISSIONS.length).fill('done'));
     expect(screen.queryByRole('button', { name: 'Show me' })).toBeNull();
-    expect(screen.getByRole('status').textContent).toBe('All 17 missions done. Free play is open.');
-    expect(stats()).toBe('840 XP11 badges17 of 17 done');
+    expect(screen.getByRole('status').textContent).toBe('All 20 missions done. Free play is open.');
+    expect(stats()).toBe('1040 XP14 badges20 of 20 done');
   });
 
   it('collapses through onToggle and selects missions when asked', () => {
@@ -99,12 +99,12 @@ describe('chapters', () => {
     expect(headings.map(heading => heading.textContent)).toEqual(['Basics', 'Proof of work', 'The simulator', 'Going deeper']);
     const chapters = headings.map(heading => heading.parentElement);
     expect(chapters.map(chapter => within(chapter).getAllByRole('listitem')
-      .filter(item => item.classList.contains('mission-rail-mission')).length)).toEqual([6, 2, 5, 4]);
-    // Numbering runs on: the first mission of "Proof of work" is Mission 7, the last of the track Mission 17.
+      .filter(item => item.classList.contains('mission-rail-mission')).length)).toEqual([6, 2, 5, 7]);
+    // Numbering runs on: the first mission of "Proof of work" is Mission 7, the last of the track Mission 20.
     expect(within(chapters[1]).getByText('Mission 7 · locked')).toBeTruthy();
     expect(within(chapters[1]).getByText('Earn a proof of work')).toBeTruthy();
-    expect(within(chapters[3]).getByText('Mission 17 · locked')).toBeTruthy();
-    expect(missionItems()).toHaveLength(17);
+    expect(within(chapters[3]).getByText('Mission 20 · locked')).toBeTruthy();
+    expect(missionItems()).toHaveLength(20);
   });
 });
 
@@ -115,7 +115,7 @@ describe('skipped missions', () => {
     expect(screen.getByText('Mission 2 · skipped')).toBeTruthy();
     expect(screen.getByText('Mission 3 · skipped')).toBeTruthy();
     expect(screen.getByText('Mission 4 · in progress')).toBeTruthy();
-    expect(stats()).toBe('10 XP0 badges1 of 17 done');
+    expect(stats()).toBe('10 XP0 badges1 of 20 done');
     const [done, skipped, , , locked] = missionItems().map(item => item.querySelector('.mission-rail-ic').innerHTML);
     expect(skipped).toContain('<svg');
     expect(skipped).not.toBe(done);
@@ -133,8 +133,8 @@ describe('skipped missions', () => {
   it('ends the track with the skipped count instead of claiming all done', () => {
     const progress = { ...initialProgress(), completed: MISSIONS.map(mission => mission.id).filter(id => !SKIPS.includes(id)), skipped: SKIPS };
     render(<MissionRail progress={progress} onShowMe={() => {}} />);
-    expect(screen.getByRole('status').textContent).toBe('15 of 17 missions done, 2 skipped. Free play is open.');
-    expect(stats()).toBe('820 XP11 badges15 of 17 done');
+    expect(screen.getByRole('status').textContent).toBe('18 of 20 missions done, 2 skipped. Free play is open.');
+    expect(stats()).toBe('1020 XP14 badges18 of 20 done');
   });
 });
 
@@ -234,6 +234,6 @@ describe('mission bar', () => {
 
   it('says when the whole track is done', () => {
     render(<MissionRail progress={ALL_DONE} variant="bar" />);
-    expect(screen.getByRole('button', { name: 'All 17 missions done. Open missions' }).textContent).toContain('840 XP');
+    expect(screen.getByRole('button', { name: 'All 20 missions done. Open missions' }).textContent).toContain('1040 XP');
   });
 });

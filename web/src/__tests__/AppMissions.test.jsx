@@ -116,7 +116,7 @@ describe('optional missions in App', () => {
     expect(screen.getByTestId('workbench-coach').textContent).toBe('hash-lab.search');
     reload();
     expect(collapsed()).toBe(false);
-    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('100 XP1 badge6 of 17 done');
+    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('100 XP1 badge6 of 20 done');
     fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
     expect(await screen.findByText('work', {}, LOAD)).toBeTruthy();
     expect(screen.getByText('hash-lab.search')).toBeTruthy();
@@ -140,7 +140,7 @@ describe('optional missions in App', () => {
     expect(screen.getByText('Guided basics')).toBeTruthy();
     expect(completedCounts()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Complete the copy problem' }));
-    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('10 XP0 badges1 of 17 done');
+    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('10 XP0 badges1 of 20 done');
     expect(completedCounts()).toEqual([{ mission: 'copy-problem' }]);
     fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));
     reload();
