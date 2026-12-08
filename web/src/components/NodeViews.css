@@ -2,7 +2,13 @@
 .node-views > p { margin: 8px 0 0; color: var(--text-2); }
 .node-views-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .node-views .btn { white-space: normal; }
-.node-views .node-views-observation { margin: 16px 0; color: var(--text); font-weight: 600; }
+.node-views-predict { display: flex; flex-wrap: wrap; gap: 12px 20px; min-width: 0; margin: 20px 0 0; padding: 12px; border: 1px solid var(--line-3); border-radius: var(--r-md); }
+.node-views-predict legend { padding: 0 4px; font-weight: 600; }
+.node-views .node-views-predict label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+.node-views-predict input[type="radio"] { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--blue); }
+.node-views-status { margin: 16px 0; }
+.node-views .node-views-observation { margin: 0; color: var(--text); font-weight: 600; }
+.node-views .node-views-reveal { margin: 6px 0 0; color: var(--text-2); }
 .node-views-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .node-views-card { min-width: 0; padding: 12px; border: 1px solid var(--line-3); border-radius: var(--r-md); background: var(--panel-2); }
 .node-views-card h3 { margin: 0; font-size: 14px; }
