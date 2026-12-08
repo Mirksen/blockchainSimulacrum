@@ -1,0 +1,120 @@
+/* @vitest-environment jsdom */
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { DoubleSpendExperiment } from '../components/DoubleSpendExperiment';
+import { initialProgress, MISSIONS, reduce } from '../lib/missions';
+
+afterEach(cleanup);
+
+const A = 0.01; // Below every share: the attacker finds the block.
+const H = 0.99; // The honest network finds the block.
+function sequence(values, rest = H) {
+  let index = 0;
+  return () => index < values.length ? values[index++] : rest;
+}
+const button = name => screen.getByRole('button', { name, exact: true });
+const group = name => within(screen.getByRole('group', { name }));
+const row = name => within(screen.getByRole('list', { name }));
+const HONEST = 'Honest chain · pays the merchant';
+const ATTACKER = 'Attacker’s secret chain · pays the coin back';
+
+describe('DoubleSpendExperiment', () => {
+  it('offers labelled setting groups with 25 % and 0 confirmations by default', () => {
+    render(<DoubleSpendExperiment random={sequence([])} />);
+    const shares = group('Attacker hash share');
+    expect(shares.getAllByRole('button').map(item => item.textContent)).toEqual(['10 %', '25 %', '40 %']);
+    expect(shares.getByRole('button', { name: '25 %' }).getAttribute('aria-pressed')).toBe('true');
+    const waits = group('Merchant waits for');
+    expect(waits.getAllByRole('button').map(item => item.textContent)).toEqual(['0', '1', '2', '3', '6']);
+    expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(button('40 %'));
+    fireEvent.click(button('6 confirmations'));
+    expect(button('40 %').getAttribute('aria-pressed')).toBe('true');
+    expect(button('25 %').getAttribute('aria-pressed')).toBe('false');
+    expect(button('6 confirmations').getAttribute('aria-pressed')).toBe('true');
+    expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByText('No attempt yet.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('draws a reversed attempt with the ship marker at broadcast', () => {
+    render(<DoubleSpendExperiment random={sequence([A])} />);
+    fireEvent.click(button('Run one attempt'));
+    expect(screen.getByRole('status').textContent)
+      .toBe('Payment reversed: the secret chain had more work after the merchant shipped.');
+    expect(row(HONEST).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Merchant ships']);
+    expect(row(ATTACKER).getAllByRole('listitem').map(item => item.textContent)).toEqual(['1']);
+    expect(row(ATTACKER).getByRole('listitem', { name: 'Block 1, pays the coin back' })).toBeTruthy();
+  });
+
+  it('marks shipping after the chosen confirmations and caps a long row', () => {
+    render(<DoubleSpendExperiment random={sequence([H, A, H])} />);
+    fireEvent.click(button('2 confirmations'));
+    fireEvent.click(button('Run one attempt'));
+    expect(screen.getByRole('status').textContent).toBe('The attacker gave up 20 blocks behind. The payment stays.');
+    // 21 honest blocks against 1: the row shows the first six, the hidden count and the last eight.
+    expect(screen.getByRole('heading', { name: /^Honest chain/ }).textContent).toContain('21 blocks');
+    expect(row(HONEST).getAllByRole('listitem').map(item => item.textContent))
+      .toEqual(['1', '2', 'Merchant ships', '3', '4', '5', '6', '7 more', '14', '15', '16', '17', '18', '19', '20', '21']);
+    expect(row(HONEST).getByRole('listitem', { name: 'Block 1, pays the merchant' })).toBeTruthy();
+    expect(row(ATTACKER).getAllByRole('listitem').map(item => item.textContent)).toEqual(['1']);
+    expect(screen.getByText('When the merchant shipped, the secret chain had 1 block.')).toBeTruthy();
+  });
+
+  it('adds a results row for each setting and clears them', () => {
+    render(<DoubleSpendExperiment random={sequence([], H)} />);
+    fireEvent.click(button('Run 100 attempts'));
+    expect(screen.getByRole('status').textContent).toBe('100 attempts at 25 % and 0 confirmations: 0 reversed.');
+    const table = screen.getByRole('table', { name: 'Results this visit' });
+    expect(within(table).getAllByRole('columnheader').map(cell => cell.textContent))
+      .toEqual(['Attacker hash share', 'Confirmations', 'Attempts', 'Reversed', 'Observed', 'Model estimate']);
+    expect(within(table).getAllByRole('row')[1].textContent).toBe('25 %010000.00 %33.33 %');
+    expect(within(table).getByRole('rowheader', { name: '25 %' })).toBeTruthy();
+
+    fireEvent.click(button('Run one attempt'));
+    fireEvent.click(button('10 %'));
+    fireEvent.click(button('6 confirmations'));
+    fireEvent.click(button('Run 100 attempts'));
+    const rows = within(table).getAllByRole('row').slice(1).map(item => item.textContent);
+    expect(rows).toEqual(['10 %610000.00 %0.01 %', '25 %010100.00 %33.33 %']);
+    // The batch leaves the last single attempt in place.
+    expect(screen.getByText(/^25 % attacker · merchant waits for 0 confirmations/)).toBeTruthy();
+
+    fireEvent.click(button('Clear results'));
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('reports runs in the mission contract and completes Wait for confirmations', () => {
+    const events = [];
+    let progress = { ...initialProgress(),
+      completed: MISSIONS.slice(0, MISSIONS.findIndex(mission => mission.id === 'wait-for-confirmations')).map(mission => mission.id) };
+    const random = sequence([A], H);
+    render(<DoubleSpendExperiment random={random} coach={{ target: 'chain-lab.confirmations-run', label: 'Run one attempt' }}
+      onLessonEvent={event => { events.push(event); progress = reduce(progress, event); }} />);
+    expect(button('Run one attempt').closest('[data-coach-target]').className).toContain('is-active');
+    expect(button('Run 100 attempts').closest('[data-coach-target]').dataset.coachTarget).toBe('chain-lab.confirmations-batch');
+
+    fireEvent.click(button('Run one attempt'));
+    expect(events).toEqual([{ type: 'double_spend_run', share: 25, confirmations: 0, attempts: 1, reversed: 1 }]);
+    expect(progress.step).toBe(1);
+
+    fireEvent.click(button('6 confirmations'));
+    fireEvent.click(button('Run 100 attempts'));
+    expect(events.at(-1)).toEqual({ type: 'double_spend_run', share: 25, confirmations: 6, attempts: 100, reversed: 0 });
+    expect(progress.completed).toContain('wait-for-confirmations');
+  });
+
+  it('explains every control and term in short hints and has one filled action', () => {
+    render(<DoubleSpendExperiment random={sequence([A])} />);
+    fireEvent.click(button('Run one attempt'));
+    for (const control of screen.getAllByRole('button')) {
+      expect(control.getAttribute('data-hint')?.length, control.textContent).toBeGreaterThan(0);
+    }
+    const hints = [...document.querySelectorAll('[data-hint]')].map(element => element.getAttribute('data-hint'));
+    expect(hints.every(text => text.length <= 320)).toBe(true);
+    expect(document.querySelectorAll('[data-hint-term]').length).toBeGreaterThanOrEqual(6);
+    expect(document.querySelectorAll('.btn-emphasized')).toHaveLength(1);
+    expect(screen.getByText(/never gives up; here the attacker gives up 20 blocks behind\.$/)).toBeTruthy();
+  });
+});

@@ -191,6 +191,20 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   not measured hardware throughput. A rewrite changes a toy payment text record;
   it does not forge signatures or move coins. Runs are capped at twelve new blocks.
 
+- **Node prediction** — the Two nodes experiment (`NodeViews.jsx`) asks before each delivery
+  which tip a node will select; the answer is read from its own node model after the delivery.
+
+- **Double spend experiment** — `web/src/lib/doubleSpendLab.js`. A payment sits in the honest
+  branch's first block; an attacker with a nominal **hash share** mines a secret branch that pays
+  the coin back. The merchant ships after `confirmations` honest blocks; the attempt is
+  **reversed** when the secret branch is strictly longer after shipping, and fails when the
+  attacker is 20 blocks behind. Blocks are drawn by share, not hashed. `reversalChance` is the
+  analytic chance for an attacker who never gives up.
+
+- **Signature experiment** — `web/src/lib/signatureLab.js`. A per-visit key pair for Alice and Bob
+  (secp256k1); a signature is ECDSA over the SHA-256 of a payment text. It fits exactly one text
+  and one public key. Toy text, not a Bitcoin transaction.
+
 - **Workbench inclusion copy** — `web/src/lib/workbenchProof.js`, captured when the learner
   opens a transaction's proof. Serialized transaction strings and the original header fields
   detach the experiment from the session's mutable transaction objects. Its tree derives from

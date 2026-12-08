@@ -51,6 +51,20 @@ const COMPLETE = {
   'follow-stronger-chain': [
     { type: 'fork_round', scenario: 'rewrite', rounds: 1, originalWork: 48, alternativeWork: 32, selected: 'original', reorganized: false },
     { type: 'fork_round', scenario: 'rewrite', rounds: 3, originalWork: 48, alternativeWork: 64, selected: 'alternative', reorganized: true }
+  ],
+  'predict-two-nodes': [
+    { type: 'nodes_revealed', stage: 'tie', prediction: '3A', correct: false },
+    { type: 'nodes_revealed', stage: 'extend', prediction: '4A', correct: true },
+    { type: 'nodes_revealed', stage: 'switch', prediction: '4A', correct: true }
+  ],
+  'wait-for-confirmations': [
+    { type: 'double_spend_run', share: 25, confirmations: 0, attempts: 1, reversed: 1 },
+    { type: 'double_spend_run', share: 25, confirmations: 6, attempts: 100, reversed: 3 }
+  ],
+  'sign-a-payment': [
+    { type: 'signature_checked', valid: true, signer: 'alice', checkedWith: 'alice', messageChanged: false, signatureChanged: false },
+    { type: 'signature_checked', valid: false, signer: 'alice', checkedWith: 'alice', messageChanged: true, signatureChanged: false },
+    { type: 'signature_checked', valid: false, signer: 'bob', checkedWith: 'alice', messageChanged: false, signatureChanged: false }
   ]
 };
 const ALL_EVENTS = MISSIONS.flatMap(mission => COMPLETE[mission.id]);
@@ -74,20 +88,23 @@ const stored = value => load(memoryStorage({ [STORAGE_KEY]: JSON.stringify(value
 const progressOf = (completed, skipped = []) => ({ version: PROGRESS_VERSION, completed, skipped, step: 0, data: {} });
 
 describe('mission track', () => {
-  it('lists the seventeen missions in four chapters with steps, targets and rewards', () => {
+  it('lists the twenty missions in four chapters with steps, targets and rewards', () => {
     expect(MISSIONS.map(mission => mission.id)).toEqual([...BASICS, 'earn-proof-of-work', 'change-the-past',
       'send-first-coin', 'win-mining-race', 'forge-a-block', 'survive-halving', 'beat-difficulty-adjustment',
-      'follow-stronger-chain', 'get-payment-in', 'prove-a-payment', 'test-a-signature']);
+      'follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations', 'get-payment-in', 'prove-a-payment',
+      'sign-a-payment', 'test-a-signature']);
     expect(MISSIONS.map(mission => textOf(mission.title))).toEqual([
       'The copy problem', 'Take a fingerprint', 'One letter, everything changes', 'Guess a fingerprint',
       'Why would anyone guess?', 'Sealed pages', 'Earn a proof of work', 'Change the past', 'Send your first coin',
       'Win a mining race', 'Forge a block without getting caught', 'Survive a halving', 'Beat the difficulty adjustment',
-      'Follow the stronger chain', 'Get your payment in', 'Prove a payment', 'Try to steal a coin'
+      'Follow the stronger chain', 'Predict what two nodes choose', 'Wait for confirmations', 'Get your payment in',
+      'Prove a payment', 'Sign a payment', 'Try to steal a coin'
     ]);
     expect(MISSIONS.map(mission => mission.view)).toEqual([...Array(6).fill('basics'), 'hash-lab', 'chain-lab', 'workbench',
-      'workbench', 'workbench', 'workbench', 'workbench', 'chain-lab', 'workbench', 'chain-lab', 'workbench']);
+      'workbench', 'workbench', 'workbench', 'workbench', 'chain-lab', 'chain-lab', 'chain-lab', 'workbench', 'chain-lab',
+      'chain-lab', 'workbench']);
     expect(MISSIONS.map(mission => mission.chapter)).toEqual([...Array(6).fill('basics'), 'proof-of-work', 'proof-of-work',
-      ...Array(5).fill('simulator'), ...Array(4).fill('deeper')]);
+      ...Array(5).fill('simulator'), ...Array(7).fill('deeper')]);
     expect(CHAPTERS).toEqual([{ id: 'basics', title: 'Basics' }, { id: 'proof-of-work', title: 'Proof of work' },
       { id: 'simulator', title: 'The simulator' }, { id: 'deeper', title: 'Going deeper' }]);
     expect(Object.isFrozen(CHAPTERS) && Object.isFrozen(CHAPTERS[0])).toBe(true);
@@ -190,11 +207,20 @@ describe('mission track', () => {
     'follow-stronger-chain': {
       hint: 'Two versions of the notebook compete, and everyone follows the one with more work in it. Give the alternative branch more hash power. Equal work keeps the current branch.'
     },
+    'predict-two-nodes': {
+      hint: 'Two computers each keep their own copy of the notebook and hear about new pages in a different order. Make your guess before every delivery, then compare it with what each computer does.'
+    },
+    'wait-for-confirmations': {
+      hint: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. The longer the shop waits, the further the cheat falls behind.'
+    },
     'get-payment-in': {
       hint: 'A block has limited room, so miners take the payments that pay the most per byte. Send a low-fee payment to a new wallet, add high-fee transfers until it waits, then spend it from that wallet at 20 sat/B: the new payment pulls the waiting one along.'
     },
     'prove-a-payment': {
       hint: 'A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a sibling, keeping all 64 characters. Reset example starts over.'
+    },
+    'sign-a-payment': {
+      hint: 'A private key is a secret only its owner has; the matching public key lets everyone check what was signed with it. A signature fits exactly one text and one key.'
     },
     'test-a-signature': {
       hint: 'Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining repairs the hash, but only the sender’s key can sign the changed payment. Undo starts over.'
@@ -643,7 +669,10 @@ describe('mission storage', () => {
     expect(earnedBadges(migrated)).toEqual(['First proof', 'Chain mender', 'Backer']);
     const all = v1(V1_ORDER);
     expect(all.skipped).toEqual(course);
-    expect(activeMission(all)).toBeNull();
+    // Missions added to the track later stay open for a learner who finished the old one.
+    expect(activeMission(all).id).toBe('predict-two-nodes');
+    expect(MISSIONS.filter(mission => missionStatus(all, mission.id) !== 'done' && missionStatus(all, mission.id) !== 'skipped')
+      .map(mission => mission.id)).toEqual(['predict-two-nodes', 'wait-for-confirmations', 'sign-a-payment']);
   });
 
   it('loads version 2 sets, drops unknown ids and skips the Basics a returning learner passed', () => {

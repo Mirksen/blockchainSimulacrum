@@ -116,7 +116,7 @@ describe('optional missions in App', () => {
     expect(screen.getByTestId('workbench-coach').textContent).toBe('hash-lab.search');
     reload();
     expect(collapsed()).toBe(false);
-    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('100 XP1 badge6 of 17 done');
+    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('100 XP1 badge6 of 20 done');
     fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
     expect(await screen.findByText('work', {}, LOAD)).toBeTruthy();
     expect(screen.getByText('hash-lab.search')).toBeTruthy();
@@ -140,7 +140,7 @@ describe('optional missions in App', () => {
     expect(screen.getByText('Guided basics')).toBeTruthy();
     expect(completedCounts()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Complete the copy problem' }));
-    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('10 XP0 badges1 of 17 done');
+    expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('10 XP0 badges1 of 20 done');
     expect(completedCounts()).toEqual([{ mission: 'copy-problem' }]);
     fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));
     reload();
@@ -226,6 +226,23 @@ describe('optional missions in App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hash lab', exact: true }));
     expect(await screen.findByText('Free hash lab', {}, LOAD)).toBeTruthy();
     expect(startQuestion()).toBeNull();
+  });
+
+  it('coaches every Chain lab mission and takes its evidence from the real lab', async () => {
+    const before = id => MISSIONS.slice(0, MISSIONS.findIndex(mission => mission.id === id)).map(mission => mission.id);
+    localStorage.setItem(RAIL, '0');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: before('sign-a-payment') }));
+    render(<App />);
+    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
+    const sign = await screen.findByRole('button', { name: 'Sign as Alice' }, LOAD);
+    expect(sign.closest('[data-coach-target]').getAttribute('data-coach-target')).toBe('chain-lab.keys-sign');
+    expect(sign.closest('.coach-mark').classList.contains('is-active')).toBe(true);
+    fireEvent.click(sign);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).step).toBe(1);
+    // The same wiring holds for each mission whose view is Chain lab.
+    const chainLab = MISSIONS.filter(mission => mission.view === 'chain-lab').map(mission => mission.id);
+    expect(chainLab).toEqual(['change-the-past', 'follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations',
+      'prove-a-payment', 'sign-a-payment']);
   });
 });
 

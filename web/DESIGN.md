@@ -127,8 +127,9 @@ for fun: nothing is at stake", not "Back this miner".
   workbench they need. The Basics scenes are the exception: they come before
   the workbench and need a screen with nothing else on it.
 - Hash lab and Chain lab stay separate tools.
-- Chain lab offers three experiments within the same view: **Repair a chain**,
-  **Competing branches** and **Prove a payment**. The fork experiment has Competition and Rewrite history scenarios, a
+- Chain lab offers six experiments within the same view: **Repair a chain**,
+  **Competing branches**, **Prove a payment**, **Two nodes**, **Double spend** and
+  **Sign a payment**. The fork experiment has Competition and Rewrite history scenarios, a
   nominal hash-power split, two labelled histories and a visible selected branch.
   Keep Run/Stop and one-block stepping above the growing history. Runs stop after
   twelve new blocks. Shared ancestry is shown once; each branch states its valid
@@ -149,6 +150,24 @@ for fun: nothing is at stake", not "Back this miner".
   hash turns only the first diverging level red, with its level named in text. The
   verdict is live, so the experiment adds no filled action; "Reset example" restores
   the 16-transaction example.
+- **Two nodes** asks one prediction before each of its three deliveries (a fieldset
+  with two radio options). The deliver button, the one filled action, stays disabled
+  until a prediction is picked; the reveal names the prediction, whether it held and
+  why, in the status line under the observation. Reset clears the predictions and
+  moves focus to the first question.
+- **Double spend** sets the attacker's hash share (10, 25, 40 %) and the
+  confirmations the merchant waits (0, 1, 2, 3, 6). "Run one attempt" is the filled
+  action; "Run 100 attempts" is quieter. The last attempt shows the honest and the
+  attacker's secret chain as two rows of blocks with a "Merchant ships" marker; a
+  table compares reversed attempts with the model estimate per setting. Blocks are
+  drawn by hash share, nothing is hashed; the note says so and that the estimate
+  assumes an attacker who never gives up, while this one gives up 20 blocks behind.
+- **Sign a payment** shows Alice's and Bob's keys (private keys only behind a
+  disclosure), a Sign card with the signer choice and the filled "Sign as …"
+  action, and a Check card whose text and signature can be edited, a public key
+  choice and a live verdict. A quiet line names the cause the lab knows (changed
+  text, other key, edited signature). Keys are created per visit and never leave
+  the browser.
 
 ### Existing features in the workbench
 
@@ -248,7 +267,7 @@ decision, 2026-10-27):
   nothing is shared and no notice appears. The overflow menu keeps the same switch
   for later changes. A pre-ticked consent would not be consent; the policy names
   legitimate interest and the right to object instead.
-- **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement. Both experiments run independently of the workbench.
+- **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement, with a prediction before each delivery. Both experiments run independently of the workbench.
 - **Saved chain:** the simulator chain is kept in this browser and restored on
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
   in this browser · Reset starts over" (or that it is too long to save, or that
@@ -513,6 +532,17 @@ hash, target and link must pass while its signature remains invalid; ordinary
 mining remains paused. This teaches the difference without weakening any ledger
 or historical-repair rule. The new missions expose What you learned under their
 completed rail entries; explanations and experiment outcomes remain available.
+
+### Network, confirmation and key missions
+
+Three Chain lab missions sit in Going deeper. **Predict what two nodes choose**
+(after Follow the stronger chain) advances on revealed predictions, right or wrong:
+first the tie, then the switch to 4A. **Wait for confirmations** first needs a
+reversed payment at 0 confirmations, then 100 attempts at 6 confirmations with the
+same attacker share. **Sign a payment** (before Try to steal a coin) walks sign and
+check as Alice, a changed amount, then Bob's signature checked with Alice's key.
+Switching Chain lab experiments restarts an unfinished one of these missions, like
+the fork mission. A learner who finished the old track finds them open.
 
 ### Basics course
 
