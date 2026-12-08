@@ -334,7 +334,7 @@ export const MISSIONS = freeze([
       plain: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. The longer the shop waits, the further the cheat falls behind.',
       technical: 'The merchant ships after z confirmations while the attacker mines a private branch without the payment. The attacker wins only if that branch gets strictly more work after shipping. Keep the attacker share between both steps.'
     },
-    result: 'With no confirmation the attacker reversed the payment. Six confirmations made a reversal rare at the same hash share, though never impossible. Here each block goes to the attacker with the chance of its hash share; no real coins or network are involved.',
+    result: 'With no confirmation the attacker reversed the payment. Waiting for six confirmations made a reversal less likely at the same hash share, and rare for a small attacker; near half the hash power even six are not enough. Here each block goes to the attacker with the chance of its hash share; no real coins or network are involved.',
     reward: { xp: 80, badge: 'Patient merchant' }
   },
   {
