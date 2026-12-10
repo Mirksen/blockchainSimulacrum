@@ -8,6 +8,8 @@ Run each session individually. Let the learner work through Basics up to **Seale
 
 A complete explanation has three parts. Page 1 still fits. The new text changes the seal needed on page 2. Page 3 still fits its stored inputs, but must link to page 2's replacement seal to restore a valid chain. Record a correct selection with an unclear reason separately from a correct causal explanation.
 
+Let the learner reseal page 2. Before they repair page 3, ask what its stored link points to now. Have them update the link and reseal page 3, then identify the page that kept its original seal.
+
 Then let the learner mine once in the workbench. Ask what a visitor on another device can see and what would bring the learner back. Listen for the distinction between local balances and chain history and the public miner name and verified work. Ask about ranking and experiments only after hearing their own answer.
 
 Use one anonymous row per session: prior experience, first prediction, reason, help needed, revised explanation, local/public answer, reason to return. Report the actual count for each observation and retain contrary examples. Five sessions can uncover misunderstandings; they do not establish a population success rate.
