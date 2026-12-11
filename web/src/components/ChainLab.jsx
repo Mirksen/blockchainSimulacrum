@@ -1,7 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
-import { useEffect, useRef, useState } from 'react';
 import { inspectChain, remineBlock, sampleChain } from '../lib/chainLab';
 import { SEARCH_LIMIT } from '../lib/hashLab';
 import { CoachMark } from './workbench/CoachMark';
