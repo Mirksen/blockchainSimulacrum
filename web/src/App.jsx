@@ -2,6 +2,8 @@ import { captureBlockProof } from './lib/workbenchProof';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useWorkbenchSession } from './hooks/useWorkbenchSession';
 import { useMinerIdentity } from './hooks/useMinerIdentity';
+import { useMissionProgress } from './hooks/useMissionProgress';
+import { useTrackedScreen } from './hooks/useTrackedScreen';
 import { playMiningSuccessSound, playRecordSound, unlockMiningAudio } from './lib/sound';
 import { ownRow, recordOf } from './lib/records';
 import { telemetry } from './lib/telemetry';
@@ -100,7 +102,7 @@ function App() {
   const [theme, setTheme] = useState('dark');
   const [muted, setMuted] = useState(false);
   const soundEnabled = useRef(true);
-  const [progress, setProgress] = useState(() => missions.load(browserStorage()));
+  const { progress, report, choose, seen } = useMissionProgress(browserStorage());
   const [choice, setChoice] = useState(() => startChoice.load(browserStorage()));
   // The first visit shows the start question without rewriting the address.
   const [view, setView] = useState(() => (isFirstVisit(choice, progress) ? 'start' : viewFromHash()));
@@ -193,17 +195,24 @@ function App() {
       globalThis.removeEventListener('popstate', onHash);
     };
   }, []);
-  useEffect(() => { missions.save(browserStorage(), progress); }, [progress]);
-  // Counts each mission completed during this visit once. Progress loaded or migrated at start
-  // and skipped missions are already in the first list and send nothing.
-  const countedCompleted = useRef(progress.completed);
+  useTrackedScreen(profile ? 'miner-profile' : view);
+  const matchingExperiment = view !== 'chain-lab' ||
+    (!proofSource && chainExperiment === missions.experimentOf(active?.mission.id));
+  const visibleMission = !railCollapsed && !touring && active?.view === view && matchingExperiment ? active.mission : null;
+  const visibleStep = visibleMission ? active.step : null;
+  const { enabled: usageSharing } = useSyncExternalStore(telemetry.subscribe, telemetry.getSnapshot);
+  useEffect(() => { if (usageSharing) seen(visibleMission, visibleStep); }, [usageSharing, visibleMission, visibleStep, seen]);
+  const tourTracking = useRef({ active: false, reason: 'left_view' });
   useEffect(() => {
-    const previous = countedCompleted.current;
-    countedCompleted.current = progress.completed;
-    for (const id of progress.completed) {
-      if (!previous.includes(id)) void telemetry.track('mission_completed', { mission: id });
+    if (tourTracking.current.active === touring) return;
+    tourTracking.current.active = touring;
+    if (touring) {
+      tourTracking.current.reason = 'left_view';
+      void telemetry.track('tour_started');
+    } else {
+      void telemetry.track('tour_ended', { reason: tourTracking.current.reason });
     }
-  }, [progress.completed]);
+  }, [touring]);
   useEffect(() => { if (tourSeen) tour.markSeen(browserStorage()); }, [tourSeen]);
   useEffect(() => {
     if (!winner) return;
@@ -211,7 +220,6 @@ function App() {
     return () => clearTimeout(timer);
   }, [winner]);
 
-  const report = useCallback(event => setProgress(current => missions.reduce(current, event)), []);
   // What the session did: the winner notice with its sound, the lowering dialog and the
   // mission reports, all from its events.
   useEffect(() => session.subscribe((events, after) => {
@@ -273,6 +281,7 @@ function App() {
   // Done, Skip tour or Escape: seen for good, and focus goes where the active step needs the
   // learner, or to the workbench.
   const endTour = reason => {
+    tourTracking.current.reason = reason;
     setTourRun(0);
     setTourSeen(true);
     if (reason === 'empty') return;
@@ -305,7 +314,7 @@ function App() {
     startChoice.save(browserStorage(), next);
     setChoice(next);
     void telemetry.track('start_chosen', { choice: next });
-    setProgress(missions.setSkipped(progress, startChoice.skipsOf(next)));
+    choose(next);
     if (next === 'play') { navigate('workbench'); return; }
     expandRail();
     // The course opens its active scene, or its first one for a learner who is past it.

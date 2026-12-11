@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { telemetry } from '../../lib/telemetry';
 import { inspectPages, repairPages } from '../../lib/sealedPages';
 import './Basics.css';
 
@@ -26,6 +27,7 @@ export function PageChallenge() {
     const end = nextBroken + 1;
     const prefix = repairPages(pages.slice(0, end), 2).pages;
     setPages([...prefix, ...pages.slice(end)]);
+    if (end === pages.length) void telemetry.track('experiment_action', { view: 'page-challenge', action: 'pages_repaired' });
   }
 
   function toggle(i) {
@@ -52,7 +54,10 @@ export function PageChallenge() {
     <label htmlFor="page-reason">Why? Give your reason here or say it aloud.</label>
     <textarea id="page-reason" maxLength={500} rows={2} value={reason} readOnly={revealed}
       onChange={event => setReason(event.target.value)} placeholder="Your explanation stays on this page." />
-    {!revealed && <button type="button" className="btn btn-emphasized" onClick={() => setPages(edited)}>Change page 2 and check</button>}
+    {!revealed && <button type="button" className="btn btn-emphasized" onClick={() => {
+      setPages(edited);
+      void telemetry.track('experiment_action', { view: 'page-challenge', action: 'prediction_revealed', correct: matched });
+    }}>Change page 2 and check</button>}
     {revealed && <section className="challenge-comparison" aria-label="Compare your prediction">
       <p role="status">{matched ? 'Your prediction matches the checks.' : 'Your selection differed from the pages that needed new seals.'}</p>
       <p role="status">{checks.valid ? 'All three pages fit together again. Page 1 kept its original seal.' :

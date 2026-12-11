@@ -214,7 +214,26 @@ describe('operation telemetry boundaries', () => {
     await mine(result);rerender();rerender();
     expect(events('mining_started')).toHaveLength(1);
     expect(events('mining_completed')).toHaveLength(1);
-    expect(events('mining_completed')[0][1]).toEqual({difficulty:1,elapsed_ms:0,attempt_count:1,miner_count:1,transaction_count:0,block_height:1});
+    const [, start] = events('mining_started')[0];
+    const race = { difficulty: 1, mode: 'manual', slow_motion: false, block_height: 1,
+      miner_count: 1, transaction_count: 0, operation_id: expect.any(Number) };
+    expect(start).toEqual(race);
+    expect(events('mining_completed')[0][1]).toEqual({ ...race, operation_id: start.operation_id, elapsed_ms: 0, attempt_count: 1 });
+  });
+  it('counts a historical repair separately and pairs the result to its own start', async () => {
+    const { result } = renderHook(() => useWorkbenchSession(config));
+    await mine(result);
+    act(() => { actionsOf(result).tamper(1, 0, 1); });
+    let outcome;
+    await act(async () => { const pending = actionsOf(result).remine(1); await vi.runAllTimersAsync(); outcome = await pending; });
+    expect(outcome.ok).toBe(true);
+    expect(events('mining_completed')).toHaveLength(1);
+    expect(events('remine_started')).toHaveLength(1);
+    expect(events('remine_completed')).toHaveLength(1);
+    const [, start] = events('remine_started')[0];
+    expect(start).toMatchObject({ block_height: 1, mode: 'remine' });
+    expect(start.operation_id).not.toBe(events('mining_started')[0][1].operation_id);
+    expect(events('remine_completed')[0][1]).toMatchObject({ ...start, attempt_count: 1 });
   });
   it('records cancellation once when reset also cancels an existing attempt', async () => {
     forceHash('f'.repeat(64));

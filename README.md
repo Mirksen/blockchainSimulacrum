@@ -90,22 +90,25 @@ After publication, verify HTTPS, response headers, asset loading and the Start d
 
 Set `VITE_POSTHOG_PROJECT_TOKEN` in `web/.env.production.local` or the build environment, using the **public ingestion token** from the dedicated proofofwork.fyi EU project. See `web/.env.example`. The build rejects personal/secret key formats. A Vite variable is public client configuration: never put management credentials there. Without configuration, the app still works and usage sharing stays unavailable.
 
-Usage sharing is on by default (opt-out). A first visit shows a notice with a filled **OK** and a plain **Opt out** beside it and a link to the privacy policy in `web/public/privacy.html`; the same switch stays under **Usage sharing** in the menu. Browser privacy signals (GPC, Do Not Track) keep it off. The privacy policy gives a contact email and no postal address (Mirko, 2026-11-03); a unit test rejects its `[[…]]` placeholders. The preference is the only analytics value saved locally. A random visit identifier stays in memory and is replaced after opt-out; person profiles are disabled. There is no replay, DOM/form/clipboard autocapture, analytics script loading, persisted request queue, retry or unload beacon. Opt-out aborts pending requests and prevents subsequent sends; it cannot undo requests already received by PostHog. Offline/failed sends are dropped and never block the simulation.
+Usage sharing is on by default (opt-out). The first-visit notice links to the privacy policy and offers **OK** and **Opt out**. The setting is also available under **Usage sharing** in the menu. GPC and Do Not Track keep sharing off. The preference is the only analytics value saved locally. The random visit ID lives in memory and rotates on reload or opt-out. Analytics uses no cookies, profiles, replay, autocapture, remote scripts, persisted queue or retries. In-flight requests can finish after navigation. Opt-out aborts pending requests in the active page and prevents new ones. Offline or failed requests are dropped.
 
-The small transport uses the documented [Capture API](https://posthog.com/docs/api/capture), including the [manual exception schema](https://posthog.com/docs/error-tracking/installation/manual). CSP permits only the EU ingestion host in addition to this site's own resources. Every event has a generated event ID, app/schema identifier and client timestamp. Allowed operation fields are defined and tested in `web/src/lib/telemetry.js`:
+The transport uses the [PostHog Capture API](https://posthog.com/docs/api/capture) on the EU host. Events have an ID, a schema version and a timestamp. Automated production builds attach the Git commit as `release`. The app uses a field allowlist in [telemetry.js](web/src/lib/telemetry.js).
 
-| Events | Permitted operation data |
+| Events | Operation data |
 | --- | --- |
-| `app_opened` | No extra operation fields |
-| `demo_started`, `demo_completed`, `demo_failed`, `demo_cancelled` | Difficulty, resulting block count or a fixed failure code |
-| `mining_started`, `mining_completed`, `mining_cancelled`, `mining_failed` | Difficulty, elapsed milliseconds, attempt/miner/transaction counts, block height or a fixed reason |
-| `transaction_created`, `transaction_rejected` | Source, count, pending count or a fixed failure code |
-| `difficulty_changed`, `settings_changed` | Previous/current difficulty, fixed setting name, numeric/boolean/enumerated value |
-| `tamper_applied`, `chain_reset` | Block height or previous mined-block count |
-| `start_chosen`, `mission_completed` | The chosen starting point (`new`, `hash` or `play`) or the identifier of the completed mission |
-| `$exception` | Fixed source/type, generic message and positions in known loaded app assets |
+| `app_opened`, `view_opened`, `start_chosen` | App start, fixed view key or starting point (`new`, `hash`, `play`) |
+| `mission_started`, `mission_step_completed`, `mission_skipped`, `mission_completed` | Fixed mission and step keys or the choice that skipped a mission. A start is counted when guidance becomes visible or progress advances. Saved history creates no completion events. |
+| `tour_started`, `tour_ended` | Tour start and fixed end reason |
+| `experiment_opened`, `experiment_action` | Fixed lab/view, action and selected aggregate results such as number of attempts, confirmations or correctness. Guided and free play both count. |
+| `demo_started`, `demo_completed`, `demo_failed`, `demo_cancelled` | Difficulty, resulting block count or fixed failure reason |
+| `mining_*`, `remine_*` | Start, completion, cancellation or failure. Mode (manual, auto, demo or remine), block height, slow-motion flag, elapsed time, attempts, counts and a fixed reason where applicable. Pair a start and its result by visit ID and `operation_id`. A refusal before a search can have a failure event without a start or operation ID. |
+| `transaction_created`, `transaction_rejected` | Source, counts or fixed reason. Automatic refills use `auto`. Historical refills used `random`. |
+| `difficulty_changed`, `settings_changed` | Difficulty or setting key and typed value |
+| `tamper_applied`, `tamper_undone`, `chain_reset` | Block height, restored edit count or previous block count |
+| `leaderboard_request_failed`, `leaderboard_proof_accepted` | Fixed operation, error category and status on failure. Cancellations are excluded. |
+| `$exception` | Fixed source, browser error type, generic message and positions in observed production JS assets. The publicly served JS files reference their Vite source maps. |
 
-Keys, seed words, wallet/participant names, transaction references, arbitrary error messages, query strings and other free-text bodies are not included. Mining summaries are emitted at operation boundaries, never for individual hashes or progress renders.
+Wallet keys, seed words, participant names, payment text, query strings, and arbitrary messages are excluded. Mining results are sent at operation boundaries. App starts count document loads and re-enabling sharing. Daily active people and journeys across reloads cannot be derived from this data.
 
 The browser check intercepts PostHog requests; it never sends test data to a real dataset. CI supplies a synthetic public token and requires the default-on notice, the opt-out and the opt-in path. To run that path locally:
 

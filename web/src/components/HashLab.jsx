@@ -1,3 +1,5 @@
+import { useTrackedScreen } from '../hooks/useTrackedScreen';
+import { telemetry } from '../lib/telemetry';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { TextHashLab } from './TextHashLab';
 import { changedPositions, createTrial, findNonce, INITIAL_MESSAGE, meetsTarget, parseNonce, SEARCH_LIMIT } from '../lib/hashLab';
@@ -107,6 +109,8 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
           [difficulty]: { attempts: accepted.attempts, nonce: accepted.trial.nonce, hash: accepted.trial.hash } } }
         : state.comparison;
       dispatch({ type: 'result', ...accepted, comparison });
+      void telemetry.track('experiment_action', { view: 'hash-lab', experiment: 'header',
+        action: `work_${accepted.status}`, difficulty, attempt_count: accepted.attempts });
       if (lesson === 'work' && accepted.status === 'found') {
         // Persist before the mission event can remount this lab in free play.
         onWorkComparison?.(comparison);
@@ -193,6 +197,7 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
 // Text comes first; Bitcoin's header is a separate, explicit next experiment.
 export function HashLab(props) {
   const [headers, setHeaders] = useState(Boolean(props.workComparison));
+  useTrackedScreen('hash-lab', props.lesson || headers ? 'header' : 'text');
   // Only the work lesson guides this lab; text hashing is free play (the Basics course
   // teaches fingerprints).
   if (!props.lesson && !headers) return <TextHashLab onClose={props.onClose} onHeaders={() => setHeaders(true)} />;

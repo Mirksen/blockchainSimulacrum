@@ -1,0 +1,54 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { activeMission, activeStep, load, reduce, save, setSkipped } from '../lib/missions';
+import { skipsOf } from '../lib/startChoice';
+import { telemetry } from '../lib/telemetry';
+
+export function useMissionProgress(storage) {
+  const [progress, setProgress] = useState(() => load(storage));
+  // One ref for the current model so multiple observations in one browser action
+  // are reduced in order, even when React batches the resulting render.
+  const current = useRef(progress);
+  const started = useRef(new Set());
+  useEffect(() => { save(storage, progress); }, [storage, progress]);
+
+  const seen = useCallback((mission, step) => {
+    if (!mission || started.current.has(mission.id) || !telemetry.getSnapshot().enabled) return;
+    started.current.add(mission.id);
+    void telemetry.track('mission_started', { mission: mission.id, step: step.id });
+  }, []);
+
+  const report = useCallback(event => {
+    const before = current.current;
+    const after = reduce(before, event);
+    if (after === before) return;
+    current.current = after;
+    setProgress(after);
+    const active = activeStep(before);
+    if (!active) return;
+    const { mission, step } = active;
+    const completed = after.completed.includes(mission.id);
+    if (completed || after.step > before.step) {
+      seen(mission, step);
+      const end = completed ? mission.steps.length : after.step;
+      for (const finished of mission.steps.slice(before.step, end)) {
+        void telemetry.track('mission_step_completed', { mission: mission.id, step: finished.id });
+      }
+      if (completed) void telemetry.track('mission_completed', { mission: mission.id });
+    }
+  }, [seen]);
+
+  const choose = useCallback(choice => {
+    const before = current.current;
+    const after = setSkipped(before, skipsOf(choice));
+    if (after === before) return;
+    current.current = after;
+    setProgress(after);
+    for (const mission of after.skipped) {
+      if (!before.skipped.includes(mission)) void telemetry.track('mission_skipped', { mission, choice });
+    }
+    const previous = activeMission(before);
+    if (previous && after.skipped.includes(previous.id)) started.current.delete(previous.id);
+  }, []);
+
+  return { progress, report, choose, seen };
+}

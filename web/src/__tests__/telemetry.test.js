@@ -38,7 +38,7 @@ describe('explicit PostHog event transport', () => {
         expect(request).toHaveBeenCalledTimes(1);
         expect(request.mock.calls[0][0]).toBe(INGEST_URL);
         expect(payloads()[0]).toMatchObject({ event:'app_opened', distinct_id:'00000000-0000-4000-8000-000000000001', properties:{app:'proofofwork.fyi',schema_version:1,$process_person_profile:false} });
-        expect(request.mock.calls[0][1]).toMatchObject({credentials:'omit',referrerPolicy:'no-referrer',keepalive:false});
+        expect(request.mock.calls[0][1]).toMatchObject({credentials:'omit',referrerPolicy:'no-referrer',keepalive:true});
         expect([...values.keys()]).toEqual([CONSENT_KEY]);
     });
     it('uses a strict field allowlist and rejects free-text numeric fields', async () => {
@@ -71,6 +71,40 @@ describe('explicit PostHog event transport', () => {
         expect(payloads()[1].properties.value).toBeUndefined();
         expect(JSON.stringify(payloads())).not.toContain('synthetic memo');
         expect(JSON.stringify(payloads())).not.toContain('synthetic entered label');
+    });
+    it('keeps fractional target seconds within their own numeric schema', async () => {
+        const { client, payloads } = fixture();
+        for (const value of [11.5, 0.9, 60.1, true, '11.5']) {
+            await client.track('settings_changed', { setting: 'target_block_time', value });
+        }
+        expect(payloads().map(payload => payload.properties.value)).toEqual([11.5, undefined, undefined, undefined, undefined]);
+    });
+    it('only accepts steps belonging to the named mission', async () => {
+        const { client, payloads } = fixture();
+        const [first, second] = MISSIONS;
+        for (const step of [first.steps[0].id, second.steps[0].id]) {
+            await client.track('mission_step_completed', { mission: first.id, step, hash: 'synthetic secret hash' });
+        }
+        expect(payloads().map(payload => payload.properties.step)).toEqual([first.steps[0].id, undefined]);
+        expect(JSON.stringify(payloads())).not.toContain('synthetic secret hash');
+    });
+    it('accepts a lazily loaded build chunk but strips query and unobserved scripts', async () => {
+        const resources = vi.spyOn(globalThis, 'performance', 'get').mockReturnValue({ getEntriesByType: () => [
+            { name: 'https://example.test/assets/ChainLab-AbC123_X.js?private=marker' },
+            { name: 'https://other.test/assets/ChainLab-AbC123_X.js' }
+        ] });
+        try {
+            const { client, payloads } = fixture({ assets: undefined, release: 'a'.repeat(40) });
+            const error = new Error('synthetic private marker');
+            error.stack = 'lab@https://example.test/assets/ChainLab-AbC123_X.js?private=marker:1:20\n' +
+                'another@https://example.test/assets/Unobserved-AbC123_X.js:2:30';
+            await client.reportError(error, 'window');
+            expect(payloads()[0].properties.release).toBe('a'.repeat(40));
+            expect(payloads()[0].properties.$exception_list[0].stacktrace.frames).toEqual([
+                { platform: 'custom', lang: 'javascript', function: '<app>', filename: 'https://example.test/assets/ChainLab-AbC123_X.js', lineno: 1, colno: 20, in_app: true }
+            ]);
+            expect(JSON.stringify(payloads())).not.toMatch(/private=marker|Unobserved|private marker/);
+        } finally { resources.mockRestore(); }
     });
     it('counts the starting point and completed missions with fixed values only', async () => {
         const { client, request, payloads } = fixture(); client.setEnabled(true);
@@ -174,7 +208,7 @@ describe('explicit PostHog event transport', () => {
         expect(request).toHaveBeenCalledTimes(1);
         const exception=payloads()[0].properties.$exception_list[0];
         expect(exception.type).toBe('TypeError');expect(exception.value).toBe('Unexpected application error');
-        expect(exception.stacktrace.frames).toEqual([{platform:'custom',lang:'javascript',function:'<app>',filename:'/assets/app-synthetic.js',lineno:12,colno:34,in_app:true}]);
+        expect(exception.stacktrace.frames).toEqual([{platform:'custom',lang:'javascript',function:'<app>',filename:'https://example.test/assets/app-synthetic.js',lineno:12,colno:34,in_app:true}]);
         const text=JSON.stringify(payloads());expect(text).not.toContain('private memo');expect(text).not.toContain('syntheticName');expect(text).not.toContain('private=marker');expect(text).not.toContain('other.test');
     });
 });
