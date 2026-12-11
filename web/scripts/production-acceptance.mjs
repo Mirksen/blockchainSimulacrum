@@ -7,6 +7,8 @@ import { chromium } from 'playwright';
 import { asReturningVisitor, menu } from './workbench.helpers.mjs';
 
 const BASE_URL = 'https://proofofwork.fyi';
+const PROBE_EVENTS = { app_opened: 1, demo_started: 1, demo_completed: 1,
+  mining_started: 2, mining_completed: 2, transaction_created: 1, $exception: 1 };
 const INGEST_URL = 'https://eu.i.posthog.com/i/v0/e/';
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 
@@ -82,6 +84,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
     page.setDefaultTimeout(15000);
     let consent = false;
+    await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
     await page.route('https://eu.i.posthog.com/**', async route => {
       const request = route.request();
       try {
@@ -89,7 +92,11 @@ async function main() {
         if (request.method() === 'OPTIONS') { await route.continue(); return; }
         assert.equal(request.method(), 'POST');
         const body = request.postDataJSON();
+        // The isolated leaderboard is deliberately unavailable in this probe.
+        if (body.event === 'leaderboard_request_failed') { await route.abort(); return; }
         authorizeCapture(body, fingerprint, consent);
+        assert.ok(Object.hasOwn(PROBE_EVENTS, body.event), 'Unexpected production probe event');
+        assert.ok(record.events.filter(item => item.event === body.event).length < PROBE_EVENTS[body.event], 'Production probe event limit exceeded');
         record.events.push({ event: body.event, distinct_id: body.distinct_id, timestamp: body.timestamp, properties: body.properties });
         await route.continue();
       } catch (error) {
@@ -103,7 +110,9 @@ async function main() {
       }
     });
     page.on('requestfailed', request => {
-      if (request.url() === INGEST_URL) record.request_failures.push(request.failure()?.errorText);
+      if (request.url() === INGEST_URL && request.postDataJSON()?.event !== 'leaderboard_request_failed') {
+        record.request_failures.push(request.failure()?.errorText);
+      }
     });
     const responseFor = event => page.waitForResponse(response => response.url() === INGEST_URL &&
       response.request().method() === 'POST' && response.request().postDataJSON()?.event === event, { timeout: 15000 });
@@ -147,8 +156,7 @@ async function main() {
     assert.equal(record.responses.length, 9);
     assert.ok(record.responses.every(response => response.status === 200));
     assert.deepEqual(record.request_failures, []);
-    for (const [event, count] of Object.entries({ app_opened: 1, demo_started: 1, demo_completed: 1,
-      mining_started: 2, mining_completed: 2, transaction_created: 1, $exception: 1 })) {
+    for (const [event, count] of Object.entries(PROBE_EVENTS)) {
       assert.equal(record.events.filter(item => item.event === event).length, count);
     }
     assert.ok(!JSON.stringify(record.events).includes('synthetic-production-private-marker'));

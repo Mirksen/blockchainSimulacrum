@@ -3,6 +3,7 @@
 // server could not be reached or answered with something unreadable).
 import { NAME_RE, POOL_ERRORS } from '../../../shared/pool-proof.mjs';
 import { GENESIS, proofPrefix } from './poolProof';
+import { telemetry } from './telemetry';
 
 export const POOL_API = (import.meta.env?.VITE_POOL_API || 'https://api.proofofwork.fyi').replace(/\/+$/, '');
 export const POOL_TIMEOUT_MS = 10_000;
@@ -94,6 +95,21 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   }
 }
 
+async function observe(operation, read) {
+  try {
+    const result = await read();
+    if (operation === 'submit_proof') void telemetry.track('leaderboard_proof_accepted');
+    return result;
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      const status = error?.status ?? 0;
+      const reason = error?.code ?? (status >= 500 ? 'server' : status >= 400 ? 'rejected' : 'invalid');
+      void telemetry.track('leaderboard_request_failed', { operation, status, reason });
+    }
+    throw error;
+  }
+}
+
 const invalidAnswer = () => poolError(0, 'The leaderboard server sent an unreadable answer.', 'invalid');
 const HASH = /^[0-9a-f]{64}$/;
 const isRound = round => Boolean(round) && Number.isSafeInteger(round.height) && round.height >= 0 && HASH.test(round.hash ?? '');
@@ -111,56 +127,64 @@ const isSummary = summary => Boolean(summary) &&
 // The round to mine. The client rebuilds the prefix itself, so a server answering for
 // another chain or another name is refused instead of mined.
 export async function getChallenge(name, { signal } = {}) {
-  const challenge = await request(`/api/challenge?name=${encodeURIComponent(name)}`, { signal });
-  if (!challenge || challenge.name !== name || !isRound(challenge.round) || !Number.isInteger(challenge.minZeros) ||
-    !Number.isSafeInteger(challenge.windowStart) || challenge.windowStart > challenge.round.height ||
-    challenge.minZeros < 1 || challenge.minZeros > 64 || challenge.genesisHash !== GENESIS.hash ||
-    challenge.prefix !== proofPrefix(GENESIS.hash, challenge.round, name)) throw invalidAnswer();
-  return challenge;
+  return observe('challenge', async () => {
+    const challenge = await request(`/api/challenge?name=${encodeURIComponent(name)}`, { signal });
+    if (!challenge || challenge.name !== name || !isRound(challenge.round) || !Number.isInteger(challenge.minZeros) ||
+      !Number.isSafeInteger(challenge.windowStart) || challenge.windowStart > challenge.round.height ||
+      challenge.minZeros < 1 || challenge.minZeros > 64 || challenge.genesisHash !== GENESIS.hash ||
+      challenge.prefix !== proofPrefix(GENESIS.hash, challenge.round, name)) throw invalidAnswer();
+    return challenge;
+  });
 }
 
 // `proof` is { header, coinbase, branch } of a mined block (poolProof.js).
 export function submitProof({ name, round }, proof, { signal } = {}) {
-  return request('/api/shares', { method: 'POST', body: { name, round: { height: round.height, hash: round.hash }, ...proof }, signal });
+  return observe('submit_proof', () => request('/api/shares', { method: 'POST', body: { name, round: { height: round.height, hash: round.hash }, ...proof }, signal }));
 }
 
 // { recent: { from, to, rows } | null, allTime: rows }; malformed rows are dropped.
 export async function getLeaderboard({ signal } = {}) {
-  const board = await request('/api/leaderboard', { signal });
-  const recentOk = board?.recent === null || (Number.isSafeInteger(board?.recent?.from) && Number.isSafeInteger(board.recent.to) &&
-    board.recent.from <= board.recent.to && Array.isArray(board.recent.rows));
-  if (!board || !Array.isArray(board.allTime) || !recentOk) {
-    throw invalidAnswer();
-  }
-  return {
-    recent: board.recent ? { from: board.recent.from, to: board.recent.to, rows: board.recent.rows.filter(isRow) } : null,
-    allTime: board.allTime.filter(isRow),
-  };
+  return observe('leaderboard', async () => {
+    const board = await request('/api/leaderboard', { signal });
+    const recentOk = board?.recent === null || (Number.isSafeInteger(board?.recent?.from) && Number.isSafeInteger(board.recent.to) &&
+      board.recent.from <= board.recent.to && Array.isArray(board.recent.rows));
+    if (!board || !Array.isArray(board.allTime) || !recentOk) {
+      throw invalidAnswer();
+    }
+    return {
+      recent: board.recent ? { from: board.recent.from, to: board.recent.to, rows: board.recent.rows.filter(isRow) } : null,
+      allTime: board.allTime.filter(isRow),
+    };
+  });
 }
 
 // { name, rank: { window, allTime }, blocks } of one miner name. An answer for another
 // name is refused; malformed blocks are dropped, and each kept block carries the name, so
 // it verifies like a leaderboard row. A name without blocks fails with code 'unknown-name'.
 export async function getMiner(name, { signal } = {}) {
-  const miner = await request(`/api/miner?name=${encodeURIComponent(name)}`, { signal });
-  if (!miner || miner.name !== name || !miner.rank || !isRank(miner.rank.window) || !isRank(miner.rank.allTime) ||
-    !Array.isArray(miner.blocks) || (miner.summary !== undefined && (!isSummary(miner.summary?.allTime) ||
-      (miner.summary.window !== null && !isSummary(miner.summary.window))))) throw invalidAnswer();
-  return {
-    name,
-    ...(miner.summary ? { summary: miner.summary } : {}),
-    rank: { window: miner.rank.window, allTime: miner.rank.allTime },
-    blocks: miner.blocks.filter(block => isBlock(block) && typeof block.inWindow === 'boolean' && Number.isFinite(block.foundAt) && (block.rank === undefined || isRank(block.rank)))
-      .map(block => ({ ...block, name })),
-  };
+  return observe('miner', async () => {
+    const miner = await request(`/api/miner?name=${encodeURIComponent(name)}`, { signal });
+    if (!miner || miner.name !== name || !miner.rank || !isRank(miner.rank.window) || !isRank(miner.rank.allTime) ||
+      !Array.isArray(miner.blocks) || (miner.summary !== undefined && (!isSummary(miner.summary?.allTime) ||
+        (miner.summary.window !== null && !isSummary(miner.summary.window))))) throw invalidAnswer();
+    return {
+      name,
+      ...(miner.summary ? { summary: miner.summary } : {}),
+      rank: { window: miner.rank.window, allTime: miner.rank.allTime },
+      blocks: miner.blocks.filter(block => isBlock(block) && typeof block.inWindow === 'boolean' && Number.isFinite(block.foundAt) && (block.rank === undefined || isRank(block.rank)))
+        .map(block => ({ ...block, name })),
+    };
+  });
 }
 
 // Recent finished rounds, derived from the same bounded storage as the board.
 export async function getRounds({ signal } = {}) {
-  const answer = await request('/api/rounds', { signal });
-  if (!answer || answer.genesisHash !== GENESIS.hash || !Array.isArray(answer.rounds) || answer.rounds.length > 20 ||
-    !answer.rounds.every(row => Boolean(row) && isRound(row.round) && isValidPoolName(row.name) && HASH.test(row.bestHash) &&
-      Number.isInteger(row.bestZeros) && row.bestZeros >= 0 && row.bestZeros <= 64 &&
-      Number.isSafeInteger(row.proofs) && row.proofs > 0 && Number.isSafeInteger(row.miners) && row.miners > 0)) throw invalidAnswer();
-  return answer.rounds;
+  return observe('rounds', async () => {
+    const answer = await request('/api/rounds', { signal });
+    if (!answer || answer.genesisHash !== GENESIS.hash || !Array.isArray(answer.rounds) || answer.rounds.length > 20 ||
+      !answer.rounds.every(row => Boolean(row) && isRound(row.round) && isValidPoolName(row.name) && HASH.test(row.bestHash) &&
+        Number.isInteger(row.bestZeros) && row.bestZeros >= 0 && row.bestZeros <= 64 &&
+        Number.isSafeInteger(row.proofs) && row.proofs > 0 && Number.isSafeInteger(row.miners) && row.miners > 0)) throw invalidAnswer();
+    return answer.rounds;
+  });
 }

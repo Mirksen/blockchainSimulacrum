@@ -693,7 +693,25 @@ try {
   const transaction=responseFor('transaction_created');await form.getByRole('button',{name:'Add to mempool'}).click();await transaction;
   await menu(page, 'Settings');
   await settings.getByLabel('Coin name',{exact:true}).fill('PrivateFixtureLabel');
+  const fractional = responseFor('settings_changed');
+  await settings.getByLabel('Target block time',{exact:true}).fill('11.5');
+  assert.equal((await fractional).request().postDataJSON().properties.value, 11.5);
   await settings.getByRole('button',{name:'Done'}).click();
+  const chainView = responseFor('view_opened');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Chain lab', exact: true }).click();
+  assert.equal((await chainView).request().postDataJSON().properties.view, 'chain-lab');
+  const experiments = page.getByRole('navigation', { name: 'Chain lab experiment' });
+  await experiments.getByRole('button', { name: 'Double spend', exact: true }).click();
+  const labRun = responseFor('experiment_action');
+  await page.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
+  const labPayload = (await labRun).request().postDataJSON().properties;
+  assert.equal(labPayload.experiment, 'confirmations');
+  assert.equal(labPayload.action, 'double_spend_run');
+  assert.equal(labPayload.attempt_count, 100);
+  await page.getByRole('button', { name: 'Back to simulator', exact: true }).click();
+  const demoRace = summaries[0].properties;
+  assert.equal(demoRace.mode, 'demo');
+  assert.equal(demoRace.operation_id, telemetryRequests.find(event => event.event === 'mining_started').properties.operation_id);
   const exception=responseFor('$exception');
   await page.evaluate(()=>{
    const error=new TypeError('private-fixture-error');

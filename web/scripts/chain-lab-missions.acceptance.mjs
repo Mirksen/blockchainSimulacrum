@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { MISSIONS } from '../src/lib/missions.js';
 import { asReturningVisitor, progressBefore } from './workbench.helpers.mjs';
 
 // Browser acceptance for the Chain lab missions Two nodes, Double spend and Sign a payment.
 // Chain lab neither mines in the workbench nor contacts the pool, so these flows also run
-// against the live site; PostHog and the pool API are refused like in new-missions.
+// against the live site with analytics intercepted and the pool API isolated.
 
 async function missionPage(browser, baseURL, id) {
   const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
-  await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+  const events = [];
+  await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
+  await context.route('https://eu.i.posthog.com/**', async route => {
+    if (route.request().method() === 'POST') events.push(route.request().postDataJSON());
+    await route.fulfill({ json: { status: 1 }, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await context.addInitScript(() => localStorage.setItem('pow.analytics.enabled', 'true'));
   await asReturningVisitor(context);
   const page = await context.newPage();
   page.setDefaultTimeout(60000);
@@ -16,22 +23,28 @@ async function missionPage(browser, baseURL, id) {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(baseURL);
   await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-  // CI builds with usage sharing configured. Answer its independent notice
-  // through the real control before it can cover a lower mission action.
-  const notice = page.locator('.usage-consent');
-  if (await notice.isVisible()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
   // The fixture is written once, before any mission action: every earlier mission completed.
   await page.evaluate(progress => {
     localStorage.setItem('proofofwork-missions', JSON.stringify(progress));
     localStorage.setItem('proofofwork-rail-collapsed', '0');
   }, progressBefore(id));
   await page.reload();
-  return { context, page, errors };
+  return { context, page, errors, events };
 }
 const progress = page => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
 const coach = (page, target) => page.locator(`[data-coach-target="${target}"].is-active`);
 const stepIs = (page, step) => page.waitForFunction(expected => JSON.parse(localStorage.getItem('proofofwork-missions')).step === expected, step);
 const completed = (page, id) => page.waitForFunction(mission => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes(mission), id);
+
+async function verifyMissionEvents(page, events, id) {
+  if (process.env.EXPECT_POSTHOG !== '1') return;
+  await page.waitForLoadState('networkidle');
+  const steps = MISSIONS.find(mission => mission.id === id).steps.map(step => step.id);
+  const relevant = events.filter(({ properties }) => properties.mission === id);
+  assert.deepEqual(relevant.filter(({ event }) => event === 'mission_started').map(({ properties }) => properties.step), [steps[0]]);
+  assert.deepEqual([...new Set(relevant.filter(({ event }) => event === 'mission_step_completed').map(({ properties }) => properties.step))], steps);
+  assert.equal(relevant.filter(({ event }) => event === 'mission_completed').length, 1);
+}
 
 // Show me opens Chain lab on the mission's experiment.
 async function showMe(page, title, experiment) {
@@ -44,7 +57,7 @@ async function showMe(page, title, experiment) {
 }
 
 export async function verifyTwoNodesMission(browser, baseURL, output) {
-  const { context, page, errors } = await missionPage(browser, baseURL, 'predict-two-nodes');
+  const { context, page, errors, events } = await missionPage(browser, baseURL, 'predict-two-nodes');
   try {
     const lab = await showMe(page, 'Two nodes', 'Two nodes');
     await coach(page, 'chain-lab.nodes-predict').waitFor();
@@ -72,6 +85,7 @@ export async function verifyTwoNodesMission(browser, baseURL, output) {
     await sw.click();
     await status.getByText(/You predicted Block 4A\. Your prediction held\./).waitFor();
     await completed(page, 'predict-two-nodes');
+    await verifyMissionEvents(page, events, 'predict-two-nodes');
     await page.screenshot({ path: join(output, 'mission-two-nodes-complete.png'), fullPage: true });
     await page.reload();
     assert.ok((await progress(page)).completed.includes('predict-two-nodes'), 'Completion survives reload');
@@ -85,7 +99,7 @@ const resultRows = lab => lab.locator('.double-spend-results tbody tr')
   .evaluateAll(rows => rows.map(row => [...row.cells].slice(0, 4).map(cell => cell.textContent.trim())));
 
 export async function verifyConfirmationsMission(browser, baseURL, output) {
-  const { context, page, errors } = await missionPage(browser, baseURL, 'wait-for-confirmations');
+  const { context, page, errors, events } = await missionPage(browser, baseURL, 'wait-for-confirmations');
   try {
     const lab = await showMe(page, 'Double spend and confirmations', 'Double spend');
     await coach(page, 'chain-lab.confirmations-run').waitFor();
@@ -115,6 +129,7 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
     await status.getByText(/^100 attempts at 40 % and 6 confirmations: \d+ reversed\.$/).waitFor();
     await completed(page, 'wait-for-confirmations');
+    await verifyMissionEvents(page, events, 'wait-for-confirmations');
     const rows = await resultRows(lab);
     assert.equal(rows.length, 2, `Both settings in the table: ${JSON.stringify(rows)}`);
     assert.deepEqual(rows[0].slice(0, 3), ['40 %', '0', String(attempts)], `0 confirmations row: ${JSON.stringify(rows)}`);
@@ -127,7 +142,7 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
 }
 
 export async function verifySignPaymentMission(browser, baseURL, output) {
-  const { context, page, errors } = await missionPage(browser, baseURL, 'sign-a-payment');
+  const { context, page, errors, events } = await missionPage(browser, baseURL, 'sign-a-payment');
   try {
     const lab = await showMe(page, 'Keys and signatures', 'Sign a payment');
     await coach(page, 'chain-lab.keys-sign').waitFor();
@@ -166,6 +181,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
     assert.equal(await checkText.inputValue(), signed, 'Signing copies the original payment into the check');
     await verdict.getByText(/Why: Bob signed it with Bob’s private key, not Alice’s\./).waitFor();
     await completed(page, 'sign-a-payment');
+    await verifyMissionEvents(page, events, 'sign-a-payment');
     await page.screenshot({ path: join(output, 'mission-sign-payment-complete.png'), fullPage: true });
     await page.reload();
     assert.ok((await progress(page)).completed.includes('sign-a-payment'), 'Completion survives reload');

@@ -9,8 +9,25 @@ const count = value => Number.isSafeInteger(value) && value >= 0;
 const difficulty = value => Number.isInteger(value) && value >= MIN_DIFFICULTY && value <= MAX_DIFFICULTY;
 const oneOf = (...values) => value => values.includes(value);
 const source = oneOf('manual', 'auto', 'demo', 'random');
+const bool = value => typeof value === 'boolean';
+const between = (min, max) => value => Number.isFinite(value) && value >= min && value <= max;
+const integerBetween = (min, max) => value => count(value) && value >= min && value <= max;
+const missions = new Map(MISSIONS.map(mission => [mission.id, new Set(mission.steps.map(step => step.id))]));
+const step = (value, { mission }) => missions.get(mission)?.has(value);
+const settingValues = {
+    halving_interval: integerBetween(2, 100), target_block_time: between(1, 60), hashpower: integerBetween(0, 100),
+    miner_enabled: bool, theme: oneOf('light', 'dark'), sound: bool, auto_mine: bool, auto_transact: bool, slow_motion: bool
+};
+const view = oneOf('start', 'basics', 'page-challenge', 'workbench', 'hash-lab', 'chain-lab', 'pool', 'miner-profile');
+const experiment = oneOf('repair', 'fork', 'nodes', 'confirmations', 'merkle', 'keys', 'text', 'header');
+const action = oneOf('work_found', 'work_stopped', 'work_exhausted', 'chain_remined', 'fork_round',
+    'merkle_checked', 'nodes_revealed', 'double_spend_run', 'signature_checked', 'prediction_revealed', 'pages_repaired');
+const operation = oneOf('challenge', 'submit_proof', 'leaderboard', 'miner', 'rounds');
+const releaseHash = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const reason = oneOf('busy', 'invalid_amount', 'invalid_fee', 'same_wallet', 'wallet_not_found', 'insufficient_funds', 'invalid_reference', 'no_miners', 'no_transactions', 'cancelled', 'invalid_state', 'reward_too_small', 'unexpected');
-const metrics = { difficulty, elapsed_ms: count, attempt_count: count, miner_count: count, transaction_count: count };
+const mining = { difficulty, operation_id: count, mode: oneOf('manual', 'auto', 'demo', 'remine'),
+    block_height: count, slow_motion: bool, miner_count: count, transaction_count: count };
+const metrics = { ...mining, elapsed_ms: count, attempt_count: count, miner_count: count, transaction_count: count };
 const SCHEMAS = {
     app_opened: {},
     demo_started: { difficulty },
@@ -19,22 +36,54 @@ const SCHEMAS = {
     demo_cancelled: {},
     transaction_created: { source, count, pending_count: count },
     transaction_rejected: { source, reason },
-    mining_started: { difficulty, miner_count: count, transaction_count: count },
-    mining_completed: { ...metrics, block_height: count },
-    mining_cancelled: { ...metrics, reason: oneOf('user_stop', 'reset', 'unmount') },
+    mining_started: mining,
+    mining_completed: metrics,
+    mining_cancelled: { ...metrics, reason: oneOf('user_stop', 'reset', 'unmount', 'rejected') },
     mining_failed: { ...metrics, reason },
+    remine_started: mining,
+    remine_completed: metrics,
+    remine_cancelled: { ...metrics, reason: oneOf('user_stop', 'reset', 'unmount', 'rejected') },
+    remine_failed: { ...metrics, reason },
     difficulty_changed: { previous: difficulty, value: difficulty },
     settings_changed: {
-        setting: oneOf('halving_interval', 'target_block_time', 'hashpower', 'miner_enabled', 'theme', 'sound', 'coin_label'),
-        value: value => typeof value === 'boolean' || (count(value) && value <= 100) || value === 'light' || value === 'dark'
+        setting: setting => Object.hasOwn(settingValues, setting),
+        value: (value, { setting }) => Object.hasOwn(settingValues, setting) && settingValues[setting](value)
     },
     tamper_applied: { block_height: count },
+    tamper_undone: { block_height: count, restored_count: count },
     chain_reset: { previous_block_count: count },
     start_chosen: { choice: oneOf('new', 'hash', 'play') },
-    mission_completed: { mission: oneOf(...MISSIONS.map(mission => mission.id)) }
+    view_opened: { view },
+    mission_started: { mission: value => missions.has(value), step },
+    mission_step_completed: { mission: value => missions.has(value), step },
+    mission_skipped: { mission: value => missions.has(value), choice: oneOf('new', 'hash', 'play') },
+    mission_completed: { mission: value => missions.has(value) },
+    tour_started: {},
+    tour_ended: { reason: oneOf('done', 'skip', 'empty', 'left_view') },
+    experiment_opened: { view, experiment },
+    experiment_action: { view, experiment, action, difficulty, attempt_count: count, reversed_count: count,
+        confirmations: integerBetween(0, 6), share: integerBetween(0, 100), valid: bool, correct: bool,
+        stage: oneOf('tie', 'extend', 'switch') },
+    leaderboard_request_failed: { operation, status: value => value === 0 || integerBetween(400, 599)(value),
+        reason: oneOf('timeout', 'network', 'invalid', 'name-unavailable', 'unknown-name', 'server', 'rejected') },
+    leaderboard_proof_accepted: {}
 };
 const ERROR_TYPES = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError'];
 const ERROR_SOURCES = ['window', 'promise', 'react', 'mining', 'demo'];
+const BUILD_ASSET = /^\/assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.js$/;
+
+function loadedAssets(origin) {
+    const urls = [
+        ...Array.from(globalThis.document?.scripts || [], script => script.src),
+        ...(globalThis.performance?.getEntriesByType?.('resource') || []).map(entry => entry.name)
+    ];
+    return urls.flatMap(name => {
+        try {
+            const url = new URL(name);
+            return url.origin === origin && BUILD_ASSET.test(url.pathname) ? [url.pathname] : [];
+        } catch { return []; }
+    });
+}
 
 export function failureCode(error) {
     const message = typeof error?.message === 'string' ? error.message : '';
@@ -62,15 +111,15 @@ function safeException(error, origin, assets) {
     const type = ERROR_TYPES.includes(error?.name) ? error.name : 'Error';
     const frames = [];
     const stack = typeof error?.stack === 'string' ? error.stack.slice(0, 8000) : '';
-    for (const line of stack.split('\n').slice(1, 16)) {
-        const match = line.match(/([^\s()]+):(\d+):(\d+)\)?$/);
+    for (const line of stack.split('\n').slice(0, 16)) {
+        const match = line.match(/((?:https?:\/\/|\/assets\/)[^\s()]+):(\d+):(\d+)\)?$/);
         if (!match) continue;
         try {
             const url = new URL(match[1], origin);
-            // Only actual loaded app assets, with no query, host, function names
+            // Only actual loaded app assets, with no query, user-provided origin, function names
             // or original exception message, may leave the browser.
             if (url.origin !== origin || !assets.includes(url.pathname)) continue;
-            frames.push({ platform: 'custom', lang: 'javascript', function: '<app>', filename: url.pathname, lineno: Number(match[2]), colno: Number(match[3]), in_app: true });
+            frames.push({ platform: 'custom', lang: 'javascript', function: '<app>', filename: origin + url.pathname, lineno: Number(match[2]), colno: Number(match[3]), in_app: true });
         } catch { /* Unknown stack format is omitted. */ }
     }
     return { type, value: 'Unexpected application error', mechanism: { handled: false, synthetic: false }, stacktrace: { type: 'raw', frames } };
@@ -82,9 +131,7 @@ export function createTelemetry({
     privacySignal = () => globalThis.navigator?.doNotTrack === '1' || globalThis.navigator?.globalPrivacyControl === true,
     id = () => globalThis.crypto.randomUUID(), now = () => Date.now(), timeoutMs = 5000,
     origin = globalThis.location?.origin || 'https://proofofwork.fyi',
-    assets = Array.from(globalThis.document?.scripts || []).flatMap(script => {
-        try { const url = new URL(script.src); return url.origin === globalThis.location.origin && url.pathname.startsWith('/assets/') ? [url.pathname] : []; } catch { return []; }
-    })
+    assets, release = ''
 } = {}) {
     // Only a public ingestion token is valid here. No personal/project secret keys.
     const configured = /^phc_[A-Za-z0-9]+$/.test(projectToken);
@@ -111,13 +158,13 @@ export function createTelemetry({
             visitor ||= id();
             const payload = {
                 api_key: projectToken, event, distinct_id: visitor,
-                properties: { ...properties, event_id: id(), app: 'proofofwork.fyi', schema_version: 1, $process_person_profile: false, $geoip_disable: true },
+                properties: { ...properties, ...(releaseHash(release) ? { release } : {}), event_id: id(), app: 'proofofwork.fyi', schema_version: 1, $process_person_profile: false, $geoip_disable: true },
                 timestamp: new Date(now()).toISOString()
             };
             pending.add(controller);
             timer = setTimeout(() => controller.abort(), timeoutMs);
             const response = await request(INGEST_URL, {
-                method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: false,
+                method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: true,
                 headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal
             });
             return response.ok;
@@ -129,7 +176,7 @@ export function createTelemetry({
             if (!Object.hasOwn(SCHEMAS, event)) return Promise.resolve(false);
             const safe = {};
             for (const [key, validate] of Object.entries(SCHEMAS[event])) {
-                if (validate(properties[key])) safe[key] = properties[key];
+                if (validate(properties[key], properties)) safe[key] = properties[key];
             }
             return send(event, safe);
         } catch { return Promise.resolve(false); }
@@ -154,7 +201,7 @@ export function createTelemetry({
             try {
                 if (!allowed() || !online() || !ERROR_SOURCES.includes(source)) return Promise.resolve(false);
                 if (error && typeof error === 'object') { if (seenErrors.has(error)) return Promise.resolve(false); seenErrors.add(error); }
-                const exception = safeException(error, origin, assets);
+                const exception = safeException(error, origin, assets ?? loadedAssets(origin));
                 exception.mechanism.handled = handled;
                 return send('$exception', { source, $exception_list: [exception] });
             } catch { return Promise.resolve(false); }
@@ -162,7 +209,7 @@ export function createTelemetry({
     };
 }
 
-export const telemetry = createTelemetry({ projectToken: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN || '' });
+export const telemetry = createTelemetry({ projectToken: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN || '', release: import.meta.env.VITE_APP_RELEASE });
 export function installErrorTracking(target = globalThis.window, client = telemetry) {
     const onError = event => { void client.reportError(event.error, 'window'); };
     const onRejection = event => { void client.reportError(event.reason, 'promise'); };

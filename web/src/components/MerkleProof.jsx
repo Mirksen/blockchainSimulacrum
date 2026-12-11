@@ -3,6 +3,7 @@ import { BLOCK_SIZES, LISTED_LIMIT, sampleBlock, txidOf, verifyProof } from '../
 import { HeaderBytes } from './HeaderBytes';
 import { hint, term } from '../lib/hints/labs';
 import { CoachMark } from './workbench/CoachMark';
+import { telemetry } from '../lib/telemetry';
 import { merkleEvidence } from '../lib/missionEvidence';
 import './MerkleProof.css';
 
@@ -46,7 +47,9 @@ export function MerkleProof({ onLessonEvent, coach = null, source = null, onUseE
     if (shouldReport) {
       const nextBlock = source ?? sampleBlock(nextSize);
       const nextProof = nextBlock.proofFor(nextIndex);
-      report?.(merkleEvidence(nextBlock.txids[nextIndex], nextProof.path, nextBlock.root, nextProof.levels));
+      const evidence = merkleEvidence(nextBlock.txids[nextIndex], nextProof.path, nextBlock.root, nextProof.levels);
+      void telemetry.track('experiment_action', { view: 'chain-lab', experiment: 'merkle', action: 'merkle_checked', valid: evidence.valid });
+      report?.(evidence);
     }
   }
   function changeSize(nextSize) {

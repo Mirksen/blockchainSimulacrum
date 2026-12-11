@@ -1,3 +1,6 @@
+import { useCallback } from 'react';
+import { useTrackedScreen } from '../hooks/useTrackedScreen';
+import { telemetry } from '../lib/telemetry';
 import { useEffect, useRef, useState } from 'react';
 import { inspectChain, remineBlock, sampleChain } from '../lib/chainLab';
 import { SEARCH_LIMIT } from '../lib/hashLab';
@@ -26,6 +29,15 @@ const INTROS = {
 export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = null, experiment, onExperimentChange, proofSource = null, onUseExample }) {
   const [localExperiment, setLocalExperiment] = useState(() => experimentOf(coach?.mission));
   const shownExperiment = experiment ?? localExperiment;
+  useTrackedScreen('chain-lab', shownExperiment);
+  const observe = useCallback(event => {
+    const { type, attempts, reversed, confirmations, share, valid, correct, stage } = event;
+    if (type !== 'fork_reset' && type !== 'lesson_reset') void telemetry.track('experiment_action', {
+      view: 'chain-lab', experiment: shownExperiment, action: type, attempt_count: attempts,
+      reversed_count: reversed, confirmations, share, valid, correct, stage
+    });
+    onLessonEvent?.(event);
+  }, [shownExperiment, onLessonEvent]);
   const [blocks, setBlocks] = useState(sampleChain);
   const [searching, setSearching] = useState(null);
   const initialData = useRef(blocks[0].data);
@@ -70,6 +82,8 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
     if (result.status === 'found' && !controller.signal.aborted) {
       const next = blocks.map((block, position) => position === index ? result.block : block);
       setBlocks(next);
+      void telemetry.track('experiment_action', { view: 'chain-lab', experiment: 'repair', action: 'chain_remined',
+        attempt_count: result.attempts });
       onLessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
         changedFirstBlock: next[0].data !== initialData.current });
       setFeedback(`Block ${index + 1} re-mined in ${result.attempts.toLocaleString()} ${result.attempts === 1 ? 'attempt' : 'attempts'}. Other blocks are unchanged; check the next link.`);
@@ -106,10 +120,10 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'keys'} {...hint('lab.chain.keys')}
         onClick={() => switchExperiment('keys')}>Sign a payment</button>
     </nav>
-    {shownExperiment === 'nodes' ? <NodeViews onLessonEvent={onLessonEvent} coach={coach} />
-      : shownExperiment === 'confirmations' ? <DoubleSpendExperiment onLessonEvent={onLessonEvent} coach={coach} />
-      : shownExperiment === 'keys' ? <SignatureExperiment onLessonEvent={onLessonEvent} coach={coach} />
-      : shownExperiment === 'fork' ? <ForkExperiment onLessonEvent={onLessonEvent} coach={coach} />
+    {shownExperiment === 'nodes' ? <NodeViews onLessonEvent={observe} coach={coach} />
+      : shownExperiment === 'confirmations' ? <DoubleSpendExperiment onLessonEvent={observe} coach={coach} />
+      : shownExperiment === 'keys' ? <SignatureExperiment onLessonEvent={observe} coach={coach} />
+      : shownExperiment === 'fork' ? <ForkExperiment onLessonEvent={observe} coach={coach} />
       : shownExperiment === 'merkle' ? <MerkleProof key={proofSource ? `${proofSource.hash}:${proofSource.initialIndex}:${proofSource.txids.join(':')}` : 'example'}
         source={proofSource} onUseExample={onUseExample} onBack={onClose}
         onLessonEvent={!proofSource && coach?.target?.startsWith('chain-lab.merkle-') ? onLessonEvent : undefined} coach={proofSource ? null : coach} /> : <>

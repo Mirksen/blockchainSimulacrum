@@ -10,7 +10,12 @@ export default defineConfig(({ mode }) => {
     throw new Error('VITE_POSTHOG_PROJECT_TOKEN must be a public phc_ ingestion token, never a personal or project secret key')
   }
   return {
-  build: { manifest: true },
+  build: {
+      manifest: true,
+      // The project source is public. PostHog can fetch the map referenced by
+      // the shipped JS URL without giving CI a management credential.
+      sourcemap: true
+    },
   plugins: [
     react(),
     nodePolyfills({

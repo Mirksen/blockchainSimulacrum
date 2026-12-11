@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,4 +29,12 @@ for (const file of files) {
 // Keep room above the split build while preventing a return to that payload.
 assert.ok(sizes.js <= 255 * 1024, `Initial JavaScript ${sizes.js} exceeds 255 KiB gzip`);
 assert.ok(sizes.css <= 25 * 1024, `Initial CSS ${sizes.css} exceeds 25 KiB gzip`);
-console.log(JSON.stringify({ initialGzipBytes: sizes, files: [...files] }));
+const scripts = (await readdir(resolve(dist, 'assets'))).filter(file => file.endsWith('.js'));
+assert.ok(scripts.length, 'Build has no JavaScript assets');
+for (const file of scripts) {
+  const script = await readFile(resolve(dist, 'assets', file), 'utf8');
+  assert.ok(script.trimEnd().endsWith(`//# sourceMappingURL=${file}.map`), `Missing source map reference in ${file}`);
+  const map = JSON.parse(await readFile(resolve(dist, 'assets', `${file}.map`), 'utf8'));
+  assert.ok(map.sources?.length && map.mappings, `Invalid source map for ${file}`);
+}
+console.log(JSON.stringify({ initialGzipBytes: sizes, files: [...files], sourceMaps: scripts.length }));

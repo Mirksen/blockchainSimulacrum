@@ -152,15 +152,18 @@ function chainViewOf(chain) {
 
 // --- Races ------------------------------------------------------------------------------
 
-function raceMetrics(race, clock) {
-  return { difficulty: race.difficulty, elapsed_ms: Math.max(0, clock.now() - race.startedAt), attempt_count: race.attempts,
-    miner_count: race.minerCount, transaction_count: race.transactionCount };
-}
+let nextOperationId = 0;
+const raceEvent = race => race.mode === 'remine' ? 'remine' : 'mining';
+const raceProperties = race => ({ operation_id: race.operationId, mode: race.mode, block_height: race.height,
+  slow_motion: race.slowMotion, difficulty: race.difficulty, miner_count: race.minerCount,
+  transaction_count: race.transactionCount });
+const raceMetrics = (race, clock) => ({ ...raceProperties(race),
+  elapsed_ms: Math.max(0, clock.now() - race.startedAt), attempt_count: race.attempts });
 function cancelRace(race, reason, clock) {
   if (!race || race.aborted || race.finished) return;
   race.aborted = true;
   race.stop.abort(); // Ends the search (and terminates its worker) without polling.
-  if (race.tracked) void telemetry.track('mining_cancelled', { ...raceMetrics(race, clock), reason });
+  void telemetry.track(`${raceEvent(race)}_cancelled`, { ...raceMetrics(race, clock), reason });
 }
 const aborted = () => ({ success: false, aborted: true });
 
@@ -217,7 +220,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     const idle = !busy() && state.run === IDLE;
     const valid = chainView.chainValid;
     const mine = state.running && state.autoMine && valid && idle;
-    if (mine && timers.mine === null) timers.mine = clock.setTimeout(() => { timers.mine = null; void mineNext(); }, AUTO_MINE_MS);
+    if (mine && timers.mine === null) timers.mine = clock.setTimeout(() => { timers.mine = null; void mineNext('auto'); }, AUTO_MINE_MS);
     if (!mine && timers.mine !== null) { clock.clearTimeout(timers.mine); timers.mine = null; }
     // Refill only an empty mempool: existing transfers stay, and no unbounded queue grows.
     const dry = state.dry?.chain === state.chain && state.dry.height === state.chain.blockArray.length;
@@ -300,7 +303,10 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       if (result.status === 'stopped' || !isCurrent()) return aborted();
       // A stopped, stale or rejected attempt never changes the chain or supply schedule.
       const block = commit(candidates.get(result.winner), result);
-      if (!block) return aborted();
+      if (!block) {
+        cancelRace(race, 'rejected', clock);
+        return aborted();
+      }
       record(result.entrants, result.winner, race.attempts);
       state.raceWinner = result.winner;
       const total = miners.reduce((sum, miner) => sum + miner.hashpower, 0);
@@ -310,12 +316,12 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
           return [miner.publicKey, { won: before.won + (miner.name === result.winner ? 1 : 0), expected: before.expected + miner.hashpower / total }];
         })]) });
       race.finished = true;
-      if (race.tracked) void telemetry.track('mining_completed', { ...raceMetrics(race, clock), block_height: chain.blockArray.length - 1 });
+      void telemetry.track(`${raceEvent(race)}_completed`, raceMetrics(race, clock));
       return { success: true, winner: result.winner, block, miningTime: (clock.now() - start) / 1000,
         backedWon: race.backed === null ? null : result.winner === race.backed };
     } catch (error) {
       race.finished = true;
-      if (race.tracked) void telemetry.track('mining_failed', { ...raceMetrics(race, clock), reason: 'unexpected' });
+      void telemetry.track(`${raceEvent(race)}_failed`, { ...raceMetrics(race, clock), reason: 'unexpected' });
       void telemetry.reportError(error, 'mining', true);
       return { success: false, error: error.message, code: 'unexpected' };
     } finally {
@@ -325,21 +331,23 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       if (state.race === race) state.race = null;
     }
   }
-  // `tracked` races (new blocks) report operation telemetry; re-mining has no event schema.
-  function lockRace(chain, miners, tracked) {
+  function lockRace(chain, miners, mode, height) {
     const race = { aborted: false, finished: false, startedAt: clock.now(), attempts: 0, stop: new AbortController(),
-      difficulty: chain.miningDifficulty, minerCount: miners.length, transactionCount: chain.memPool.length, backed: state.backed, tracked };
+      difficulty: chain.miningDifficulty, minerCount: miners.length,
+      transactionCount: mode === 'remine' ? chain.blockArray[height].transactions.length - 1 : chain.memPool.length,
+      backed: state.backed, mode, height, operationId: ++nextOperationId, slowMotion: state.slow };
     state.race = race; // Lock synchronously, before any view renders.
+    void telemetry.track(`${raceEvent(race)}_started`, raceProperties(race));
     return race;
   }
 
   // A new block on top of the chain: `{ success, winner, block, height, epoch, retarget, run }`.
-  async function raceNewBlock(setup = null) {
+  async function raceNewBlock(mode, setup = null) {
     const chain = state.chain;
     const miners = chain.getActiveMiners();
     const reject = (code, error, reason = code) => {
       void telemetry.track('mining_failed', { difficulty: chain.miningDifficulty, elapsed_ms: 0, attempt_count: 0,
-        miner_count: miners.length, transaction_count: chain.memPool.length, reason });
+        miner_count: miners.length, transaction_count: chain.memPool.length, mode, reason });
       return { success: false, error, code };
     };
     if (state.race || (state.setup && state.setup !== setup)) return reject('busy', 'Mining is already running.');
@@ -347,11 +355,10 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     if (!miners.length) return reject('no_miners', 'Enable at least one miner in Participants.');
     // A new block would only extend an invalid chain; repair or undo first.
     if (!chain.canExtend()) return reject('chain_invalid', 'Mining is paused because the chain is invalid. Re-mine or undo the changed block first.', 'invalid_state');
-    const race = lockRace(chain, miners, true);
     const height = chain.blockArray.length;
+    const race = lockRace(chain, miners, mode, height);
     const run = setup ? state.run : Object.freeze({ kind: 'mining', index: height });
     state.run = run;
-    void telemetry.track('mining_started', { difficulty: race.difficulty, miner_count: race.minerCount, transaction_count: race.transactionCount });
     // One shared time keeps every miner's candidate on the same header time; each round
     // moves on to the next extraNonce in the coinbase.
     const time = chain.nextBlockTime();
@@ -404,8 +411,8 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   }
 
   // Play and every Auto-mine block: one race for the next block.
-  async function mineNext() {
-    const result = await raceNewBlock();
+  async function mineNext(mode = 'manual') {
+    const result = await raceNewBlock(mode);
     if (result.success) {
       state.lastRound = roundOf(result.height, result, state.manualTxid);
       if (state.manualTxid && result.block.transactions.some(tx => tx.createHash() === state.manualTxid)) state.manualTxid = null;
@@ -439,7 +446,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       return { ...result, run };
     };
     try {
-      const first = await raceNewBlock(setup);
+      const first = await raceNewBlock('demo', setup);
       if (!first.success || setup.aborted) return finish(first);
       const others = chain.participants.filter(p => p.name !== first.winner);
       const balance = chain.calculateBalance(chain.getParticipantByName(first.winner).publicKey);
@@ -463,11 +470,15 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   async function raceRemine(index) {
     const chain = state.chain;
     const miners = chain.getActiveMiners();
-    if (busy()) return { success: false, error: 'Mining is already running.', code: 'busy' };
-    if (!miners.length) return { success: false, error: 'Enable at least one miner in Participants.', code: 'no_miners' };
+    const reject = (result, reason) => {
+      void telemetry.track('remine_failed', { mode: 'remine', block_height: index, reason });
+      return result;
+    };
+    if (busy()) return reject({ success: false, error: 'Mining is already running.', code: 'busy' }, 'busy');
+    if (!miners.length) return reject({ success: false, error: 'Enable at least one miner in Participants.', code: 'no_miners' }, 'no_miners');
     const prepared = chain.prepareRemine(index);
-    if (!prepared.success) return prepared;
-    const race = lockRace(chain, miners, false);
+    if (!prepared.success) return reject(prepared, 'invalid_state');
+    const race = lockRace(chain, miners, 'remine', index);
     const run = Object.freeze({ kind: 'remining', index });
     state.run = run;
     // Every miner works on the same header; only their nonce ranges differ. Its
@@ -516,9 +527,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       chain.createTransactionAtRate(sender.name, recipient.name, amount, feeRate, 'Demo transfer');
       count++;
     }
-    if (count) void telemetry.track('transaction_created', { source: 'random', count, pending_count: chain.memPool.length });
+    if (count) void telemetry.track('transaction_created', { source: 'auto', count, pending_count: chain.memPool.length });
     else {
-      void telemetry.track('transaction_rejected', { source: 'random', reason: 'insufficient_funds' });
+      void telemetry.track('transaction_rejected', { source: 'auto', reason: 'insufficient_funds' });
       state.dry = { chain, height: chain.blockArray.length };
     }
     changed({}, [{ type: 'transaction-created', source: 'random', count }]);
@@ -567,12 +578,16 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // The toggle neither starts nor stops a search: off lets the current block finish,
     // on lets a running block continue into the next one.
     setAutoMine(on) {
-      state.autoMine = Boolean(on);
+      const enabled = Boolean(on);
+      if (state.autoMine !== enabled) void telemetry.track('settings_changed', { setting: 'auto_mine', value: enabled });
+      state.autoMine = enabled;
       if (!state.autoMine && !busy()) state.running = false;
       return done({});
     },
     setAutoTransact(on) {
-      state.autoTransact = Boolean(on);
+      const enabled = Boolean(on);
+      if (state.autoTransact !== enabled) void telemetry.track('settings_changed', { setting: 'auto_transact', value: enabled });
+      state.autoTransact = enabled;
       if (state.autoTransact) state.dry = null;
       return done({});
     },
@@ -632,6 +647,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       if (busy()) return refused('busy', 'Stop mining first.', { restored: 0 });
       const { success, restored } = state.chain.undoTamper(blockIndex);
       if (!success) return refused('nothing-to-undo', null, { restored });
+      void telemetry.track('tamper_undone', { block_height: blockIndex, restored_count: restored });
       return changed({ restored }, [{ type: 'edit-undone', blockIndex, restored }]);
     },
     // Adding a non-miner wallet never touches a running race.
@@ -691,6 +707,8 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       const slow = Boolean(on);
       if (slow === state.slow) return { ok: true, snapshot, events: [] };
       state.slow = slow;
+      if (state.race && slow) state.race.slowMotion = true;
+      void telemetry.track('settings_changed', { setting: 'slow_motion', value: slow });
       state.race?.control?.update({ slow });
       return done({});
     },
