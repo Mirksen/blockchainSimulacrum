@@ -693,9 +693,12 @@ try {
   const transaction=responseFor('transaction_created');await form.getByRole('button',{name:'Add to mempool'}).click();await transaction;
   await menu(page, 'Settings');
   await settings.getByLabel('Coin name',{exact:true}).fill('PrivateFixtureLabel');
+  const targetTime = settings.getByLabel('Target block time', { exact: true });
+  const previousTime = await targetTime.inputValue();
   const fractional = responseFor('settings_changed');
-  await settings.getByLabel('Target block time',{exact:true}).fill('11.5');
+  await targetTime.fill('11.5');
   assert.equal((await fractional).request().postDataJSON().properties.value, 11.5);
+  await targetTime.fill(previousTime);
   await settings.getByRole('button',{name:'Done'}).click();
   const chainView = responseFor('view_opened');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Chain lab', exact: true }).click();
@@ -708,6 +711,7 @@ try {
   assert.equal(labPayload.experiment, 'confirmations');
   assert.equal(labPayload.action, 'double_spend_run');
   assert.equal(labPayload.attempt_count, 100);
+  await experiments.getByRole('button', { name: 'Repair a chain', exact: true }).click();
   await page.getByRole('button', { name: 'Back to simulator', exact: true }).click();
   const demoRace = summaries[0].properties;
   assert.equal(demoRace.mode, 'demo');
