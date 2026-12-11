@@ -146,6 +146,11 @@ describe('pool API client', () => {
     expect(error.message).not.toContain('synthetic failure');
   });
 
+  it('rejects a proof response that does not confirm acceptance', async () => {
+    fetchMock.mockResolvedValue(answer({ accepted: false }));
+    await refusal(submitProof(challenge, PROOF));
+  });
+
   it('explains a counted block and a finished round', async () => {
     fetchMock.mockResolvedValue(answer({ error: 'duplicate proof' }, 409));
     expect((await submitProof(challenge, PROOF).catch(caught => caught)).message).toBe('This block was already counted.');

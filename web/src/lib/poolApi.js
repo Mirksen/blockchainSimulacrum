@@ -98,7 +98,10 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 async function observe(operation, read) {
   try {
     const result = await read();
-    if (operation === 'submit_proof') void telemetry.track('leaderboard_proof_accepted');
+    if (operation === 'submit_proof') {
+      if (result?.accepted !== true) throw invalidAnswer();
+      void telemetry.track('leaderboard_proof_accepted');
+    }
     return result;
   } catch (error) {
     if (error?.name !== 'AbortError') {

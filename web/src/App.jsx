@@ -196,7 +196,9 @@ function App() {
     };
   }, []);
   useTrackedScreen(profile ? 'miner-profile' : view);
-  const visibleMission = !railCollapsed && !touring && active?.view === view ? active.mission : null;
+  const matchingExperiment = view !== 'chain-lab' ||
+    (!proofSource && chainExperiment === missions.experimentOf(active?.mission.id));
+  const visibleMission = !railCollapsed && !touring && active?.view === view && matchingExperiment ? active.mission : null;
   const visibleStep = visibleMission ? active.step : null;
   const { enabled: usageSharing } = useSyncExternalStore(telemetry.subscribe, telemetry.getSnapshot);
   useEffect(() => { if (usageSharing) seen(visibleMission, visibleStep); }, [usageSharing, visibleMission, visibleStep, seen]);
