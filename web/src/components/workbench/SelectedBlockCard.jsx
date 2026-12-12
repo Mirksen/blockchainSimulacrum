@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { meetsTarget } from '../../../../shared/bitcoin-block.mjs';
 import { CoachMark } from './CoachMark';
 import { formatAmount, formatInterval, isBrokenStatus, issueText, statusKind, statusLabel, zerosOf } from './blockView';
@@ -6,6 +6,16 @@ import { Avatar, CheckIcon, CopyButton } from './blockParts';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './SelectedBlockCard.css';
+
+// Keep the course artwork outside the initial workbench bundle.
+const SealDisc = lazy(() => import('../SealDisc'));
+
+function HashPrint({ hash }) {
+  if (!/^[0-9a-f]{64}$/.test(hash)) return null;
+  return <span className="selected-block-print" aria-hidden="true">
+    <Suspense fallback={null}><SealDisc hash={hash} /></Suspense>
+  </span>;
+}
 
 // Block card (web/DESIGN.md, "Card grid"): the newest block, or the block held by a click
 // on the chain. Presentational: the parent passes the block as a view model with names
@@ -148,7 +158,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
 
   const hashRow = kind === 'hash-mismatch' ? (
     <>
-      <div className="card-kit-kv is-wrap"><dt {...term('block.hash-now')}>Hash now</dt><dd>
+      <div className="card-kit-kv is-wrap"><dt {...term('block.hash-now')}>Hash now<HashPrint hash={computedHash} /></dt><dd>
         <FullHash hash={computedHash} /><CopyButton key={`${block.index}:${computedHash}`} text={computedHash} {...COPY_HASH} />
         <span className="card-kit-t3">{Math.min(zerosOf(computedHash), difficulty)}/{difficulty} zeros</span>
         <span className={currentHashMeetsTarget ? 'card-kit-ok' : 'card-kit-bad'}>
@@ -156,19 +166,19 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
         </span>
         {computedHash !== storedHash && <span className="card-kit-t3">Differs from the stored hash.</span>}
       </dd></div>
-      <div className="card-kit-kv is-wrap"><dt {...term('block.as-mined')}>As mined</dt><dd>
+      <div className="card-kit-kv is-wrap"><dt {...term('block.as-mined')}>As mined<HashPrint hash={storedHash} /></dt><dd>
         <FullHash hash={storedHash} struck />
         <span className="card-kit-t3">{block.isNewest ? 'the hash stored when it was mined' : `what #${block.index + 1} still stores as its previous hash`}</span>
       </dd></div>
     </>
   ) : (
-    <div className="card-kit-kv"><dt {...term('block.hash')}>Hash</dt><dd>
+    <div className="card-kit-kv"><dt {...term('block.hash')}>Hash<HashPrint hash={block.hash} /></dt><dd>
       <FullHash hash={block.hash} /><CopyButton key={`${block.index}:${block.hash}`} text={block.hash} {...COPY_HASH} />
     </dd></div>
   );
 
   const previousRow = (
-    <div className={`card-kit-kv${linkIntact && !block.anchor ? '' : ' is-wrap'}`}><dt {...term('block.previous', isGenesis)}>Previous</dt><dd>
+    <div className={`card-kit-kv${linkIntact && !block.anchor ? '' : ' is-wrap'}`}><dt {...term('block.previous', isGenesis)}>Previous<HashPrint hash={isGenesis ? block.anchor?.hash : block.previousHash} /></dt><dd>
       {isGenesis ? (block.anchor
         ? <><FullHash hash={block.anchor.hash} /><span className="card-kit-t3">= Bitcoin block #{block.anchor.height}</span></>
         : <span className="card-kit-t3">none · Genesis is the first block</span>) : linkIntact ? (

@@ -7,8 +7,8 @@ const STEP = 46;
 const ANCESTOR_Y = 74;
 const TILE_RADIUS = 18;
 
-function BlockTile({ block, x, y }) {
-  return <g className="fork-picture-tile" transform={`translate(${x} ${y})`}>
+function BlockTile({ block, x, y, added = false }) {
+  return <g className={added ? 'fork-picture-tile is-added' : 'fork-picture-tile'} transform={`translate(${x} ${y})`}>
     <path className="fork-picture-left" d="M-18 0 0 10 0 20 -18 10Z" />
     <path className="fork-picture-right" d="M0 10 18 0 18 10 0 20Z" />
     <path className="fork-picture-top" d="M-18 0 0 -10 18 0 0 10Z" />
@@ -20,7 +20,7 @@ export function ForkPicture({ branches, shared, check }) {
   const ancestorTipX = START_X + Math.max(0, shared.length - 1) * STEP;
   const branchStart = ancestorTipX + STEP + 24;
   const trackLength = Math.max(branches.original.length, branches.alternative.length) - shared.length;
-  const width = Math.max(branchStart + 148, branchStart + (trackLength - 1) * STEP + START_X);
+  const width = Math.max(branchStart + 180, branchStart + (trackLength - 1) * STEP + START_X);
   const height = 144;
   const forkStart = ancestorTipX + TILE_RADIUS;
   const forkEnd = branchStart - TILE_RADIUS;
@@ -51,7 +51,7 @@ export function ForkPicture({ branches, shared, check }) {
         {TRACKS.map(({ id, name, y }) => {
           const selected = check.selected === id;
           const blocks = branches[id].slice(shared.length);
-          const labelX = forkEnd;
+          const labelX = Math.min(forkEnd, width - 190);
           const labelY = y - 18;
           return <g key={id} className={`fork-picture-branch${selected ? ' is-selected' : ''}`}>
             <text className="fork-picture-label" x={labelX + 14} y={labelY}>{name} · {check.branches[id].work} work units</text>
@@ -61,7 +61,8 @@ export function ForkPicture({ branches, shared, check }) {
               const x = branchStart + index * STEP;
               return <g key={block.hash}>
                 {index > 0 && <path className="fork-picture-link" d={`M${x - STEP + TILE_RADIUS} ${y}h${STEP - TILE_RADIUS * 2}`} />}
-                <BlockTile block={block} x={x} y={y} />
+                <BlockTile block={block} x={x} y={y}
+                  added={block.number > (id === 'alternative' && !shared.length ? 1 : 3)} />
               </g>;
             })}
           </g>;

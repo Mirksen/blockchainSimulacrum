@@ -35,6 +35,15 @@ describe('SelectedBlockCard', () => {
     expect(card().textContent).not.toContain('first block · no miner');
   });
 
+  it('draws the stored hash and its actual previous value, including the genesis anchor', async () => {
+    const { rerender } = render(<SelectedBlockCard block={block()} status="valid" prevHash={PREV} />);
+    const print = hash => screen.findByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
+    expect(await print(HASH)).toBeTruthy();
+    expect(await print(PREV)).toBeTruthy();
+    rerender(<SelectedBlockCard block={block({ index: 0, anchor: { height: 7, hash: ROOT } })} status="valid" />);
+    expect(await print(ROOT)).toBeTruthy();
+  });
+
   it('keeps the color of a renamed miner through its color key', () => {
     const { rerender } = render(<SelectedBlockCard block={block({ miner: 'Quill', minerKey: 'dorian' })} status="valid" prevHash={PREV} />);
     const avatar = () => card().querySelector('.card-kit-av.is-xs');

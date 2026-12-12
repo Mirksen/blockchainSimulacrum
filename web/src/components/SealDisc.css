@@ -1,0 +1,9 @@
+.seal-disc {
+  display: inline-grid; place-items: center; width: 100%; aspect-ratio: 1;
+  border-radius: 50%; background: var(--seal-face); color: var(--seal-ink);
+  box-shadow: inset 0 0 0 1px var(--seal-ink), inset 0 0 0 4px var(--blk-hash-bg),
+    0 .035em 0 var(--blk-0-side), 0 .065em .06em var(--shadow);
+}
+.seal-disc .basics-fingerprint { display: block; width: 64%; height: auto; }
+.seal-disc .basics-fingerprint-outline { fill: none; stroke: none; }
+.seal-disc .basics-fingerprint-rings ellipse { fill: none; stroke: currentColor; stroke-linecap: round; }

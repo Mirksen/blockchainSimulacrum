@@ -23,20 +23,23 @@
   border-radius: var(--r-md);
   background: var(--panel-2);
 }
-.fork-picture svg { display: block; max-width: none; margin-inline: auto; }
+.fork-picture svg { display: block; margin-inline: auto; height: auto; }
+@media (min-width: 768px) {
+  .fork-picture svg { width: auto; min-width: 420px; height: 184px; }
+}
 .fork-picture text { font-size: 12px; font-variant-numeric: tabular-nums; }
 .fork-picture-link { fill: none; stroke: var(--link-line); }
 .fork-picture-tile path, .fork-picture-root circle { stroke: var(--line-3); stroke-linejoin: round; }
-.fork-picture-tile text { fill: var(--text); font-weight: 600; }
-.fork-picture-top { fill: var(--panel-3); }
-.fork-picture-left { fill: var(--panel); }
-.fork-picture-right { fill: var(--bg-2); }
+.fork-picture-tile text { fill: var(--blk-text); font-weight: 600; }
+.fork-picture-top { fill: var(--fork-top); }
+.fork-picture-left { fill: var(--fork-left); }
+.fork-picture-right { fill: var(--blk-0-side); }
 .fork-picture-root circle { fill: var(--panel); }
 .fork-picture-root text, .fork-picture-label { fill: var(--text-2); }
 .fork-picture-branch.is-selected .fork-picture-link,
 .fork-picture-check { stroke: var(--blue); }
 .fork-picture-check { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.fork-picture-branch.is-selected .fork-picture-top { fill: var(--blue-bg); }
+.fork-picture-branch.is-selected .fork-picture-top { fill: var(--fork-selected); }
 .fork-picture-branch.is-selected .fork-picture-tile path { stroke: var(--blue-line); }
 .fork-picture-branch.is-selected .fork-picture-label { fill: var(--text); font-weight: 600; }
 .fork-experiment-ancestor { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
@@ -76,4 +79,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fork-experiment *, .fork-experiment *::before, .fork-experiment *::after { animation: none; transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fork-picture-tile.is-added { animation: fork-arrival .42s ease-out; }
+  @keyframes fork-arrival {
+    from { translate: 0 -12px; opacity: 0; }
+    75% { translate: 0 2px; }
+    to { translate: 0 0; opacity: 1; }
+  }
 }

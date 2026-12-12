@@ -131,6 +131,9 @@ for fun: nothing is at stake", not "Back this miner".
   **Competing branches**, **Prove a payment**, **Two nodes**, **Double spend** and
   **Sign a payment**. The fork experiment has Competition and Rewrite history scenarios, a
   nominal hash-power split, two labelled histories and a visible selected branch.
+  The fork picture puts the shared prefix on one line. Both paths remain visible
+  after a switch. A check identifies the selected path. Keep labels readable by
+  scrolling inside the picture for long histories (ForkExperiment.test.jsx).
   Keep Run/Stop and one-block stepping above the growing history. Runs stop after
   twelve new blocks. Shared ancestry is shown once; each branch states its valid
   block count and accumulated expected target work. At the fixed one-zero target,
@@ -564,6 +567,19 @@ action.
 - **A hash is first a picture.** To someone who has never seen one, every
   hex string looks the same, so the fingerprint is drawn from the hash and
   the characters stand beside it. The drawing never replaces the value.
+- **A seal carries its stored fingerprint.** Take a fingerprint and the Block
+  card use the same print as Sealed pages. Hash and Previous keep the full
+  values. In Sealed pages, Blocks, Layers and Prints show one notebook. A
+  mismatched seal lifts. Dependent pages keep their seals until a new
+  predecessor makes their own reference stale. Show the difference in words.
+  The two block views use transparent renders with live SVG prints.
+- **Replay explains one committed repair.** Only replaced seals move, in order.
+  Seeking, pausing, slowing down and changing view never advance a mission.
+  Replay and details show the same step. Reduced motion starts at the result
+  and allows manual steps. The work bars compare the same edits against the
+  same starting texts at each target, excluding setup attempts. The comparison
+  leaves the live guessing rule alone (SealChain.test.jsx, SelectedBlockCard.test.jsx
+  and scripts/basics.acceptance.mjs). Review alignment and depth visually in both themes.
 - **The course uses everyday words and hands them over once.** After the
   last scene a table maps them to the simulator's terms (page → block, seal
   → hash, lucky number → nonce, notebook → blockchain, the draw → mining,
