@@ -24,6 +24,17 @@ function fundedWallets() {
 const txidOf = tx => tx.createHash();
 const rateOf = (chain, tx) => chain.blockTemplate().entries[chain.memPool.indexOf(tx)].rate;
 
+it('counts shared ancestors once and keeps exact fits ahead of later equal-rate packages', () => {
+  const chain = createBlockchain();
+  const parents = [[], [0], [0], [1, 2], []];
+  chain.memPool = parents.map((ids, index) => ({
+    createHash: () => String(index), size: 100, inputs: ids.map(id => ({ txid: String(id) }))
+  }));
+  chain.ledger = () => ({ memPool: [1, 1, 1, 397, 100].map(fee => ({ valid: true, fee })) });
+  expect(chain.blockTemplate(400).included).toEqual([0, 1, 2, 3]);
+  expect(chain.blockTemplate(399).included).toEqual([4, 0, 1]);
+});
+
 describe('fee rate pricing', () => {
   it('prices a transfer by its size, never below the chosen rate', () => {
     const chain = fundedWallets();

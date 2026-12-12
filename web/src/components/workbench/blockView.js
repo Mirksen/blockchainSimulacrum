@@ -70,18 +70,29 @@ export function listBlocks(indices) {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-function minerOf(block, participants) {
+function minerOf(block, miners) {
   const script = (block.transactions ?? []).find(tx => tx?.isCoinbase)?.outputs[0]?.scriptPubKey;
   if (!script) return null;
-  return (participants ?? []).find(p => p.scriptPubKey === script) ?? null;
+  return miners.get(script) ?? null;
 }
 
 // One view model per block, oldest first.
 export function buildBlockViews({ blocks = [], blockStatus = [], participants = [], tamperedEdits = [] } = {}) {
+  const miners = new Map();
+  for (const person of participants ?? []) {
+    if (!miners.has(person.scriptPubKey)) miners.set(person.scriptPubKey, person);
+  }
+  const editsByBlock = new Map();
+  for (const { blockIndex, txIndex, from, to } of tamperedEdits) {
+    const edits = editsByBlock.get(blockIndex);
+    const edit = { txIndex, from, to };
+    if (edits) edits.push(edit);
+    else editsByBlock.set(blockIndex, [edit]);
+  }
   return blocks.map((block, index) => {
     const check = blockStatus[index] ?? {};
     const isGenesis = index === 0;
-    const miner = isGenesis ? null : minerOf(block, participants);
+    const miner = isGenesis ? null : minerOf(block, miners);
     const minerName = isGenesis ? 'Genesis' : (miner?.name ?? 'Unknown miner');
     // The color key stays with a miner through a rename; a miner without a color is 'other'.
     const minerKey = isGenesis ? 'genesis' : (colorKeyOf(miner?.colorKey ?? minerName) ?? 'other');
@@ -93,9 +104,7 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
     const computedHash = check.computedHash ?? storedHash;
     const difficulty = Number.isFinite(block.difficulty) ? block.difficulty : 0;
     const status = check.status ?? 'valid';
-    const edits = tamperedEdits
-      .filter(edit => edit.blockIndex === index)
-      .map(({ txIndex, from, to }) => ({ txIndex, from, to }));
+    const edits = editsByBlock.get(index) ?? [];
     return {
       index,
       isGenesis,
