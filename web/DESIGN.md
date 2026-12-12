@@ -94,7 +94,7 @@ for fun: nothing is at stake", not "Back this miner".
 
 ## Information architecture
 
-- **Top bar:** brand, navigation **Basics · Workbench · Hash lab · Chain lab ·
+- **Top bar:** the logo and wordmark link home to Workbench (`#/`) without resetting the chain. Starting point reopens the initial question. Navigation follows with **Basics · Workbench · Hash lab · Chain lab ·
   Leaderboard**, and an overflow menu (Starting point, Tour of the simulator,
   Reset, Settings, sound,
   theme, usage sharing) whose last line names the coin "powfyicoin · virtual";
@@ -318,14 +318,21 @@ decision, 2026-10-27):
 
 - Each newly accepted live block settles into the chain once (460 ms, a short
   10 px drop and slight overshoot), in the wide band, compact row and phone list.
-  A small block icon accompanies the top-right found-block notice (240 ms).
+  The model is assembled from three transparent Blender renders. During the search,
+  the candidate has an open lid and no seal. Its ring indicates activity, never
+  a percentage. On acceptance the body and lid settle and the actual stored hash
+  stamps the block. The link and short hash briefly light up. The top-right
+  notice (240 ms entrance) shows the same print even when the row is off screen.
+  Editing a block lifts its stored seal on a hash mismatch. The current hash and
+  struck original remain visible below. Check the motion and home navigation
+  with scripts/mining-feedback.acceptance.mjs and inspect both sizes visually.
   Each result has its own notice identity, including consecutive wins by one miner.
 - Automatic difficulty changes show the added or removed zero in their footer
   note. Halvings split a small coin. Four small sparks and the glyph move once
   (at most 480 ms); the explanation stays still. Both changes can appear together.
-- Motion is triggered by an accepted live result, never by restoring old blocks,
+- The arrival is triggered by an accepted live result, never by restoring old blocks,
   changing a setting or repairing history. Reset and leaving the workbench clear
-  the transient block feedback. No extra sound or looping animation is added.
+  the transient block feedback. Only the open candidate moves continuously while mining.
 - Reduced motion keeps the messages, glyphs and final values with no movement.
 
 ### Chain band

@@ -45,6 +45,15 @@ const tile = index => screen.getByRole('button', { name: new RegExp(`^(Genesis b
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('ChainBand tiles and selection', () => {
+  it.each([true, false])('draws the stored seal even on a changed block and leaves the candidate open, compact=%s', async compact => {
+    const { container } = renderBand({ views: makeViews(5, TAMPERED), compact });
+    const stamp = await within(tile(2)).findByLabelText('Drawn fingerprint of the hash starting ' + hashOf(2).slice(0, 8));
+    expect(stamp.closest('.block-stamp')).toBeTruthy();
+    expect(container.querySelectorAll('.chain-band-tile .block-stamp')).toHaveLength(5);
+    expect(container.querySelector('.chain-band-cand .block-lid')).toBeTruthy();
+    expect(container.querySelector('.chain-band-cand .block-stamp')).toBeNull();
+  });
+
   it('reads left to right from Genesis to the newest block, then the candidate', () => {
     const { container } = renderBand();
     // The block number sits above each tile, outside its button.

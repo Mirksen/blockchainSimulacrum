@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { BlockModel } from './BlockModel';
 import { CoachMark } from './CoachMark';
 import {
   CandidateCell, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
@@ -91,7 +92,7 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
     link && link.state !== 'ok' && `is-link-${link.state}`].filter(Boolean).join(' ');
   return (
     <li className={classes} data-h={shade}>
-      <span className="chain-timeline-mark" aria-hidden="true" />
+      <span className="chain-timeline-mark" aria-hidden="true"><BlockModel hash={view.storedHash} /></span>
       {link && <span className={`chain-timeline-link is-${link.state}`} title={`${link.title} · ${link.text}`} aria-hidden="true" />}
       <button type="button" className="chain-timeline-sum" aria-expanded={open} aria-controls={open ? detId : undefined}
         aria-pressed={selected && pinned} aria-label={rowLabel(view, { newest, selected, link, repairPosition })} onClick={() => onTap(view.index)}>
@@ -153,7 +154,7 @@ export function ChainTimeline({
       <CoachMark target="workbench.chain" coach={coach}>
         <ol className="chain-timeline-list">
           <li className="chain-timeline-row is-cand">
-            <span className="chain-timeline-mark" aria-hidden="true" />
+            <span className="chain-timeline-mark" aria-hidden="true"><BlockModel /></span>
             {pending && <span className="chain-timeline-link is-pending" title={`${pending.title} · ${pending.text}`} aria-hidden="true" />}
             <div className={`chain-timeline-cand is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
               <span className="chain-timeline-n">#{candidate.index}</span>

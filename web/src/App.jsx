@@ -12,6 +12,7 @@ import * as missions from './lib/missions';
 import * as startChoice from './lib/startChoice';
 import * as tour from './lib/tour';
 import { evidenceOf } from './lib/missionEvidence';
+import { BlockModel } from './components/workbench/BlockModel';
 import { TopBar } from './components/workbench/TopBar';
 import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
@@ -453,7 +454,7 @@ function App() {
           </Suspense>
         </main>
       </div>
-      {winner && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true" /><span>{winner.name} mined a block</span></div>}
+      {winner && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} mined a block</span></div>}
       <RecordCelebration key={record?.id} record={record} name={record?.name} onClose={() => setRecord(null)}
         onOpenLeaderboard={() => openProfile(record.name)} />
       <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}

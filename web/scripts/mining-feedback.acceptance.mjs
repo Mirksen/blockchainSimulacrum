@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, menu, openTab, settle, workbench } from './workbench.helpers.mjs';
 
 // Real UI, real proofs, isolated browser storage; synthetic names and no pool writes.
 export async function verifyMiningFeedback(browser, baseURL, output) {
@@ -14,7 +14,11 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
   await asReturningVisitor(page);
   await page.addInitScript(() => {
     globalThis.feedbackAnimations = [];
-    document.addEventListener('animationstart', event => globalThis.feedbackAnimations.push(event.animationName));
+    globalThis.chainAnimations = [];
+    document.addEventListener('animationstart', event => {
+      globalThis.feedbackAnimations.push(event.animationName);
+      if (event.target.closest('.chain-band-item.is-found')) globalThis.chainAnimations.push(event.animationName);
+    });
   });
   try {
     await page.goto(baseURL);
@@ -29,6 +33,29 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await menu(page, 'Sound');
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).waitFor();
+    // The animation must come from the live chain, not just the notice.
+    await page.waitForFunction(() => {
+      const tile = document.querySelector('.chain-band-item.is-found');
+      return tile?.querySelector('.block-stamp') && tile.querySelector('.chain-band-link-dot');
+    });
+    const first = page.locator('.chain-band-item.is-found');
+    await first.locator('.block-base, .block-body, .block-lid').evaluateAll(async layers => {
+      if (layers.length !== 3) throw new Error('Missing a Blender pass');
+      await Promise.all(layers.map(layer => {
+        const image = new Image();
+        image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
+        return image.decode();
+      }));
+    });
+    await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-join'].every(name =>
+      globalThis.chainAnimations.includes(name)));
+    assert.equal(await page.locator('.chain-band-cand .block-stamp').count(), 0);
+    const home = page.getByRole('link', { name: 'proofofwork.fyi home' });
+    await openTab(page, 'Hash lab');
+    await home.click();
+    await wb.mine(2).waitFor();
+    assert.equal(new URL(page.url()).hash, '#/');
+    assert.equal(await page.locator('.chain-band-item.is-found').count(), 0, 'Home preserves the chain without a new find');
     for (let index = 2; index <= 10; index++) {
       await wb.mine(index).click();
       await wb.mine(index + 1).waitFor();
@@ -81,6 +108,8 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await wb.mine(12).waitFor();
     assert.equal(await page.locator('.chain-timeline-row.is-found').evaluate(el => getComputedStyle(el).animationName), 'none');
     assert.equal(await page.locator('.wb-announce').count(), 1, 'Reduced motion retains the notice');
+    assert.equal(await page.locator('.chain-timeline-row.is-found .block-stamp').evaluate(el =>
+      getComputedStyle(el).animationName), 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(() => { globalThis.feedbackAnimations = []; });
     await wb.mine(12).click();

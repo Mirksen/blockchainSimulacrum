@@ -121,7 +121,13 @@ export function TopBar({
 
   return (
     <header className={`top-bar${compact ? ' is-compact' : ''}`}>
-      <div className="top-bar-brand"><Logo />proofofwork.fyi</div>
+      <a className="top-bar-brand" href="#/" aria-label="proofofwork.fyi home"
+        onClick={event => {
+          if (!plainClick(event) || !onNavigate) return;
+          event.preventDefault();
+          navigate('workbench');
+          if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
+        }}><Logo />proofofwork.fyi</a>
       {!compact && (
         <nav className="top-bar-nav" aria-label="Main">
           <NavLinks view={view} onSelect={navigate} className="top-bar-tabs" />
