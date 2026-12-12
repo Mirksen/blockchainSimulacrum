@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { CoachMark } from '../../workbench/CoachMark';
-import { Fingerprint } from '../Fingerprint';
+import SealDisc from '../../SealDisc';
 import { HashGrid } from '../HashGrid';
 import { hint, term } from '../../../lib/hints/basics';
 import { textHash } from '../../../lib/textHash';
@@ -34,14 +34,14 @@ export function FingerprintScene({ coach, onEvent }) {
             {...hint('basics.text')} onChange={event => edit(event.target.value)} />
         </CoachMark>
         {first && <figure className="basics-first">
-          <Fingerprint hash={first.hash} size={44} />
+          <SealDisc hash={first.hash} />
           <figcaption><span {...term('basics.first')}>Your first fingerprint</span>
             <q className="basics-first-text">{first.text}</q></figcaption>
         </figure>}
       </div>
       <div className="basics-output">
         {hash ? <div className="basics-print-row">
-          <Fingerprint hash={hash} size={180} className="basics-fingerprint-main" />
+          <SealDisc hash={hash} className="basics-fingerprint-main" />
           <HashGrid hash={hash} />
         </div> : <p className="basics-empty">Type something to see its fingerprint.</p>}
         <p className="basics-quiet">Always 64 characters, for one letter or a whole book.</p>

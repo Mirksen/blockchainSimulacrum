@@ -33,3 +33,13 @@
   .selected-block-editor-fields { grid-template-columns: minmax(0, 1fr); }
   .selected-block-editor .card-kit-form-actions { flex-wrap: wrap; }
 }
+
+.selected-block-print {
+  display: inline-block; vertical-align: middle; width: 19px; height: 19px;
+  margin-left: var(--s-1); line-height: 0;
+}
+.selected-block-print .seal-disc { box-shadow: none; }
+.selected-block-print .basics-fingerprint { width: 76%; }
+@container selected-block (max-width: 520px) {
+  .selected-block-print { width: 16px; height: 16px; }
+}

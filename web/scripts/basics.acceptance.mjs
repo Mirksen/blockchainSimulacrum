@@ -78,6 +78,13 @@ export async function verifyBasics(browser, baseURL, output) {
           break;
         case 'sealed-pages':
           await page.getByLabel('Page 1 text', { exact: true }).fill('Alice pays Bob 1000');
+          assert.deepEqual(await page.locator('.seal-strip li').evaluateAll(items => items.map(item => item.dataset.state)),
+            ['broken', 'built-on-broken', 'built-on-broken']);
+          for (const view of ['Layers', 'Prints', 'Blocks']) {
+            await button(view).click();
+            assert.equal(await page.locator('.seal-strip').getAttribute('data-view'), view);
+            if (view !== 'Prints') await page.locator('.seal-model img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+          }
           await status.filter({ hasText: 'Page 1 no longer fits its seal, and every page after it builds on it.' }).waitFor();
           assert.deepEqual(await page.locator('.basics-page-status').allInnerTexts(),
             ['Seal no longer fits', 'Broken: built on a broken page', 'Broken: built on a broken page']);
@@ -94,6 +101,19 @@ export async function verifyBasics(browser, baseURL, output) {
         await open(index);
         await page.evaluate(() => scrollTo(0, 0));
         await page.screenshot({ path: join(output, `basics-${index + 1}-${theme}-${width}.png`), fullPage: true });
+        if (SCENES[index].id === 'sealed-pages') {
+          await button('Repair').click();
+          const step = page.getByRole('slider', { name: 'Repair step' });
+          assert.equal(await step.inputValue(), '3', 'Reduced motion starts at the result');
+          await step.press('Home');
+          await step.press('ArrowRight');
+          await page.locator('.seal-difference').waitFor();
+          assert.deepEqual(await page.locator('.seal-strip code').allTextContents(),
+            await page.locator('.basics-page .basics-seal:last-child code').allTextContents());
+          await button('Show result').click();
+          await button('2 zeros').click();
+          assert.equal(await page.getByLabel('Guessing', { exact: true }).inputValue(), '0');
+        }
         if (SCENES[index].id === 'change-fingerprint' && width === 1440) {
           // The next roll is "Learner 1", which does not start with 0.
           await button('Roll').click();
