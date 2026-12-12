@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BLOCK_WORK, ROUND_LIMIT, createForkExperiment, inspectFork, mineForkRound } from '../lib/forkLab';
 import { CoachMark } from './workbench/CoachMark';
+import { ForkPicture } from './ForkPicture';
 import { hint, term } from '../lib/hints/labs';
 import './ForkExperiment.css';
 
@@ -150,6 +151,7 @@ export function ForkExperiment({ onLessonEvent, coach = null }) {
     <p className={`fork-experiment-feedback${error ? ' is-error' : ''}`} role="status">{feedback}</p>
     <p className="fork-experiment-attempts" {...term('lab.fork.attempts')}>{running ? 'Current or last search' : 'Last search'}: {attempts.toLocaleString()} observed {attempts === 1 ? 'attempt' : 'attempts'} · {experiment.reorganizations} selection {experiment.reorganizations === 1 ? 'switch' : 'switches'}</p>
     <div className="fork-experiment-diagram" aria-label="Competing branch diagram">
+      <ForkPicture branches={experiment.branches} shared={shared} check={check} />
       <div className="fork-experiment-ancestor"><h3 {...term('lab.fork.ancestor', shared.length > 0)}>{shared.length ? 'Shared ancestor' : 'Shared starting anchor'}</h3>
         {shared.length ? <ol className="fork-experiment-blocks">{shared.map(block => <BlockRecord key={block.hash} block={block} />)}</ol>
           : <p>Both histories begin at the same root hash.</p>}

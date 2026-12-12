@@ -48,6 +48,28 @@ describe('ForkExperiment', () => {
     expect(onLessonEvent).not.toHaveBeenCalled();
   });
 
+  it('draws shared blocks once and follows the selected branch even when an incumbent ties', async () => {
+    mineForkRound.mockImplementation(state => Promise.resolve(found(state, state.rounds === 0 ? 'alternative' : 'original')));
+    render(<ForkExperiment />);
+    const picture = () => within(screen.getByRole('region', { name: 'Fork picture' })).getByRole('img');
+    expect(picture().getAttribute('aria-label')).toBe('Shared blocks 1, 2. Original, 3 blocks, 48 work units, valid, selected. Alternative, 3 blocks, 48 work units, valid. Work is tied.');
+    expect(within(picture()).getAllByText('#1')).toHaveLength(1);
+    expect(within(picture()).getAllByText('#2')).toHaveLength(1);
+    expect(within(picture()).getAllByText('#3')).toHaveLength(2);
+
+    await step();
+    expect(picture().getAttribute('aria-label')).toContain('Alternative, 4 blocks, 64 work units, valid, selected.');
+    expect(within(picture()).getAllByText('#4')).toHaveLength(1);
+    expect(within(picture()).getByText('Alternative · 64 work units').closest('.fork-picture-branch').classList.contains('is-selected')).toBe(true);
+    await step();
+    expect(picture().getAttribute('aria-label')).toBe('Shared blocks 1, 2. Original, 4 blocks, 64 work units, valid. Alternative, 4 blocks, 64 work units, valid, selected. Work is tied.');
+    expect(within(picture()).getAllByText('#4')).toHaveLength(2);
+
+    change('reset');
+    expect(within(picture()).queryByText('#4')).toBeNull();
+    expect(picture().getAttribute('aria-label')).toContain('Original, 3 blocks, 48 work units, valid, selected.');
+  });
+
   it('steps exactly one proof and emits committed work independently of observed attempts', async () => {
     const onLessonEvent = vi.fn();
     mineForkRound.mockImplementation(state => Promise.resolve(found(state, 'alternative', 1)));
@@ -76,6 +98,8 @@ describe('ForkExperiment', () => {
     expect(mineForkRound).toHaveBeenCalledTimes(ROUND_LIMIT);
     expect(onLessonEvent).toHaveBeenCalledTimes(ROUND_LIMIT);
     expect(screen.getByText('12 / 12 new blocks')).toBeTruthy();
+    const picture = screen.getByRole('img', { name: /Alternative, 15 blocks, 240 work units, valid, selected/ });
+    expect(within(picture).getByText('#15')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toContain('Experiment complete');
     expect(screen.getByRole('button', { name: 'Run experiment' }).disabled).toBe(true);
     expect(screen.getByRole('button', { name: 'Mine one block' }).disabled).toBe(true);
@@ -90,6 +114,9 @@ describe('ForkExperiment', () => {
     render(<ForkExperiment onLessonEvent={onLessonEvent} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Rewrite history' }));
     expect(screen.getByText('Shared starting anchor')).toBeTruthy();
+    const picture = screen.getByRole('img', { name: /^Shared starting anchor/ });
+    expect(within(picture).getByText('Root')).toBeTruthy();
+    expect(within(picture).getAllByText('#1')).toHaveLength(2);
     expect(within(branch('Alternative')).getByText('16 work units')).toBeTruthy();
     expect(onLessonEvent).toHaveBeenCalledExactlyOnceWith({ type: 'fork_reset' });
     onLessonEvent.mockClear();

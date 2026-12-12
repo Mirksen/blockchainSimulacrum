@@ -15,12 +15,35 @@
 .fork-experiment-power-values { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
 .fork-experiment-power p, .fork-experiment-scenario-note { margin: 8px 0 0; color: var(--text-2); font-size: 12px; }
 .fork-experiment-diagram { margin: 20px 0 16px; }
+.fork-picture {
+  margin-bottom: var(--s-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+}
+.fork-picture svg { display: block; max-width: none; margin-inline: auto; }
+.fork-picture text { font-size: 12px; font-variant-numeric: tabular-nums; }
+.fork-picture-link { fill: none; stroke: var(--link-line); }
+.fork-picture-tile path, .fork-picture-root circle { stroke: var(--line-3); stroke-linejoin: round; }
+.fork-picture-tile text { fill: var(--text); font-weight: 600; }
+.fork-picture-top { fill: var(--panel-3); }
+.fork-picture-left { fill: var(--panel); }
+.fork-picture-right { fill: var(--bg-2); }
+.fork-picture-root circle { fill: var(--panel); }
+.fork-picture-root text, .fork-picture-label { fill: var(--text-2); }
+.fork-picture-branch.is-selected .fork-picture-link,
+.fork-picture-check { stroke: var(--blue); }
+.fork-picture-check { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fork-picture-branch.is-selected .fork-picture-top { fill: var(--blue-bg); }
+.fork-picture-branch.is-selected .fork-picture-tile path { stroke: var(--blue-line); }
+.fork-picture-branch.is-selected .fork-picture-label { fill: var(--text); font-weight: 600; }
 .fork-experiment-ancestor { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
 .fork-experiment .fork-experiment-diagram h3 { margin: 0; font-size: 14px; }
 .fork-experiment-ancestor > p { margin: 6px 0 0; color: var(--text-2); }
-.fork-experiment-branches { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-top: 20px; }
-.fork-experiment-branch { position: relative; min-width: 0; padding: 12px; border: 1px solid var(--line-3); border-radius: var(--r-md); }
-.fork-experiment-branch::before { position: absolute; content: ''; width: 1px; height: 20px; top: -21px; left: 24px; background: var(--link-line); }
+.fork-experiment-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-3); }
+.fork-experiment-branch { min-width: 0; padding: 12px; border: 1px solid var(--line-3); border-radius: var(--r-md); }
 .fork-experiment-branch.is-selected { border-color: var(--blue-line); background: var(--blue-bg); }
 .fork-experiment-branch > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
 .fork-experiment-branch > header span { font-size: 11px; color: var(--text-2); }
@@ -50,7 +73,6 @@
 @media (max-width: 700px) {
   .fork-experiment-controls { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .fork-experiment-branches { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .fork-experiment-branch + .fork-experiment-branch::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fork-experiment *, .fork-experiment *::before, .fork-experiment *::after { animation: none; transition: none; }
