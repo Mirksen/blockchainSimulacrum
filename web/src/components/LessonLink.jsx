@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hint } from '../lib/hints';
 import { lessonHash } from '../lib/learningLinks';
 
 export function LessonLink({ view, id }) {
@@ -17,7 +18,7 @@ export function LessonLink({ view, id }) {
 
   return <span className="lesson-link">
     <button className="btn btn-transparent" type="button" onClick={copy}
-      data-hint="Share the starting example. Answers and workbench data stay in this browser.">
+      {...hint('lesson.copy')}>
       {copied ? 'Link copied' : 'Copy link'}
     </button>
     {copied === false && <input readOnly aria-label="Link to copy" value={url} onFocus={event => event.target.select()} />}

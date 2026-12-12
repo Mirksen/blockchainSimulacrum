@@ -1,3 +1,4 @@
+import { hint } from '../lib/hints';
 import { useId } from 'react';
 import './StartChoice.css';
 
@@ -15,7 +16,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
   return (
     <section className="start-choice" aria-labelledby={titleId}>
       <h2 id={titleId} className="start-choice-heading">Where do you want to start?</h2>
-      {resume && <button type="button" className="start-choice-option is-primary start-resume" onClick={onResume}>
+      {resume && <button type="button" className="start-choice-option is-primary start-resume" {...hint('lesson.resume')} onClick={onResume}>
         <span className="start-choice-title">Resume Basics · {resume}</span>
       </button>}
       <ul className="start-choice-list">
@@ -34,7 +35,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
         ))}
       </ul>
       <details className="start-questions">
-        <summary>Try a question</summary>
+        <summary {...hint('lesson.questions')}>Try a question</summary>
         <a href="#/basics/copy-problem">Can I spend the same coin twice?</a>
         <a href="#/chain-lab/repair">Can I change an old block without anyone noticing?</a>
         <a href="#/chain-lab/nodes">How do two computers agree on a chain?</a>

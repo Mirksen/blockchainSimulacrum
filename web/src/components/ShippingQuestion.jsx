@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { hint } from '../lib/hints/labs';
 import { runBatch } from '../lib/doubleSpendLab';
 import { telemetry } from '../lib/telemetry';
 
@@ -22,24 +23,24 @@ export function ShippingQuestion({ random, guided }) {
   }
 
   return <details className="shipping-question" open={!guided}>
-    <summary>Would you ship the order now?</summary>
+    <summary {...hint('shipping.question')}>Would you ship the order now?</summary>
     <p>The buyer has 25% of the mining power. You can see the payment, but no block includes it yet.</p>
     <fieldset disabled={Boolean(results)}>
       <legend>When would you ship?</legend>
-      {['Ship now', 'Wait for six confirmations'].map(option =>
-        <label key={option}><input type="radio" name={name} checked={choice === option}
+      {['Ship now', 'Wait for six confirmations'].map((option, index) =>
+        <label key={option} {...hint('shipping.choice', index)}><input type="radio" name={name} checked={choice === option}
           onChange={() => setChoice(option)} /> {option}</label>)}
     </fieldset>
     <label htmlFor={name}>Why? Write your reason here or say it aloud.</label>
-    <textarea id={name} value={reason} rows={2} maxLength={500} readOnly={Boolean(results)}
+    <textarea {...hint('shipping.reason')} id={name} value={reason} rows={2} maxLength={500} readOnly={Boolean(results)}
       placeholder="Your reason stays on this page." onChange={event => setReason(event.target.value)} />
     <div className="double-spend-options">
-      <span className="hint-wrap" data-hint="Choose a shipping time first. Both simulations use the same 25% share.">
-        <button type="button" className="btn btn-default" disabled={!choice} onClick={compare}>
+      <span className="hint-wrap" {...hint('shipping.compare', choice)}>
+        <button type="button" className="btn btn-default" disabled={!choice} {...hint('shipping.compare', choice)} onClick={compare}>
           {results ? 'Run the comparison again' : 'Compare 100 orders each'}
         </button>
       </span>
-      {results && <button type="button" className="btn btn-transparent" onClick={() => {
+      {results && <button type="button" className="btn btn-transparent" {...hint('shipping.reset')} onClick={() => {
         setResults(null);
         setReason('');
         setChoice(null);

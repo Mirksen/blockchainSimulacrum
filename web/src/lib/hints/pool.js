@@ -29,6 +29,7 @@ export const POOL_HINTS = {
   'pool.blocks': { title: 'Blocks', text: 'How many accepted blocks this name sent in the span of this list, from this page or the simulator. Only the best one counts for the rank.' },
   'pool.profile-link': name => ({ title: name, text: `Open ${name}’s profile: its ranks and its best block per round, each one checkable.` }),
   'pool.verify': { title: 'Verify', text: 'Check this block yourself, in your browser: hash its 80-byte header and compare with the listed hash, and check that its coinbase names this miner and round. You do not have to trust the server.' },
+  'pool.inspect': { text: 'Show the block header, hash and miner commitment used for this check.' },
   'pool.header-check': { title: '80-byte block header', text: 'The block’s header as stored: version, previous hash, Merkle root, time, bits (target) and nonce. Its double SHA-256, read back to front, is the block hash.' },
   'pool.commitment': { title: 'Commits to', text: 'The coinbase holds this fingerprint (SHA-256) of the site, the genesis hash, the round and the miner name. Through the Merkle root it is part of the header, so the work cannot be moved to another name.' },
 

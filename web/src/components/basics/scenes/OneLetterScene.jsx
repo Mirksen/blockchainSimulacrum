@@ -60,7 +60,7 @@ export function OneLetterScene({ coach, onEvent, comparisons }) {
         {right !== ORIGINAL && !singleEdit(right) && <p className="basics-quiet" role="status">
           Only one change counts. Start from the original and change one character.
         </p>}
-        <button type="button" className="btn btn-transparent" onClick={() => setRight(ORIGINAL)}>
+        <button type="button" className="btn btn-transparent" {...hint('basics.restore')} onClick={() => setRight(ORIGINAL)}>
           Restore original
         </button>
         <Fingerprint hash={rightHash} size={150} className="basics-fingerprint-pair" />
