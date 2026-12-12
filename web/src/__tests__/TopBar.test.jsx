@@ -15,6 +15,17 @@ const renderBar = (props = {}) => {
 const more = () => screen.getByRole('button', { name: 'More' });
 
 describe('navigation', () => {
+  it.each([true, false])('uses the brand as a native home link, compact=%s', compact => {
+    const { onNavigate } = renderBar({ view: 'basics', compact });
+    const home = screen.getByRole('link', { name: 'proofofwork.fyi home' });
+    expect(home.getAttribute('href')).toBe('#/');
+    expect(home.querySelector('img')).toBeTruthy();
+    fireEvent.click(home.querySelector('img'));
+    expect(onNavigate).toHaveBeenCalledWith('workbench');
+    fireEvent.click(home, { metaKey: true });
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
   it('marks the current view with aria-current and hands clicks to onNavigate', () => {
     const { onNavigate } = renderBar({ view: 'chain-lab' });
     const nav = screen.getByRole('navigation', { name: 'Main' });

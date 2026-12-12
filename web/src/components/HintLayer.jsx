@@ -186,7 +186,10 @@ export function HintLayer() {
     const below = rect.bottom + GAP + height <= viewH - EDGE || rect.top - GAP - height < EDGE;
     let top = below ? rect.bottom + GAP : rect.top - GAP - height;
     const center = rect.left + rect.width / 2;
-    let left = Math.max(EDGE, Math.min(center - width / 2, viewW - EDGE - width));
+    // Chain hints must leave the adjacent mission rail clickable after it collapses.
+    const band = shown.target.closest('.chain-band')?.getBoundingClientRect();
+    const minLeft = band && band.left + width <= viewW - EDGE ? Math.max(EDGE, band.left) : EDGE;
+    let left = Math.max(minLeft, Math.min(center - width / 2, viewW - EDGE - width));
     let side = below ? 'below' : 'above';
     // A menu explanation must leave the other actions clickable. On narrow
     // screens it sits below the menu; on a desktop it sits beside it.
