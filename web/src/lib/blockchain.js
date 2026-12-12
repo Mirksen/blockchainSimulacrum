@@ -385,8 +385,14 @@ export class Blockchain {
 
   getAllBalances() {
     const { confirmed } = this.ledger();
+    const byScript = new Map();
+    for (const coin of confirmed.values()) {
+      const group = byScript.get(coin.scriptPubKey);
+      if (group) group.push(coin);
+      else byScript.set(coin.scriptPubKey, [coin]);
+    }
     return this.participants.map(p => {
-      const coins = [...confirmed.values()].filter(coin => coin.scriptPubKey === p.scriptPubKey);
+      const coins = byScript.get(p.scriptPubKey)?.slice() ?? [];
       return { name: p.name, publicKey: p.publicKey, balance: sumValues(coins) / 1e8, coins, isMiner: p.isMiner && p.minerEnabled };
     });
   }
@@ -450,7 +456,8 @@ export class Blockchain {
     const entries = this.memPool.map((tx, index) => {
       const { valid, fee } = ledger.memPool[index];
       const parents = [...new Set(tx.inputs.map(input => position.get(input.txid)).filter(parent => parent !== undefined))];
-      return { index, size: tx.size, fee: valid ? fee : null, rate: valid ? fee / tx.size : null, valid, parents };
+      const size = tx.size;
+      return { index, size, fee: valid ? fee : null, rate: valid ? fee / size : null, valid, parents };
     });
     const included = [];
     const taken = new Set();
@@ -459,19 +466,27 @@ export class Blockchain {
     // mempool only accepts a transaction after the ones it spends from, so parents come first.
     const packageOf = entry => {
       const members = new Set([entry.index]);
-      const visit = node => node.parents.forEach(parent => {
-        if (!taken.has(parent) && !members.has(parent)) { members.add(parent); visit(entries[parent]); }
-      });
-      visit(entry);
-      return [...members].sort((a, b) => a - b).map(index => entries[index]);
+      let size = entry.size;
+      // Set iteration visits newly added parents once. Every serialized transaction
+      // adds bytes, so an oversized package cannot fit by visiting more ancestors.
+      for (const index of members) {
+        if (bytes + size > space) return null;
+        for (const parent of entries[index].parents) {
+          if (taken.has(parent) || members.has(parent)) continue;
+          size += entries[parent].size;
+          if (bytes + size > space) return null;
+          members.add(parent);
+        }
+      }
+      return { members: [...members].sort((a, b) => a - b).map(index => entries[index]), size };
     };
     for (;;) {
       let best = null;
       for (const entry of entries) {
         if (!entry.valid || taken.has(entry.index)) continue;
-        const members = packageOf(entry);
-        const size = members.reduce((sum, member) => sum + member.size, 0);
-        if (bytes + size > space) continue;
+        const candidate = packageOf(entry);
+        if (!candidate) continue;
+        const { members, size } = candidate;
         const rate = members.reduce((sum, member) => sum + member.fee, 0) / size;
         if (!best || rate > best.rate) best = { members, size, rate };
       }

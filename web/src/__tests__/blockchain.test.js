@@ -12,6 +12,20 @@ function mineNext(chain, miner = chain.getActiveMiner()) {
   return outcome;
 }
 const funded = () => { const chain = setup(); mineNext(chain); return chain; };
+it('groups confirmed outputs in one pass without sharing wallet arrays', () => {
+  const chain = setup();
+  const [first, second] = chain.participants;
+  chain.participants.push({ ...first });
+  let scans = 0;
+  const coins = [first, { scriptPubKey: 'unknown' }, first].map(({ scriptPubKey }, i) => ({ scriptPubKey, value: i + 1 }));
+  chain.ledger = () => ({ confirmed: { values() { scans++; return coins.values(); } } });
+  const rows = chain.getAllBalances();
+  expect(rows.map(row => row.coins)).toEqual([[coins[0], coins[2]], [], [coins[0], coins[2]]]);
+  expect(rows[0].coins).not.toBe(rows[2].coins);
+  expect(rows[1]).toMatchObject({ name: second.name, balance: 0 });
+  expect(scans).toBe(1);
+});
+
 describe('transaction boundaries', () => {
   it.each([NaN, Infinity, -1, 0, 0.000000001, 1e-15])('rejects invalid amount %s', amount => {
     const chain=funded();

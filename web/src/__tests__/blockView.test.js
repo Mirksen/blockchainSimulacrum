@@ -55,6 +55,19 @@ describe('shortHash and zerosOf', () => {
 });
 
 describe('buildBlockViews', () => {
+  it('uses the first matching miner and groups edits once in their original order', () => {
+    const participants = ['First', 'Second'].map(name => ({ name, scriptPubKey: 'same' }));
+    const blocks = [{}, { transactions: [{ isCoinbase: true, outputs: [participants[0]] }] }, {}];
+    let reads = 0;
+    const tamperedEdits = [1, 2, 1].map((index, txIndex) => ({
+      get blockIndex() { reads++; return index; }, txIndex, from: 1, to: 2
+    }));
+    const views = buildBlockViews({ blocks, participants, tamperedEdits });
+    expect(views[1].minerName).toBe('First');
+    expect(views.map(view => view.edits.map(edit => edit.txIndex))).toEqual([[], [0, 2], [1]]);
+    expect(reads).toBe(tamperedEdits.length);
+  });
+
   it('builds one view per block with miner, tx count, time and hashes', () => {
     const chain = minedChain();
     const views = snapshotViews(chain);
