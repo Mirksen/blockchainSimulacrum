@@ -318,10 +318,13 @@ decision, 2026-10-27):
 
 - Each newly accepted live block settles into the chain once (460 ms, a short
   10 px drop and slight overshoot), in the wide band, compact row and phone list.
-  The model is assembled from three transparent Blender renders. During the search,
+  The model is assembled from three transparent Blender renders and a light pass. During the search,
   the candidate has an open lid and no seal. Its ring indicates activity, never
   a percentage. On acceptance the body and lid settle and the actual stored hash
-  stamps the block. The link and short hash briefly light up. The top-right
+  stamps the block. The orange ring, sparks, link and short hash briefly light up
+  in sequence. Polar uses the full tile width, with miner and hash on the dark
+  front panel. The fixed display and seal colors use the same tokens in both
+  themes. The orange pulse on a record badge follows the leaderboard result. The top-right
   notice (240 ms entrance) shows the same print even when the row is off screen.
   Editing a block lifts its stored seal on a hash mismatch. The current hash and
   struck original remain visible below. Check the motion and home navigation
@@ -338,10 +341,10 @@ decision, 2026-10-27):
 ### Chain band
 
 - Reads **left to right as a timeline**: #0 Genesis on the left, the newest
-  block on the right, then the **dashed candidate** "#N next · k tx waiting".
+  block on the right, then the **open candidate** "#N next · k tx waiting".
 - The **block number stands above its tile** ("#3"). The tile shows how long
   ago the block was mined in its bottom line ("just now", "2 min ago", from its
-  header time; never seconds, so nothing ticks while you watch), the time it took to mine, miner, tx count, stored previous hash and
+  header time; never seconds, so nothing ticks while you watch), the time it took to mine, miner, tx count, stored previous hash (the Bitcoin height for genesis) and
   the **short hash** (first 6 + last 2 characters, `0080a3…4d`) with its
   leading zeros highlighted. Hover or keyboard focus shows the full hash with
   **Copy**.

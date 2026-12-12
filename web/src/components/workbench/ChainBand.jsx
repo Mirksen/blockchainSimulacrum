@@ -12,7 +12,7 @@ import { hint, term } from '../../lib/hints';
 import './ChainBand.css';
 
 // Chain band (web/DESIGN.md, "Chain band"): #0 … newest left to right, then the
-// dashed candidate, in one row that scrolls sideways with the touchpad; hairline links,
+// open candidate, in one row that scrolls sideways with the touchpad; hairline links,
 // full-hash tooltip with Copy, key figures, and the "Chain valid" pill that opens the
 // checks. Presentational: data and callbacks in props. `compact` (below 1024 px) draws
 // small tiles without tooltips for the sticky band on phones and tablets.
@@ -149,7 +149,7 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
         </span>
         {view.isGenesis ? (
           <span className="chain-band-tile-prev">{view.anchor
-            ? <>prev <span className="chain-band-mono">{shortHash(view.anchor.hash)}</span> · Bitcoin #{view.anchor.height}</>
+            ? <span title={view.anchor.hash}>Bitcoin #{view.anchor.height}</span>
             : 'prev none · first block'}</span>
         ) : mismatch ? (
           <span className="chain-band-tile-was">as mined <s>{shortHash(view.storedHash)}</s></span>
@@ -233,7 +233,6 @@ function MiniCandidate({ candidate }) {
       </span>
       <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what}</span>}</span>
       <span className="chain-band-time">{copy.time}</span>
-      {state === 'mining' && <span className="chain-band-mine-line" aria-hidden="true" />}
     </div>
   );
 }
@@ -276,7 +275,6 @@ function Candidate({ candidate, upcoming = [] }) {
       <span className="chain-band-tile-foot">
         <span className="chain-band-down">{copy.down}<DownIcon /></span>
       </span>
-      {state === 'mining' && <span className="chain-band-mine-line" aria-hidden="true" />}
     </div>
   );
 }

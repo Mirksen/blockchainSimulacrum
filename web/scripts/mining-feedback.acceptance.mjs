@@ -39,16 +39,17 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       return tile?.querySelector('.block-stamp') && tile.querySelector('.chain-band-link-dot');
     });
     const first = page.locator('.chain-band-item.is-found');
-    await first.locator('.block-base, .block-body, .block-lid').evaluateAll(async layers => {
-      if (layers.length !== 3) throw new Error('Missing a Blender pass');
+    await first.locator('.block-base, .block-body, .block-lid, .block-light').evaluateAll(async layers => {
+      if (layers.length !== 4) throw new Error('Missing a Blender pass');
       await Promise.all(layers.map(layer => {
         const image = new Image();
         image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
         return image.decode();
       }));
     });
-    await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-join'].every(name =>
+    await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-wave', 'forge-sparks', 'forge-join'].every(name =>
       globalThis.chainAnimations.includes(name)));
+    assert.equal(await first.evaluate(el => getComputedStyle(el).getPropertyValue('--bitcoin').trim()), '#f7931a');
     assert.equal(await page.locator('.chain-band-cand .block-stamp').count(), 0);
     const home = page.getByRole('link', { name: 'proofofwork.fyi home' });
     await openTab(page, 'Hash lab');
