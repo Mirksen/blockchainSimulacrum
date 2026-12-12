@@ -22,7 +22,6 @@ import { WorkbenchTour } from './components/workbench/WorkbenchTour';
 import { MissionRail } from './components/workbench/MissionRail';
 import { StartChoice } from './components/StartChoice';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
-import { BlockDetailsModal } from './components/BlockDetailsModal';
 import { ParticipantDetailsModal } from './components/ParticipantDetailsModal';
 import { MinerDrawer } from './components/workbench/MinerDetails';
 import { colorOf } from './components/workbench/minerColors';
@@ -31,6 +30,7 @@ import { HintLayer } from './components/HintLayer';
 import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
+const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
 const HashLab = lazy(() => import('./components/HashLab').then(module => ({ default: module.HashLab })));
 const ChainLab = lazy(() => import('./components/ChainLab').then(module => ({ default: module.ChainLab })));
 const PoolPanel = lazy(() => import('./components/PoolPanel').then(module => ({ default: module.PoolPanel })));
@@ -419,8 +419,12 @@ function App() {
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy} />
       {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} />}
-      {details !== null && blocks[details] && <BlockDetailsModal block={blocks[details]} blockIndex={details} blocks={blocks}
-        onClose={() => setDetails(null)} participants={participants} describeTx={describeTx} coinName={coinName} />}
+      {details !== null && blocks[details] && (
+        <Suspense fallback={<p role="status">Loading block details…</p>}>
+          <BlockDetailsModal block={blocks[details]} blockIndex={details} blocks={blocks}
+            onClose={() => setDetails(null)} participants={participants} describeTx={describeTx} coinName={coinName} />
+        </Suspense>
+      )}
       {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal transaction={describeTx(pendingTx)} blockIndex={null}
         onClose={() => setPendingTx(null)} coinName={coinName} />}
       {blockTx && <TransactionDetailsModal transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
