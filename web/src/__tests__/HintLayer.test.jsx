@@ -84,6 +84,23 @@ describe('HintLayer', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('waits for mouse movement when a click moves another hint under the pointer', () => {
+    render(<Page />);
+    const point = { pointerType: 'mouse', clientX: 216, clientY: 82 };
+    const next = screen.getByText('Nonce');
+    fireEvent.pointerOver(backHal(), point);
+    act(() => { vi.advanceTimersByTime(400); });
+    fireEvent.pointerDown(backHal(), point);
+    fireEvent.pointerOut(backHal(), { ...point, relatedTarget: next });
+    fireEvent.pointerOver(next, point);
+    fireEvent.pointerMove(next, point);
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerMove(next, { ...point, clientX: 220 });
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(next.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id);
+  });
+
   it('terms carry the dotted-underline marker, controls do not', () => {
     render(<Page />);
     expect(screen.getByText('Nonce').hasAttribute('data-hint-term')).toBe(true);

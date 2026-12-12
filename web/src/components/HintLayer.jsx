@@ -88,13 +88,21 @@ export function HintLayer() {
       if (Date.now() < s.warmUntil) { show(target); return; }
       s.timer = setTimeout(() => show(target), SHOW_DELAY);
     };
+    // Collapsing a panel can move another control under a stationary mouse.
+    // Wait for intentional movement before explaining the newly exposed control.
+    let clickPoint = null;
     const onPointerOver = event => {
       if (event.pointerType === 'touch') return;
+      if (clickPoint && event.clientX === clickPoint.x && event.clientY === clickPoint.y) return;
+      clickPoint = null;
       if (bubbleRef.current?.contains(event.target)) { clearTimeout(s.timer); s.timer = null; return; }
       const target = targetOf(event.target);
       if (target && target === s.target) { clearTimeout(s.timer); s.timer = null; return; }
       if (!target || target === s.suppressed) return;
       schedule(target);
+    };
+    const onPointerMove = event => {
+      if (clickPoint && !event.buttons) onPointerOver(event);
     };
     const onPointerOut = event => {
       if (event.pointerType === 'touch') return;
@@ -121,6 +129,7 @@ export function HintLayer() {
       if (from && from === s.target && !from.contains(event.relatedTarget)) hide();
     };
     const onPointerDown = event => {
+      clickPoint = event.pointerType === 'mouse' ? { x: event.clientX, y: event.clientY } : null;
       const target = targetOf(event.target);
       if (target) s.suppressed = target;
       // What showed before this tap, so a second tap on the same thing closes it.
@@ -140,6 +149,7 @@ export function HintLayer() {
     };
     const onMove = () => { if (s.target || s.timer) hide(); };
     document.addEventListener('pointerover', onPointerOver);
+    document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerout', onPointerOut);
     document.addEventListener('input', onMove);
     document.addEventListener('focusin', onFocusIn);
@@ -152,6 +162,7 @@ export function HintLayer() {
     return () => {
       clearTimeout(s.timer);
       document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerout', onPointerOut);
       document.removeEventListener('input', onMove);
       document.removeEventListener('focusin', onFocusIn);
