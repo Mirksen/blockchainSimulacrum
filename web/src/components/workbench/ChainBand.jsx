@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BlockModel } from './BlockModel';
 import { CoachMark } from './CoachMark';
 import { KeyFigures } from './KeyFigures';
 import { epochMark, upcomingOf } from './keyFigureText';
@@ -134,6 +135,7 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
       <span className="chain-band-num" aria-hidden="true">#{view.index}<EpochMarks events={events} /></span>
       <button ref={face} type="button" className="chain-band-tile-face" aria-pressed={selected && pinned} aria-describedby={tipId}
         aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
+        <BlockModel hash={view.storedHash} />
         <span className="chain-band-tile-top">
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
@@ -202,6 +204,7 @@ function MiniTile({ view, newest, selected, pinned, repairPosition, shade, onSel
       ) : null}
       <button type="button" className="chain-band-tile-face" aria-pressed={selected && pinned}
         aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
+        <BlockModel hash={view.storedHash} />
         <span className="chain-band-tile-top">
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
@@ -224,6 +227,7 @@ function MiniCandidate({ candidate }) {
   const state = candidate.state ?? 'idle';
   return (
     <div className={`chain-band-cand is-mini is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
+      <BlockModel />
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
       </span>
@@ -253,6 +257,7 @@ function Candidate({ candidate, upcoming = [] }) {
   return (
     <div className={`chain-band-cand is-${state}`} role="group" aria-label={[copy.label, ...ahead.map(mark => mark.title)].join('; ')}
       aria-busy={state === 'mining' || undefined} {...hint('chain.candidate')}>
+      <BlockModel />
       <span className="chain-band-num" aria-hidden="true">#{candidate.index}</span>
       <span className="chain-band-tile-top">
         <span className="chain-band-tag">{copy.tag}</span><span className="chain-band-time">{copy.time}</span>
