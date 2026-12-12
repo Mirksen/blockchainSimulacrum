@@ -48,7 +48,14 @@
 .shipping-question summary { font-size: 16px; font-weight: 600; }
 .shipping-question fieldset { margin: 0 0 var(--s-2); padding: 0; min-width: 0; border: 0; }
 .shipping-question legend { font-weight: 600; }
-.shipping-question label { display: block; padding-block: var(--s-2); }
+.shipping-question fieldset label {
+  display: flex; align-items: center; gap: var(--s-2); min-height: 44px; margin: 0; cursor: pointer;
+}
+.shipping-question input[type="radio"] {
+  flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--blue);
+}
+.shipping-question fieldset:disabled label { cursor: default; }
+.shipping-question section { margin-top: var(--s-4); }
 .shipping-question textarea { display: block; width: 100%; margin-bottom: var(--s-3); resize: vertical; }
 .shipping-result { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin-block: var(--s-3); }
 .shipping-result strong { margin-left: auto; font-variant-numeric: tabular-nums; }
