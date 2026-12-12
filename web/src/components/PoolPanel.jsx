@@ -47,33 +47,48 @@ function Verification({ row }) {
   </div>;
 }
 
+function BoardMetric({ className, label, hintKey, children }) {
+  return <td className={className} role="cell">
+    <span className="pool-panel-cell-label" aria-hidden="true" {...term(hintKey)}>{label}</span>
+    {children}
+  </td>;
+}
+
 function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
-  return <div className="pool-panel-table" tabIndex={0} role="region" aria-labelledby={id}>
-    <table>
-      <thead><tr><th scope="col" {...term('pool.rank')}>Rank</th><th scope="col" {...term('pool.miner-name')}>Name</th>
-        <th scope="col" {...term('pool.best-hash')}>Best hash</th><th scope="col" {...term('pool.zeros')}>Zeros</th>
-        <th scope="col" {...term('pool.difficulty')}>Difficulty</th><th scope="col" {...term('pool.blocks')}>Blocks</th><th scope="col"><span className="pool-panel-sr">Check</span></th></tr></thead>
-      <tbody>{rows.map((row, index) => {
+  return <div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-labelledby={id}>
+    <table role="table">
+      <thead role="rowgroup"><tr role="row">
+        <th role="columnheader" scope="col" {...term('pool.rank')}>Rank</th>
+        <th role="columnheader" scope="col" {...term('pool.miner-name')}>Name</th>
+        <th role="columnheader" scope="col" {...term('pool.best-hash')}>Best hash</th>
+        <th role="columnheader" scope="col" {...term('pool.zeros')}>Zeros</th>
+        <th role="columnheader" scope="col" {...term('pool.difficulty')}>Difficulty</th>
+        <th role="columnheader" scope="col" {...term('pool.blocks')}>Blocks</th>
+        <th role="columnheader" scope="col"><span className="pool-panel-sr">Check</span></th>
+      </tr></thead>
+      <tbody role="rowgroup">{rows.map((row, index) => {
         const key = `${id}:${row.name}-${row.bestHash}`;
         const isOpen = open === key;
         return <Fragment key={key}>
-          <tr>
-            <td>{index + 1}</td>
-            <td className="pool-panel-cell-name">{onOpenProfile
+          <tr className="pool-panel-entry" role="row">
+            <td className="pool-panel-cell-rank" role="cell">{index + 1}</td>
+            <td className="pool-panel-cell-name" role="cell">{onOpenProfile
               ? <a href={minerProfileHash(row.name)} {...hint('pool.profile-link', row.name)} onClick={event => {
                 if (!plainClick(event)) return;
                 event.preventDefault();
                 onOpenProfile(row.name);
               }}>{row.name}</a>
               : row.name}</td>
-            <td><ShortHash hash={row.bestHash} /></td>
-            <td>{row.bestZeros}</td>
-            <td>{formatDifficulty(row.difficulty)}</td>
-            <td>{formatNumber(row.proofs)}</td>
-            <td><button type="button" className="btn btn-transparent pool-panel-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
+            <BoardMetric className="pool-panel-cell-hash" label="Best hash" hintKey="pool.best-hash"><ShortHash hash={row.bestHash} /></BoardMetric>
+            <BoardMetric className="pool-panel-cell-zeros" label="Zeros" hintKey="pool.zeros">{row.bestZeros}</BoardMetric>
+            <BoardMetric className="pool-panel-cell-difficulty" label="Difficulty" hintKey="pool.difficulty">{formatDifficulty(row.difficulty)}</BoardMetric>
+            <BoardMetric className="pool-panel-cell-blocks" label="Blocks" hintKey="pool.blocks">{formatNumber(row.proofs)}</BoardMetric>
+            <td className="pool-panel-cell-check" role="cell"><button type="button" className="btn btn-transparent pool-panel-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
               aria-label={`Verify the proof of ${row.name}`} onClick={() => onToggle(isOpen ? null : key)}>Verify</button></td>
           </tr>
-          {isOpen && <tr className="pool-panel-verify-row"><td colSpan={7}><Verification row={row} /></td></tr>}
+          {isOpen && <tr className="pool-panel-verify-row" role="row">
+            <td role="cell" colSpan={7}><Verification row={row} /></td>
+          </tr>}
         </Fragment>;
       })}</tbody>
     </table>

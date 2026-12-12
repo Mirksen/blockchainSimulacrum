@@ -64,7 +64,8 @@ const settle = ms => act(() => new Promise(resolve => setTimeout(resolve, ms)));
 const region = name => screen.getAllByRole('region', { name })[0];
 const findRegion = async name => (await screen.findAllByRole('region', { name }))[0];
 const submitted = () => vi.mocked(submitProof).mock.calls.map(([signature, proof]) => [signature.round.height, proof.header]);
-const cells = row => within(row).getAllByRole('cell').map(cell => cell.textContent);
+// Each cell's value follows any narrow-screen label.
+const cells = row => within(row).getAllByRole('cell').map(cell => cell.lastChild.textContent);
 // The app owns the name; the first goal is one zero, so these searches stay short.
 function Panel({ initial = '', ...props }) {
   const [name, setName] = useState(initial);
