@@ -23,6 +23,17 @@ export async function verifyLearningLinks(browser, baseURL, output) {
     await direct('chain-lab/confirmations');
     await active('Double spend').waitFor();
     assert.ok(await button('Compare 100 orders each').isDisabled());
+    for (const radio of await page.getByRole('radio').all()) {
+      const besideText = await radio.evaluate(input => {
+        const label = input.closest('label');
+        const text = document.createRange();
+        text.selectNodeContents(label.lastChild);
+        const caption = text.getBoundingClientRect();
+        const control = input.getBoundingClientRect();
+        return control.right <= caption.left && control.bottom > caption.top && control.top < caption.bottom;
+      });
+      assert.ok(besideText, 'Each shipping choice sits beside its text');
+    }
     await page.getByRole('radio', { name: 'Ship now' }).check();
     const reason = page.getByRole('textbox', { name: /Why/ });
     await reason.fill('Synthetic private explanation');
