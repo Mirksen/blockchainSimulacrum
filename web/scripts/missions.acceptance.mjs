@@ -306,6 +306,15 @@ export async function verifyMissionReload(browser, baseURL, output) {
         const hide = width < 1024 ? 'Hide missions' : 'Collapse mission rail';
         await page.getByRole('button', { name: hide, exact: true }).click();
         assert.deepEqual(await readProgress(), advanced, 'Hiding preserves this run’s active progress');
+        if (width >= 1024 && id === 'win-mining-race') {
+          // Collapsing the rail can put the chain health control under the pointer.
+          const health = page.locator('button.chain-band-health-sum');
+          await health.hover();
+          await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).waitFor();
+          const rail = await page.getByRole('button', { name: 'Expand mission rail' }).boundingBox();
+          const bubble = await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).boundingBox();
+          assert.ok(bubble.x >= rail.x + rail.width, 'Chain health leaves the mission control clear');
+        }
         await page.getByRole('button', { name: width < 1024 ? 'Open missions' : 'Expand mission rail', exact: true }).click();
         if (width < 1024) await page.getByRole('button', { name: 'Close missions', exact: true }).click();
         assert.deepEqual(await readProgress(), advanced, 'Reopening preserves this run’s active progress');
