@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createHints } from '../../lib/hints';
 import { telemetry } from '../../lib/telemetry';
 import { inspectPages, repairPages } from '../../lib/sealedPages';
 import './Basics.css';
@@ -14,14 +15,24 @@ const observations = {
   'built-on-broken': 'Its own seal still fits the stored link, but the preceding page has changed.'
 };
 
+const { hint } = createHints({
+  predict: { text: 'Select each page you think will need a new seal.' },
+  none: { text: 'Choose this if you think the whole chain will still be valid after the edit.' },
+  reveal: ready => ({ text: ready
+    ? 'Change the text on page 2 and see which seals need replacing.'
+    : 'Choose at least one page or No pages to check your prediction.' }),
+});
+
 export function PageChallenge() {
-  const [prediction, setPrediction] = useState([]);
+  // An empty selection means "No pages". Null means the learner has yet to answer.
+  const [prediction, setPrediction] = useState(null);
   const [reason, setReason] = useState('');
   const [pages, setPages] = useState(original);
   const revealed = pages !== original;
   const checks = inspectPages(pages, 2);
   const nextBroken = checks.pages.findIndex(page => page.status === 'broken');
-  const matched = predictionChecks.every(({ status }, i) => prediction.includes(i) === (status !== 'fits'));
+  const ready = prediction !== null;
+  const matched = ready && predictionChecks.every(({ status }, i) => prediction.includes(i) === (status !== 'fits'));
 
   function repairNext() {
     const end = nextBroken + 1;
@@ -30,11 +41,16 @@ export function PageChallenge() {
     if (end === pages.length) void telemetry.track('experiment_action', { view: 'page-challenge', action: 'pages_repaired' });
   }
 
-  function toggle(i) {
-    setPrediction(previous => previous.includes(i) ? previous.filter(n => n !== i) : [...previous, i]);
+  function togglePage(i) {
+    setPrediction(previous => {
+      const selected = previous ?? [];
+      const next = selected.includes(i) ? selected.filter(n => n !== i) : [...selected, i];
+      return next.length ? next : null;
+    });
   }
+
   function reset() {
-    setPrediction([]);
+    setPrediction(null);
     setReason('');
     setPages(original);
   }
@@ -49,15 +65,23 @@ export function PageChallenge() {
     </ol>
     <fieldset disabled={revealed}>
       <legend>Choose every page that needs a new seal</legend>
-      {texts.map((_, i) => <label key={i}><input type="checkbox" checked={prediction.includes(i)} onChange={() => toggle(i)} /> Page {i + 1}</label>)}
+      {texts.map((_, i) => <label key={i} {...hint('predict')}>
+        <input type="checkbox" checked={prediction?.includes(i) ?? false} onChange={() => togglePage(i)} /> Page {i + 1}
+      </label>)}
+      <label {...hint('none')}>
+        <input type="checkbox" checked={prediction?.length === 0}
+          onChange={event => setPrediction(event.target.checked ? [] : null)} /> No pages
+      </label>
     </fieldset>
     <label htmlFor="page-reason">Why? Give your reason here or say it aloud.</label>
     <textarea id="page-reason" maxLength={500} rows={2} value={reason} readOnly={revealed}
       onChange={event => setReason(event.target.value)} placeholder="Your explanation stays on this page." />
-    {!revealed && <button type="button" className="btn btn-emphasized" onClick={() => {
-      setPages(edited);
-      void telemetry.track('experiment_action', { view: 'page-challenge', action: 'prediction_revealed', correct: matched });
-    }}>Change page 2 and check</button>}
+    {!revealed && <span className="hint-wrap" {...hint('reveal', ready)}>
+      <button type="button" className="btn btn-emphasized" disabled={!ready} onClick={() => {
+        setPages(edited);
+        void telemetry.track('experiment_action', { view: 'page-challenge', action: 'prediction_revealed', correct: matched });
+      }}>Change page 2 and check</button>
+    </span>}
     {revealed && <section className="challenge-comparison" aria-label="Compare your prediction">
       <p role="status">{matched ? 'Your prediction matches the checks.' : 'Your selection differed from the pages that needed new seals.'}</p>
       <p role="status">{checks.valid ? 'All three pages fit together again. Page 1 kept its original seal.' :
