@@ -10,7 +10,7 @@ const hex = char => char.repeat(64);
 const COMPLETE = {
   'copy-problem': [{ type: 'copy_tried', kind: 'photo' }, { type: 'copy_tried', kind: 'double-spend' },
     { type: 'copy_tried', kind: 'rejected' }],
-  'see-a-fingerprint': [{ type: 'fingerprint_made', hash: hex('1') }, { type: 'fingerprint_made', hash: hex('2') },
+  'see-a-fingerprint': [{ type: 'fingerprint_made', baseline: true, hash: hex('1') }, { type: 'fingerprint_made', hash: hex('2') },
     { type: 'fingerprint_made', hash: hex('1') }],
   'change-one-letter': [{ type: 'fingerprints_compared', changed: 31, right: hex('a') },
     { type: 'fingerprints_compared', changed: 35, right: hex('b') }, { type: 'fingerprints_compared', changed: 28, right: hex('c') },
@@ -507,7 +507,9 @@ describe('Basics missions', () => {
     const start = reach('see-a-fingerprint');
     expect(apply(start, [{ type: 'fingerprint_made' }, { type: 'fingerprint_made', hash: 'xyz' },
       { type: 'fingerprint_made', hash: 'A'.repeat(64) }])).toBe(start);
-    const first = reduce(start, { type: 'fingerprint_made', hash: hex('1') });
+    expect(reduce(start, { type: 'fingerprint_made', hash: hex('1') })).toBe(start);
+    const first = reduce(start, { type: 'fingerprint_made', baseline: true, hash: hex('1') });
+    expect(reduce(first, { type: 'fingerprint_made', baseline: true, hash: hex('2') }).data).toEqual({ first: hex('2') });
     expect(first).toMatchObject({ step: 1, data: { first: hex('1') } });
     // The same fingerprint before any change proves nothing.
     expect(reduce(first, { type: 'fingerprint_made', hash: hex('1') })).toBe(first);

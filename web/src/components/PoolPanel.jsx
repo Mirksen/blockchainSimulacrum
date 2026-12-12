@@ -37,13 +37,16 @@ function ShortHash({ hash }) {
 function Verification({ row }) {
   const check = verifyRow(row);
   return <div className="pool-panel-verify" role="status">
-    <p {...term('pool.header-check')}>80-byte block header</p>
-    <code className="pool-panel-preimage">{check.header}</code>
-    <p>Recomputed hash <code className="pool-panel-preimage">{check.hash}</code></p>
-    <p {...term('pool.commitment')}>Commitment in the coinbase transaction <code className="pool-panel-preimage">{check.commitment}</code></p>
     <p className={check.matches ? 'pool-panel-verify-ok' : 'pool-panel-error'}>
       {check.matches ? `Matches the listed hash: ${zerosLabel(row.bestZeros)}, recorded for ${row.name} in round ${row.round.height}.`
         : 'Verification failed. The hash or miner commitment does not match.'}</p>
+    <details>
+      <summary>Inspect proof data</summary>
+      <p {...term('pool.header-check')}>80-byte block header</p>
+      <code className="pool-panel-preimage">{check.header}</code>
+      <p>Recomputed hash <code className="pool-panel-preimage">{check.hash}</code></p>
+      <p {...term('pool.commitment')}>Commitment in the coinbase transaction <code className="pool-panel-preimage">{check.commitment}</code></p>
+    </details>
   </div>;
 }
 

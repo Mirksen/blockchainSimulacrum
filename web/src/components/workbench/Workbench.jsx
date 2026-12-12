@@ -247,7 +247,7 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
       // WebKit can focus the workbench instead of a clicked button. Keep any later focus change.
       const focused = document.activeElement;
       if (focused !== origin && focused !== button) return;
-      const next = document.querySelector('[data-coach-target="workbench.new-transaction"].is-active > button');
+      const next = document.querySelector('[data-coach-target="workbench.new-transaction"].is-active button');
       if (!next) return;
       // Focusing alone can put the button at the bottom of a phone, with the explanation below the viewport.
       const recap = document.getElementById(next.getAttribute('aria-describedby')?.split(' ')[0] ?? '');

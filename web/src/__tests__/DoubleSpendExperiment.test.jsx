@@ -19,6 +19,31 @@ const HONEST = 'Honest chain · pays the merchant';
 const ATTACKER = 'Attacker’s secret chain · pays the coin back';
 
 describe('DoubleSpendExperiment', () => {
+  it('compares two fresh samples at a fixed share without awarding mission evidence', () => {
+    const events = [];
+    // A draw of 0.3 is honest at the fixed 25%, even after changing manual settings.
+    const draws = [A, ...Array(199).fill(0.3)];
+    render(<DoubleSpendExperiment random={sequence(draws)} onLessonEvent={event => events.push(event)} />);
+    fireEvent.click(button('40 %'));
+    const compare = button('Compare 100 orders each');
+    expect(compare.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Ship now' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'A local reason' } });
+    fireEvent.click(compare);
+    const results = within(screen.getByRole('region', { name: 'Shipping comparison' }));
+    expect(results.getByText('1 of 100')).toBeTruthy();
+    expect(results.getByText('0 of 100')).toBeTruthy();
+    expect(results.getByText(/still possible/)).toBeTruthy();
+    expect(screen.getByRole('textbox').readOnly).toBe(true);
+    fireEvent.click(button('Run the comparison again'));
+    expect(results.getAllByText('0 of 100')).toHaveLength(2);
+    expect(events).toEqual([]);
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(button('Start over'));
+    expect(screen.getByRole('textbox').value).toBe('');
+    expect(button('Compare 100 orders each').disabled).toBe(true);
+  });
+
   it('offers labelled setting groups with 25 % and 0 confirmations by default', () => {
     render(<DoubleSpendExperiment random={sequence([])} />);
     const shares = group('Attacker hash share');

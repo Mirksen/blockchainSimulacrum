@@ -10,16 +10,19 @@ const CHOICES = [
   { id: 'play', title: 'Just let me play', text: 'Go straight to the workbench to mine blocks and send coins.' }
 ];
 
-export function StartChoice({ current = null, onChoose }) {
+export function StartChoice({ current = null, onChoose, resume, onResume }) {
   const titleId = useId();
   return (
     <section className="start-choice" aria-labelledby={titleId}>
       <h2 id={titleId} className="start-choice-heading">Where do you want to start?</h2>
+      {resume && <button type="button" className="start-choice-option is-primary start-resume" onClick={onResume}>
+        <span className="start-choice-title">Resume Basics · {resume}</span>
+      </button>}
       <ul className="start-choice-list">
         {CHOICES.map(choice => (
           <li key={choice.id}>
             {/* The beginner path is the one filled primary action of this view. */}
-            <button type="button" className={`start-choice-option${choice.id === 'new' ? ' is-primary' : ''}`}
+            <button type="button" className={`start-choice-option${!resume && choice.id === 'new' ? ' is-primary' : ''}`}
               aria-current={current === choice.id ? 'true' : undefined} onClick={() => onChoose?.(choice.id)}>
               <span className="start-choice-title">
                 {choice.title}
@@ -30,6 +33,13 @@ export function StartChoice({ current = null, onChoose }) {
           </li>
         ))}
       </ul>
+      <details className="start-questions">
+        <summary>Try a question</summary>
+        <a href="#/basics/copy-problem">Can I spend the same coin twice?</a>
+        <a href="#/chain-lab/repair">Can I change an old block without anyone noticing?</a>
+        <a href="#/chain-lab/nodes">How do two computers agree on a chain?</a>
+        <a href="#/chain-lab/confirmations">Would you ship before the payment is confirmed?</a>
+      </details>
       <p className="start-choice-foot">To choose again, open Starting point in the menu.</p>
     </section>
   );

@@ -22,7 +22,8 @@ export const BASICS_HINTS = {
   'basics.text': { title: 'Your text', text: 'Exactly this text goes into SHA-256. Letters, spaces and capitals all count. Its fingerprint updates as you type.' },
   'basics.hash': { title: 'Fingerprint (SHA-256 hash)', text: 'A 64-character code using 0–9 and a–f, calculated from the entire text. The same text always gives the same hash. You cannot reverse the hash to recover the text; you can only test guesses.' },
   'basics.drawing': { title: 'Drawn fingerprint', text: 'A picture drawn from the 64 characters, so you can compare two hashes at a glance. Equal hashes give equal pictures.' },
-  'basics.first': { title: 'Your first fingerprint', text: 'The fingerprint of the first text you typed. Type that text again later and the same fingerprint returns.' },
+  'basics.pin': { title: 'Use this text', text: 'Keep this example for comparison while you edit. Reset the scene to choose a new example.' },
+  'basics.first': { title: 'Your first fingerprint', text: 'The fingerprint of the text you chose. Type that text again later and the same fingerprint returns.' },
   'basics.compare.left': { title: 'Original text', text: 'This text stays fixed, so you can compare its fingerprint with the fingerprint of your copy.' },
   'basics.compare.right': { title: 'Your copy', text: 'Change one character: a letter, a digit or a space. The counter below says how many of the 64 hash characters differ.' },
 

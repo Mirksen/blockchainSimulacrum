@@ -198,6 +198,16 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await lab.getByLabel('Payment text of transaction 5', { exact: true }).waitFor();
     await verdict('Inclusion proven').waitFor();
     assert.deepEqual(await savedState(page), before, 'Switching to an example leaves the saved workbench and progress untouched');
+    await page.goto(new URL('/#/page-challenge', baseURL).href);
+    const challenge = page.getByRole('region', { name: 'Which seals need replacing?' });
+    await challenge.getByLabel('No pages').check();
+    for (const name of ['Change page 2 and check', 'Reseal page 2', 'Relink and reseal page 3']) {
+      await challenge.getByRole('button', { name, exact: true }).click();
+    }
+    await challenge.getByText(/All three pages fit/).waitFor();
+    await page.reload();
+    await challenge.getByLabel('No pages').waitFor();
+    assert.deepEqual(await savedState(page), before, 'Repairing the challenge preserves the mined chain and missions across reload');
     assert.equal(refusedPosts.length, postsBeforeProof, 'Inspecting and editing a proof submits no new POST requests');
     assert.deepEqual(errors, [], 'Own-payment proof has no uncaught page errors');
     return [

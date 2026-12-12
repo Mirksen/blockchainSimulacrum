@@ -87,7 +87,7 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
   function sendToCarol() {
     if (list) {
       setRejected(true);
-      setNote({ text: 'Rejected: the list says Alice already paid this coin to Bob.', kind: 'rejected' });
+      setNote({ text: 'Rejected: the list says Alice already paid this coin to Bob.', kind: 'positive' });
       onEvent?.({ type: 'copy_tried', kind: 'rejected' });
     } else {
       setCopies(current => ({ ...current, carol: true }));
@@ -129,7 +129,8 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
         </CoachMark>
       </div>
       <p className={`basics-status${note?.kind ? ` is-${note.kind}` : ''}`} role="status">
-        {note?.text ?? 'Start with the photo: send it to Bob.'}
+        {note?.kind === 'positive' && <strong>The list stopped a double spend. </strong>}
+        <span>{note?.text ?? 'Start with the photo: send it to Bob.'}</span>
       </p>
       <div className="basics-list-row">
         <CoachMark target="basics.copy-list" coach={coach}>

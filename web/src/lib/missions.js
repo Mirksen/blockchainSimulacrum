@@ -10,7 +10,7 @@
 // (textOf()).
 //
 // Events (all plain objects with a `type`):
-//   Basics:    copy_tried {kind: 'photo'|'double-spend'|'rejected'}, fingerprint_made {hash},
+//   Basics:    copy_tried {kind: 'photo'|'double-spend'|'rejected'}, fingerprint_made {hash, baseline?},
 //              fingerprints_compared {changed, right}, manual_hash_found {hash},
 //              draw_finished {winner, rolls}, seals_checked {valid, edited, page, zeros, pageOneBroken},
 //              seals_repaired {zeros, hashes, valid, pageOneWasBroken}, lesson_reset
@@ -60,7 +60,7 @@ export const MISSIONS = freeze([
       technical: 'Sending data creates a copy. Without rules for ownership, a digital coin could be spent twice.'
     },
     result: {
-      plain: 'Digital files are easy to copy. Money needs rules that prevent the same coin being spent twice. Everyone must agree on who paid whom. Next, explore who gets to write that shared list.',
+      plain: 'Digital files are easy to copy. Money needs rules that prevent the same coin being spent twice. Everyone must agree on who paid whom. Next, see how to recognize the same message again.',
       technical: 'Without a shared, ordered ledger the same coin can be spent twice. The remaining question is who may append to that ledger when nobody is in charge.'
     },
     reward: { xp: 10 }
@@ -68,7 +68,7 @@ export const MISSIONS = freeze([
   {
     id: 'see-a-fingerprint', title: 'Take a fingerprint', chapter: 'basics', view: 'basics',
     steps: [
-      { id: 'type-text', text: 'Type anything. Its fingerprint appears as you type.', target: 'basics.text' },
+      { id: 'type-text', text: 'Type a message, then choose “Use this text”.', target: 'basics.text' },
       { id: 'repeat-text', text: 'Change it, then type your first text again. The same fingerprint returns.', target: 'basics.text' }
     ],
     hint: 'A hash is a fingerprint of data: a short code calculated from every character.',
@@ -79,7 +79,7 @@ export const MISSIONS = freeze([
     id: 'change-one-letter', title: 'One letter, everything changes', chapter: 'basics', view: 'basics',
     steps: [
       { id: 'change-one', text: 'Change one character on the right.', target: 'basics.compare' },
-      { id: 'keep-small', text: 'Try three more small changes. Can you keep the fingerprint almost the same?', target: 'basics.compare' }
+      { id: 'keep-small', text: 'Try three more versions, each one character away from the original.', target: 'basics.compare' }
     ],
     hint: 'Add a zero, swap a letter, add a space. Watch the counter.',
     result: 'Even a tiny edit typically changes about half the fingerprint’s bits. Small edits become visible. You cannot reverse a fingerprint to recover the text, though you can test guesses.',
@@ -416,7 +416,10 @@ const RULES = {
   'see-a-fingerprint': {
     advance(step, data, event) {
       if (event.type !== 'fingerprint_made' || !isHash(event.hash)) return null;
-      if (step === 0) return { step: 1, data: { first: event.hash } };
+      // A scene re-opened after navigation can pin a new example. Never compare
+      // against a baseline whose input is no longer visible.
+      if (event.baseline) return { step: 1, data: { first: event.hash } };
+      if (step === 0) return null;
       if (event.hash !== data.first) return data.changed ? null : { step: 1, data: { ...data, changed: true } };
       return data.changed ? { step: 2, data } : null;
     }
@@ -665,6 +668,7 @@ const EXPERIMENTS = Object.freeze({
   'follow-stronger-chain': 'fork', 'predict-two-nodes': 'nodes', 'wait-for-confirmations': 'confirmations',
   'prove-a-payment': 'merkle', 'sign-a-payment': 'keys'
 });
+export const CHAIN_EXPERIMENTS = Object.freeze(['repair', ...Object.values(EXPERIMENTS)]);
 // Missions whose experiment state is lost when Chain lab switches to another experiment.
 const RESTART_ON_SWITCH = Object.freeze(['follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations', 'sign-a-payment']);
 

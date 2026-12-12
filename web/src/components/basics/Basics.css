@@ -66,7 +66,7 @@
 .basics-header h2:focus { outline: none; }
 .basics-header h2:focus-visible { outline: 2px solid var(--focus); }
 .basics-lede { margin: 10px 0 0; max-width: 60ch; }
-.basics-header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-1); flex-shrink: 0; }
+.basics-header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-1); max-width: 100%; }
 
 /* ---------- shared scene parts ---------- */
 .basics-scene-body {
@@ -84,7 +84,7 @@
 .basics-status { margin: 0; min-height: 1.55em; font-weight: 600; }
 .basics-status.is-positive { color: var(--green); }
 .basics-status.is-warning { color: var(--amber); }
-.basics-status.is-rejected { color: var(--red); }
+.basics-status.is-positive strong { display: block; }
 .basics-quiet { margin: 0; font-size: 13px; color: var(--text-2); }
 .basics-count { margin: 0; font-variant-numeric: tabular-nums; }
 .basics-count strong { font: 700 18px var(--mono); }
@@ -155,10 +155,11 @@
 .basics-ledger ol { margin: 0; padding-left: var(--s-5); font-family: var(--mono); }
 
 /* ---------- 2 fingerprint ---------- */
+.basics-pin { margin-top: var(--s-3); }
 .basics-first { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0; font-size: 13px; }
 .basics-first .seal-disc { width: 44px; flex: none; }
 .basics-first figcaption { display: grid; min-width: 0; }
-.basics-first-text { overflow-wrap: anywhere; color: var(--text-2); }
+.basics-first-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }
 
 /* ---------- 3 one letter ---------- */
 .basics-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }

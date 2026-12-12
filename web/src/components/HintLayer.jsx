@@ -11,7 +11,7 @@ import './HintLayer.css';
 // - in explain mode (the "?" in the top bar, lib/hints/helpMode.js) a transparent layer
 //   catches every tap and shows the hint of whatever lies under the finger, so nothing
 //   acts until the learner taps Done.
-// Escape, a click, scrolling and resizing close the bubble. While it shows, the element is
+// Escape, typing, a click, scrolling and resizing close the bubble. While it shows, the element is
 // described by it for screen readers.
 //
 // The bubble sits in the top layer (popover="manual") where the browser supports it, so it
@@ -141,6 +141,7 @@ export function HintLayer() {
     const onMove = () => { if (s.target || s.timer) hide(); };
     document.addEventListener('pointerover', onPointerOver);
     document.addEventListener('pointerout', onPointerOut);
+    document.addEventListener('input', onMove);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
     document.addEventListener('pointerdown', onPointerDown, true);
@@ -152,6 +153,7 @@ export function HintLayer() {
       clearTimeout(s.timer);
       document.removeEventListener('pointerover', onPointerOver);
       document.removeEventListener('pointerout', onPointerOut);
+      document.removeEventListener('input', onMove);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('pointerdown', onPointerDown, true);

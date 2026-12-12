@@ -92,6 +92,6 @@ export function PageChallenge() {
       </button>}
       <button type="button" className="btn btn-default" onClick={reset}>Try again</button>
     </section>}
-    <p><a className="btn btn-transparent" href="#/basics">Back to Basics</a></p>
+    <p><a className="btn btn-transparent" href="#/basics/sealed-pages">Back to Sealed pages</a></p>
   </section>;
 }

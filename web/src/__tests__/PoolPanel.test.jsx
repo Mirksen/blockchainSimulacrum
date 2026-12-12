@@ -328,6 +328,10 @@ describe('PoolPanel', () => {
     fireEvent.click(verifyReal);
     expect(verifyReal.getAttribute('aria-expanded')).toBe('true');
     let check = within(allTime).getByRole('status');
+    const details = within(check).getByText('Inspect proof data').closest('details');
+    expect(details.open).toBe(false);
+    fireEvent.click(within(check).getByText('Inspect proof data'));
+    expect(details.open).toBe(true);
     expect(within(check).getByText(proof.header)).toBeTruthy();
     expect(within(check).getByText(proof.hash)).toBeTruthy();
     expect(within(check).getByText(

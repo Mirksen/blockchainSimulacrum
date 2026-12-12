@@ -3,6 +3,7 @@ import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
 import { inspectChain, remineBlock, sampleChain } from '../lib/chainLab';
 import { SEARCH_LIMIT } from '../lib/hashLab';
+import { LessonLink } from './LessonLink';
 import { CoachMark } from './workbench/CoachMark';
 import { ForkExperiment } from './ForkExperiment';
 import { NodeViews } from './NodeViews';
@@ -17,10 +18,10 @@ import './ChainLab.css';
 const TITLES = { repair: 'Change the past. Follow the links.', fork: 'Competing branches', nodes: 'Two nodes',
   confirmations: 'Double spend and confirmations', merkle: 'Prove a payment', keys: 'Keys and signatures' };
 const INTROS = {
-  nodes: 'Deliver the same valid blocks in a different order and compare the two local histories.',
-  repair: 'Each block stores the previous block’s hash. Change a block, re-mine it, then follow the broken links.',
+  nodes: 'How do two computers agree on a chain? Deliver the same valid blocks in a different order and compare the two local histories.',
+  repair: 'Can you change an old block without anyone noticing? Each block stores the previous block’s hash.',
   fork: 'Explore which valid history this local network model follows, and why.',
-  confirmations: 'A merchant ships after a number of confirmations while an attacker secretly mines a history without the payment. See how waiting changes the attacker’s chance.',
+  confirmations: 'A buyer pays you, then secretly builds another chain that pays the same coin back to them. If their chain gets ahead after you ship, you lose the payment.',
   merkle: 'Use a block header and a few sibling hashes to check that a payment is in the block.',
   keys: 'A private key signs a payment; anyone can check the signature with the matching public key.'
 };
@@ -39,10 +40,12 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
   }, [shownExperiment, onLessonEvent]);
   const [blocks, setBlocks] = useState(sampleChain);
   const [searching, setSearching] = useState(null);
+  if (shownExperiment !== 'repair' && searching !== null) setSearching(null);
   const initialData = useRef(blocks[0].data);
   const [feedback, setFeedback] = useState('Change Block 1’s data, then re-mine the blocks in order.');
   const active = useRef(null);
-  useEffect(() => () => { active.current?.abort(); active.current = null; }, []);
+  // History navigation can also switch the experiment during a repair.
+  useEffect(() => () => { active.current?.abort(); active.current = null; }, [shownExperiment]);
   const checks = inspectChain(blocks);
   const consistent = checks.every(check => check.valid);
   const firstBroken = checks.findIndex(check => !check.valid);
@@ -103,7 +106,10 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
     <header className="chain-lab-header">
       <div><h2 id="chain-lab-title">{TITLES[shownExperiment] ?? TITLES.repair}</h2>
         <p>{shownExperiment === 'merkle' && proofSource ? `Trace a transaction from your workbench’s block #${proofSource.blockIndex} to its mined header.` : INTROS[shownExperiment] ?? INTROS.repair}</p></div>
-      {!embedded && <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose(); }}>Back to simulator</button>}
+      {!embedded && <div className="chain-lab-links">
+        {!proofSource && <LessonLink key={shownExperiment} view="chain-lab" id={shownExperiment} />}
+        <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose(); }}>Back to simulator</button>
+      </div>}
     </header>
     <nav className="chain-lab-experiments" aria-label="Chain lab experiment">
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'repair'} {...hint('lab.chain.repair')}

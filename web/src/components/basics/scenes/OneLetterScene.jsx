@@ -7,12 +7,25 @@ import { textHash } from '../../../lib/textHash';
 import { changedPositions } from '../../../lib/hashLab';
 
 // Scene 3, mission "change-one-letter": a fixed text beside an editable copy.
-// Events: fingerprints_compared { changed, left, right } for every change of the copy.
+// Events: fingerprints_compared { changed, left, right } only for one edit of the original.
 
 const ORIGINAL = 'Alice pays Bob 10';
 const LEFT_HASH = textHash(ORIGINAL);
 
-export function OneLetterScene({ coach, onEvent }) {
+// Compare code points so that inserting a single emoji counts as one change.
+function singleEdit(value) {
+  const copy = [...value];
+  const original = [...ORIGINAL];
+  if (Math.abs(copy.length - original.length) > 1 || value === ORIGINAL) return false;
+  let i = 0;
+  while (copy[i] === original[i]) i++;
+  // Skip the differing character in the longer text, or both for a substitution.
+  if (copy.length === original.length) return copy.slice(i + 1).join('') === original.slice(i + 1).join('');
+  const [longer, shorter] = copy.length > original.length ? [copy, original] : [original, copy];
+  return longer.slice(i + 1).join('') === shorter.slice(i).join('');
+}
+
+export function OneLetterScene({ coach, onEvent, comparisons }) {
   const leftId = useId();
   const rightId = useId();
   const [right, setRight] = useState(ORIGINAL);
@@ -23,6 +36,7 @@ export function OneLetterScene({ coach, onEvent }) {
 
   function edit(next) {
     setRight(next);
+    if (!singleEdit(next)) return;
     const nextHash = textHash(next);
     const count = changedPositions(nextHash, LEFT_HASH).filter(Boolean).length;
     if (count > 0) setLowest(current => (current === null ? count : Math.min(current, count)));
@@ -43,11 +57,18 @@ export function OneLetterScene({ coach, onEvent }) {
           <input id={rightId} type="text" value={right} maxLength={200} {...hint('basics.compare.right')}
             onChange={event => edit(event.target.value)} />
         </CoachMark>
+        {right !== ORIGINAL && !singleEdit(right) && <p className="basics-quiet" role="status">
+          Only one change counts. Start from the original and change one character.
+        </p>}
+        <button type="button" className="btn btn-transparent" onClick={() => setRight(ORIGINAL)}>
+          Restore original
+        </button>
         <Fingerprint hash={rightHash} size={150} className="basics-fingerprint-pair" />
         <HashGrid hash={rightHash} label="Fingerprint of your copy" marked={marked} small />
       </div>
       <div className="basics-compare-count" role="status">
         <p className="basics-count"><strong>{changed}</strong> of 64 characters differ</p>
+        {comparisons > 0 && <p>{comparisons} of 4 different single edits tried</p>}
         {lowest !== null && <p className="basics-quiet">Lowest so far: {lowest} of 64</p>}
       </div>
     </div>
