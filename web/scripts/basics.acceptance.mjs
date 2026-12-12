@@ -53,6 +53,7 @@ export async function verifyBasics(browser, baseURL, output) {
           break;
         case 'see-a-fingerprint':
           await page.getByLabel('Your text', { exact: true }).fill('Synthetic note');
+          await button('Use this text').click();
           // The current fingerprint and the remembered first one, both of this exact text.
           assert.equal(await page.getByRole('img', { name: `Drawn fingerprint of the hash starting ${sha('Synthetic note').slice(0, 8)}`, exact: true }).count(), 2);
           await status.filter({ hasText: 'Now change the text and watch the fingerprint.' }).waitFor();
@@ -159,7 +160,8 @@ export async function verifyBasics(browser, baseURL, output) {
     await challenge.getByText('Your selection differed from the pages that needed new seals.').waitFor();
     await challenge.getByRole('button', { name: 'Try again' }).click();
     assert.equal(await challenge.getByLabel('Page 1', { exact: true }).isChecked(), false);
-    await challenge.getByRole('link', { name: 'Back to Basics' }).click();
+    await challenge.getByRole('link', { name: 'Back to Sealed pages' }).click();
+    await page.getByRole('heading', { name: 'Sealed pages', exact: true }).waitFor();
     // Free play in the course leaves the missions untouched.
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed), []);
 

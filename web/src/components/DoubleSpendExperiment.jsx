@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { CONFIRMATIONS, GIVE_UP_BEHIND, SHARES, reversalChance, runAttempt, runBatch } from '../lib/doubleSpendLab';
 import { createHints } from '../lib/hints';
+import { ShippingQuestion } from './ShippingQuestion';
 import { CoachMark } from './workbench/CoachMark';
 import './DoubleSpendExperiment.css';
 
@@ -109,6 +110,8 @@ export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = de
   const atShip = last ? last.blocks.slice(0, last.shippedAfter).filter(block => block === 'attacker').length : 0;
 
   return <div className="double-spend">
+    <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
+    <h3>Try your own settings</h3>
     <div className="double-spend-settings">
       <fieldset className="double-spend-group">
         <legend><span {...term('share')}>Attacker hash share</span></legend>

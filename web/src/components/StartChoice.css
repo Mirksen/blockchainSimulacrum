@@ -31,6 +31,11 @@
   font-size: 11px; line-height: 16px; font-weight: 500;
 }
 
+.start-resume { margin-bottom: var(--s-4); }
+.start-questions { margin-top: var(--s-4); }
+.start-questions summary { cursor: pointer; font-weight: 600; padding-block: var(--s-2); }
+.start-questions a { display: block; padding-block: var(--s-2); color: var(--blue); }
+
 .start-choice-foot { margin: var(--s-5) 0 0; font-size: 12px; line-height: 17px; color: var(--text-3); }
 
 @media (max-width: 479.98px) {

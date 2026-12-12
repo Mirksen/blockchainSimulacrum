@@ -64,6 +64,15 @@ describe('HintLayer', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('clears the hint on input so it cannot cover the next control', () => {
+    render(<><HintLayer /><textarea data-hint="Type here" /></>);
+    const field = screen.getByRole('textbox');
+    act(() => field.focus());
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.input(field, { target: { value: 'H' } });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('a click closes the bubble and keeps it closed until the pointer leaves', () => {
     render(<Page />);
     fireEvent.pointerOver(backHal(), { pointerType: 'mouse' });

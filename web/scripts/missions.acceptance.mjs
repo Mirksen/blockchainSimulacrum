@@ -52,10 +52,13 @@ export async function verifyMissions(page, output) {
   await scene('Take a fingerprint').waitFor();
   await activeCoach('basics.text').waitFor();
   const text = page.getByLabel('Your text', { exact: true });
-  await text.fill('Synthetic note');
-  await text.fill('Synthetic note!');
+  await text.pressSequentially('Hallo');
+  await button('Use this text').click();
+  assert.equal(await page.locator('.basics-first-text').innerText(), 'Hallo');
+  await text.press('End');
+  await text.pressSequentially('!');
   assert.equal(await done(1).count(), 1, 'A different text alone does not finish the scene');
-  await text.fill('Synthetic note');
+  await text.press('Backspace');
   await status.filter({ hasText: 'Same text, same fingerprint.' }).waitFor();
   await finishScene(2, 'Take a fingerprint');
 
@@ -192,7 +195,7 @@ export async function verifyMissions(page, output) {
   // Change the past: Show me opens the Chain lab repair; an edit of Block 1 and re-mining
   // Blocks 1, 2 and 3 in order complete it.
   await showMe().click();
-  await page.waitForURL(/#\/chain-lab$/);
+  await page.waitForURL(/#\/chain-lab\/repair$/);
   const chain = page.locator('section.chain-lab');
   await activeCoach('chain-lab.block-1').waitFor();
   await chain.getByLabel('Block 1 data', { exact: true }).fill('A synthetic edited record.');

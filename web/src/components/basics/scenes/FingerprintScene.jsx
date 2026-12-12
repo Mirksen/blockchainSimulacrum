@@ -6,22 +6,24 @@ import { hint, term } from '../../../lib/hints/basics';
 import { textHash } from '../../../lib/textHash';
 
 // Scene 2, mission "see-a-fingerprint": type, watch the fingerprint, type the first text again.
-// Events: fingerprint_made { hash } for every non-empty text change.
+// Keep typing live. Evidence starts only when the learner pins a complete example.
 
-export function FingerprintScene({ coach, onEvent }) {
+export function FingerprintScene({ coach, onEvent, done }) {
   const inputId = useId();
   const [text, setText] = useState('');
-  const [first, setFirst] = useState(null);
+  const [example, setExample] = useState(null);
+  // A free-play example is still editable when guidance starts. Ask the learner
+  // to pin it explicitly before using it as mission evidence.
+  const first = onEvent && !example?.guided ? null : example;
   const [changed, setChanged] = useState(false);
   const hash = text ? textHash(text) : null;
   const again = Boolean(first && changed && hash === first.hash);
 
   function edit(next) {
     setText(next);
-    if (!next) return;
+    if (!first || !next) return;
     const nextHash = textHash(next);
-    if (!first) setFirst({ text: next, hash: nextHash });
-    else if (nextHash !== first.hash) setChanged(true);
+    if (nextHash !== first.hash) setChanged(true);
     onEvent?.({ type: 'fingerprint_made', hash: nextHash });
   }
 
@@ -33,6 +35,14 @@ export function FingerprintScene({ coach, onEvent }) {
           <textarea id={inputId} rows={3} maxLength={1000} value={text} placeholder="Type anything"
             {...hint('basics.text')} onChange={event => edit(event.target.value)} />
         </CoachMark>
+        {!first && <span className="hint-wrap basics-pin" {...hint('basics.pin')}>
+          <button type="button" className={done ? 'btn btn-default' : 'btn btn-emphasized'} disabled={!text} onClick={() => {
+            setChanged(false);
+            setExample({ text, hash, guided: Boolean(onEvent) });
+            onEvent?.({ type: 'fingerprint_made', hash, baseline: true });
+            document.getElementById(inputId)?.focus();
+          }}>Use this text</button>
+        </span>}
         {first && <figure className="basics-first">
           <SealDisc hash={first.hash} />
           <figcaption><span {...term('basics.first')}>Your first fingerprint</span>

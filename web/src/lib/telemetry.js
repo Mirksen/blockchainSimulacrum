@@ -21,7 +21,7 @@ const settingValues = {
 const view = oneOf('start', 'basics', 'page-challenge', 'workbench', 'hash-lab', 'chain-lab', 'pool', 'miner-profile');
 const experiment = oneOf('repair', 'fork', 'nodes', 'confirmations', 'merkle', 'keys', 'text', 'header');
 const action = oneOf('work_found', 'work_stopped', 'work_exhausted', 'chain_remined', 'fork_round',
-    'merkle_checked', 'nodes_revealed', 'double_spend_run', 'signature_checked', 'prediction_revealed', 'pages_repaired');
+    'merkle_checked', 'nodes_revealed', 'shipping_compared', 'double_spend_run', 'signature_checked', 'prediction_revealed', 'pages_repaired');
 const operation = oneOf('challenge', 'submit_proof', 'leaderboard', 'miner', 'rounds');
 const releaseHash = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const reason = oneOf('busy', 'invalid_amount', 'invalid_fee', 'same_wallet', 'wallet_not_found', 'insufficient_funds', 'invalid_reference', 'no_miners', 'no_transactions', 'cancelled', 'invalid_state', 'reward_too_small', 'unexpected');

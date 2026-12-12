@@ -22,6 +22,15 @@ export const LAB_HINTS = {
   'lab.text.reset': { title: 'Reset text experiment', text: 'Clear your text and first proof, stop the search and return to a one-zero target. Nothing changes in the simulator.' },
   'lab.text.back': { title: 'Back to text hashing', text: 'Return to the simple text experiment. A running block-header search stops. The simulator stays unchanged.' },
   // ---------- shared ----------
+  'shipping.question': { text: 'Choose when to send the goods, then compare how often the payment disappears at two different waiting times.' },
+  'shipping.choice': index => ({ text: index === 0
+    ? 'Send the goods as soon as the payment is announced, before it appears in a block.'
+    : 'Wait for the block containing your payment and five more blocks built on it.' }),
+  'shipping.reason': { text: 'Write down what you expect and why. This text stays in the open exercise.' },
+  'shipping.compare': ready => ({ text: ready
+    ? 'Run two new samples of 100 orders with the same 25% share. Your manual results stay separate.'
+    : 'Choose a shipping time first. Both simulations use the same 25% share.' }),
+  'shipping.reset': { text: 'Clear the shipping decision, explanation and comparison so you can try again.' },
   'lab.back': { title: 'Back to simulator', text: 'Leave the lab and return to the simulator. A running search stops. Nothing you did in the lab changed the simulator’s chain or wallets.' },
 
   // ---------- hash lab ----------

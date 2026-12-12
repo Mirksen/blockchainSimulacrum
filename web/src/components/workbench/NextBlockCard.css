@@ -160,7 +160,6 @@
   .next-block-lane.is-live .next-block-lane-end { grid-column: 2; grid-row: 1 / 3; }
   .next-block-summary { white-space: normal; }
   .next-block-foot { white-space: normal; flex-wrap: wrap; }
-  .next-block-body:has(.coach-mark.is-active > .coach-label) .next-block-foot { margin-top: 38px; }
   .next-block-repair-head { flex-wrap: wrap; row-gap: 6px; }
   .next-block-order { margin-left: 0; }
   .next-block-repair-row { flex-direction: column; align-items: stretch; }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { MISSIONS, activeMission, initialProgress, missionStatus, textOf } from '../../lib/missions';
+import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, textOf } from '../../lib/missions';
 import { hint } from '../../lib/hints/basics';
+import { LessonLink } from '../LessonLink';
 import { CopyProblemScene } from './scenes/CopyProblemScene';
 import { FingerprintScene } from './scenes/FingerprintScene';
 import { OneLetterScene } from './scenes/OneLetterScene';
@@ -63,28 +64,45 @@ function firstShown(progress) {
   return active?.view === 'basics' ? active.id : SCENES[0].id;
 }
 
-export function BasicsCourse({ progress, tone = 'plain', coach = null, onLessonEvent, onContinue, onClose }) {
+export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue, onClose }) {
   const current = progress ?? initialProgress();
   const headingId = useId();
   const outlineId = useId();
   const outlineButton = useRef(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
-  const [shown, setShown] = useState(() => firstShown(current));
+  const [initial, setInitial] = useState(() => firstShown(current));
+  const shown = scene ?? initial;
+  const step = activeStep(current);
+  const visible = step?.mission.id === shown ? step : null;
+  const visibleMission = visible?.mission;
+  const visibleStep = visible?.step;
+  useEffect(() => {
+    if (visibleMission) onVisible?.(visibleMission, visibleStep);
+  }, [onVisible, visibleMission, visibleStep]);
+  useEffect(() => {
+    if (shown === BRIDGE && onBridge && !navigator.connection?.saveData) {
+      // A failed warm-up must never interrupt reading or leave the course.
+      void onBridge().catch(() => {});
+    }
+  }, [shown, onBridge]);
   const [generation, setGeneration] = useState(0);
   const heading = useRef(null);
   const navigated = useRef(false);
+  const result = useRef(null);
 
   // After the learner moves to another scene, focus its title so keyboard and screen
   // reader users start at the top of the new scene.
   useEffect(() => {
     if (navigated.current) heading.current?.focus();
+    navigated.current = false;
   }, [shown]);
 
   function open(id) {
     setOutlineOpen(false);
-    if (id === shown) heading.current?.focus();
+    if (id === shown) { heading.current?.focus(); return; }
     navigated.current = true;
-    setShown(id);
+    if (onSceneChange) onSceneChange(id);
+    else setInitial(id);
   }
   function dismissOutline(event) {
     if (event.key === 'Escape' && outlineOpen && outlineButton.current?.offsetWidth) {
@@ -94,17 +112,25 @@ export function BasicsCourse({ progress, tone = 'plain', coach = null, onLessonE
   }
 
   function next() {
-    const scene = SCENES.slice(index + 1).find(candidate => missionStatus(current, candidate.id) !== 'skipped');
+    const scene = SCENES.slice(index + 1).find(candidate => !onLessonEvent || missionStatus(current, candidate.id) !== 'skipped');
     open(scene?.id ?? BRIDGE);
   }
   function reset() {
     setGeneration(count => count + 1);
-    onLessonEvent?.({ type: 'lesson_reset' });
+    if (visible) onLessonEvent?.({ type: 'lesson_reset' });
   }
 
   const index = SCENES.findIndex(mission => mission.id === shown);
   const mission = SCENES[index] ?? null;
   const done = mission ? missionStatus(current, mission.id) === 'done' : false;
+
+  const previous = useRef({ shown, done });
+  useEffect(() => {
+    if (shown === 'copy-problem' && previous.current.shown === shown && !previous.current.done && done) {
+      result.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+    previous.current = { shown, done };
+  }, [shown, done]);
 
   return (
     <section className="basics" aria-labelledby={headingId}>
@@ -140,16 +166,23 @@ export function BasicsCourse({ progress, tone = 'plain', coach = null, onLessonE
           {mission && <p className="basics-lede">{textOf(LEDES[mission.id], tone)}</p>}
         </div>
         <div className="basics-header-actions">
+          <LessonLink key={shown} view="basics" id={shown} />
           {mission && <button type="button" className="btn btn-transparent" {...hint('basics.reset')} onClick={reset}>Reset scene</button>}
           <button type="button" className="btn btn-transparent" {...hint('basics.back')} onClick={() => onClose?.()}>Back to simulator</button>
         </div>
       </header>
 
-      <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach} onEvent={onLessonEvent} done={done} />
+      <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach}
+        comparisons={visible && current.data?.seen?.length} onEvent={visible ? onLessonEvent : undefined} done={done} />
 
       {mission?.id === 'sealed-pages' && <p><a className="btn btn-transparent" href="#/page-challenge">Try a fresh chain: predict which seals need replacing</a></p>}
 
-      {mission && done && <section className="basics-result" aria-labelledby={`${headingId}-result`}>
+      {mission && !done && !onLessonEvent && <div className="basics-actions">
+        <button type="button" className="btn btn-transparent" {...hint('basics.continue')} onClick={next}>
+          {index === SCENES.length - 1 ? 'See the recap' : 'Next scene'}
+        </button>
+      </div>}
+      {mission && done && <section ref={result} className="basics-result" aria-labelledby={`${headingId}-result`}>
         <h3 id={`${headingId}-result`}>What you learned</h3>
         <p>{textOf(mission.result, tone)}</p>
         <button type="button" className="btn btn-emphasized" {...hint('basics.continue')} onClick={next}>Continue</button>

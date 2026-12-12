@@ -111,11 +111,13 @@ for fun: nothing is at stake", not "Back this miner".
   top bar stays usable and a deep link is never redirected. The answer sets
   where the track starts and the tone of its texts, not a separate interface,
   and can be changed any time under Starting point: a new answer replaces the
-  skips of the earlier one, completed missions stay done. A returning visitor
-  lands on the workbench.
+  skips of the earlier one, completed missions stay done. A visitor returning to the root with guided Basics partially completed
+  sees **Resume Basics** and the next scene title above the starting choices.
+  Other returning visitors land on the workbench. **Try a question** offers
+  direct links without changing the learner’s starting choice or skips.
 - **Basics is the course before the simulator** (see
   [Basics course](#basics-course)): six scenes in their own view.
-- **Workbench is the start page for everyone who has been here.** It shows the
+- **Workbench is the simulator.** It shows the
   whole simulation at once:
   1. **Mission rail** on the left (collapsible).
   2. **Chain band** across the full width of the main column.
@@ -270,7 +272,7 @@ decision, 2026-10-27):
   nothing is shared and no notice appears. The overflow menu keeps the same switch
   for later changes. A pre-ticked consent would not be consent; the policy names
   legitimate interest and the right to object instead.
-- **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement, with a prediction before each delivery. Both experiments run independently of the workbench.
+- **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Learners select one or more pages or explicitly choose **No pages**. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement, with a prediction before each delivery. Both experiments run independently of the workbench.
 - **Saved chain:** the simulator chain is kept in this browser and restored on
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
   in this browser · Reset starts over" (or that it is too long to save, or that
@@ -595,8 +597,22 @@ action.
   and status words as the desktop navigation. Selecting a scene closes the list
   and focuses its heading. Escape closes the list and returns focus to the toggle
   (`BasicsCourse.jsx`, `Basics.css`, checked in `scripts/basics.acceptance.mjs`).
-- Every scene can be opened at any time and reset on its own. Continue
-  passes over skipped scenes. Only the active mission earns progress.
+- An explicit navigation action selects the scene. The result remains on screen
+  when a mission completes. **Show me** opens the active scene and focuses its
+  control after the scene loads. Step labels occupy space alongside the ring.
+  In guided mode **Continue** passes over skipped scenes. Free play offers a
+  quiet next action without awarding progress. The recap may warm the next
+  guided Hash lab when data saving is off.
+- In the copy exercise the ledger rejects the second payment. The learner sees
+  this as a successful prevention and can continue immediately. In the next
+  scene the live hash changes with every edit. **Use this text** saves the
+  whole comparison example for the scene. Only distinct single edits relative
+  to the original count in the following exercise.
+- Course scenes and Chain lab examples have stable links by curriculum ID.
+  The links omit local inputs and captured workbench proofs. **Double spend**
+  opens with a shipping decision in free play. Two independent samples use
+  100 attempts each, a fixed 25% share and zero or six confirmations. They
+  leave the manual experiment and mission evidence alone.
 - The course itself speaks plainly to everyone except a visitor who said
   they know hashes; a scene about pages and seals never opens with "each
   block commits to the hash of its predecessor" for someone who just came

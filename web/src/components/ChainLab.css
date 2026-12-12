@@ -17,7 +17,7 @@
 .chain-lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .chain-lab h2 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
 .chain-lab-header p { margin: 10px 0 0; max-width: 65ch; }
-.chain-lab-header > .btn { flex-shrink: 0; }
+.chain-lab-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 .chain-lab-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; }
 .chain-lab-summary p { margin: 0; }
 .chain-lab-help, .chain-lab-note { color: var(--text-2); font-size: 13px; }
@@ -52,7 +52,7 @@
 @media (max-width: 600px) {
   .chain-lab { padding: 18px; }
   .chain-lab-header { flex-direction: column-reverse; gap: 16px; }
-  .chain-lab-header > .btn { align-self: flex-end; }
+  .chain-lab-links { align-self: flex-end; }
   .chain-lab h2 { font-size: 24px; }
   .chain-lab-summary { flex-wrap: wrap; }
   .chain-lab-block { padding: 16px; }

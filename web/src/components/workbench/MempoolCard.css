@@ -1,6 +1,7 @@
 /* Mempool card — rows take the card height; the form opens under the header */
 .mempool-card { container: mempool-card / inline-size; }
 .mempool-card .card-kit-head { position: relative; z-index: 1; }
+.mempool-card .card-kit-head:has(.coach-caption) { height: auto; padding-block: var(--s-3); flex-wrap: wrap; }
 .coach-mark.is-active.mempool-card-coach { display: inline-flex; }
 
 .mempool-card-demo-recap {

@@ -48,10 +48,12 @@
 .pool-panel th { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .pool-panel th:nth-child(4), .pool-panel th:nth-child(5), .pool-panel th:nth-child(6),
 .pool-panel td:nth-child(4), .pool-panel td:nth-child(5), .pool-panel td:nth-child(6) { text-align: right; font-variant-numeric: tabular-nums; }
+.pool-panel-cell-label { display: none; }
 .pool-panel-zero { color: var(--green); font-weight: 600; }
 .pool-panel .pool-panel-verify-btn { padding: 2px 8px; font-size: 13px; }
 .pool-panel-verify-row td { background: var(--panel-2); }
 .pool-panel-verify { display: grid; gap: 4px; font-size: 13px; }
+.pool-panel-verify summary { cursor: pointer; color: var(--pool-action); padding-block: var(--s-2); }
 .pool-panel-verify p { margin: 0; }
 .pool-panel .pool-panel-preimage { display: block; overflow-wrap: anywhere; color: var(--text); }
 .pool-panel-verify-ok { color: var(--green); font-weight: 600; }
@@ -79,6 +81,47 @@
   .pool-panel table { font-size: 13px; }
   .pool-panel th, .pool-panel td { padding: 6px 4px; }
   .pool-panel td code { display: block; font-size: 12px; }
+
+  .pool-panel-standings { overflow: visible; }
+  .pool-panel-standings table, .pool-panel-standings tbody { display: block; }
+  .pool-panel-standings thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .pool-panel-entry {
+    display: grid;
+    grid-template:
+      "rank name name name check"
+      "hash hash zeros difficulty blocks"
+      / auto minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(calc(2 * var(--s-7)), 1.05fr);
+    gap: var(--s-1) var(--s-2);
+    align-items: center;
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .pool-panel-standings .pool-panel-entry > td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .pool-panel-entry .pool-panel-cell-rank { grid-area: rank; color: var(--text-2); }
+  .pool-panel-entry .pool-panel-cell-name { grid-area: name; font-weight: 600; }
+  .pool-panel-cell-hash { grid-area: hash; }
+  .pool-panel-cell-zeros { grid-area: zeros; }
+  .pool-panel-cell-difficulty { grid-area: difficulty; }
+  .pool-panel-cell-blocks { grid-area: blocks; }
+  .pool-panel-cell-check { grid-area: check; justify-self: end; }
+  .pool-panel-cell-label { display: block; font-size: 11px; color: var(--text-2); }
+  .pool-panel-standings .pool-panel-verify-btn { min-height: 40px; }
+  .pool-panel-standings .pool-panel-verify-row,
+  .pool-panel-standings .pool-panel-verify-row > td { display: block; }
+  .pool-panel-standings .pool-panel-verify-row > td { padding: var(--s-3); overflow-wrap: anywhere; }
 }
 @media (max-width: 380px) {
   .pool-panel { padding: 16px; }

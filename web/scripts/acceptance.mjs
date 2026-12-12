@@ -9,6 +9,7 @@ import { verifyHashLab } from './hash-lab.acceptance.mjs';
 import { verifyChainLab } from './chain-lab.acceptance.mjs';
 import { verifyForgeMission, verifyMissions, verifyMissionReload } from './missions.acceptance.mjs';
 import { verifyMissionVisibility } from './missions-visibility.acceptance.mjs';
+import { verifyLearningLinks } from './learning-links.acceptance.mjs';
 import { verifyBasics } from './basics.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifyPool } from './pool.acceptance.mjs';
@@ -99,6 +100,7 @@ try {
  results.push(...await verifyNoticeLifetime(browser, baseURL, output));
  results.push(...await verifyFeeMarketCounts(browser, baseURL, output));
  results.push(...await verifyMissionVisibility(browser, baseURL, output));
+ results.push(...await verifyLearningLinks(browser, baseURL, output));
  results.push(...await verifyBasics(browser, baseURL, output));
  results.push(...await verifyMissionReload(browser, baseURL, output));
  results.push(...await verifyForgeMission(browser, baseURL, output));

@@ -23,6 +23,10 @@ Choose **Chain lab** to experiment with three linked text blocks. Change Block 1
 
 Open **Missions** for twenty guided experiments in four chapters (Basics, Proof of work, The simulator, Going deeper), from a coin that can be copied to fee packages, Merkle proofs, double spends, signatures and signed-payment tampering. A first visit asks where you want to start and skips the Basics scenes you already know. Each step advances from the experiment itself; navigation alone cannot complete it. Progress stays in this browser. Opening or hiding missions within the page retains earlier missions’ active steps. An unfinished Merkle proof restarts when its experiment is left or guidance is hidden, because its local proof inputs are discarded. Reloading keeps completed missions and their rewards, while the unfinished mission restarts at its first step: the labs start fresh, and its evidence has to come from this visit even though the simulator chain is restored. Progress saved before the Basics course existed keeps its completed missions and rewards; the Basics scenes before them count as skipped. Free play remains available with missions collapsed.
 
+On the start screen, **Try a question** opens a short experiment directly. Use **Copy link** to share a Basics scene or a Chain lab example. Links include the exercise ID. Answers, proofs from the workbench and saved progress stay local.
+
+[Would you ship an unconfirmed order?](https://proofofwork.fyi/#/chain-lab/confirmations) Pick a shipping time and compare two samples of 100 simulated orders with the same attacker share. The outcome varies from run to run. The separate manual controls still let you change the settings.
+
 For a classroom exercise, open [Which seals need replacing?](https://proofofwork.fyi/#/page-challenge) directly or follow the link in **Sealed pages**. Predict the effect of changing the middle page, then compare your explanation with the checks. [Teaching notes](docs/classroom.md) include the answer and a first-visit observation guide. **Chain lab → Two nodes** lets you deliver the same competing blocks in opposite orders and see when both computers choose the same tip; before each delivery you predict which tip a node will select.
 
 ## How mining works here
@@ -97,9 +101,9 @@ The transport uses the [PostHog Capture API](https://posthog.com/docs/api/captur
 | Events | Operation data |
 | --- | --- |
 | `app_opened`, `view_opened`, `start_chosen` | App start, fixed view key or starting point (`new`, `hash`, `play`) |
-| `mission_started`, `mission_step_completed`, `mission_skipped`, `mission_completed` | Fixed mission and step keys or the choice that skipped a mission. A start is counted when guidance becomes visible or progress advances. Saved history creates no completion events. |
+| `mission_started`, `mission_step_completed`, `mission_skipped`, `mission_completed` | Fixed mission and step keys or the choice that skipped a mission. A start is counted when guidance becomes visible or progress advances. In Basics the matching scene must be open for visible guidance. Count the first completed step per visit and mission separately to measure participation. Saved history creates no completion events. |
 | `tour_started`, `tour_ended` | Tour start and fixed end reason |
-| `experiment_opened`, `experiment_action` | Fixed lab/view, action and selected aggregate results such as number of attempts, confirmations or correctness. Guided and free play both count. |
+| `experiment_opened`, `experiment_action` | Fixed lab/view, action and selected aggregate results such as number of attempts, confirmations or correctness. Guided and free play both count. The shipping comparison sends only the fixed action and view/experiment IDs. |
 | `demo_started`, `demo_completed`, `demo_failed`, `demo_cancelled` | Difficulty, resulting block count or fixed failure reason |
 | `mining_*`, `remine_*` | Start, completion, cancellation or failure. Mode (manual, auto, demo or remine), block height, slow-motion flag, elapsed time, attempts, counts and a fixed reason where applicable. Pair a start and its result by visit ID and `operation_id`. A refusal before a search can have a failure event without a start or operation ID. |
 | `transaction_created`, `transaction_rejected` | Source, counts or fixed reason. Automatic refills use `auto`. Historical refills used `random`. |

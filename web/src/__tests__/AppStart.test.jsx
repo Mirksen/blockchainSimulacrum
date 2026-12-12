@@ -159,6 +159,18 @@ describe('first visit', () => {
 });
 
 describe('returning visitors land on the workbench', () => {
+  it('offers the next unfinished scene on a guided return without changing skips', async () => {
+    localStorage.setItem(START_KEY, 'new');
+    localStorage.setItem(RAIL, '0');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, 3) }));
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Resume Basics · Guess a fingerprint' }));
+    await findCourse();
+    expect(course.props.coach.mission).toBe('change-fingerprint');
+    expect(stored().completed).toEqual(BASICS.slice(0, 3));
+    expect(stored().skipped).toEqual([]);
+  });
+
   it('who saw the earlier invitation', () => {
     localStorage.setItem(SEEN, '1');
     render(<App />);
@@ -278,8 +290,9 @@ describe('the Basics view', () => {
     await findCourse();
     expect(course.props.coach.mission).toBe('sealed-pages');
     act(() => course.props.onContinue());
-    expect(location.hash).toBe('#/basics');
+    expect(location.hash).toBe('#/basics/sealed-pages');
     cleanup();
+    history.replaceState(null, '', '/#/basics');
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS }));
     render(<App />);
     await findCourse();

@@ -173,7 +173,10 @@ describe('Basics scenes complete their missions', () => {
   it('2 take a fingerprint: type, change, type the first text again', () => {
     const { events, state } = renderCourse({ progress: progressAt('see-a-fingerprint') });
     const input = screen.getByLabelText('Your text');
-    fireEvent.change(input, { target: { value: 'Hello' } });
+    expect(screen.getByRole('button', { name: 'Use this text' }).disabled).toBe(true);
+    for (const value of ['H', 'He', 'Hel', 'Hell', 'Hello']) fireEvent.change(input, { target: { value } });
+    expect(events).toEqual([]);
+    click('Use this text');
     expect(screen.getByRole('img', { name: `Fingerprint (SHA-256 hash): ${digest('Hello')}` })).toBeTruthy();
     expect(screen.getAllByRole('img', { name: `Drawn fingerprint of the hash starting ${digest('Hello').slice(0, 8)}` })).toHaveLength(2);
     expect(screen.getByText('Your first fingerprint')).toBeTruthy();
@@ -183,8 +186,27 @@ describe('Basics scenes complete their missions', () => {
     fireEvent.change(input, { target: { value: 'Hello' } });
     expect(screen.getByText('Same text, same fingerprint.')).toBeTruthy();
     expect(screen.getByText('Always 64 characters, for one letter or a whole book.')).toBeTruthy();
-    expect(events).toEqual(['Hello', 'Hello!', 'Hello'].map(text => ({ type: 'fingerprint_made', hash: digest(text) })));
+    expect(events).toEqual([
+      { type: 'fingerprint_made', baseline: true, hash: digest('Hello') },
+      { type: 'fingerprint_made', hash: digest('Hello!') },
+      { type: 'fingerprint_made', hash: digest('Hello') }
+    ]);
     expect(missionStatus(state.progress, 'see-a-fingerprint')).toBe('done');
+  });
+
+  it('counts only single edits to the original and ignores repeated variants', () => {
+    const { events, state } = renderCourse({ progress: progressAt('change-one-letter') });
+    const input = screen.getByLabelText('Your copy');
+    const edit = value => fireEvent.change(input, { target: { value } });
+    for (const suffix of ['1', '12', '123', '1234']) edit(ORIGINAL + suffix);
+    expect(events).toHaveLength(1);
+    expect(screen.getByText(/Only one change counts/)).toBeTruthy();
+    click('Restore original');
+    expect(input.value).toBe(ORIGINAL);
+    for (const value of [ORIGINAL + '1', ORIGINAL.slice(1), ORIGINAL + '🌱']) edit(value);
+    expect(state.progress.step).toBe(1);
+    edit(ORIGINAL.replace('pays', 'pads'));
+    expect(missionStatus(state.progress, 'change-one-letter')).toBe('done');
   });
 
   it('3 one letter: counts differing characters and remembers the lowest', () => {

@@ -2,6 +2,9 @@
 import { statusSentence } from '../../components/workbench/blockView';
 
 export const WORKBENCH_HINTS = {
+  'lesson.copy': { text: 'Share the starting example. Answers and workbench data stay in this browser.' },
+  'lesson.resume': { text: 'Open your next Basics scene with guidance and keep the starting point you chose.' },
+  'lesson.questions': { text: 'Open an experiment directly. The links keep your starting choice and completed missions.' },
   'mission.fee-market': { title: 'Child pays for parent', text: 'A miner compares fees per byte for a payment and its pending ancestors together. Spend a waiting low-fee payment with a higher-fee child, then mine both. Creating a child alone does not complete the mission.' },
   'mission.merkle': { title: 'Merkle proof', text: 'Check that one payment is included using its hash and one sibling per tree level. Then change one sibling hash and see where the computed path first differs. This lab uses toy payment texts.' },
   'mission.signature': { title: 'A signature protects a payment', text: 'A signed payment needs its sender’s key. Changing its amount breaks that signature. This mission re-mines the newest block to show that valid proof of work cannot make the edited payment valid.' },
