@@ -32,4 +32,15 @@ describe('gitTreeId', () => {
       await writeFile(path.join(dir, 'b', 'c.txt'), 'c\n');
     }
   });
+
+  test('changes with the executable bit and back', async () => {
+    const runSh = path.join(dir, 'run.sh');
+    await chmod(runSh, 0o644);
+    try {
+      assert.notEqual(gitTreeId(dir), '05f9442bdff66e57abbcd97785f35b5d8ec75338');
+    } finally {
+      await chmod(runSh, 0o755);
+    }
+    assert.equal(gitTreeId(dir), '05f9442bdff66e57abbcd97785f35b5d8ec75338');
+  });
 });
