@@ -120,10 +120,12 @@ function proofProblem(candidate, nonce, hash) {
 const WALLET_NAME = /^[A-Za-z0-9]{2,16}$/;
 // Race lanes stay readable in the Next block card up to this many miners.
 export const MAX_MINERS = 4;
-// The halving interval a learner may set, in blocks; the default mirrors Bitcoin.
-const DEFAULT_HALVING_INTERVAL = 210000;
 export const MIN_HALVING_INTERVAL = 2;
 export const MAX_HALVING_INTERVAL = 100;
+// The factory default. The setter answers `invalid` for it (it is not the interval a learner
+// sets); `fromSaved` admits exactly this value so a save from a config that left halvingEvent
+// out keeps loading, without opening the range to any other out-of-range setting.
+export const DEFAULT_HALVING_INTERVAL = 210000;
 // The target block time a learner may set, in seconds; the retarget steers towards it.
 export const DEFAULT_TARGET_SECONDS = 10;
 export const MIN_TARGET_SECONDS = 1;
@@ -864,8 +866,9 @@ export class Blockchain {
   static fromSaved(saved) {
     if (!saved) fail('shape');
     const targetSeconds = saved.targetSeconds === undefined ? DEFAULT_TARGET_SECONDS : saved.targetSeconds;
-    // A save from a config that left halvingEvent out carries the factory default, which the
-    // setter would refuse; that value is the chain's own setting and is kept as it stands.
+    // The factory default is not the interval a learner sets (setHalvingInterval answers
+    // `invalid` for it), but a save from a config that left halvingEvent out carries it; it
+    // is admitted exactly so that save keeps loading, without widening the setter's range.
     if (typeof saved.name !== 'string' || !isDifficulty(saved.miningDifficulty) || !isTargetSeconds(targetSeconds)
       || !(saved.halvingEvent === DEFAULT_HALVING_INTERVAL || isHalvingInterval(saved.halvingEvent))) fail('settings');
     const chain = new Blockchain(saved.name, saved.miningDifficulty, genesis.coinbase.amount, saved.halvingEvent, targetSeconds);

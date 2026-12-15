@@ -143,23 +143,49 @@ describe('refused saves (#109)', () => {
     });
   });
 
+  it('admits the factory-default halving interval exactly and no other out-of-range one', () => {
+    // The reviewer's case: a valid save with its halvingEvent edited from 21 to 210000. The
+    // factory default keeps loading (a config that omits it writes that value), so the save
+    // survives, but the setter still answers `invalid` for it and no other out-of-range value
+    // does: the range is not widened, only the default is admitted.
+    const played = createBlockchain(config);
+    mineNext(played);
+    const saved = serializeChain(played);
+    expect(played.setHalvingInterval(210000)).toEqual({ outcome: 'invalid' });
+    const edited = { ...saved, halvingEvent: 210000 };
+    const chain = deserializeChain(edited);
+    expect(chain.halvingEvent).toBe(210000);
+    for (const bad of [101, 210001, -1, 1.5]) {
+      expect(() => deserializeChain({ ...saved, halvingEvent: bad })).toThrow(/settings/);
+    }
+  });
+
   it('differential: old and new isChainValid agree except when a block misses its target', () => {
     let seed = 109;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    let minedTransfers = 0;
+    let refusedTransfers = 0;
     for (let run = 0; run < 10; run++) {
       const chain = createBlockchain(config);
       let sawTargetMiss = false;
       for (let step = 0; step < 12; step++) {
         const action = random();
         if (action < 0.3 || chain.blockArray.length === 1) {
+          const before = chain.blockArray.at(-1).transactions.length;
           mineNext(chain);
+          if (chain.blockArray.at(-1).transactions.length > before) minedTransfers++;
         } else if (action < 0.45) {
           // An ordinary transfer between participants; it stays pending until a block mines it.
           const names = chain.participants.map(p => p.name);
           const sender = names[Math.floor(random() * names.length)];
           const recipient = names[(names.indexOf(sender) + 1) % names.length];
           try { chain.createTransactionAtRate(sender, recipient, 0.5, 5, 'Differential'); }
-          catch { /* The sender cannot pay right now; the sequence goes on. */ }
+          catch (error) {
+            // Only the expected refusal (an unfunded sender) is skipped; any other failure
+            // stops the test instead of passing a differential run that never got transfers.
+            if (!/^Insufficient funds\./.test(error.message)) throw error;
+            refusedTransfers++;
+          }
         } else if (action < 0.6) {
           const index = 1 + Math.floor(random() * (chain.blockArray.length - 1));
           chain.tamperTransaction(index, 0, 0.5);
@@ -181,5 +207,9 @@ describe('refused saves (#109)', () => {
         else expect(newResult).toBe(oldResult);
       }
     }
+    // The comparison only means something if the chains really carried ordinary spends: a
+    // run in which every generated transfer failed would pass with zero coverage.
+    expect(minedTransfers).toBeGreaterThan(0);
+    expect(refusedTransfers).toBeLessThan(10 * 12);
   });
 });
