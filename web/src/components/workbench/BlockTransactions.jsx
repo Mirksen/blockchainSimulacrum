@@ -1,3 +1,4 @@
+import { TxPath } from './TxPath';
 import { useState } from 'react';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
@@ -48,7 +49,7 @@ function Flow({ tx }) {
   );
 }
 
-export function BlockTransactions({ transactions = [], onOpenDetails, onProve, editedTx = [] }) {
+export function BlockTransactions({ people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
   const [openId, setOpenId] = useState(null);
   return (
     <section className="block-tx" aria-label="Transactions">
@@ -62,8 +63,11 @@ export function BlockTransactions({ transactions = [], onOpenDetails, onProve, e
           const edited = editedTx.includes(i);
           return (
             <li key={i} className={`block-tx-item${open ? ' is-open' : ''}${edited ? ' is-edited' : ''}`}>
-              <button type="button" className="block-tx-row" aria-expanded={open} {...hint('block.tx-row', Boolean(tx.coinbase))} onClick={() => setOpenId(open ? null : i)}>
-                <b>{tx.coinbase ? 'Coinbase' : tx.from} → {tx.to}</b>
+              <button type="button" className="block-tx-row" aria-expanded={open} {...hint('block.tx-row', Boolean(tx.coinbase))} onClick={e => {
+                if (!open && !edited) onInspect?.(tx, e.currentTarget);
+                setOpenId(open ? null : i);
+              }}>
+                <b><TxPath tx={tx} people={people} /></b>
                 <small>{edited ? 'edited after mining' : summary(tx)}</small>
                 <span className="block-tx-amt">{trimmed(tx.amount)}</span>
               </button>

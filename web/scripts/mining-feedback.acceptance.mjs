@@ -30,6 +30,27 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await settings.getByLabel('Halving interval', { exact: true }).fill('5');
     await settings.getByRole('button', { name: 'Done' }).click();
     await menu(page, 'Sound');
+    // Observe the actual SVG while frames are drawn, including the staggered demo payments.
+    await page.evaluate(() => {
+      const paid = new Set();
+      const seen = globalThis.trails = { reward: false, payments: 0 };
+      const observer = new MutationObserver(() => {
+        for (const tail of document.querySelectorAll('.light-tail[d]')) {
+          if (Number(tail.style.opacity) < 0.1) continue;
+          if (tail.closest('.nova-flight')) seen.reward = true;
+          const payment = tail.closest('.pending-flights g');
+          if (!payment || paid.has(payment)) continue;
+          const sender = [...document.querySelectorAll('.wallets-card-row')].find(row =>
+            row.querySelector('.wallets-card-nm').textContent === payment.dataset.from);
+          if (sender && getComputedStyle(tail).fill === getComputedStyle(sender.querySelector('.card-kit-av')).backgroundColor) {
+            paid.add(payment);
+            seen.payments = paid.size;
+          }
+        }
+        if (seen.reward && paid.size === 5) observer.disconnect();
+      });
+      observer.observe(document.body, { subtree: true, attributeFilter: ['d'] });
+    });
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).waitFor();
     // The animation must come from the live chain, not just the notice.
@@ -38,17 +59,25 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       return tile?.querySelector('.block-stamp') && tile.querySelector('.chain-band-link-dot');
     });
     const first = page.locator('.chain-band-item.is-found');
-    await first.locator('.block-base, .block-body, .block-lid').evaluateAll(async layers => {
-      if (layers.length !== 3) throw new Error('Missing a Blender pass');
+    await first.locator('.block-base, .block-body, .block-lid, .block-light').evaluateAll(async layers => {
+      if (layers.length !== 4) throw new Error('Missing a Blender pass');
       await Promise.all(layers.map(layer => {
         const image = new Image();
         image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
         return image.decode();
       }));
     });
-    await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-join'].every(name =>
+    await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-wave', 'forge-sparks', 'forge-join'].every(name =>
       globalThis.chainAnimations.includes(name)));
+    assert.equal(await first.evaluate(el => getComputedStyle(el).getPropertyValue('--bitcoin').trim()), '#f7931a');
     assert.equal(await page.locator('.chain-band-cand .block-stamp').count(), 0);
+    await page.waitForFunction(() => globalThis.trails.reward && globalThis.trails.payments === 5);
+    assert.equal(await page.locator('.wallets-card-row[data-incoming]').count(), 5);
+    const balances = await page.locator('.wallets-card-bal').allTextContents();
+    await page.getByRole('button', { name: 'Replay last block' }).click();
+    await page.locator('.nova-flight .light-tail[d]').waitFor();
+    assert.deepEqual(await page.locator('.wallets-card-bal').allTextContents(), balances);
+    assert.equal(await wb.mine(2).count(), 1, 'Replaying a reward leaves the next block alone');
     const home = page.getByRole('link', { name: 'proofofwork.fyi home' });
     await openTab(page, 'Hash lab');
     await home.click();
@@ -106,6 +135,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await wb.mine(11).click();
     await wb.mine(12).waitFor();
     assert.equal(await page.locator('.chain-timeline-row.is-found').evaluate(el => getComputedStyle(el).animationName), 'none');
+    assert.equal(await page.locator('.nova-flight, .pending-flights').count(), 0);
     assert.equal(await page.locator('.wb-announce').count(), 1, 'Reduced motion retains the notice');
     assert.equal(await page.locator('.chain-timeline-row.is-found .block-stamp').evaluate(el =>
       getComputedStyle(el).animationName), 'none');

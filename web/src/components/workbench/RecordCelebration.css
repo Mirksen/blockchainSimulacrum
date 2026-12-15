@@ -17,6 +17,7 @@
   box-shadow: 0 22px 48px -14px var(--shadow), 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
 }
 .record-celebration-badge {
+  position: relative;
   grid-row: 1 / 3; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--amber) 65%, var(--on-accent)), var(--amber) 60%, color-mix(in srgb, var(--amber) 75%, var(--shadow)));
   color: var(--on-light); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent), 0 8px 20px -6px var(--amber);
@@ -47,6 +48,11 @@
 .record-celebration-burst i.is-round { width: 8px; height: 8px; border-radius: 50%; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .record-celebration-badge::after {
+    content: ""; position: absolute; inset: 0; border: 2px solid var(--bitcoin); border-radius: 50%;
+    box-shadow: 0 0 20px 4px var(--bitcoin), inset 0 0 8px var(--nova);
+    animation: record-wave 850ms 300ms ease-out both; pointer-events: none;
+  }
   .record-celebration-card { animation: record-celebration-in 520ms cubic-bezier(.2, 1.4, .4, 1) both; }
   .record-celebration-badge { animation: record-celebration-pop 700ms cubic-bezier(.2, 1.6, .4, 1) 120ms both; }
   .record-celebration-burst i { animation: record-celebration-confetti 1500ms cubic-bezier(.15, .7, .3, 1) var(--delay) both; }
@@ -73,5 +79,11 @@
 
 /* below 1024 px the ticker and the compact chain band stay on top: the card drops in under them */
 @media (max-width: 1023.98px) {
-  .record-celebration { top: 132px; }
+  .record-celebration { top: min(304px, 42vh); }
+}
+
+@keyframes record-wave {
+  0% { opacity: 0; }
+  20%, 45% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.4); }
 }

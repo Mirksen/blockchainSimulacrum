@@ -20,7 +20,6 @@ import { RecordCelebration } from './components/workbench/RecordCelebration';
 import { SettingsDialog } from './components/workbench/SettingsDialog';
 import { LowerDifficultyDialog } from './components/workbench/LowerDifficultyDialog';
 import { Workbench } from './components/workbench/Workbench';
-import { WorkbenchTour } from './components/workbench/WorkbenchTour';
 import { MissionRail } from './components/workbench/MissionRail';
 import { StartChoice } from './components/StartChoice';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
@@ -32,6 +31,7 @@ import { HintLayer } from './components/HintLayer';
 import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
+const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
 const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
 const loadHashLab = () => import('./components/HashLab');
 const HashLab = lazy(() => loadHashLab().then(module => ({ default: module.HashLab })));
@@ -415,7 +415,7 @@ function App() {
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
       <UsageConsent />
       {!QUIET_VIEWS.includes(view) && <LeaderboardTicker onOpenPool={() => navigate('pool')} onBoard={onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
-      {touring && <WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} />}
+      {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
           <MissionRail progress={progress} guide={guide} tone={tone} collapsed={railCollapsed} onToggle={toggleRail} onShowMe={showMe} />

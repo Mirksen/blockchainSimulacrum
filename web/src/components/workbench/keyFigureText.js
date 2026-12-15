@@ -2,7 +2,7 @@
 // components stay presentational: number formats, the difficulty check's forecast,
 // the marks for rule changes on the chain and the note that explains a change.
 import { formatSeconds } from './blockView';
-import { CHECK_EVERY } from '../../lib/difficulty';
+import { CHECK_EVERY, FASTER_THAN, paceBand, SLOWER_THAN } from '../../lib/difficulty';
 
 /** A reward in a few significant digits: 3.125, 0.0488, 0.00122. */
 export function formatReward(value) {
@@ -19,7 +19,13 @@ export function forecastOf(figures) {
   return check.next > difficulty ? 'up' : check.next < difficulty ? 'down' : 'stays';
 }
 
-/** The note for a chain event, or null when the event needs none (a learner's own setting). */
+const percent = factor => `${Math.round(factor * 100)} %`;
+
+/**
+ * The note for a chain event, or null when the event needs none (a learner's own setting).
+ * A past check is explained with the pace and target block time it used (`event.window.seconds`,
+ * `event.targetSeconds`); `targetSeconds` is only the fallback for a check saved without them.
+ */
 export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'powfyicoin' }) {
   if (event.kind === 'halving') {
     if (event.to === null) return null;
@@ -32,11 +38,13 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'p
   if (event.source !== 'check') return null;
   const up = event.to > event.from;
   const { first, last, seconds } = event.window;
-  const limit = up ? `faster than ${whole(targetSeconds * 0.7)} (70 %` : `slower than ${whole(targetSeconds * 1.5)} (150 %`;
+  const target = event.targetSeconds ?? targetSeconds;
+  const { low, high } = paceBand(target);
+  const limit = up ? `faster than ${whole(low)} (${percent(FASTER_THAN)}` : `slower than ${whole(high)} (${percent(SLOWER_THAN)}`;
   return {
     key: `difficulty-${event.index}`, kind: up ? 'up' : 'down', icon: up ? '↑' : '↓',
     title: `Difficulty ${up ? 'rose' : 'fell'} from ${event.from} to ${event.to} after #${event.checked}.`,
-    lead: ` Blocks #${first}–#${last} took ${formatSeconds(seconds)} on average, ${limit} of the ${whole(targetSeconds)} target).`,
+    lead: ` Blocks #${first}–#${last} took ${formatSeconds(seconds)} on average, ${limit} of the ${whole(target)} target).`,
     text: `From #${event.index} a hash needs one leading zero ${up ? 'more: about 16 times the tries' : 'less: about 16 times fewer tries'}. Next check after #${event.checked + CHECK_EVERY}.`
   };
 }

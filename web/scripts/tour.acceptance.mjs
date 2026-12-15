@@ -119,7 +119,7 @@ export async function verifyTour(browser, baseURL, output) {
       // On the phone spend the last demo distribution. Its ancestors fill block #2.
       const pool = page.getByRole('list', { name: 'Pending transactions' });
       const lastDistribution = pool.locator('.mempool-card-tx').filter({ hasText: 'Demo distribution' }).last();
-      const from = label === 'phone' ? (await lastDistribution.locator('b').innerText()).split(' → ')[1] : 'Alice';
+      const from = label === 'phone' ? await lastDistribution.locator('.tx-to .tx-name').innerText() : 'Alice';
       await form.getByRole('combobox', { name: 'From' }).selectOption(from);
       await form.getByRole('combobox', { name: 'To' }).selectOption('Bob');
       await form.getByLabel(/^Amount/).fill('0.25');

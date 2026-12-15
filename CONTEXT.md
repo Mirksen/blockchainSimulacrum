@@ -29,8 +29,10 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   `needs-reset` instead of lowering a chain with a block after genesis. The **retarget** (automatic
   adjustment) is a rule of accepting a block: at every tenth height `acceptBlock` compares the pace of
   the last ten blocks with the **target block time** and moves the difficulty by one zero from the
-  next block on; the block records it as `block.retarget` (`{ from, to }`), so views read the fact
-  instead of recomputing it. It may lower without a Reset.
+  next block on; the block records it as `block.retarget` (`{ from, to, targetSeconds, seconds }`),
+  so views read the fact instead of recomputing it. The block records the check with the pace and
+  the target block time it used; a save from before these were recorded carries only
+  `{ from, to }`. It may lower without a Reset.
 - **Target block time** — the pace the retarget steers towards (`chain.targetSeconds`, 10 s by
   default): a setting of the chain, saved with it and kept by a Reset.
 - **extraNonce** — a counter in the coinbase. When all 2^32 nonces of a candidate are tried, the

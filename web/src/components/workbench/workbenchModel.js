@@ -29,6 +29,8 @@ const subsidyOf = block => (Number.isFinite(block?.subsidy) ? block.subsidy / 1e
 // difficulty changed after the newest block shows on the candidate, `height + 1`.
 // A change counts as the check's when the block at the check height records it as its
 // `retarget` (acceptBlock in lib/blockchain.js), whatever the target block time is now.
+// The pace and target block time the check used come from that record; only a block
+// saved before they were recorded gets its pace computed here and no `targetSeconds`.
 export function chainEventsOf({ blocks, difficulty }) {
   const events = {};
   const add = (index, event) => { (events[index] ??= []).push({ index, ...event }); };
@@ -41,8 +43,11 @@ export function chainEventsOf({ blocks, difficulty }) {
       const checked = index - 1;
       const byCheck = before.retarget?.from === before.difficulty && before.retarget.to === to;
       const start = checkWindowStart(checked);
+      const recorded = byCheck && Number.isFinite(before.retarget.seconds) && Number.isFinite(before.retarget.targetSeconds);
+      const seconds = recorded ? before.retarget.seconds : averagePace(blocks, start, checked);
       add(index, byCheck
-        ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, window: { first: start + 1, last: checked, seconds: averagePace(blocks, start, checked) } }
+        ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, window: { first: start + 1, last: checked, seconds },
+          ...(recorded ? { targetSeconds: before.retarget.targetSeconds } : {}) }
         : { kind: 'difficulty', from: before.difficulty, to, source: 'set' });
     }
     if (block?.halved === true) {

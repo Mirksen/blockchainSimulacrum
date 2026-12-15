@@ -215,6 +215,8 @@ export function createApp({
   const hiddenNames = createHiddenNames(db);
   // Lets the leaderboard compare stored names with hidden_names.folded in SQL.
   db.function('fold_name', { deterministic: true }, (name) => foldName(name));
+  // Keeps the rows of `blocks` whose name is not hidden; every public read uses it.
+  const NOT_HIDDEN = 'NOT EXISTS (SELECT 1 FROM hidden_names h WHERE h.folded = fold_name(blocks.name))';
   const selectBlock = db.prepare(
     'SELECT hash FROM blocks WHERE genesis_hash = ? AND name = ? AND round_height = ? AND round_hash = ?',
   );
@@ -246,17 +248,21 @@ export function createApp({
   // Best block per name: the smallest hash, which means the most leading zeros and,
   // among equal zeros, the higher difficulty. Fixed-length lowercase hex sorts by value.
   // Only blocks for the current genesis count; ?2 restricts to rounds from that Bitcoin
-  // height on (the window), NULL means all rounds.
+  // height on (the window), NULL means all rounds. The blocks sent per name come from a
+  // GROUP BY joined to the ranked rows: much faster than a second window over every row.
   const RANKED = `
     WITH scoped AS (
       SELECT * FROM blocks
       WHERE genesis_hash = ?1 AND (?2 IS NULL OR round_height >= ?2)
-        AND NOT EXISTS (SELECT 1 FROM hidden_names h WHERE h.folded = fold_name(blocks.name))
+        AND ${NOT_HIDDEN}
+    ),
+    totals AS (
+      SELECT name AS total_name, SUM(proofs) AS total FROM scoped GROUP BY name
     ),
     ranked AS (
-      SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY hash ASC, created_at ASC) AS rn,
-             SUM(proofs) OVER (PARTITION BY name) AS total
-      FROM scoped
+      SELECT * FROM (
+        SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY hash ASC, created_at ASC) AS rn FROM scoped
+      ) JOIN totals ON total_name = name
     )`;
   const selectBest = db.prepare(`${RANKED}
     SELECT name, round_height, round_hash, header, coinbase, branch, hash, zeros, total, created_at
@@ -278,7 +284,7 @@ export function createApp({
     WITH placed AS (
       SELECT *, ROW_NUMBER() OVER (PARTITION BY round_height, round_hash ORDER BY hash, created_at, name) AS place
       FROM blocks WHERE genesis_hash = ?1
-        AND NOT EXISTS (SELECT 1 FROM hidden_names h WHERE h.folded = fold_name(blocks.name))
+        AND ${NOT_HIDDEN}
     )
     SELECT place, round_height, round_hash, header, coinbase, branch, hash, zeros, proofs, created_at
     FROM placed WHERE genesis_hash = ?1 AND name = ?2
@@ -295,7 +301,7 @@ export function createApp({
         SUM(proofs) OVER (PARTITION BY round_height, round_hash) AS total,
         COUNT(*) OVER (PARTITION BY round_height, round_hash) AS miners
       FROM blocks WHERE genesis_hash = ? AND round_height < ?
-        AND NOT EXISTS (SELECT 1 FROM hidden_names h WHERE h.folded = fold_name(blocks.name))
+        AND ${NOT_HIDDEN}
     ) SELECT * FROM finished WHERE place = 1 ORDER BY round_height DESC, round_hash ASC LIMIT ?
   `);
   const summarize = (name, from) => {
