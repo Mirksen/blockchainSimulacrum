@@ -5,9 +5,9 @@ import { bitsOfZeros, meetsTarget } from '../../../shared/bitcoin-block.mjs';
 import { createWorkbenchSession, createTestClock, inlineSearch, memoryStore } from '../lib/workbenchSession';
 
 // One validity rule (#109): isChainValid() is true exactly when every status of
-// inspectBlocks() is `valid`, and fromSaved admits a save by the same settings
-// rules the setters use. The four damaged saves below need a hand-edited or
-// damaged localStorage entry; no app path writes them. An edited save still loads.
+// inspectBlocks() is `valid`. Saved settings follow the setters' ranges, with an
+// exception for the factory-default halving interval. The four damaged saves need a
+// hand-edited or damaged localStorage entry; no app path writes them. An edited save still loads.
 
 const fixture = vi.hoisted(() => ({ wallet: 0 }));
 vi.mock('../lib/wallet', async importOriginal => ({ ...await importOriginal(), deriveWallet: () => {
@@ -143,11 +143,7 @@ describe('refused saves (#109)', () => {
     });
   });
 
-  it('admits the factory-default halving interval exactly and no other out-of-range one', () => {
-    // The reviewer's case: a valid save with its halvingEvent edited from 21 to 210000. The
-    // factory default keeps loading (a config that omits it writes that value), so the save
-    // survives, but the setter still answers `invalid` for it and no other out-of-range value
-    // does: the range is not widened, only the default is admitted.
+  it('accepts a saved halving interval of 210000 as the sole exception to the setter range', () => {
     const played = createBlockchain(config);
     mineNext(played);
     const saved = serializeChain(played);
@@ -155,7 +151,13 @@ describe('refused saves (#109)', () => {
     const edited = { ...saved, halvingEvent: 210000 };
     const chain = deserializeChain(edited);
     expect(chain.halvingEvent).toBe(210000);
-    for (const bad of [101, 210001, -1, 1.5]) {
+    const { session } = start(edited);
+    expect(session.getSnapshot()).toMatchObject({
+      restored: true,
+      halvingInterval: 210000,
+      nextBlock: { halving: { at: 210000 } }
+    });
+    for (const bad of [-1, 1, 1.5, 101, 209999, 210001, '210000']) {
       expect(() => deserializeChain({ ...saved, halvingEvent: bad })).toThrow(/settings/);
     }
   });

@@ -118,11 +118,12 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   open edits and the chain settings. Everything derived (UTXO set, statuses, balances, subsidies) is
   recomputed on load. A
   save is refused when it comes from another genesis, has an unknown version or broken data, when a
-  setting is outside the range its setter allows (difficulty, halving interval, target block time),
-  or when an unedited chain no longer validates by the one validity rule (**Block status**: every
-  status `valid`, targets included). A refused save is dropped and the simulator starts fresh; an
-  edited save still loads while invalid, exactly as it was left. Saved after every change; Reset
-  replaces it.
+  setting is outside the range its setter allows (difficulty, halving interval of 2–100 blocks,
+  target block time), or when an unedited chain no longer validates by the one validity rule
+  (**Block status**: every status `valid`, targets included). The sole exception to the setter ranges
+  is the factory-default halving interval of `210000` blocks, which is accepted based on the stored
+  value alone. A refused save is dropped and the simulator starts fresh; an edited save still loads
+  while invalid, exactly as it was left. Saved after every change; Reset replaces it.
 
 ## Search
 
