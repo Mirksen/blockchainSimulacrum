@@ -40,6 +40,12 @@ class Reader {
 }
 
 export class Transaction {
+  // The bytes createHash last hashed and their txid. Private, so they never show in
+  // Object.keys, JSON or a saved chain; compared on every call, so an edit in place never
+  // returns a stale txid (issue #113).
+  #hashedBytes = null;
+  #txid = null;
+
   // inputs: [{ txid (display order), vout, scriptSig, sequence }], outputs: [{ value (satoshis), scriptPubKey }]
   constructor({ version = 1, inputs = [], outputs = [], locktime = 0 } = {}) {
     this.version = version;
@@ -69,9 +75,17 @@ export class Transaction {
       varint(this.outputs.length) + this.outputs.map(serializeOutput).join('') + le(this.locktime, 4);
   }
 
-  /** The txid in display order; the only thing the block layer reads from a transaction. */
+  /**
+   * The txid in display order; the only thing the block layer reads from a transaction.
+   * Hashes only when the serialisation differs from the one hashed last.
+   */
   createHash() {
-    return displayHash(this.serialize(), sha256d);
+    const bytes = this.serialize();
+    if (bytes !== this.#hashedBytes) {
+      this.#txid = displayHash(bytes, sha256d);
+      this.#hashedBytes = bytes;
+    }
+    return this.#txid;
   }
 
   /** Legacy signature hash of one input: every scriptSig blanked, this one set to the output script it spends. */
