@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { verifyLeaderboardGrowth } from './leaderboard-growth.acceptance.mjs';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, openTab, settle, snapshot } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, openTab, POOL_HOST, POOL_ROUTE, settle, snapshot } from './workbench.helpers.mjs';
 
-const API = 'https://api.proofofwork.fyi';
 const UNAVAILABLE = 'The leaderboard server is unavailable right now. The simulator keeps working.';
 const NAME_RULE = 'Use 3–20 characters: letters, digits or hyphens.';
 
@@ -15,7 +14,7 @@ export async function verifyPool(page, output, before) {
   const onError = error => errors.push(error.message);
   const refuse = route => { requests.push(new URL(route.request().url()).pathname); return route.abort('connectionrefused'); };
   page.on('pageerror', onError);
-  await page.route(`${API}/**`, refuse);
+  await page.route(POOL_ROUTE, refuse);
   try {
     const pool = page.locator('section.pool-panel');
     const status = pool.getByRole('status');
@@ -38,7 +37,7 @@ export async function verifyPool(page, output, before) {
 
     await name.fill('test-miner');
     assert.equal(await pool.getByRole('alert').count(), 0);
-    const challenged = page.waitForRequest(request => request.url().startsWith(`${API}/api/challenge?`));
+    const challenged = page.waitForRequest(request => request.url().startsWith(`${POOL_HOST}/api/challenge?`));
     await pool.getByRole('button', { name: 'Start mining', exact: true }).press('Enter');
     await challenged;
     await status.filter({ hasText: UNAVAILABLE }).waitFor();
@@ -73,9 +72,10 @@ export async function verifyPool(page, output, before) {
     assert.deepEqual(errors, []);
   } finally {
     page.off('pageerror', onError);
-    await page.unroute(`${API}/**`, refuse);
+    await page.unroute(POOL_ROUTE, refuse);
   }
   const growthPage = await page.context().browser().newPage({ reducedMotion: 'reduce' });
+  await isolateNetwork(growthPage);
   try {
     await asReturningVisitor(growthPage); await verifyLeaderboardGrowth(growthPage, output, new URL(page.url()).origin); }
   finally { await growthPage.close(); }

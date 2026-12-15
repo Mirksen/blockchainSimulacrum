@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { isolateNetwork } from './workbench.helpers.mjs';
 
 export async function verifyLearningLinks(browser, baseURL, output) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
   const errors = [];
   const events = [];
   try {
-    await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-    await context.route('https://eu.i.posthog.com/**', async route => {
+    await isolateNetwork(context, { telemetry: async route => {
       if (route.request().method() === 'POST') events.push(route.request().postDataJSON());
       await route.fulfill({ json: { status: 1 }, headers: { 'Access-Control-Allow-Origin': '*' } });
-    });
+    } });
     await context.addInitScript(() => localStorage.setItem('pow.analytics.enabled', 'true'));
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));

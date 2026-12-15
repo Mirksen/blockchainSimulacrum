@@ -7,7 +7,7 @@
 //   BASE_URL=http://localhost:4193 node scripts/og-image.mjs
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { asReturningVisitor, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, workbench } from './workbench.helpers.mjs';
 
 const baseURL = process.env.BASE_URL || 'http://localhost:4193';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(baseURL)) throw new Error('og-image mines blocks: use a local preview, never the live site');
@@ -17,7 +17,7 @@ const output = fileURLToPath(new URL('../public/og-image.png', import.meta.url))
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
 try {
   const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
-  await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+  await isolateNetwork(context);
   await asReturningVisitor(context);
   await context.addInitScript(() => {
     localStorage.setItem('proofofwork-tour-seen', 'true');
@@ -38,6 +38,7 @@ try {
 
   // The card renders at its final size; the band was taken at twice the density and is scaled down.
   const cardContext = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  await isolateNetwork(cardContext);
   const card = await cardContext.newPage();
   await card.setContent(`<!doctype html><html><head><style>
     body { margin: 0; width: 1200px; height: 630px; background: #0b1120; color: #e6ebf5;

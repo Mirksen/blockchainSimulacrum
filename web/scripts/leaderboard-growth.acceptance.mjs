@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
-import { asReturningVisitor, settle } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, POOL_ROUTE, settle, TELEMETRY_ROUTE } from './workbench.helpers.mjs';
 import { readFileSync } from 'node:fs';
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
 
@@ -27,8 +27,8 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
     else return route.abort();
     await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) });
   };
-  await page.route('https://eu.i.posthog.com/**', route => route.abort());
-  await page.route('https://api.proofofwork.fyi/**', mock);
+  await page.route(TELEMETRY_ROUTE, route => route.abort());
+  await page.route(POOL_ROUTE, mock);
   try {
     await page.goto(`${baseURL}/#/pool`);
     await page.getByRole('region', { name: 'Finished rounds' }).waitFor();
@@ -59,7 +59,7 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
       }
     }
     assert.deepEqual(errors, []);
-  } finally { page.off('pageerror', onError); await page.unroute('https://api.proofofwork.fyi/**', mock); }
+  } finally { page.off('pageerror', onError); await page.unroute(POOL_ROUTE, mock); }
 }
 
 if (process.argv[1]?.endsWith('leaderboard-growth.acceptance.mjs')) {
@@ -67,6 +67,7 @@ if (process.argv[1]?.endsWith('leaderboard-growth.acceptance.mjs')) {
     const browser = await type.launch({ headless: true, ...(engine === 'chrome' ? { channel: 'chrome' } : {}) });
     try {
       const page = await browser.newPage({ reducedMotion: 'reduce' });
+      await isolateNetwork(page);
       await asReturningVisitor(page);
       await verifyLeaderboardGrowth(page, `/tmp/leaderboard-growth-shots/${engine}`, process.env.BASE_URL || 'http://127.0.0.1:4193');
       console.log(`${engine}: populated profiles and history pass five widths and both themes`);

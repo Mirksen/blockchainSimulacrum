@@ -14,7 +14,7 @@ import { verifyBasics } from './basics.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifyPool } from './pool.acceptance.mjs';
 import { verifyMinerName } from './miner-name.acceptance.mjs';
-import { asReturningVisitor, headerHash, menu, openTab, settle, snapshot, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, headerHash, isolateNetwork, menu, openTab, settle, snapshot, TELEMETRY_HOST, workbench } from './workbench.helpers.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
@@ -26,7 +26,6 @@ import assert from 'node:assert/strict';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const baseURL = process.env.BASE_URL || 'http://127.0.0.1:4180';
 const output = process.env.SCREENSHOT_DIR || join(tmpdir(), 'proofofwork-acceptance');
-const POOL_API = 'https://api.proofofwork.fyi';
 const WIDTHS = [320, 390, 768, 1200, 1440];
 await mkdir(output, { recursive: true });
 let server, browser, page;
@@ -110,8 +109,7 @@ try {
  await page.clock.install();
  page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('https://eu.i.posthog.com/**', telemetryMock);
- await page.route(`${POOL_API}/**`, leaderboardMock);
+ await isolateNetwork(page, { pool: leaderboardMock, telemetry: telemetryMock });
  await page.goto(baseURL);
  const wb = workbench(page);
 
@@ -669,7 +667,7 @@ try {
  await page.getByText('Usage sharing: off',{exact:true}).waitFor();
  if (process.env.EXPECT_POSTHOG === '1') assert.equal(await sharing().isDisabled(),false,'Configured test build is required');
  if (!await sharing().isDisabled()) {
-  const responseFor = event => page.waitForResponse(response => response.url().startsWith('https://eu.i.posthog.com/i/v0/e/') && response.request().method()==='POST' && response.request().postDataJSON()?.event===event);
+  const responseFor = event => page.waitForResponse(response => response.url().startsWith(`${TELEMETRY_HOST}/i/v0/e/`) && response.request().method()==='POST' && response.request().postDataJSON()?.event===event);
   const opened=responseFor('app_opened');await sharing().check();await opened;
   await page.keyboard.press('Escape');
   const demo=responseFor('demo_completed');await page.getByRole('button',{name:'Start demo',exact:true}).click();await demo;
@@ -785,8 +783,7 @@ try {
  await page.close();
  const mobile=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  await asReturningVisitor(mobile);
- await mobile.route('https://eu.i.posthog.com/**', telemetryMock);
- await mobile.route(`${POOL_API}/**`, leaderboardMock);
+ await isolateNetwork(mobile, { pool: leaderboardMock, telemetry: telemetryMock });
  await mobile.goto(baseURL);
  await mobile.getByRole('button',{name:'Start demo',exact:true}).click();
  await workbench(mobile).mine(2).waitFor({timeout:30000});

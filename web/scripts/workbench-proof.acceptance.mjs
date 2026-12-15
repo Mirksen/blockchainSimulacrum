@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { asReturningVisitor, headerHash, menu, settle, snapshot, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, headerHash, isolateNetwork, menu, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
 
 const reverse = hex => Buffer.from(hex, 'hex').reverse().toString('hex');
 const sha256d = bytes => createHash('sha256').update(createHash('sha256').update(bytes).digest()).digest();
@@ -53,20 +53,26 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const errors = [], refusedPosts = [];
   let page;
-  try {
-    await context.route('**/*', async route => {
-      const request = route.request(), url = new URL(request.url());
-      if (request.method() === 'POST') {
-        refusedPosts.push(url.href);
-        return route.abort('connectionrefused');
-      }
-      if (url.origin === origin && !url.pathname.startsWith('/api/')) return route.continue();
-      if (url.hostname === 'api.proofofwork.fyi') {
-        return route.fulfill({ status: 503, contentType: 'application/json',
-          headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Synthetic acceptance pool unavailable' }) });
-      }
+  const poolHostname = new URL(POOL_HOST).hostname;
+  // Every branch ends the request (abort, fulfill or continue) and never falls back, so the
+  // catch-all, registered last, answers every request first and alone: each request is handled
+  // and each POST counted exactly once. The isolation routes carry the same handler.
+  const synthetic = async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (request.method() === 'POST') {
+      refusedPosts.push(url.href);
       return route.abort('connectionrefused');
-    });
+    }
+    if (url.origin === origin && !url.pathname.startsWith('/api/')) return route.continue();
+    if (url.hostname === poolHostname) {
+      return route.fulfill({ status: 503, contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Synthetic acceptance pool unavailable' }) });
+    }
+    return route.abort('connectionrefused');
+  };
+  try {
+    await isolateNetwork(context, { pool: synthetic, telemetry: synthetic });
+    await context.route('**/*', synthetic);
     await asReturningVisitor(context);
     await context.addInitScript(() => {
       localStorage.setItem('pow.analytics.enabled', 'false');

@@ -19,6 +19,26 @@ export async function asReturningVisitor(target) {
   }, START_KEY);
 }
 
+// The live mining pool and the analytics host. A browser acceptance run must reach neither:
+// a block mined against the live site would land on the public leaderboard (issue #112).
+// No other script spells these hosts; scripts/check-isolation.mjs enforces that.
+export const POOL_HOST = 'https://api.proofofwork.fyi';
+export const TELEMETRY_HOST = 'https://eu.i.posthog.com';
+export const POOL_ROUTE = `${POOL_HOST}/**`;
+export const TELEMETRY_ROUTE = `${TELEMETRY_HOST}/**`;
+
+const refuse = route => route.abort('connectionrefused');
+
+// Cuts a Page or BrowserContext off from the pool and the analytics host. Call it right after
+// creating the page or context, before the first navigation. By default both hosts refuse the
+// connection; `pool` and `telemetry` may each be a route handler installed instead (a mock, a
+// counter or another refusal). A function that only receives a page layers its overrides with
+// `page.route(POOL_ROUTE | TELEMETRY_ROUTE, handler)`: routes registered later answer first.
+export async function isolateNetwork(target, { pool = refuse, telemetry = refuse } = {}) {
+  await target.route(POOL_ROUTE, pool);
+  await target.route(TELEMETRY_ROUTE, telemetry);
+}
+
 // Stored mission progress (version 2) with every mission before `id` completed, in track order.
 export function progressBefore(id, { step = 0, data = {}, skipped = [] } = {}) {
   const index = MISSIONS.findIndex(mission => mission.id === id);

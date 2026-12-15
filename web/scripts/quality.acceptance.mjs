@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { asReturningVisitor } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const base = process.env.BASE_URL || 'http://127.0.0.1:4187';
@@ -32,7 +32,7 @@ try {
   // "I know what a hash is" (the live site is never answered with "Hashes are new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
-    await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+    await isolateNetwork(context);
     const page = await context.newPage();
     await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
     const errors = [];
@@ -78,7 +78,7 @@ try {
   }
   for (const [width, height] of [[360, 860], [1512, 860], [390, 320]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
-    await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+    await isolateNetwork(context);
     // The checks below expect the workbench: a returning visitor.
     await asReturningVisitor(context);
     const page = await context.newPage();

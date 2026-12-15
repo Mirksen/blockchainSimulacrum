@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, headerHash, labHeader, menu, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
+import { asReturningVisitor, headerHash, isolateNetwork, labHeader, menu, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
 import { MISSIONS } from '../src/lib/missions.js';
 
 // Real browser proofs, local state only. No challenge or proof is sent to the pool.
@@ -99,8 +99,7 @@ export async function verifyForkMission(browser, baseURL, output) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install();
-  await page.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
-  await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   await asReturningVisitor(page);
   // Fixture: a browser record with every mission before Follow the stronger chain completed.
   const fixture = progressBefore('follow-stronger-chain');

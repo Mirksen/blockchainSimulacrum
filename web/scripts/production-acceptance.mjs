@@ -4,12 +4,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { asReturningVisitor, menu } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, TELEMETRY_HOST } from './workbench.helpers.mjs';
 
 const BASE_URL = 'https://proofofwork.fyi';
 const PROBE_EVENTS = { app_opened: 1, demo_started: 1, demo_completed: 1,
   mining_started: 2, mining_completed: 2, transaction_created: 1, $exception: 1 };
-const INGEST_URL = 'https://eu.i.posthog.com/i/v0/e/';
+const INGEST_URL = `${TELEMETRY_HOST}/i/v0/e/`;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 
 export function parseManifest(value) {
@@ -84,8 +84,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
     page.setDefaultTimeout(15000);
     let consent = false;
-    await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-    await page.route('https://eu.i.posthog.com/**', async route => {
+    await isolateNetwork(page, { telemetry: async route => {
       const request = route.request();
       try {
         assert.equal(request.url(), INGEST_URL, 'Unexpected ingestion route');
@@ -103,7 +102,7 @@ async function main() {
         record.guard_failures.push(error.message);
         await route.abort();
       }
-    });
+    } });
     page.on('response', response => {
       if (response.url() === INGEST_URL && response.request().method() === 'POST') {
         record.responses.push({ event_id: response.request().postDataJSON().properties.event_id, status: response.status() });

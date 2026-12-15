@@ -38,14 +38,14 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           import { mkdir, writeFile } from 'node:fs/promises';
+          import { isolateNetwork } from './scripts/workbench.helpers.mjs';
           const output = 'live-report';
           await mkdir(output, { recursive: true });
           const report = { errors: [], assets: [], failedAssets: [] };
           const browser = await chromium.launch({ channel: 'chrome', headless: true });
           try {
             const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-            await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-            await context.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+            await isolateNetwork(context);
             const page = await context.newPage();
             page.on('pageerror', error => report.errors.push({ name: error.name, message: error.message.slice(0, 500) }));
             page.on('response', response => {
