@@ -341,8 +341,10 @@ describe('halving and difficulty events', () => {
     for (let i = 0; i < 9; i++) expect(accepted(await mine(result)).retarget).toBeNull();
     expect(published.filter(event => event.type === 'difficulty-changed')).toEqual([]);
     const tenth = await mine(result);
-    expect(accepted(tenth).retarget).toEqual({ from: 1, to: 2 });
-    expect(accepted(tenth).block.retarget).toEqual({ from: 1, to: 2 });
+    // The check records the pace it measured over blocks #1–#10 (their header times) and the 10 s target.
+    const { blocks } = snap(result);
+    expect(accepted(tenth).retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: (blocks[10].time - blocks[1].time) / 9 });
+    expect(accepted(tenth).block.retarget).toEqual(accepted(tenth).retarget);
     expect(snap(result).difficulty).toBe(2);
     expect(tenth.events.map(event => event.type)).toEqual(['block-accepted', 'difficulty-changed']);
     expect(tenth.events[1]).toEqual({ type: 'difficulty-changed', from: 1, to: 2, source: 'auto' });

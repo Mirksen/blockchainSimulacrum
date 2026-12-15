@@ -167,8 +167,14 @@ const isDifficulty = n => Number.isInteger(n) && n >= MIN_DIFFICULTY && n <= MAX
 // The halving interval a learner may set, in blocks; one predicate for the setter and fromSaved.
 const isHalvingInterval = n => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
 const isTargetSeconds = n => Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
-const retargetOf = record => (record && isDifficulty(record.from) && isDifficulty(record.to) && record.from !== record.to
-  ? { from: record.from, to: record.to } : null);
+// A recorded retarget as saved: `{ from, to }`, with the target block time and the pace the
+// check used when both are plausible (a save from before they were recorded carries neither).
+const retargetOf = record => {
+  if (!(record && isDifficulty(record.from) && isDifficulty(record.to) && record.from !== record.to)) return null;
+  const facts = isTargetSeconds(record.targetSeconds) && Number.isFinite(record.seconds) && record.seconds >= 0
+    ? { targetSeconds: record.targetSeconds, seconds: record.seconds } : {};
+  return { from: record.from, to: record.to, ...facts };
+};
 
 // The block reward, in coins, of a block at `height` after the newest one and up to the
 // next halving: half the newest block's reward at a halving height. The one reward rule
@@ -177,11 +183,16 @@ function rewardAt(chain, height) {
   return height % chain.halvingEvent === 0 ? chain.blockReward / 2 : chain.blockReward;
 }
 
+// The pace the check at `height` measures: average seconds per block over its window.
+function checkPaceAt(chain, height) {
+  return averagePace(chain.blockArray, checkWindowStart(height), height);
+}
+
 // The difficulty after the block at `height` of `chain`: at a check height the pace of the
 // blocks the check measures moves it towards the target block time (lib/difficulty.js).
 function retargetAt(chain, height, current) {
   if (!isCheckHeight(height)) return current;
-  return adjustedDifficulty(current, averagePace(chain.blockArray, checkWindowStart(height), height), chain.targetSeconds);
+  return adjustedDifficulty(current, checkPaceAt(chain, height), chain.targetSeconds);
 }
 
 function blockRecord(block) {
@@ -649,7 +660,9 @@ export class Blockchain {
   // Append a solved candidate. Nothing changes unless the proof is valid and
   // the candidate still extends the current tip. At a check height the block ends a
   // difficulty check (retargetAt): a changed difficulty applies from the next block on
-  // and is recorded on this block as `retarget: { from, to }`, null when it stays.
+  // and is recorded on this block as `retarget: { from, to, targetSeconds, seconds }`, with
+  // the target block time and the measured pace the check used, null when it stays. A later
+  // setting or re-mine leaves the record as it was (issue #110).
   acceptBlock(candidate, nonce, hash) {
     const problem = proofProblem(candidate, nonce, hash);
     if (problem) return { status: 'rejected', reason: problem };
@@ -672,7 +685,7 @@ export class Blockchain {
     this.miningLog.push({ blockNumber: candidate.height, nonce, hash });
     const from = this.miningDifficulty;
     const to = retargetAt(this, candidate.height, from);
-    const retarget = to === from ? null : { from, to };
+    const retarget = to === from ? null : { from, to, targetSeconds: this.targetSeconds, seconds: checkPaceAt(this, candidate.height) };
     this.miningDifficulty = to;
     block.retarget = retarget;
     return { status: 'accepted', block, retarget };
