@@ -20,6 +20,14 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       if (event.target.closest('.chain-band-item.is-found')) globalThis.chainAnimations.push(event.animationName);
     });
   });
+  // Reproduce a cold first visit. Mining must not wait for the lazy effects
+  // chunk, and the first result must still animate when it arrives.
+  let releaseEffects;
+  const ready = new Promise(resolve => { releaseEffects = resolve; });
+  await page.route('**/assets/flightClock-*.js', async route => {
+    await ready;
+    await route.continue();
+  });
   try {
     await page.goto(baseURL);
     const wb = workbench(page);
@@ -54,6 +62,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     });
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).waitFor();
+    releaseEffects();
     // The animation must come from the live chain, not just the notice.
     await page.waitForFunction(() => {
       const tile = document.querySelector('.chain-band-item.is-found');
@@ -154,5 +163,5 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     assert.equal(await page.locator('.chain-timeline-row.is-found').count(), 1, 'Restored chains celebrate their next live block');
     assert.deepEqual(errors, []);
     return ['Mining feedback: top notice, footer explanations, simultaneous difficulty and halving, real arrival and glyph animations, phone row/list, reduced motion, restore without replay'];
-  } finally { await page.close(); }
+  } finally { releaseEffects(); await page.close(); }
 }
