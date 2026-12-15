@@ -161,6 +161,8 @@ const HEX = /^(?:[0-9a-f]{2})+$/;
 const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const fail = reason => { throw new Error(`Saved chain refused: ${reason}`); };
 const isDifficulty = n => Number.isInteger(n) && n >= MIN_DIFFICULTY && n <= MAX_DIFFICULTY;
+// The halving interval a learner may set, in blocks; one predicate for the setter and fromSaved.
+const isHalvingInterval = n => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
 const isTargetSeconds = n => Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
 const retargetOf = record => (record && isDifficulty(record.from) && isDifficulty(record.to) && record.from !== record.to
   ? { from: record.from, to: record.to } : null);
@@ -589,7 +591,7 @@ export class Blockchain {
   // A new halving interval (MIN_HALVING_INTERVAL–MAX_HALVING_INTERVAL blocks) from the next block on.
   setHalvingInterval(value) {
     const n = Number(value);
-    if (!Number.isInteger(n) || n < MIN_HALVING_INTERVAL || n > MAX_HALVING_INTERVAL) return { outcome: 'invalid' };
+    if (!isHalvingInterval(n)) return { outcome: 'invalid' };
     if (n === this.halvingEvent) return { outcome: 'unchanged' };
     this.halvingEvent = n;
     return { outcome: 'applied' };
@@ -729,22 +731,6 @@ export class Blockchain {
     return { status: 'accepted', block };
   }
 
-  // Validation methods
-  areBlocksValid() {
-    // Genesis block validity check (timestamp-agnostic)
-    if (!this.blockArray[0].isValid()) return false;
-
-    for (let i = 1; i < this.blockArray.length; i++) {
-      const currentBlock = this.blockArray[i];
-      const previousBlock = this.blockArray[i - 1];
-
-      if (!currentBlock.isValid()) return false;
-      if (currentBlock.previousHash !== previousBlock.hash) return false;
-    }
-
-    return true;
-  }
-
   // Per-block checks for the chain health view. A block's own status:
   // `hash-mismatch` when its content no longer produces the stored hash or the
   // stored hash misses its target; `link-broken` when its stored previous hash
@@ -788,8 +774,10 @@ export class Blockchain {
     return this.ledger().blocks.every(block => block.issues.length === 0);
   }
 
+  // One validity rule (#109): the chain is valid exactly when every block status
+  // of inspectBlocks is `valid` — hashes, links, targets and the ledger together.
   isChainValid() {
-    return this.areBlocksValid() && this.areTransactionsValid();
+    return this.inspectBlocks().every(check => check.status === 'valid');
   }
 
   // Tamper with a transaction (for demo purposes): changes the value of its first
@@ -874,7 +862,7 @@ export class Blockchain {
   static fromSaved(saved) {
     if (!saved) fail('shape');
     const targetSeconds = saved.targetSeconds === undefined ? DEFAULT_TARGET_SECONDS : saved.targetSeconds;
-    if (typeof saved.name !== 'string' || !isCount(saved.miningDifficulty) || !(saved.halvingEvent >= 1) || !isTargetSeconds(targetSeconds)) fail('settings');
+    if (typeof saved.name !== 'string' || !isDifficulty(saved.miningDifficulty) || !isHalvingInterval(saved.halvingEvent) || !isTargetSeconds(targetSeconds)) fail('settings');
     const chain = new Blockchain(saved.name, saved.miningDifficulty, genesis.coinbase.amount, saved.halvingEvent, targetSeconds);
     if (saved.genesis !== chain.blockArray[0].hash) fail('another genesis');
     if (!Array.isArray(saved.participants) || !Array.isArray(saved.blocks) || !Array.isArray(saved.memPool) || !Array.isArray(saved.edits)) fail('shape');
