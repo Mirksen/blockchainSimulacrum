@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { hint } from '../lib/hints';
+import { telemetry } from '../lib/telemetry';
 import { lessonHash } from '../lib/learningLinks';
 
 export function LessonLink({ view, id }) {
@@ -8,9 +9,11 @@ export function LessonLink({ view, id }) {
   const url = origin + pathname + lessonHash(view, id);
 
   async function copy() {
+    const { enabled, visit } = telemetry.getSnapshot();
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      if (enabled && visit === telemetry.getSnapshot().visit) void telemetry.track('lesson_link_copied', { view, lesson: id });
     } catch {
       setCopied(false);
     }

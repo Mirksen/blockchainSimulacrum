@@ -130,6 +130,21 @@ describe('explicit PostHog event transport', () => {
         await client.track('mission_completed', { mission: MISSIONS[0].id });
         expect(request).not.toHaveBeenCalled();
     });
+    it('allows curriculum identifiers only for practice and lesson links', async () => {
+        const { client, payloads } = fixture();
+        await client.track('start_chosen', { choice: 'question', view: 'chain-lab', lesson: 'keys', text: 'private' });
+        await client.track('lesson_link_opened', { view: 'basics', lesson: 'keys' });
+        await client.track('lesson_link_copied', { view: 'basics', lesson: 'copy-problem?private' });
+        await client.track('practice_started', { mission: 'copy-problem', hash: 'private' });
+        await client.track('practice_completed', { mission: 'private' });
+        const props = payloads().map(item => item.properties);
+        expect(props[0]).toMatchObject({ choice: 'question', view: 'chain-lab', lesson: 'keys' });
+        expect(props[1].lesson).toBeUndefined();
+        expect(props[2].lesson).toBeUndefined();
+        expect(props[3].mission).toBe('copy-problem');
+        expect(props[4].mission).toBeUndefined();
+        expect(JSON.stringify(props)).not.toContain('private');
+    });
     it('respects an existing saved choice without duplicate start events', () => {
         const request=vi.fn(async()=>({ok:true}));
         const {client}=fixture({request,storage:{getItem:()=> 'true'}});

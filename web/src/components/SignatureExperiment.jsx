@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { telemetry } from '../lib/telemetry';
 import { createKeyPair, signMessage, verifyMessage } from '../lib/signatureLab';
 import { createHints } from '../lib/hints';
 import { CoachMark } from './workbench/CoachMark';
@@ -38,7 +39,12 @@ export function SignatureExperiment({ onLessonEvent, coach = null, keys }) {
   // Reports the check as the verdict will show it. Before any signing there is nothing to report.
   function check(made, nextText, nextSignature, nextWith) {
     if (!made) return;
-    onLessonEvent?.({ type: 'signature_checked', valid: verifyMessage(pairs[nextWith].publicKey, nextText, nextSignature),
+    const nextValid = verifyMessage(pairs[nextWith].publicKey, nextText, nextSignature);
+    // A new signing or verdict is a check. Mission evidence still gets every edit.
+    if (made !== last || nextValid !== valid) void telemetry.track('experiment_action', {
+      view: 'chain-lab', experiment: 'keys', action: 'signature_checked', valid: nextValid
+    });
+    onLessonEvent?.({ type: 'signature_checked', valid: nextValid,
       signer: made.signer, checkedWith: nextWith, messageChanged: nextText !== made.text, signatureChanged: nextSignature !== made.signature });
   }
   function sign() {

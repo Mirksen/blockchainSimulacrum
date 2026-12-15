@@ -8,13 +8,13 @@ import { textHash } from '../../../lib/textHash';
 // Scene 2, mission "see-a-fingerprint": type, watch the fingerprint, type the first text again.
 // Keep typing live. Evidence starts only when the learner pins a complete example.
 
-export function FingerprintScene({ coach, onEvent, done }) {
+export function FingerprintScene({ coach, onEvent, done, guided = Boolean(onEvent) }) {
   const inputId = useId();
   const [text, setText] = useState('');
   const [example, setExample] = useState(null);
   // A free-play example is still editable when guidance starts. Ask the learner
   // to pin it explicitly before using it as mission evidence.
-  const first = onEvent && !example?.guided ? null : example;
+  const first = guided && !example?.guided ? null : example;
   const [changed, setChanged] = useState(false);
   const hash = text ? textHash(text) : null;
   const again = Boolean(first && changed && hash === first.hash);
@@ -38,7 +38,7 @@ export function FingerprintScene({ coach, onEvent, done }) {
         {!first && <span className="hint-wrap basics-pin" {...hint('basics.pin')}>
           <button type="button" className={done ? 'btn btn-default' : 'btn btn-emphasized'} disabled={!text} onClick={() => {
             setChanged(false);
-            setExample({ text, hash, guided: Boolean(onEvent) });
+            setExample({ text, hash, guided });
             onEvent?.({ type: 'fingerprint_made', hash, baseline: true });
             document.getElementById(inputId)?.focus();
           }}>Use this text</button>

@@ -4,8 +4,11 @@ import './styles/tokens.css'
 import App from './App.jsx'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { telemetry, installErrorTracking } from './lib/telemetry'
+import { learningLink } from './lib/learningLinks'
 
 telemetry.start()
+const link = learningLink(location.hash.replace(/^#\/?/, ''))
+if (link?.id) void telemetry.track('lesson_link_opened', { view: link.view, lesson: link.id })
 const stopErrorTracking = installErrorTracking()
 if (import.meta.hot) import.meta.hot.dispose(stopErrorTracking)
 

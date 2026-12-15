@@ -130,7 +130,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
     </nav>
     {shownExperiment === 'nodes' ? <NodeViews onLessonEvent={observe} coach={coach} />
       : shownExperiment === 'confirmations' ? <DoubleSpendExperiment onLessonEvent={observe} coach={coach} />
-      : shownExperiment === 'keys' ? <SignatureExperiment onLessonEvent={observe} coach={coach} />
+      : shownExperiment === 'keys' ? <SignatureExperiment onLessonEvent={lessonEvent} coach={coach} />
       : shownExperiment === 'fork' ? <ForkExperiment onLessonEvent={observe} coach={coach} />
       : shownExperiment === 'merkle' ? <MerkleProof key={proofSource ? `${proofSource.hash}:${proofSource.initialIndex}:${proofSource.txids.join(':')}` : 'example'}
         source={proofSource} onUseExample={onUseExample} onBack={onClose}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { BLOCK_SIZES, LISTED_LIMIT, sampleBlock, txidOf, verifyProof } from '../lib/merkleLab';
 import { HeaderBytes } from './HeaderBytes';
 import { hint, term } from '../lib/hints/labs';
@@ -36,6 +36,15 @@ export function MerkleProof({ onLessonEvent, coach = null, source = null, onUseE
   const result = verifyProof(txid, path, block.root, proof.levels);
   const top = proof.path.length;
   const edited = text !== null || changedTxid !== null || Object.keys(siblings).length > 0;
+
+  // A selection is explicit. For live edits, count transitions between verdicts.
+  const previousValid = useRef(result.valid);
+  useEffect(() => {
+    if (edited && previousValid.current !== result.valid) void telemetry.track('experiment_action', {
+      view: 'chain-lab', experiment: 'merkle', action: 'merkle_checked', valid: result.valid
+    });
+    previousValid.current = result.valid;
+  }, [edited, result.valid]);
 
   function choose(nextIndex, nextSize = size, shouldReport = true) {
     setIndex(nextIndex);
