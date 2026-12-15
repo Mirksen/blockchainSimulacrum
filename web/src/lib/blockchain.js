@@ -120,7 +120,8 @@ function proofProblem(candidate, nonce, hash) {
 const WALLET_NAME = /^[A-Za-z0-9]{2,16}$/;
 // Race lanes stay readable in the Next block card up to this many miners.
 export const MAX_MINERS = 4;
-// The halving interval a learner may set, in blocks.
+// The halving interval a learner may set, in blocks; the default mirrors Bitcoin.
+const DEFAULT_HALVING_INTERVAL = 210000;
 export const MIN_HALVING_INTERVAL = 2;
 export const MAX_HALVING_INTERVAL = 100;
 // The target block time a learner may set, in seconds; the retarget steers towards it.
@@ -193,7 +194,7 @@ function blockRecord(block) {
 
 // Blockchain class - the main chain management
 export class Blockchain {
-  constructor(name, miningDifficulty = 3, blockReward = 3.125, halvingEvent = 210000, targetSeconds = DEFAULT_TARGET_SECONDS) {
+  constructor(name, miningDifficulty = 3, blockReward = 3.125, halvingEvent = DEFAULT_HALVING_INTERVAL, targetSeconds = DEFAULT_TARGET_SECONDS) {
     this.name = name;
     this.miningDifficulty = miningDifficulty;
     // The reward of the newest block; the next block pays it, or half of it at a halving height (rewardAt).
@@ -857,12 +858,16 @@ export class Blockchain {
    * derived again, so a saved state is checked by the same rules as a live one. A block's
    * subsidy is never read from the save: it follows from the genesis reward and the blocks
    * marked `halved`, so a coinbase that claims more shows as `coinbase-overclaim`. A save
-   * without a target block time (written before it was saved) gets DEFAULT_TARGET_SECONDS.
+   * without a target block time (written before it was saved) gets DEFAULT_TARGET_SECONDS, and a
+   * halving interval the setter would refuse but the factory default writes gets DEFAULT_HALVING_INTERVAL.
    */
   static fromSaved(saved) {
     if (!saved) fail('shape');
     const targetSeconds = saved.targetSeconds === undefined ? DEFAULT_TARGET_SECONDS : saved.targetSeconds;
-    if (typeof saved.name !== 'string' || !isDifficulty(saved.miningDifficulty) || !isHalvingInterval(saved.halvingEvent) || !isTargetSeconds(targetSeconds)) fail('settings');
+    // A save from a config that left halvingEvent out carries the factory default, which the
+    // setter would refuse; that value is the chain's own setting and is kept as it stands.
+    if (typeof saved.name !== 'string' || !isDifficulty(saved.miningDifficulty) || !isTargetSeconds(targetSeconds)
+      || !(saved.halvingEvent === DEFAULT_HALVING_INTERVAL || isHalvingInterval(saved.halvingEvent))) fail('settings');
     const chain = new Blockchain(saved.name, saved.miningDifficulty, genesis.coinbase.amount, saved.halvingEvent, targetSeconds);
     if (saved.genesis !== chain.blockArray[0].hash) fail('another genesis');
     if (!Array.isArray(saved.participants) || !Array.isArray(saved.blocks) || !Array.isArray(saved.memPool) || !Array.isArray(saved.edits)) fail('shape');
@@ -927,7 +932,7 @@ export function createBlockchain(config = {}) {
     name = 'powfyicoin',
     miningDifficulty = 1,
     blockReward = 3.125,
-    halvingEvent = 210000,
+    halvingEvent = DEFAULT_HALVING_INTERVAL,
     targetSeconds = DEFAULT_TARGET_SECONDS,
     participants = ['Alice', 'Bob', 'Chris', 'Hal', 'Dorian', 'Laszlo'],
     miners = ['Hal', 'Dorian', 'Laszlo']

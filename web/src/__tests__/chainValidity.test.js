@@ -121,6 +121,28 @@ describe('refused saves (#109)', () => {
     expect(restored.inspectBlocks()[2].status).toBe('hash-mismatch');
   });
 
+  it('loads a save written with the factory-default halving interval', () => {
+    // The constructor and factory default to Bitcoin's 210000, which the setter refuses; a
+    // session started without a halvingEvent in its config saves that value and must reload.
+    const plain = createBlockchain({ ...config, halvingEvent: undefined });
+    expect(plain.halvingEvent).toBe(210000);
+    mineNext(plain);
+    const saved = serializeChain(plain);
+    expect(saved.halvingEvent).toBe(210000);
+    expect(deserializeChain(saved).halvingEvent).toBe(210000);
+    const { clock, session } = start(saved);
+    expect(session.getSnapshot().restored).toBe(true);
+    expect(session.getSnapshot().error).toBe('');
+    return clock.advance(0).then(async () => {
+      const pending = session.actions.mine();
+      await clock.advance(60_000, { limit: 100_000 });
+      expect((await pending).ok).toBe(true);
+      // The restored genesis, plus the mined blocks.
+      expect(session.getSnapshot().blocks.length).toBeGreaterThan(2);
+      expect(session.getSnapshot().chainValid).toBe(true);
+    });
+  });
+
   it('differential: old and new isChainValid agree except when a block misses its target', () => {
     let seed = 109;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
@@ -129,9 +151,16 @@ describe('refused saves (#109)', () => {
       let sawTargetMiss = false;
       for (let step = 0; step < 12; step++) {
         const action = random();
-        if (action < 0.35 || chain.blockArray.length === 1) {
+        if (action < 0.3 || chain.blockArray.length === 1) {
           mineNext(chain);
-        } else if (action < 0.55 && chain.blockArray.length > 1) {
+        } else if (action < 0.45) {
+          // An ordinary transfer between participants; it stays pending until a block mines it.
+          const names = chain.participants.map(p => p.name);
+          const sender = names[Math.floor(random() * names.length)];
+          const recipient = names[(names.indexOf(sender) + 1) % names.length];
+          try { chain.createTransactionAtRate(sender, recipient, 0.5, 5, 'Differential'); }
+          catch { /* The sender cannot pay right now; the sequence goes on. */ }
+        } else if (action < 0.6) {
           const index = 1 + Math.floor(random() * (chain.blockArray.length - 1));
           chain.tamperTransaction(index, 0, 0.5);
         } else if (action < 0.75) {

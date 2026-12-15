@@ -7,7 +7,7 @@ import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
 // the next block's subsidy, the saved form, the tamper result and the miner limit.
 // Header times are synthetic and passed in, so no test reads the clock.
 const T0 = Date.parse('2026-01-02T12:00:00Z') / 1000;
-const setup = (overrides = {}) => createBlockchain({ participants: ['Miner', 'Wallet'], miners: ['Miner'], miningDifficulty: 1, halvingEvent: 21, ...overrides });
+const setup = (overrides = {}) => createBlockchain({ participants: ['Miner', 'Wallet'], miners: ['Miner'], miningDifficulty: 1, ...overrides });
 
 // Mines the next block `seconds` after the newest one and returns acceptBlock's answer.
 function mineNext(chain, seconds = 10) {
