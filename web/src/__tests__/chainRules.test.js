@@ -33,16 +33,17 @@ describe('retarget on accepting a block', () => {
     expect(ninth.retarget).toBeNull();
     expect(chain.miningDifficulty).toBe(1);
     const tenth = mineNext(chain, 2);
-    expect(tenth.retarget).toEqual({ from: 1, to: 2 });
-    expect(tenth.block.retarget).toEqual({ from: 1, to: 2 });
+    // The check measures blocks #1–#10, 2 s apart, against the default 10 s target.
+    expect(tenth.retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
+    expect(tenth.block.retarget).toBe(tenth.retarget);
     expect(chain.miningDifficulty).toBe(2);
     expect(chain.nextBlock().difficulty).toBe(2);
   });
 
   it('lowers it after slow blocks and keeps it inside the band', () => {
     const slow = setup({ miningDifficulty: 2 });
-    expect(mineTo(slow, 10, 20).retarget).toEqual({ from: 2, to: 1 });
-    expect(slow.blockArray[10].retarget).toEqual({ from: 2, to: 1 });
+    expect(mineTo(slow, 10, 20).retarget).toEqual({ from: 2, to: 1, targetSeconds: 10, seconds: 20 });
+    expect(slow.blockArray[10].retarget).toEqual({ from: 2, to: 1, targetSeconds: 10, seconds: 20 });
     expect(slow.miningDifficulty).toBe(1);
     const steady = setup({ miningDifficulty: 1 });
     expect(mineTo(steady, 10, 10).retarget).toBeNull();
@@ -53,7 +54,7 @@ describe('retarget on accepting a block', () => {
     const chain = setup({ miningDifficulty: 2 });
     expect(chain.setTargetSeconds(30)).toEqual({ outcome: 'applied' });
     // 20 s per block is fast for a 30 s target (below 21 s), slow for the default 10 s.
-    expect(mineTo(chain, 10, 20).retarget).toEqual({ from: 2, to: 3 });
+    expect(mineTo(chain, 10, 20).retarget).toEqual({ from: 2, to: 3, targetSeconds: 30, seconds: 20 });
     expect(chain.setTargetSeconds(0)).toEqual({ outcome: 'invalid' });
     expect(chain.setTargetSeconds(30)).toEqual({ outcome: 'unchanged' });
   });
@@ -152,14 +153,33 @@ describe('saved form', () => {
   it('keeps recorded retargets, and marks them on a save written before they were recorded', () => {
     const chain = setup({ miningDifficulty: 1 });
     mineTo(chain, 11, 2);
-    expect(chain.blockArray[10].retarget).toEqual({ from: 1, to: 2 });
+    expect(chain.blockArray[10].retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
     const saved = serializeChain(chain);
-    expect(roundTrip(saved).blockArray[10].retarget).toEqual({ from: 1, to: 2 });
+    expect(roundTrip(saved).blockArray[10].retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
     const old = structuredClone(saved);
     old.blocks.forEach(record => { delete record.retarget; });
     const restored = roundTrip(old);
     expect(restored.blockArray[10].retarget).toEqual({ from: 1, to: 2 });
     expect(restored.blockArray.slice(1).filter(block => block.retarget)).toHaveLength(1);
+  });
+
+  it('loads a recorded retarget without its pace and target time, and drops implausible ones but keeps the change', () => {
+    const chain = setup({ miningDifficulty: 1 });
+    mineTo(chain, 11, 2);
+    const saved = serializeChain(chain);
+    const withRetarget = retarget => {
+      const copy = structuredClone(saved);
+      copy.blocks[9].retarget = retarget;
+      return roundTrip(copy).blockArray[10].retarget;
+    };
+    // A save from before the pace and target time were recorded (issue #110) loads as it was.
+    expect(withRetarget({ from: 1, to: 2 })).toEqual({ from: 1, to: 2 });
+    for (const facts of [{ targetSeconds: 0, seconds: 2 }, { targetSeconds: 61, seconds: 2 }, { targetSeconds: '10', seconds: 2 },
+      { targetSeconds: 10, seconds: -1 }, { targetSeconds: 10, seconds: '2' }, { targetSeconds: 10, seconds: null }, { targetSeconds: 10 }, { seconds: 2 }]) {
+      expect(withRetarget({ from: 1, to: 2, ...facts })).toEqual({ from: 1, to: 2 });
+    }
+    expect(withRetarget({ from: 1, to: 2, targetSeconds: 4, seconds: 0 })).toEqual({ from: 1, to: 2, targetSeconds: 4, seconds: 0 });
+    expect(withRetarget({ from: 1, to: 2, targetSeconds: 10, seconds: 2, extra: true })).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
   });
 
   it('keeps private bookkeeping inside the chain module', () => {

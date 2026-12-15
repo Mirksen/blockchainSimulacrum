@@ -7,12 +7,12 @@ import {
   brokenBefore, candidateCopy, formatAge, formatInterval, healthSummary, linkInto, ordinal, pendingLink,
   shortHash, stateOf, statusLabel, targetZeros
 } from './blockView';
-import { CandidateCell, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash } from './blockParts';
+import { CandidateCell, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
 import './ChainBand.css';
 
 // Chain band (web/DESIGN.md, "Chain band"): #0 … newest left to right, then the
-// dashed candidate, in one row that scrolls sideways with the touchpad; hairline links,
+// open candidate, in one row that scrolls sideways with the touchpad; hairline links,
 // full-hash tooltip with Copy, key figures, and the "Chain valid" pill that opens the
 // checks. Presentational: data and callbacks in props. `compact` (below 1024 px) draws
 // small tiles without tooltips for the sticky band on phones and tablets.
@@ -149,7 +149,7 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
         </span>
         {view.isGenesis ? (
           <span className="chain-band-tile-prev">{view.anchor
-            ? <>prev <span className="chain-band-mono">{shortHash(view.anchor.hash)}</span> · Bitcoin #{view.anchor.height}</>
+            ? <span title={view.anchor.hash}>Bitcoin #{view.anchor.height}</span>
             : 'prev none · first block'}</span>
         ) : mismatch ? (
           <span className="chain-band-tile-was">as mined <s>{shortHash(view.storedHash)}</s></span>
@@ -161,7 +161,10 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
           <span className="chain-band-tile-prev">prev <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
         )}
         <span className="chain-band-tile-foot">
-          <span className="chain-band-tile-hash"><ShortHash hash={shownHash} miss={Math.min(miss, 6)} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
+          <span className="chain-band-tile-hash">
+            <HashText hash={shownHash.slice(0, 18) + '…'} miss={miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
+            <br />{shownHash.slice(-19)}
+          </span>
           {mismatch ? (
             <span className="chain-band-meets is-bad">{Math.min(view.zerosNow, view.difficulty)}/{view.difficulty} zeros</span>
           ) : <Age time={view.time} />}
@@ -215,7 +218,7 @@ function MiniTile({ view, newest, selected, pinned, repairPosition, shade, onSel
           <MinerMark view={view} />
           <span className="chain-band-who">{view.isGenesis ? 'Genesis' : view.minerName}</span>
         </span>
-        <span className="chain-band-tile-hash"><ShortHash hash={shownHash} miss={mismatch ? Math.min(view.difficulty, 6) : 0} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
+        <span className="chain-band-tile-hash"><HashText hash={shownHash.slice(0, 10) + '…' + shownHash.slice(-2)} miss={mismatch ? Math.min(view.difficulty, 10) : 0} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
       </button>
       {state !== 'broken' && <PaceBar seconds={view.isGenesis ? null : view.seconds} pace={pace} />}
     </div>
@@ -231,9 +234,8 @@ function MiniCandidate({ candidate }) {
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
       </span>
-      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what}</span>}</span>
+      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
       <span className="chain-band-time">{copy.time}</span>
-      {state === 'mining' && <span className="chain-band-mine-line" aria-hidden="true" />}
     </div>
   );
 }
@@ -276,7 +278,6 @@ function Candidate({ candidate, upcoming = [] }) {
       <span className="chain-band-tile-foot">
         <span className="chain-band-down">{copy.down}<DownIcon /></span>
       </span>
-      {state === 'mining' && <span className="chain-band-mine-line" aria-hidden="true" />}
     </div>
   );
 }

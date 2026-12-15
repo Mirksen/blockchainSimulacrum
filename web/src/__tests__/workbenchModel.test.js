@@ -71,6 +71,18 @@ describe('chainEventsOf', () => {
     const blocks = chain();
     expect(chainEventsOf({ blocks, difficulty: 6 })[21][0].source).toBe('check');
   });
+
+  it('passes the pace and target block time a check recorded through, and computes the pace only without them', () => {
+    const blocks = chain();
+    // A synthetic record that differs from the blocks' 6 s, as after a later re-mine of block #20.
+    blocks[20].retarget = { from: 5, to: 6, targetSeconds: 12, seconds: 4.5 };
+    expect(chainEventsOf({ blocks, difficulty: 6 })[21]).toEqual([{ index: 21, kind: 'difficulty', from: 5, to: 6, source: 'check', checked: 20,
+      window: { first: 11, last: 20, seconds: 4.5 }, targetSeconds: 12 }]);
+    blocks[20].retarget = { from: 5, to: 6 };
+    const [computed] = chainEventsOf({ blocks, difficulty: 6 })[21];
+    expect(computed.window.seconds).toBe(6);
+    expect('targetSeconds' in computed).toBe(false);
+  });
 });
 
 describe('repairOf', () => {

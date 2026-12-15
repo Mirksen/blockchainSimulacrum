@@ -68,7 +68,7 @@ describe('ChainBand tiles and selection', () => {
     expect(container.querySelector('.chain-band-tile.is-newest > .chain-band-num').textContent).toBe('#4');
     expect(tile(4).getAttribute('aria-pressed')).toBe('true');
     expect(tile(2).getAttribute('aria-pressed')).toBe('false');
-    expect(tile(2).textContent).toContain('0002cc…02');
+    expect(tile(2).querySelector('.chain-band-tile-hash').textContent).toBe(hashOf(2).slice(0, 18) + '…' + hashOf(2).slice(-19));
   });
 
   it('shows how long ago each block was mined in its bottom line, in minutes at the finest', () => {
@@ -185,7 +185,7 @@ describe('ChainBand statuses and links', () => {
     const { container } = renderBand({ views: makeViews(5, TAMPERED), selectedIndex: 2, repairOrder: [2, 3, 4] });
     const broken = container.querySelector('.chain-band-tile.is-broken');
     expect(broken.textContent).toContain('Hash mismatch');
-    expect(broken.textContent).toContain('7c41e2…b0');
+    expect(broken.querySelector('.chain-band-tile-hash').textContent).toBe(NOW2.slice(0, 18) + '…' + NOW2.slice(-19));
     expect(broken.textContent).toContain('0/2 zeros');
     expect(broken.querySelector('s').textContent).toBe('0002cc…02');
     expect(broken.querySelector('.chain-band-order.is-next').textContent).toBe('1');
@@ -430,7 +430,7 @@ describe('ChainBand compact (below 1024 px)', () => {
     expect(tiles.map(element => element.querySelector('.chain-band-mini-num').textContent)).toEqual(['#0', '#1', '#2', '#3', '#4']);
     expect(tiles[0].querySelector('.chain-band-who').textContent).toBe('Genesis');
     expect(tiles[4].querySelector('.chain-band-who').textContent).toBe('Lars');
-    expect(tiles[4].querySelector('.chain-band-tile-hash').textContent).toBe('0004cc…04');
+    expect(tiles[4].querySelector('.chain-band-tile-hash').textContent).toBe('0004cccccc…04');
     expect(container.querySelector('.chain-band-tile > .chain-band-num')).toBeNull();
     expect(container.querySelector('.chain-band-tip')).toBeNull();
     fireEvent.click(tile(2));

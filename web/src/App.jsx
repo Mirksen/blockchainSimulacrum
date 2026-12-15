@@ -20,11 +20,9 @@ import { RecordCelebration } from './components/workbench/RecordCelebration';
 import { SettingsDialog } from './components/workbench/SettingsDialog';
 import { LowerDifficultyDialog } from './components/workbench/LowerDifficultyDialog';
 import { Workbench } from './components/workbench/Workbench';
-import { WorkbenchTour } from './components/workbench/WorkbenchTour';
 import { MissionRail } from './components/workbench/MissionRail';
 import { StartChoice } from './components/StartChoice';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
-import { ParticipantDetailsModal } from './components/ParticipantDetailsModal';
 import { MinerDrawer } from './components/workbench/MinerDetails';
 import { colorOf } from './components/workbench/minerColors';
 import { TransactionDetailsModal } from './components/TransactionDetailsModal';
@@ -32,7 +30,9 @@ import { HintLayer } from './components/HintLayer';
 import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
+const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
 const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
+const ParticipantDetailsModal = lazy(() => import('./components/ParticipantDetailsModal').then(module => ({ default: module.ParticipantDetailsModal })));
 const loadHashLab = () => import('./components/HashLab');
 const HashLab = lazy(() => loadHashLab().then(module => ({ default: module.HashLab })));
 const ChainLab = lazy(() => import('./components/ChainLab').then(module => ({ default: module.ChainLab })));
@@ -415,7 +415,7 @@ function App() {
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
       <UsageConsent />
       {!QUIET_VIEWS.includes(view) && <LeaderboardTicker onOpenPool={() => navigate('pool')} onBoard={onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
-      {touring && <WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} />}
+      {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
           <MissionRail progress={progress} guide={guide} tone={tone} collapsed={railCollapsed} onToggle={toggleRail} onShowMe={showMe} />
@@ -472,11 +472,11 @@ function App() {
         onClose={() => setPendingTx(null)} coinName={coinName} />}
       {blockTx && <TransactionDetailsModal transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
         onClose={() => setBlockTx(null)} coinName={coinName} />}
-      {wallet && <ParticipantDetailsModal participant={wallet}
+      {wallet && <Suspense fallback={<p role="status">Loading wallet details…</p>}><ParticipantDetailsModal participant={wallet}
         balance={balances.find(b => b.name === wallet.name)} blocks={blocks} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
-        onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} />}
+        onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
       {view === 'workbench' && drawerMiner && <MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
         progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} isMining={busy} winner={raceWinner} luck={luck}
         slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
