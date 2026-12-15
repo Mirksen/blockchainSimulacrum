@@ -165,6 +165,7 @@ describe('returning visitors land on the workbench', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, 3) }));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Resume Basics · Guess a fingerprint' }));
+    expect(counted('start_chosen')).toEqual([{ choice: 'resume' }]);
     await findCourse();
     expect(course.props.coach.mission).toBe('change-fingerprint');
     expect(stored().completed).toEqual(BASICS.slice(0, 3));

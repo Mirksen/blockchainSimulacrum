@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, textOf } from '../../lib/missions';
+import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, reduce, textOf } from '../../lib/missions';
+import { telemetry } from '../../lib/telemetry';
 import { hint } from '../../lib/hints/basics';
 import { LessonLink } from '../LessonLink';
 import { CopyProblemScene } from './scenes/CopyProblemScene';
@@ -24,10 +25,29 @@ const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 const BRIDGE = 'bridge';
 
 // The scene for a mission id; the Bridge for anything else.
-function SceneView({ id, ...props }) {
+function SceneView({ id, onEvent, ...sceneProps }) {
+  // Free practice follows the same success rules in a disposable, scene-local model.
+  // Never save it or forward the supplied evidence (hashes, text, etc.) to analytics.
+  const practice = useRef(null);
+  function observe(event) {
+    const { enabled, visit } = telemetry.getSnapshot();
+    if (!enabled) return;
+    if (practice.current?.visit !== visit) {
+      const earlier = SCENES.slice(0, SCENES.findIndex(item => item.id === id));
+      practice.current = { visit, progress: { ...initialProgress(), skipped: earlier.map(item => item.id) } };
+    }
+    const before = practice.current.progress;
+    if (before.completed.length) return;
+    const after = reduce(before, event);
+    if (after === before) return;
+    practice.current.progress = after;
+    if (before.step === 0 && (after.step > 0 || after.completed.length)) void telemetry.track('practice_started', { mission: id });
+    if (after.completed.includes(id)) void telemetry.track('practice_completed', { mission: id });
+  }
+  const props = { ...sceneProps, onEvent: onEvent ?? observe };
   switch (id) {
     case 'copy-problem': return <CopyProblemScene {...props} />;
-    case 'see-a-fingerprint': return <FingerprintScene {...props} />;
+    case 'see-a-fingerprint': return <FingerprintScene {...props} guided={Boolean(onEvent)} />;
     case 'change-one-letter': return <OneLetterScene {...props} />;
     case 'change-fingerprint': return <GuessScene {...props} />;
     case 'why-guess': return <WhyGuessScene {...props} />;

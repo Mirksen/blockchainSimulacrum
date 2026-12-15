@@ -94,17 +94,25 @@ async function main() {
         // The isolated leaderboard is deliberately unavailable in this probe.
         if (body.event === 'leaderboard_request_failed') { await route.abort(); return; }
         authorizeCapture(body, fingerprint, consent);
+        // Re-enabling sharing now also opens the current view. Keep this probe
+        // limited to the original nine real events and verify the extra request locally.
+        if (body.event === 'view_opened') {
+          assert.equal(body.properties.view, 'workbench');
+          await route.fulfill({ json: { status: 1 }, headers: { 'Access-Control-Allow-Origin': '*' } });
+          return;
+        }
         assert.ok(Object.hasOwn(PROBE_EVENTS, body.event), 'Unexpected production probe event');
         assert.ok(record.events.filter(item => item.event === body.event).length < PROBE_EVENTS[body.event], 'Production probe event limit exceeded');
+        body.properties.synthetic_probe = true;
         record.events.push({ event: body.event, distinct_id: body.distinct_id, timestamp: body.timestamp, properties: body.properties });
-        await route.continue();
+        await route.continue({ postData: JSON.stringify(body) });
       } catch (error) {
         record.guard_failures.push(error.message);
         await route.abort();
       }
     } });
     page.on('response', response => {
-      if (response.url() === INGEST_URL && response.request().method() === 'POST') {
+      if (response.url() === INGEST_URL && response.request().method() === 'POST' && response.request().postDataJSON().event !== 'view_opened') {
         record.responses.push({ event_id: response.request().postDataJSON().properties.event_id, status: response.status() });
       }
     });

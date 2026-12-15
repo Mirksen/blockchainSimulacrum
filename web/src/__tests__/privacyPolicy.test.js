@@ -15,8 +15,8 @@ describe('privacy policy page', () => {
         expect(page).toContain('PostHog');
     });
     it('describes the counted views, lab use and mission progress', () => {
-        expect(page).toContain('last updated 11 December 2026');
+        expect(page).toContain('last updated 15 December 2026');
         expect(page).toContain('The usage statistics described below count which starting point you chose and each mission you complete.');
-        expect(page).toContain('such as opening a view, choosing a starting point, using a lab, progressing through a mission, mining a block or creating a transaction.');
+        expect(page).toContain('such as opening a view, choosing a starting point, opening or copying a lesson link, practicing a lesson, using a lab, progressing through a mission, mining a block or creating a transaction.');
     });
 });

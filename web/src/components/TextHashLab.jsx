@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { telemetry } from '../lib/telemetry';
 import { textHash, textTargetMet, searchText } from '../lib/textHash';
 import { changedPositions } from '../lib/hashLab';
 import { hint, term } from '../lib/hints/labs';
@@ -36,12 +37,21 @@ export function TextHashLab({ onHeaders, onClose }) {
     setStatus('idle');
     setAttempts(0);
     if (next.length) tried.current.add(next);
-    if (next.length && textTargetMet(textHash(next), 1) && !proof) setProof({ text: next, hash: textHash(next), tries: tried.current.size });
+    if (next.length && textTargetMet(textHash(next), 1) && !proof) {
+      setProof({ text: next, hash: textHash(next), tries: tried.current.size });
+      void telemetry.track('experiment_action', { view: 'hash-lab', experiment: 'text', action: 'manual_hash_found', attempt_count: tried.current.size });
+    }
   }
   function reset() {
     cancel();
     tried.current = new Set();
     setText(''); setPrevious(null); setZeros(1); setProof(null); setStatus('idle'); setAttempts(0);
+  }
+  function stopSearch() {
+    cancel();
+    setStatus('stopped');
+    void telemetry.track('experiment_action', { view: 'hash-lab', experiment: 'text',
+      action: 'work_stopped', difficulty: zeros, attempt_count: attempts });
   }
   async function automate() {
     cancel();
@@ -62,6 +72,8 @@ export function TextHashLab({ onHeaders, onClose }) {
       display(result);
       setPrevious(hash);
       setStatus(result.status);
+      void telemetry.track('experiment_action', { view: 'hash-lab', experiment: 'text',
+        action: `work_${result.status}`, difficulty: zeros, attempt_count: result.attempts });
     } catch {
       if (active.current !== controller) return;
       active.current = null;
@@ -113,7 +125,7 @@ export function TextHashLab({ onHeaders, onClose }) {
       <div className="text-hash-actions">
         <button className="btn btn-emphasized" disabled={!text.length}
           {...hint(searching ? 'lab.text.stop' : 'lab.text.automate')}
-          onClick={searching ? () => { cancel(); setStatus('stopped'); } : automate}>{searching ? 'Stop trying' : 'Try automatically'}</button>
+          onClick={searching ? stopSearch : automate}>{searching ? 'Stop trying' : 'Try automatically'}</button>
         <button className="btn btn-default" {...hint('lab.text.harder')} disabled={zeros === 2}
           onClick={() => { cancel(); setZeros(2); setStatus('idle'); setAttempts(0); }}>Try two zeros</button>
         <button className="btn btn-default" {...hint('lab.text.headers')}

@@ -8,12 +8,13 @@ export function useMissionProgress(storage) {
   // One ref for the current model so multiple observations in one browser action
   // are reduced in order, even when React batches the resulting render.
   const current = useRef(progress);
-  const started = useRef(new Set());
+  const started = useRef(new Map());
   useEffect(() => { save(storage, progress); }, [storage, progress]);
 
   const seen = useCallback((mission, step) => {
-    if (!mission || started.current.has(mission.id) || !telemetry.getSnapshot().enabled) return;
-    started.current.add(mission.id);
+    const { enabled, visit } = telemetry.getSnapshot();
+    if (!mission || !enabled || started.current.get(mission.id) === visit) return;
+    started.current.set(mission.id, visit);
     void telemetry.track('mission_started', { mission: mission.id, step: step.id });
   }, []);
 
@@ -44,7 +45,7 @@ export function useMissionProgress(storage) {
     current.current = after;
     setProgress(after);
     for (const mission of after.skipped) {
-      if (!before.skipped.includes(mission)) void telemetry.track('mission_skipped', { mission, choice });
+      if (!before.skipped.includes(mission)) void telemetry.track('mission_skipped', { mission, choice, reason: 'route' });
     }
     const previous = activeMission(before);
     if (previous && after.skipped.includes(previous.id)) started.current.delete(previous.id);

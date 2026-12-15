@@ -1,4 +1,5 @@
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
+import { learningLink } from './learningLinks';
 import { MISSIONS } from './missions';
 
 // PostHog's public Capture API: no autocapture, replay, remote scripts or retry queue.
@@ -14,13 +15,16 @@ const between = (min, max) => value => Number.isFinite(value) && value >= min &&
 const integerBetween = (min, max) => value => count(value) && value >= min && value <= max;
 const missions = new Map(MISSIONS.map(mission => [mission.id, new Set(mission.steps.map(step => step.id))]));
 const step = (value, { mission }) => missions.get(mission)?.has(value);
+const lesson = (value, { view }) => typeof value === 'string' && value.length > 0 &&
+    learningLink(`${view}/${value}`)?.id === value;
+const practice = value => MISSIONS.some(item => item.view === 'basics' && item.id === value);
 const settingValues = {
     halving_interval: integerBetween(2, 100), target_block_time: between(1, 60), hashpower: integerBetween(0, 100),
     miner_enabled: bool, theme: oneOf('light', 'dark'), sound: bool, auto_mine: bool, auto_transact: bool, slow_motion: bool
 };
 const view = oneOf('start', 'basics', 'page-challenge', 'workbench', 'hash-lab', 'chain-lab', 'pool', 'miner-profile');
 const experiment = oneOf('repair', 'fork', 'nodes', 'confirmations', 'merkle', 'keys', 'text', 'header');
-const action = oneOf('work_found', 'work_stopped', 'work_exhausted', 'chain_remined', 'fork_round',
+const action = oneOf('manual_hash_found', 'work_found', 'work_stopped', 'work_exhausted', 'chain_remined', 'fork_round',
     'merkle_checked', 'nodes_revealed', 'shipping_compared', 'double_spend_run', 'signature_checked', 'prediction_revealed', 'pages_repaired');
 const operation = oneOf('challenge', 'submit_proof', 'leaderboard', 'miner', 'rounds');
 const releaseHash = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
@@ -52,11 +56,15 @@ const SCHEMAS = {
     tamper_applied: { block_height: count },
     tamper_undone: { block_height: count, restored_count: count },
     chain_reset: { previous_block_count: count },
-    start_chosen: { choice: oneOf('new', 'hash', 'play') },
+    start_chosen: { choice: oneOf('new', 'hash', 'play', 'resume', 'question'), view, lesson },
+    lesson_link_opened: { view, lesson },
+    lesson_link_copied: { view, lesson },
+    practice_started: { mission: practice },
+    practice_completed: { mission: practice },
     view_opened: { view },
     mission_started: { mission: value => missions.has(value), step },
     mission_step_completed: { mission: value => missions.has(value), step },
-    mission_skipped: { mission: value => missions.has(value), choice: oneOf('new', 'hash', 'play') },
+    mission_skipped: { mission: value => missions.has(value), choice: oneOf('hash', 'play'), reason: oneOf('route') },
     mission_completed: { mission: value => missions.has(value) },
     tour_started: {},
     tour_ended: { reason: oneOf('done', 'skip', 'empty', 'left_view') },
@@ -138,9 +146,11 @@ export function createTelemetry({
     let consent = readStorage(storage), decided = readDecided(storage), visitor, started = false;
     const pending = new Set(), listeners = new Set(), seenErrors = new WeakSet();
     const allowed = () => configured && consent && !privacySignal();
-    let view = Object.freeze({ configured, enabled: allowed(), privacyBlocked: privacySignal(), decided });
+    // Local generation only. An opt-out invalidates all per-visit deduplication.
+    let visit = 0;
+    let view = Object.freeze({ visit, configured, enabled: allowed(), privacyBlocked: privacySignal(), decided });
     const refreshView = () => {
-        const next = { configured, enabled: allowed(), privacyBlocked: privacySignal(), decided };
+        const next = { visit, configured, enabled: allowed(), privacyBlocked: privacySignal(), decided };
         if (next.enabled === view.enabled && next.privacyBlocked === view.privacyBlocked && next.decided === view.decided) return;
         view = Object.freeze(next);
         for (const listener of listeners) listener();
@@ -149,6 +159,7 @@ export function createTelemetry({
         for (const controller of pending) controller.abort();
         pending.clear();
         visitor = undefined;
+        visit++;
     };
     async function send(event, properties) {
         let controller, timer;
