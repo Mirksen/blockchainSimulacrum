@@ -78,13 +78,6 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
   function edit(patch) {
     invalidateSearch();
     dispatch({ type: 'edit', patch });
-    if (lesson === 'hash' && typeof patch.message === 'string' && patch.message !== INITIAL_MESSAGE) {
-      try {
-        if (createTrial(patch.message, nonce, difficulty).hash !== createTrial(INITIAL_MESSAGE, nonce, difficulty).hash) {
-          onLessonEvent?.({ type: 'hash_changed' });
-        }
-      } catch { /* An invalid nonce is not a completed experiment. */ }
-    }
   }
   function reset() {
     invalidateSearch();
@@ -130,7 +123,6 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
     <header className="hash-lab-header">
       <div><h2 id="hash-lab-title">{lesson === 'work' ? 'Same message. A stricter target.' : 'Small change. New fingerprint.'}</h2>
         <p>{lesson === 'work' ? 'Compare two searches, each beginning at nonce 0.' : 'A hash is repeatable. Finding one that starts with zeros takes trial and error.'}</p></div>
-      {lesson === 'hash' && <button className="btn btn-transparent" {...hint('lab.hash.reset')} onClick={reset}>Reset lab</button>}
       {!lesson && <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { invalidateSearch(); onClose(); }}>Back to simulator</button>}
     </header>
 
@@ -165,7 +157,7 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
       </div>
     </div>
 
-    {lesson !== 'hash' && <div className="hash-lab-mining">
+    <div className="hash-lab-mining">
       <div><label htmlFor="hash-lab-difficulty">Find a hash starting with</label>
         <select id="hash-lab-difficulty" {...hint('lab.hash.target-select')} value={difficulty} onChange={event => edit({ difficulty: Number(event.target.value), ...(lesson === 'work' ? { nonce: '0' } : {}) })}>
           <option value="1">0 — one zero</option><option value="2">00 — two zeros</option>{lesson !== 'work' && <option value="3">000 — three zeros</option>}
@@ -181,9 +173,9 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
           <button className="btn btn-transparent" {...hint('lab.hash.reset')} onClick={reset}>Reset lab</button>
         </div>
       </CoachMark>
-    </div>}
+    </div>
     <p className="hash-lab-feedback" role="status">{feedback}</p>
-    {lesson !== 'hash' && <p className="hash-lab-help">Search starts at {lesson === 'work' ? 'nonce 0' : 'the displayed nonce'} and checks up to {SEARCH_LIMIT.toLocaleString()} candidates. Editing an input cancels the search.</p>}
+    <p className="hash-lab-help">Search starts at {lesson === 'work' ? 'nonce 0' : 'the displayed nonce'} and checks up to {SEARCH_LIMIT.toLocaleString()} candidates. Editing an input cancels the search.</p>
     <SearchComparison comparison={state.comparison} />
 
     <details className="hash-lab-preimage"><summary {...hint('lab.hash.preimage')}>What exactly are we hashing?</summary>

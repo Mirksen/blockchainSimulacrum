@@ -2,9 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { initialProgress, MISSIONS, STORAGE_KEY } from '../lib/missions';
+import { CHAIN_EXPERIMENTS, experimentOf, initialProgress, MISSIONS, reduce, STORAGE_KEY } from '../lib/missions';
 import { START_KEY } from '../lib/startChoice';
 import { telemetry } from '../lib/telemetry';
+import { COMPLETE } from './fixtures/missionEvents';
 
 // Keep real App, rail, start question, progress storage and Workbench with a test session. Lab
 // internals are covered separately; their evidence callbacks exercise the real App wiring here.
@@ -43,11 +44,33 @@ vi.mock('../components/workbench/TopBar', () => ({ TopBar: ({ onNavigate }) =>
   <nav><button onClick={() => onNavigate('hash-lab')}>Hash lab</button>
     <button onClick={() => onNavigate('workbench')}>Workbench</button></nav> }));
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
+// The evidence a stubbed screen reports when the test presses its Send evidence button.
+const lab = vi.hoisted(() => ({ events: [] }));
 vi.mock('../components/HashLab', () => ({ HashLab: ({ lesson, coach, onLessonEvent }) =>
   <section aria-label="Hash experiment">
     <span>{lesson ?? 'Free hash lab'}</span><span>{coach?.target ?? 'No coach'}</span>
     <button onClick={() => onLessonEvent?.({ type: 'manual_hash_found', hash: '0' + 'a'.repeat(63) })}>Complete manual proof</button>
+    <button onClick={() => lab.events.forEach(event => onLessonEvent?.(event))}>Send evidence</button>
   </section> }));
+// The real Chain lab around stubbed experiments (the repair stays real, it is part of ChainLab). A stub
+// shows the coach it is handed and reports what its real experiment reports: the reset first
+// (ForkExperiment: fork_reset, MerkleProof: lesson_reset), then the evidence the test hands it. Like
+// MerkleProof, the Merkle stub also reports lesson_reset when it leaves.
+const labStub = vi.hoisted(() => (name, { useEffect }, { reset = null, resetOnLeave = false } = {}) =>
+  function LabStub({ onLessonEvent, coach }) {
+    useEffect(() => () => { if (resetOnLeave) onLessonEvent?.({ type: 'lesson_reset' }); }, [onLessonEvent]);
+    return <section aria-label={`Stub experiment ${name}`}>
+      <span>{coach?.target ?? 'No coach'}</span>
+      <button onClick={() => [...(reset ? [{ type: reset }] : []), ...lab.events].forEach(event => onLessonEvent?.(event))}>
+        Send evidence</button>
+    </section>;
+  });
+vi.mock('../components/ForkExperiment', async () => ({ ForkExperiment: labStub('fork', await import('react'), { reset: 'fork_reset' }) }));
+vi.mock('../components/NodeViews', async () => ({ NodeViews: labStub('nodes', await import('react')) }));
+vi.mock('../components/DoubleSpendExperiment', async () => ({ DoubleSpendExperiment: labStub('confirmations', await import('react')) }));
+vi.mock('../components/SignatureExperiment', async () => ({ SignatureExperiment: labStub('keys', await import('react')) }));
+vi.mock('../components/MerkleProof', async () => ({
+  MerkleProof: labStub('merkle', await import('react'), { reset: 'lesson_reset', resetOnLeave: true }) }));
 // The course host has its own tests; here it shows what App hands it and replays the
 // evidence of the first scene.
 vi.mock('../components/basics/BasicsCourse', () => ({ BasicsCourse: ({ coach, onLessonEvent }) =>
@@ -55,6 +78,7 @@ vi.mock('../components/basics/BasicsCourse', () => ({ BasicsCourse: ({ coach, on
     <span>{coach?.target ?? 'No coach'}</span><span>{onLessonEvent ? 'Guided basics' : 'Free basics'}</span>
     <button onClick={() => ['photo', 'double-spend', 'rejected'].forEach(kind => onLessonEvent?.({ type: 'copy_tried', kind }))}>
       Complete the copy problem</button>
+    <button onClick={() => lab.events.forEach(event => onLessonEvent?.(event))}>Send evidence</button>
   </section> }));
 
 const RAIL = 'proofofwork-rail-collapsed';
@@ -227,22 +251,64 @@ describe('optional missions in App', () => {
     expect(await screen.findByText('Free hash lab', {}, LOAD)).toBeTruthy();
     expect(startQuestion()).toBeNull();
   });
+});
 
-  it('coaches every Chain lab mission and takes its evidence from the real lab', async () => {
-    const before = id => MISSIONS.slice(0, MISSIONS.findIndex(mission => mission.id === id)).map(mission => mission.id);
+// Every mission outside the workbench, as missions.js lists it (issue #111): its screen gets the
+// coach and the screen's evidence advances it, while no foreign Chain lab experiment changes its
+// progress. Switching experiments still reports fork_reset, which restarts some missions by design;
+// the check starts after each switch.
+describe('every mission outside the workbench', () => {
+  const saved = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
+  const editBlockOne = () => fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'Edited fixture record' } });
+  const send = events => { lab.events = events; fireEvent.click(screen.getByRole('button', { name: 'Send evidence' })); };
+  // The coach as a stub shows it, or as the real Chain lab marks it.
+  const coached = target => Boolean(screen.queryByText(target) ??
+    document.querySelector(`.coach-mark.is-active[data-coach-target="${target}"]`));
+  const opened = (view, experiment) => view === 'basics' ? course()
+    : view === 'hash-lab' ? screen.findByRole('region', { name: 'Hash experiment' }, LOAD)
+    : experiment === 'repair' ? screen.findByLabelText('Block 1 data', {}, LOAD)
+    : screen.findByRole('region', { name: `Stub experiment ${experiment}` }, LOAD);
+  const openExperiment = experiment => {
+    act(() => { history.pushState(null, '', `#/chain-lab/${experiment}`); dispatchEvent(new HashChangeEvent('hashchange')); });
+    return opened('chain-lab', experiment);
+  };
+  // What an experiment reports while it is explored: the repair edits and resets the real chain, a
+  // stub reports the evidence of every mission that runs in it.
+  const explore = experiment => {
+    if (experiment !== 'repair') {
+      send(MISSIONS.filter(mission => mission.view === 'chain-lab' && experimentOf(mission.id) === experiment).flatMap(mission => COMPLETE[mission.id]));
+      return;
+    }
+    editBlockOne();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset chain lab' }));
+  };
+  const outside = MISSIONS.filter(mission => mission.view !== 'workbench');
+
+  it('covers each Basics, Hash lab and Chain lab mission', () => {
+    expect(new Set(outside.map(mission => mission.view))).toEqual(new Set(['basics', 'hash-lab', 'chain-lab']));
+  });
+
+  it.each(outside.map(mission => [mission.id, mission]))('%s: coach and evidence on its screen, none from a foreign experiment', async (_id, mission) => {
+    const start = { ...initialProgress(), completed: MISSIONS.slice(0, MISSIONS.indexOf(mission)).map(other => other.id) };
     localStorage.setItem(RAIL, '0');
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: before('sign-a-payment') }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(start));
     render(<App />);
     fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
-    const sign = await screen.findByRole('button', { name: 'Sign as Alice' }, LOAD);
-    expect(sign.closest('[data-coach-target]').getAttribute('data-coach-target')).toBe('chain-lab.keys-sign');
-    expect(sign.closest('.coach-mark').classList.contains('is-active')).toBe(true);
-    fireEvent.click(sign);
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).step).toBe(1);
-    // The same wiring holds for each mission whose view is Chain lab.
-    const chainLab = MISSIONS.filter(mission => mission.view === 'chain-lab').map(mission => mission.id);
-    expect(chainLab).toEqual(['change-the-past', 'follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations',
-      'prove-a-payment', 'sign-a-payment']);
+    const own = mission.view === 'chain-lab' ? experimentOf(mission.id) : null;
+    await opened(mission.view, own);
+    expect(coached(mission.steps[0].target)).toBe(true);
+    const [first] = COMPLETE[mission.id];
+    if (own === 'repair') editBlockOne();
+    else send([first]);
+    const advanced = reduce(start, first);
+    expect(advanced).not.toBe(start);
+    expect(saved()).toEqual(advanced);
+    for (const experiment of CHAIN_EXPERIMENTS.filter(other => other !== own)) {
+      await openExperiment(experiment);
+      const before = saved();
+      explore(experiment);
+      expect(saved(), `after exploring ${experiment}`).toEqual(before);
+    }
   });
 });
 

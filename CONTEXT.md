@@ -170,7 +170,8 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
 - **Mission evidence** — `web/src/lib/missions.js` advances only the active step. Workbench
   evidence is derived from the events of the *Workbench session* (`missionEvidence.js`,
   `evidenceOf`); App only reports it, and a lab builds its evidence there too (`merkleEvidence`).
-  `experimentOf` (`missions.js`) names the Chain lab experiment of a mission. The fee
+  `experimentOf` (`missions.js`) names the Chain lab experiment of a mission. `missions.js`
+  names a mission's screen, Chain lab experiment and Hash lab lesson (`screenOf`). The fee
   mission observes a low-fee payment waiting for space, a selected higher-fee child that spends
   it, and both transaction IDs in an accepted block (`missionEvidence.js`). The Merkle mission
   requires a valid proof followed by one well-formed changed sibling for the same payment/root.

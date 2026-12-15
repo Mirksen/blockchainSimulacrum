@@ -32,6 +32,23 @@ describe('ChainLab interaction', () => {
     expect(screen.getByLabelText('Block 1 data').value).toBe('Edited fixture record');
   });
 
+  it('forwards evidence only from the active mission’s experiment and always reports a switch', () => {
+    const onLessonEvent = vi.fn();
+    render(<ChainLab onClose={() => {}} coach={{ mission: 'prove-a-payment', target: 'chain-lab.merkle-payment' }}
+      onLessonEvent={onLessonEvent} />);
+    expect(screen.getByRole('button', { name: 'Prove a payment', exact: true }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /^Tx 5 / }));
+    expect(onLessonEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'merkle_checked' }));
+    onLessonEvent.mockClear();
+    // Leaving the mission's experiment reports the switch, and the Merkle proof withdraws its evidence.
+    fireEvent.click(screen.getByRole('button', { name: 'Repair a chain', exact: true }));
+    expect(onLessonEvent.mock.calls.map(([event]) => event.type)).toEqual(['fork_reset', 'lesson_reset']);
+    onLessonEvent.mockClear();
+    fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'Edited fixture record' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset chain lab' }));
+    expect(onLessonEvent).not.toHaveBeenCalled();
+  });
+
   it('shows the complete edit and sequential repair learning flow', async () => {
     vi.useFakeTimers();
     // Restore the real implementation after other tests that use deferred results.

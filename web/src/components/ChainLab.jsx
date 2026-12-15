@@ -30,14 +30,17 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
   const [localExperiment, setLocalExperiment] = useState(() => experimentOf(coach?.mission));
   const shownExperiment = experiment ?? localExperiment;
   useTrackedScreen('chain-lab', shownExperiment);
+  // Evidence reaches the mission only from the experiment the active mission runs in (missions.js
+  // names it); every other experiment is free play. Experiment changes (fork_reset) always pass.
+  const lessonEvent = shownExperiment === experimentOf(coach?.mission) ? onLessonEvent : undefined;
   const observe = useCallback(event => {
     const { type, attempts, reversed, confirmations, share, valid, correct, stage } = event;
     if (type !== 'fork_reset' && type !== 'lesson_reset') void telemetry.track('experiment_action', {
       view: 'chain-lab', experiment: shownExperiment, action: type, attempt_count: attempts,
       reversed_count: reversed, confirmations, share, valid, correct, stage
     });
-    onLessonEvent?.(event);
-  }, [shownExperiment, onLessonEvent]);
+    (type === 'fork_reset' ? onLessonEvent : lessonEvent)?.(event);
+  }, [shownExperiment, onLessonEvent, lessonEvent]);
   const [blocks, setBlocks] = useState(sampleChain);
   const [searching, setSearching] = useState(null);
   if (shownExperiment !== 'repair' && searching !== null) setSearching(null);
@@ -59,14 +62,14 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
     cancel();
     const next = blocks.map((block, position) => position === index ? { ...block, ...patch } : block);
     setBlocks(next);
-    onLessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
+    lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
       changedFirstBlock: next[0].data !== initialData.current });
     setFeedback('Input changed. Re-mine the block to update its stored hash and link.');
   }
   function reset() {
     cancel();
     setBlocks(sampleChain());
-    onLessonEvent?.({ type: 'lesson_reset' });
+    lessonEvent?.({ type: 'lesson_reset' });
     setFeedback('Example restored. Change the first block to start again.');
   }
   async function mine(index) {
@@ -86,7 +89,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
       setBlocks(next);
       void telemetry.track('experiment_action', { view: 'chain-lab', experiment: 'repair', action: 'chain_remined',
         attempt_count: result.attempts });
-      onLessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
+      lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
         changedFirstBlock: next[0].data !== initialData.current });
       setFeedback(`Block ${index + 1} re-mined in ${result.attempts.toLocaleString()} ${result.attempts === 1 ? 'attempt' : 'attempts'}. Other blocks are unchanged; check the next link.`);
     } else {
@@ -131,7 +134,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
       : shownExperiment === 'fork' ? <ForkExperiment onLessonEvent={observe} coach={coach} />
       : shownExperiment === 'merkle' ? <MerkleProof key={proofSource ? `${proofSource.hash}:${proofSource.initialIndex}:${proofSource.txids.join(':')}` : 'example'}
         source={proofSource} onUseExample={onUseExample} onBack={onClose}
-        onLessonEvent={!proofSource && coach?.target?.startsWith('chain-lab.merkle-') ? onLessonEvent : undefined} coach={proofSource ? null : coach} /> : <>
+        onLessonEvent={proofSource ? undefined : lessonEvent} coach={proofSource ? null : coach} /> : <>
     <div className="chain-lab-summary">
       <p className={consistent ? 'chain-lab-positive' : 'chain-lab-negative'}><strong {...term('lab.chain.status', consistent)}>{consistent ? 'Toy chain consistent' : 'Toy chain inconsistent'}</strong></p>
       <button className="btn btn-default" {...hint('lab.chain.reset')} onClick={reset}>Reset chain lab</button>

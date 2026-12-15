@@ -672,9 +672,23 @@ export const CHAIN_EXPERIMENTS = Object.freeze(['repair', ...Object.values(EXPER
 // Missions whose experiment state is lost when Chain lab switches to another experiment.
 const RESTART_ON_SWITCH = Object.freeze(['follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations', 'sign-a-payment']);
 
+// The Hash lab lesson each mission runs in; every other mission opens the Hash lab in free play.
+const LESSONS = Object.freeze({ 'earn-proof-of-work': 'work' });
+
 /** The Chain lab experiment ('repair' | 'fork' | 'nodes' | 'confirmations' | 'merkle' | 'keys') for a mission id (or none). */
 export function experimentOf(missionId) {
   return Object.hasOwn(EXPERIMENTS, missionId ?? '') ? EXPERIMENTS[missionId] : 'repair';
+}
+
+/**
+ * Where a mission (by id) runs: its view (null for an unknown id or none), the Chain lab
+ * experiment it opens (experimentOf) and its Hash lab lesson ('work', or undefined for free
+ * play). App and the labs ask here instead of listing mission ids (issue #111).
+ */
+export function screenOf(missionId) {
+  const view = BY_ID.has(missionId) ? MISSIONS[BY_ID.get(missionId)].view : null;
+  const lesson = Object.hasOwn(LESSONS, missionId ?? '') ? LESSONS[missionId] : undefined;
+  return { view, experiment: experimentOf(missionId), lesson };
 }
 
 const completedMissions = progress => MISSIONS.filter(mission => progress.completed.includes(mission.id));
