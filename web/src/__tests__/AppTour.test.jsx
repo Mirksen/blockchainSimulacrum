@@ -70,10 +70,10 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('the arrival tour opens by itself', () => {
-  it('once for "Hashes are new to me", in plain words, without the coach mark while it runs', () => {
+  it('once for "Hashes are new to me", in plain words, without the coach mark while it runs', async () => {
     guided('new');
     render(<App />);
-    const card = screen.getByRole('dialog', { name: 'The notebook' });
+    const card = await screen.findByRole('dialog', { name: 'The notebook' }, LOAD);
     expect(within(card).getByText('Stop 1 of 5')).toBeTruthy();
     expect(document.activeElement).toBe(card);
     expect(bench.coach).toBeNull();
@@ -91,24 +91,26 @@ describe('the arrival tour opens by itself', () => {
     expect(bench.coach).toMatchObject({ target: 'workbench.start-demo' });
   });
 
-  it('for "I know what a hash is", in technical words', () => {
+  it('for "I know what a hash is", in technical words', async () => {
     guided('hash');
     render(<App />);
-    expect(screen.getByRole('dialog', { name: 'The chain' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'The chain' }, LOAD)).toBeTruthy();
   });
 
-  it('and Skip tour marks it seen as well', () => {
+  it('and Skip tour marks it seen as well', async () => {
     guided('new');
     render(<App />);
+    await screen.findByRole('dialog', {}, LOAD);
     press('Skip tour');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(localStorage.getItem(TOUR_KEY)).toBe('1');
     expect(bench.coach).toMatchObject({ target: 'workbench.start-demo' });
   });
 
-  it('and Escape skips it', () => {
+  it('and Escape skips it', async () => {
     guided('hash');
     render(<App />);
+    await screen.findByRole('dialog', {}, LOAD);
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(localStorage.getItem(TOUR_KEY)).toBe('1');

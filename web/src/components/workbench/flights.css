@@ -1,0 +1,166 @@
+.nova-flight {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  overflow: hidden;
+  font-family: var(--ui);
+}
+.nova-lit,
+.nova-token {
+  filter: drop-shadow(0 0 3px var(--nova-gold)) drop-shadow(0 0 8px var(--nova));
+}
+
+.nova-receipt:not([hidden]) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 118px;
+  height: 40px;
+  padding: 4px 10px 4px 6px;
+  background: var(--nova-card);
+  border-radius: 10px;
+  border: 1px solid var(--nova-ember);
+  box-shadow:
+    0 0 16px var(--nova-glow),
+    0 6px 12px var(--nova-shadow);
+}
+.nova-receipt b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--polar-ink);
+  font-size: 12px;
+}
+.nova-receipt span {
+  font: 500 10px/13px var(--ui);
+  color: var(--nova-gold);
+}
+.nova-receipt strong {
+  display: block;
+  color: white;
+  font: 650 13px/15px var(--ui);
+  max-width: 96px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nova-flight[data-target='wallet'] .nova-receipt {
+  width: 128px;
+  max-width: 128px;
+  box-sizing: border-box;
+}
+.nova-receipt span {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-flight {
+    display: none;
+  }
+}
+
+.nova-flight .nova-particle {
+  filter: drop-shadow(0 0 2.4px var(--nova-ember));
+}
+
+.pending-flights {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 38;
+}
+.pending-flights svg g {
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 var(--spark-blur, 7px) currentColor);
+}
+.pending-badge:not([hidden]) {
+  position: fixed;
+  pointer-events: none;
+  z-index: 37;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  font: 10px/13px var(--ui);
+  background: var(--nova-card);
+  color: var(--ink);
+  border: 1px dashed var(--ink);
+  width: 131px;
+  height: 32px;
+  border-radius: 9px;
+  padding-left: 34px;
+  box-shadow: 0 2px 6px var(--nova-shadow);
+}
+
+.pending-badge b {
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pending-source {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 145px;
+  height: 31px;
+  padding: 4px 9px 4px 5px;
+  border: 1px solid var(--nova-border);
+  border-radius: 9px;
+  font: 600 12px/16px var(--ui);
+  background: var(--nova-card);
+  color: white;
+  box-shadow: 0 3px 14px var(--nova-shadow);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pending-source b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  font: 700 11px/1 var(--ui);
+}
+
+.pending-badge[data-status='settled'] {
+  border-style: solid;
+}
+.pending-badge .pending-initial {
+  position: absolute;
+  left: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  text-align: center;
+  font: 700 10px/18px var(--ui);
+}
+.pending-badge:not([hidden]) {
+  padding-left: 30px;
+}
+
+html[data-theme='light'] .pending-badge:not([hidden]) {
+  color: color-mix(in srgb, var(--ink) 44%, white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pending-badge {
+    display: none !important;
+  }
+}
+.tx-hit {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+.light-tail {
+  pointer-events: none;
+  filter: blur(0.78px) drop-shadow(0 0 3px currentColor);
+  stroke: none;
+}

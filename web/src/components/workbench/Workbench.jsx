@@ -1,3 +1,5 @@
+import { useFlights } from './useFlights';
+import { followBlocks, incomingPayments } from './walletFeedback';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainTimeline } from './ChainTimeline';
@@ -18,6 +20,7 @@ import { ChainEventNotes, KeyFigureBar } from './KeyFigures';
 import { eventNote } from './keyFigureText';
 import { colorOf } from './minerColors';
 import './Workbench.css';
+import './WalletFeedback.css';
 
 // The workbench view (web/DESIGN.md, "Information architecture"): chain band and
 // card grid; App frames it with the mission rail. It turns the snapshot of the workbench
@@ -90,22 +93,34 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
   const [dismissedNotes, setDismissedNotes] = useViewState(session, 'dismissed', () => new Set());
   // A live accepted block, distinct from restored history and historical repairs.
   const [blockMoment, setBlockMoment] = useState(null);
-  useEffect(() => session.subscribe(events => {
+  const [lastFind, setLastFind] = useState(null);
+  const [traced, traceWallet] = useState(null);
+  const inspectPayment = useFlights(session, blockMoment);
+  useEffect(() => followBlocks(session, (events, movements) => {
     for (const event of events) {
       if (event.type === 'block-accepted') {
-        setBlockMoment({ hash: event.block.hash, index: event.index,
+        const winnerKey = session.getSnapshot().balances.find(row => row.isMiner && row.name === event.winner)?.publicKey;
+        const found = { hash: event.block.hash, index: event.index, winnerKey, movements,
           changes: event.demo ? [] : [event.retarget && { kind: 'difficulty', index: event.index + 1, from: event.retarget.from, to: event.retarget.to },
-            event.halved && { kind: 'halving', index: event.index }].filter(Boolean) });
+            event.halved && { kind: 'halving', index: event.index }].filter(Boolean) };
+        setLastFind(found);
+        setBlockMoment(found);
       } else if (event.type === 'block-tampered' && event.applied) {
         // Only an edit the chain applied opens the repair and the chain checks.
+        setLastFind(null);
+        setBlockMoment(null);
         setRepairFocus(event.blockIndex);
         setHealthOpen(true);
       } else if (event.type === 'block-remined') {
+        setLastFind(null);
+        setBlockMoment(null);
         setRepairFocus(event.blockIndex);
       } else if (event.type === 'reset') {
         setSelectedIndex(null);
         setRepairFocus(null);
         setBlockMoment(null);
+        setLastFind(null);
+        traceWallet(null);
         setDismissedNotes(new Set());
       }
     }
@@ -191,7 +206,8 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
   // Miners first, then the other wallets in their creation order.
   const wallets = [...balances].sort((a, b) => Number(b.isMiner) - Number(a.isMiner)).map(wallet => {
     const participant = participants.find(p => p.publicKey === wallet.publicKey);
-    return { name: wallet.name, balance: wallet.balance, isMiner: wallet.isMiner, blocksWon: participant?.blocksWon ?? 0, colorKey: participant?.colorKey,
+    return { won: Boolean(blockMoment?.winnerKey && blockMoment.winnerKey === wallet.publicKey),
+      shift: blockMoment?.movements.get(wallet.publicKey), name: wallet.name, balance: wallet.balance, isMiner: wallet.isMiner, blocksWon: participant?.blocksWon ?? 0, colorKey: participant?.colorKey,
       hashrate: wallet.isMiner ? rateFor(wallet.name) : undefined };
   });
   // The mempool as the next block's miner sees it: what fits first, in block order, then
@@ -203,6 +219,9 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
     return { id: view.txid, tx, from: view.from, to: view.to, amount: view.amount, reference: view.memo, inputs: view.inputs.length,
       change: view.change, fee: view.fee, size: view.size, rate: entry?.rate ?? null, waits: template.reasons[index] ?? null };
   });
+  const incoming = incomingPayments(pending);
+  const replay = !busy && chainValid && !blockMoment && lastFind && lastFind.hash === blocks.at(-1)?.hash
+    ? () => setBlockMoment({ ...lastFind, changes: [] }) : null;
   const space = { bytes: template.bytes, capacity: template.space, included: template.included.length, total: memPool.length };
   let payment = null;
   if (lastRound?.manualTxid) {
@@ -222,7 +241,7 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
     for (let index = blocks.length - 1; index > 0 && recent.length < 12; index--) {
       for (const tx of blocks[index].transactions) {
         const view = describeTx(tx);
-        recent.push({ blockIndex: index, label: `${view.coinbase ? 'Coinbase' : view.from} → ${view.to}`, amount: view.amount });
+        recent.push({ blockIndex: index, tx: view, amount: view.amount });
         if (recent.length === 12) break;
       }
     }
@@ -281,12 +300,12 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
         <SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
           edit={edits.length ? edits : null} onOpenDetails={index => onOpen?.({ kind: 'block', index })} onOpenChainLab={openChainLab}
           onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
-          <BlockTransactions key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
+          <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
             onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
             onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
         </SelectedBlockCard>
       </div>
-      <div className="wb-next" data-tour="next">
+      <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
         <NextBlockCard mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
           reward={nextBlock.subsidy / 1e8} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
@@ -296,17 +315,18 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
           signature={<MinerName identity={identity} rows={boardRows} locked={busy} />} />
       </div>
       <div className="wb-wallets" data-tour="wallets">
-        <WalletsCard wallets={wallets} coinName={coinName} onOpenWallet={name => onOpen?.({ kind: 'wallet', name })} onCreateWallet={actions.createWallet} />
+        <WalletsCard onReplay={replay} trace={traceWallet} incoming={incoming} pulse={blockMoment?.hash}
+          wallets={wallets} coinName={coinName} onOpenWallet={name => onOpen?.({ kind: 'wallet', name })} onCreateWallet={actions.createWallet} />
       </div>
       <div className="wb-mempool" data-tour="mempool">
-        <MempoolCard transactions={pending} space={space} nextIndex={nextIndex} mining={minesNew} remining={remining} participants={participants.map(p => p.name)}
+        <MempoolCard traced={traced} people={wallets} transactions={pending} space={space} nextIndex={nextIndex} mining={minesNew} remining={remining} participants={participants.map(p => p.name)}
           coinName={coinName} reward={nextBlock.subsidy / 1e8 + pendingFees} onCreateTransaction={actions.createTransaction}
           onPreviewTransaction={previewTransaction} onOpenTransaction={tx => onOpen?.({ kind: 'transaction', tx, blockIndex: null })}
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>
       <div className="wb-activity">
-        <ActivityCard confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} />
+        <ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} />
       </div>
     </div>
     <WorkbenchNotes key={blocks[1]?.hash ?? 'fresh'} events={events} blocks={blocks} halvingInterval={halvingInterval}

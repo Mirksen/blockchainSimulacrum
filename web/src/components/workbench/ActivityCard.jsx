@@ -1,3 +1,4 @@
+import { TxPath } from './TxPath';
 import './cardKit.css';
 import { formatAmount } from './blockView';
 import { term } from '../../lib/hints';
@@ -5,14 +6,14 @@ import './ActivityCard.css';
 
 // Activity card (web/DESIGN.md, "Card grid": only on tall screens). Recent
 // confirmed transactions on the left, block times on the right.
-// confirmed:  [{ blockIndex, label, amount }]  newest first; label like "Coinbase → Lars",
+// confirmed:  [{ blockIndex, tx or label, amount }]  newest first; label like "Coinbase → Lars",
 //             amount a number or a ready string ("0.60 each")
 // blockTimes: [{ index, seconds }]             newest first
 // targetSeconds: the target block time
 
 const secondsText = value => `${Number(value).toFixed(1)} s`;
 
-export function ActivityCard({ confirmed = [], blockTimes = [], targetSeconds = 10 }) {
+export function ActivityCard({ people, confirmed = [], blockTimes = [], targetSeconds = 10 }) {
   const times = blockTimes.filter(t => Number.isFinite(Number(t.seconds)));
   const average = times.length ? times.reduce((sum, t) => sum + Number(t.seconds), 0) / times.length : null;
   const scale = Math.max(targetSeconds || 0, ...times.map(t => Number(t.seconds)), 0.1);
@@ -32,7 +33,7 @@ export function ActivityCard({ confirmed = [], blockTimes = [], targetSeconds = 
             {confirmed.map((item, i) => (
               <li key={`${item.blockIndex}-${i}`} className="activity-card-row">
                 <span className="activity-card-blk">#{item.blockIndex}</span>
-                <span className="activity-card-what">{item.label}</span>
+                <span className="activity-card-what">{item.tx ? <TxPath tx={item.tx} people={people} /> : item.label}</span>
                 <span className="activity-card-amt">{formatAmount(item.amount)}</span>
               </li>
             ))}
