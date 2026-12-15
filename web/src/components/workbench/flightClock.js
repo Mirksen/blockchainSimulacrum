@@ -44,7 +44,7 @@ export function flightClock() {
   document.addEventListener('visibilitychange', hide);
   return {
     clear,
-    reward: () => rewardFlight(flights),
+    reward: (origin) => rewardFlight(flights, origin),
     payments: paymentFlights(flights),
     dispose() {
       motion.removeEventListener('change', hide);
