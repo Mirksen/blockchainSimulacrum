@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, settle, workbench } from './workbench.helpers.mjs';
 
 // Observe the real output graph, without replacing synthesis or relaxing autoplay.
 async function observeAudio(page) {
@@ -45,8 +45,7 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-  await page.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   await asReturningVisitor(page);
   await observeAudio(page);
   // Hold only the worker's script fetch. Releasing it runs the unchanged real

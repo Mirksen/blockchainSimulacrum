@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, settle, workbench } from './workbench.helpers.mjs';
 
 // Real Chrome pointer interaction and signed blocks; virtual time covers the deadline.
 export async function verifyNoticeLifetime(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-  await page.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   await asReturningVisitor(page);
   await page.addInitScript(() => {
     localStorage.setItem('pow.analytics.enabled', 'false');
@@ -60,8 +59,7 @@ export async function verifyFeeMarketCounts(browser, baseURL, output) {
   const errors = [];
   let release = () => {};
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-  await page.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   await asReturningVisitor(page);
   await page.addInitScript(() => {
     localStorage.setItem('pow.analytics.enabled', 'false');

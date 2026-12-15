@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, progressBefore, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 
 async function missionPage(browser, baseURL, id) {
   const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
-  await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+  await isolateNetwork(context);
   await asReturningVisitor(context);
   const page = await context.newPage();
   page.setDefaultTimeout(60000);

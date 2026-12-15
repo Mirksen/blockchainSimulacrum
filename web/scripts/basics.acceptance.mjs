@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { MISSIONS, textOf } from '../src/lib/missions.js';
-import { asReturningVisitor, menu, settle } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, settle } from './workbench.helpers.mjs';
 
 // The Basics course (#/basics) in free play: every scene at 1440 px dark and 390 px light with
 // one screenshot each, no horizontal overflow at 320 px, the lucky first roll of scene 4, and
@@ -18,7 +18,7 @@ export async function verifyBasics(browser, baseURL, output) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const errors = [];
   try {
-    await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+    await isolateNetwork(context);
     await asReturningVisitor(context);
     const page = await context.newPage();
     page.setDefaultTimeout(10000);

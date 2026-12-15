@@ -4,7 +4,7 @@ import { verifyTour } from './tour.acceptance.mjs';
 // (scripts/acceptance.mjs) does not see engine-specific layout. Today: the blocks of the
 // chain band stand apart, with the link between them, on a phone and on a desktop.
 // Pool and telemetry requests are refused, so no live data changes.
-import { asReturningVisitor, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, workbench } from './workbench.helpers.mjs';
 import { webkit, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp } from 'node:fs/promises';
@@ -24,7 +24,7 @@ const tileEdges = async (context, band) => {
   page.setDefaultTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   await page.goto(baseURL);
   const wb = workbench(page);
   await page.getByRole('button', { name: 'Start demo', exact: true }).click();
@@ -75,7 +75,7 @@ const firstVisit = async (context, label) => {
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   await page.goto(baseURL);
   const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
   await question.waitFor();
@@ -137,13 +137,17 @@ try {
   }
   browser = await webkit.launch({ headless: true });
   for (const [label, options] of [['phone', devices['iPhone 13']], ['desktop', { viewport: { width: 1512, height: 860 } }]]) {
-    await firstVisit(await browser.newContext({ ...options, reducedMotion: 'reduce' }), label);
+    const context = await browser.newContext({ ...options, reducedMotion: 'reduce' });
+    await isolateNetwork(context);
+    await firstVisit(context, label);
   }
   const phone = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
+  await isolateNetwork(phone);
   await asReturningVisitor(phone);
   // compact band: 16 px link
   assertApart('phone', await tileEdges(phone, '.chain-band.is-compact'), 16);
   const desktop = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
+  await isolateNetwork(desktop);
   await asReturningVisitor(desktop);
   // full band: 32 px link
   assertApart('desktop', await tileEdges(desktop, '.chain-band:not(.is-compact)'), 32);

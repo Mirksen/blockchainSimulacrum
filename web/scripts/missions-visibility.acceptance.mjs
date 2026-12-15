@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { skipsOf } from '../src/lib/startChoice.js';
-import { asReturningVisitor, menu, openTab, progressBefore } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore } from './workbench.helpers.mjs';
 
 const RAIL = 'proofofwork-rail-collapsed';
 const SEEN = 'proofofwork-missions-intro-seen';
@@ -87,8 +87,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     const context = await browser.newContext({ viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
     contexts.push(context);
     // All remote endpoints are synthetic/refused. These scenarios never write live data.
-    await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-    await context.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+    await isolateNetwork(context);
     if (storageBlocked) await context.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
     });

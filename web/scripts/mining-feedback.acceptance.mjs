@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, openTab, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, openTab, settle, workbench } from './workbench.helpers.mjs';
 
 // Real UI, real proofs, isolated browser storage; synthetic names and no pool writes.
 export async function verifyMiningFeedback(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-  await page.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+  await isolateNetwork(page);
   // Fixed header times make the tenth-block adjustment deterministic. Timers keep running.
   await page.clock.setFixedTime(new Date('2026-01-02T12:00:00Z'));
   await asReturningVisitor(page);

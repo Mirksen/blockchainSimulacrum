@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { STORAGE_KEY } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
 import { stopsFor, TOUR_KEY } from '../src/lib/tour.js';
-import { menu, progressBefore, workbench } from './workbench.helpers.mjs';
+import { isolateNetwork, menu, progressBefore, workbench } from './workbench.helpers.mjs';
 
 // The arrival tour of the workbench (src/components/workbench/WorkbenchTour.jsx): a guided
 // visitor who finished the course and both lab missions arrives at the workbench, walks the
@@ -29,7 +29,7 @@ export async function verifyTour(browser, baseURL, output) {
     const context = await browser.newContext({ viewport: { width, height: phone ? 664 : 900 },
       isMobile: phone, hasTouch: phone, reducedMotion: 'reduce' });
     contexts.push(context);
-    await context.route(/^https:\/\/(eu\.i\.posthog\.com|api\.proofofwork\.fyi)\//, route => route.abort('connectionrefused'));
+    await isolateNetwork(context);
     await context.addInitScript(seed => {
       if (localStorage.getItem(seed.START) !== null) return;
       localStorage.setItem(seed.START, seed.choice);

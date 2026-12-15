@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { asReturningVisitor, menu, openTab, progressBefore, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 import { MISSIONS, earnedBadges, textOf, totalXp } from '../src/lib/missions.js';
 
 // The mission track with the rail open, from the guided start on the first Basics scene (the
@@ -255,8 +255,7 @@ export async function verifyMissionReload(browser, baseURL, output) {
     for (const [id, step, data] of cases) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
       try {
-        await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-        await context.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+        await isolateNetwork(context);
         await asReturningVisitor(context);
         const page = await context.newPage();
         page.setDefaultTimeout(10000);
@@ -338,8 +337,7 @@ export async function verifyForgeMission(browser, baseURL, output) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
   const errors = [];
   try {
-    await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-    await context.route('https://eu.i.posthog.com/**', route => route.abort('connectionrefused'));
+    await isolateNetwork(context);
     await asReturningVisitor(context);
     const page = await context.newPage();
     page.setDefaultTimeout(30000);

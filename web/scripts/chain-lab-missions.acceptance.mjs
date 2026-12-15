@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { MISSIONS } from '../src/lib/missions.js';
-import { asReturningVisitor, progressBefore } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, progressBefore } from './workbench.helpers.mjs';
 
 // Browser acceptance for the Chain lab missions Two nodes, Double spend and Sign a payment.
 // Chain lab neither mines in the workbench nor contacts the pool, so these flows also run
@@ -10,11 +10,10 @@ import { asReturningVisitor, progressBefore } from './workbench.helpers.mjs';
 async function missionPage(browser, baseURL, id) {
   const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   const events = [];
-  await context.route('https://api.proofofwork.fyi/**', route => route.abort('connectionrefused'));
-  await context.route('https://eu.i.posthog.com/**', async route => {
+  await isolateNetwork(context, { telemetry: async route => {
     if (route.request().method() === 'POST') events.push(route.request().postDataJSON());
     await route.fulfill({ json: { status: 1 }, headers: { 'Access-Control-Allow-Origin': '*' } });
-  });
+  } });
   await context.addInitScript(() => localStorage.setItem('pow.analytics.enabled', 'true'));
   await asReturningVisitor(context);
   const page = await context.newPage();
