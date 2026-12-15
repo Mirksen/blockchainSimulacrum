@@ -1,18 +1,12 @@
 import { emberAt, setEmber, lightTrail } from './spark';
-export function rewardFlight(flights) {
-  const lane = document.querySelector('[data-win] [data-round=last] .next-block-lane.is-winner');
-  const target = document.querySelector('.wallets-card-row[data-won]');
-  if (!lane || !target) return;
-  const name = lane.dataset.miner;
-  if (target.querySelector('.wallets-card-nm')?.textContent !== name) return;
-  const source = lane.querySelector('.next-block-who')?.firstElementChild;
-  const dest = target.querySelector('.card-kit-av');
-  if (!dest || !source) return;
+export function rewardFlight(flights, origin) {
+  const { target, dest, name, block, panel, launch, startPoint, right } = origin;
+  if (!dest.isConnected || !panel.isConnected) return;
   const host = document.createElement('div');
   host.className = 'nova-flight';
   host.setAttribute('aria-hidden', 'true');
   host.dataset.winner = name;
-  host.dataset.block = lane.closest('[data-win]').dataset.win;
+  host.dataset.block = block;
   const el = (tag, attrs, parent) => {
     const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const [key, val] of Object.entries(attrs)) n.setAttribute(key, val);
@@ -56,11 +50,6 @@ export function rewardFlight(flights) {
     }
     return true;
   };
-  // Remember the launch point before the live race replaces the winning lane.
-  const panel = lane.closest('.wb-next');
-  const launch = rect(panel),
-    startPoint = center(source),
-    A = rect(lane);
   let length,
     old = '',
     start = performance.now();
@@ -87,7 +76,7 @@ export function rewardFlight(flights) {
       v = innerHeight - 36;
     } else if (!to) {
       side = 'wallet';
-      u = clamp(A.right - 135, 25, innerWidth - 144);
+      u = clamp(right - 135, 25, innerWidth - 144);
       v = clamp(y + 104, 74, innerHeight - 33);
       if (v - y < 55) v = y - 80;
     } else if (!from) {
