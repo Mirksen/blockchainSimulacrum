@@ -89,9 +89,6 @@ const isPhone = () => Boolean(globalThis.matchMedia?.(PHONE).matches);
 // What a mission step's coach mark (or the end of the tour) focuses inside its element.
 const STEP_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]';
 
-// Lab missions run the existing lessons of the hash and chain labs.
-const HASH_LESSONS = { 'earn-proof-of-work': 'work' };
-
 // A first visit asks where to start: nothing chosen, no earlier invitation seen, fresh
 // progress and no deep link in the address.
 function isFirstVisit(choice, progress) {
@@ -396,10 +393,13 @@ function App() {
   // opened or hid the missions; opening them shows its coach mark.
   const suggestion = railCollapsed && !railChosen && blocks.length > 1 && activeMission?.view === 'workbench'
     ? { title: missions.textOf(activeMission.title, tone), onOpen: toggleRail } : null;
-  // A collapsed rail means free play: the labs open without the mission lesson.
-  const hashLesson = !railCollapsed && activeMission ? HASH_LESSONS[activeMission.id] : undefined;
-  // Every Chain lab mission takes its coaching and evidence from the lab (missions.js names the view).
-  const chainLesson = !railCollapsed && !proofSource && activeMission?.view === 'chain-lab';
+  // missions.js names the active mission's screen and lesson. A collapsed rail means free play:
+  // the labs open without the mission lesson.
+  const activeScreen = missions.screenOf(activeMission?.id);
+  const hashLesson = !railCollapsed ? activeScreen.lesson : undefined;
+  // Every Chain lab mission takes its coaching and evidence from the lab, which forwards only the
+  // evidence of the mission's own experiment.
+  const chainLesson = !railCollapsed && !proofSource && activeScreen.view === 'chain-lab';
   // Slow motion is a look at one miner in its drawer: leaving the workbench, closing the drawer
   // or opening another miner ends it.
   const lookingAt = view === 'workbench' ? drawerMiner?.publicKey ?? null : null;
