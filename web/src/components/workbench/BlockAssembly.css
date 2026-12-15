@@ -2,12 +2,24 @@
    move together. The seal is drawn separately from the stored hash. */
 .block-assembly {
   position: absolute; inset: 0; pointer-events: none; isolation: isolate;
-  --ring: 29.6%;
+  --ring: 26.642%;
 }
 .chain-band .block-assembly {
-  inset: -2px -6px auto; height: 178px;
+  width: var(--model-w); height: var(--model-h);
+  inset: var(--model-top) auto auto calc(50% - var(--model-w) / 2);
 }
-.chain-band .is-mini .block-assembly { inset: 5px -4px auto; height: 128px; }
+.chain-band .block-stamp { width: 37.88%; scale: 1 .90; }
+.chain-band .is-mini .block-stamp { scale: 1 .932; }
+.chain-band .block-lid::after { width: 40.28%; left: 29.86%; scale: 1 .495; }
+.chain-band .is-mini .block-lid::after { scale: 1 .515; }
+.chain-band .block-lid::before { inset: calc(var(--ring) - 21%) 10% calc(79% - var(--ring)); }
+.chain-band .block-light::after { inset: calc(var(--ring) - 3.5%) -22% calc(96.5% - var(--ring)); }
+.chain-band .block-body::after {
+  left: calc(41.448% - var(--joint-w) / 2); width: var(--joint-w); right: auto;
+  top: 53.509%; height: 1.55%; transform: skewY(var(--slant));
+}
+.chain-band .is-found .block-assembly::before { width: 142%; height: 100%; }
+.chain-band-item.is-found :is(.block-light,.block-base)::before { width: 124%; height: 76%; }
 .block-base, .block-body, .block-lid, .block-light {
   position: absolute; inset: 0; background: center / 100% 100% no-repeat;
 }

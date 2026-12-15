@@ -322,7 +322,7 @@ decision, 2026-10-27):
   the candidate has an open lid and no seal. Its ring indicates activity, never
   a percentage. On acceptance the body and lid settle and the actual stored hash
   stamps the block. The orange ring, sparks, link and short hash briefly light up
-  in sequence. Polar uses the full tile width, with miner and hash on the dark
+  in sequence. Polar fills the tile at a 15° angle, with miner and hash on the dark
   front panel. The fixed display and seal colors use the same tokens in both
   themes. The orange pulse on a record badge follows the leaderboard result. The top-right
   notice (240 ms entrance) shows the same print even when the row is off screen.
@@ -335,7 +335,15 @@ decision, 2026-10-27):
   (at most 480 ms); the explanation stays still. Both changes can appear together.
 - The arrival is triggered by an accepted live result, never by restoring old blocks,
   changing a setting or repairing history. Reset and leaving the workbench clear
-  the transient block feedback. Only the open candidate moves continuously while mining.
+  the transient block feedback. Replay in Wallets repeats the last live animation
+  without mining, submitting a result or changing any balance.
+- Bitcoin orange links the winning lane to the credited wallet. Each spark has
+  its own flight and a faint tapered trail. A new win leaves earlier flights intact.
+  Payments start at the sender initial in its wallet color. A dashed outline
+  marks incoming payments until confirmation. A count distinguishes multiple
+  receipts. On confirmation, green and red show the signed net balance changes.
+  Offscreen endpoints use temporary labels. Inspecting a confirmed transaction
+  can replay its path without adding a pending payment.
 - Reduced motion keeps the messages, glyphs and final values with no movement.
 
 ### Chain band
@@ -345,7 +353,7 @@ decision, 2026-10-27):
 - The **block number stands above its tile** ("#3"). The tile shows how long
   ago the block was mined in its bottom line ("just now", "2 min ago", from its
   header time; never seconds, so nothing ticks while you watch), the time it took to mine, miner, tx count, stored previous hash (the Bitcoin height for genesis) and
-  the **short hash** (first 6 + last 2 characters, `0080a3…4d`) with its
+  the **short hash** (first 18 and last 19 characters on two lines, first 10 and last 2 in compact mode) with its
   leading zeros highlighted. Hover or keyboard focus shows the full hash with
   **Copy**.
 - **No hint text in the header** (Mirko, 2026-11-03): no "grows to the right",

@@ -7,7 +7,7 @@ import {
   brokenBefore, candidateCopy, formatAge, formatInterval, healthSummary, linkInto, ordinal, pendingLink,
   shortHash, stateOf, statusLabel, targetZeros
 } from './blockView';
-import { CandidateCell, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash } from './blockParts';
+import { CandidateCell, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
 import './ChainBand.css';
 
@@ -161,7 +161,10 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
           <span className="chain-band-tile-prev">prev <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
         )}
         <span className="chain-band-tile-foot">
-          <span className="chain-band-tile-hash"><ShortHash hash={shownHash} miss={Math.min(miss, 6)} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
+          <span className="chain-band-tile-hash">
+            <HashText hash={shownHash.slice(0, 18) + '…'} miss={miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
+            <br />{shownHash.slice(-19)}
+          </span>
           {mismatch ? (
             <span className="chain-band-meets is-bad">{Math.min(view.zerosNow, view.difficulty)}/{view.difficulty} zeros</span>
           ) : <Age time={view.time} />}
@@ -215,7 +218,7 @@ function MiniTile({ view, newest, selected, pinned, repairPosition, shade, onSel
           <MinerMark view={view} />
           <span className="chain-band-who">{view.isGenesis ? 'Genesis' : view.minerName}</span>
         </span>
-        <span className="chain-band-tile-hash"><ShortHash hash={shownHash} miss={mismatch ? Math.min(view.difficulty, 6) : 0} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
+        <span className="chain-band-tile-hash"><HashText hash={shownHash.slice(0, 10) + '…' + shownHash.slice(-2)} miss={mismatch ? Math.min(view.difficulty, 10) : 0} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
       </button>
       {state !== 'broken' && <PaceBar seconds={view.isGenesis ? null : view.seconds} pace={pace} />}
     </div>
@@ -231,7 +234,7 @@ function MiniCandidate({ candidate }) {
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
       </span>
-      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what}</span>}</span>
+      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
       <span className="chain-band-time">{copy.time}</span>
     </div>
   );

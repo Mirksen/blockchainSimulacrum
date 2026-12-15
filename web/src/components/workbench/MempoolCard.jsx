@@ -1,3 +1,4 @@
+import { TxPath } from './TxPath';
 import { useId, useRef, useState } from 'react';
 import { DEFAULT_FEE_RATE, FEE_RATES } from '../../lib/blockchain';
 import { CoachMark } from './CoachMark';
@@ -139,6 +140,7 @@ function BlockSpace({ space, nextIndex }) {
 }
 
 export function MempoolCard({
+  people, traced,
   transactions = [], space = null, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
 }) {
@@ -184,13 +186,16 @@ export function MempoolCard({
             <small>Add one with New transaction, or mine #{nextIndex} with only its coinbase.</small></li>
         )}
         {transactions.map((tx, i) => (
-          <li key={tx.id ?? i} className={`mempool-card-tx${selecting && !tx.waits ? ' is-mining' : ''}${tx.waits ? ' is-waiting' : ''}`}>
+          <li data-linked={traced === tx.to || undefined} data-txid={tx.id} key={tx.id ?? i} className={`mempool-card-tx${tx.reference === 'Demo distribution' ? ' is-demo' : ''}${selecting && !tx.waits ? ' is-mining' : ''}${tx.waits ? ' is-waiting' : ''}`}>
             <span className="mempool-card-what">
               {onOpenTransaction && tx.tx
-                ? <button type="button" className="mempool-card-open" aria-label={`Details of ${tx.from} to ${tx.to}, ${formatAmount(tx.amount)}`} {...hint('mempool.tx')} onClick={() => onOpenTransaction(tx.tx)}><b>{tx.from} → {tx.to}</b></button>
-                : <b>{tx.from} → {tx.to}</b>}
-              {tx.reference ? <small>{tx.reference}</small> : null}
-              {spendSummary(tx) && <small className="mempool-card-spend">{spendSummary(tx)}</small>}
+                ? <button type="button" className="mempool-card-open" aria-label={`Details of ${tx.from} to ${tx.to}, ${formatAmount(tx.amount)}`} {...hint('mempool.tx')} onClick={() => onOpenTransaction(tx.tx)}><b><TxPath tx={tx} people={people} /></b></button>
+                : <b><TxPath tx={tx} people={people} /></b>}
+              {tx.reference ? <small title={tx.reference} className="tx-reference">{tx.reference}</small> : null}
+              {spendSummary(tx) && <small className="mempool-card-spend" title={spendSummary(tx)}>
+                <span className="tx-full">{spendSummary(tx)}</span>
+                {tx.rate != null && <span className="tx-short"><span className="tx-input-count">{coinCount(tx.inputs)} · </span>{formatRate(tx.rate)}</span>}
+              </small>}
             </span>
             {tx.waits ? <span className={`mempool-card-state is-${tx.waits}`} {...hint('mempool.wait', tx.waits)}><i aria-hidden="true" />{WAITS[tx.waits]}</span>
               : selecting && <span className="mempool-card-state"><i aria-hidden="true" />being mined into #{nextIndex}</span>}
@@ -198,7 +203,7 @@ export function MempoolCard({
           </li>
         ))}
         <li className="mempool-card-tx is-coinbase">
-          <span className="mempool-card-what"><b {...term('mempool.coinbase')}>Coinbase → winner</b><small>added when #{nextIndex} is mined</small></span>
+          <span className="mempool-card-what"><b {...term('mempool.coinbase')}><TxPath future /></b><small><span className="tx-full">added when #{nextIndex} is mined</span><span className="tx-short">in #{nextIndex}</span></small></span>
           <span className="mempool-card-amt">{reward != null ? formatAmount(reward) : ''}</span>
         </li>
       </ul>

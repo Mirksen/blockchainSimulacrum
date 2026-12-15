@@ -50,7 +50,7 @@
   --red-bg: rgba(255, 122, 122, 0.13);
 
   /* miners and wallets */
-  --hal: #f5a524;
+  --hal: #e1eaf8;
   --dorian: #a78bfa;
   --laszlo: #f472b6;
   --spare: #2dd4bf;
@@ -162,7 +162,7 @@ html[data-theme="light"] {
   --red-bg: rgba(196, 43, 43, 0.10);
 
   /* miners and wallets: saturated fills that carry white letters */
-  --hal: #b45309;
+  --hal: #43546e;
   --dorian: #7c3aed;
   --laszlo: #be185d;
   --spare: #0f766e;
@@ -211,6 +211,18 @@ html[data-theme="light"] {
 :root {
   --bitcoin: #f7931a;
   --nova: #ff7200;
+  --nova-glint: #fff3da;
+  --nova-gold: #ffb951;
+  --nova-deep: #df6c00;
+  --nova-wash: #ff8c0cbc;
+  --nova-ember: #ff9216;
+  --nova-glow: #fa69009e;
+  --nova-rim: #ffcd72;
+  --nova-credit: #10ec9f;
+  --nova-debit: #ff4458;
+  --nova-card: #10141fee;
+  --nova-border: #53627d;
+  --nova-shadow: #0004;
   --polar-print: #ffebcd;
   --polar-ink: #15131d;
   --fork-top: #394b91;
