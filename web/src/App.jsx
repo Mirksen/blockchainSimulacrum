@@ -31,8 +31,8 @@ import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
 const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
-const ParticipantDetailsModal = lazy(() => import('./components/ParticipantDetailsModal').then(module => ({ default: module.ParticipantDetailsModal })));
 const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
+const ParticipantDetailsModal = lazy(() => import('./components/ParticipantDetailsModal').then(module => ({ default: module.ParticipantDetailsModal })));
 const loadHashLab = () => import('./components/HashLab');
 const HashLab = lazy(() => loadHashLab().then(module => ({ default: module.HashLab })));
 const ChainLab = lazy(() => import('./components/ChainLab').then(module => ({ default: module.ChainLab })));
@@ -472,15 +472,11 @@ function App() {
         onClose={() => setPendingTx(null)} coinName={coinName} />}
       {blockTx && <TransactionDetailsModal transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
         onClose={() => setBlockTx(null)} coinName={coinName} />}
-      {wallet && (
-        <Suspense fallback={<p role="status">Loading wallet details…</p>}>
-          <ParticipantDetailsModal participant={wallet}
-            balance={balances.find(b => b.name === wallet.name)} blocks={blocks} describeTx={describeTx} onClose={() => setWalletDetails(null)}
-            toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
-            share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
-            onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} />
-        </Suspense>
-      )}
+      {wallet && <Suspense fallback={<p role="status">Loading wallet details…</p>}><ParticipantDetailsModal participant={wallet}
+        balance={balances.find(b => b.name === wallet.name)} blocks={blocks} describeTx={describeTx} onClose={() => setWalletDetails(null)}
+        toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
+        share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
+        onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
       {view === 'workbench' && drawerMiner && <MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
         progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} isMining={busy} winner={raceWinner} luck={luck}
         slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
