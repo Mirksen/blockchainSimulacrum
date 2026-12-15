@@ -66,6 +66,8 @@ function WorkbenchNotes({ events, blocks, halvingInterval, targetSeconds, coinNa
   const notes = Object.values(events).flat()
     .filter(event => event.index > after)
     .map(event => {
+      // A past check names the target block time it used; the current one is only the fallback
+      // for a check saved before that was recorded.
       const note = eventNote(event, { halvingInterval, targetSeconds, coinName });
       return note && { ...note, change: event, motion: blockMoment?.changes.find(change => change.kind === event.kind && change.index === event.index), key: `${note.key}@${blocks[event.index - 1]?.hash}` };
     })
