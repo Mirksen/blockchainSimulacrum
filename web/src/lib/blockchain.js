@@ -120,9 +120,12 @@ function proofProblem(candidate, nonce, hash) {
 const WALLET_NAME = /^[A-Za-z0-9]{2,16}$/;
 // Race lanes stay readable in the Next block card up to this many miners.
 export const MAX_MINERS = 4;
-// The halving interval a learner may set, in blocks.
 export const MIN_HALVING_INTERVAL = 2;
 export const MAX_HALVING_INTERVAL = 100;
+// The factory default. The setter answers `invalid` for it (it is not the interval a learner
+// sets); `fromSaved` admits exactly this value so a save from a config that left halvingEvent
+// out keeps loading, without opening the range to any other out-of-range setting.
+export const DEFAULT_HALVING_INTERVAL = 210000;
 // The target block time a learner may set, in seconds; the retarget steers towards it.
 export const DEFAULT_TARGET_SECONDS = 10;
 export const MIN_TARGET_SECONDS = 1;
@@ -161,6 +164,8 @@ const HEX = /^(?:[0-9a-f]{2})+$/;
 const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const fail = reason => { throw new Error(`Saved chain refused: ${reason}`); };
 const isDifficulty = n => Number.isInteger(n) && n >= MIN_DIFFICULTY && n <= MAX_DIFFICULTY;
+// The halving interval a learner may set, in blocks; one predicate for the setter and fromSaved.
+const isHalvingInterval = n => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
 const isTargetSeconds = n => Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
 const retargetOf = record => (record && isDifficulty(record.from) && isDifficulty(record.to) && record.from !== record.to
   ? { from: record.from, to: record.to } : null);
@@ -191,7 +196,7 @@ function blockRecord(block) {
 
 // Blockchain class - the main chain management
 export class Blockchain {
-  constructor(name, miningDifficulty = 3, blockReward = 3.125, halvingEvent = 210000, targetSeconds = DEFAULT_TARGET_SECONDS) {
+  constructor(name, miningDifficulty = 3, blockReward = 3.125, halvingEvent = DEFAULT_HALVING_INTERVAL, targetSeconds = DEFAULT_TARGET_SECONDS) {
     this.name = name;
     this.miningDifficulty = miningDifficulty;
     // The reward of the newest block; the next block pays it, or half of it at a halving height (rewardAt).
@@ -589,7 +594,7 @@ export class Blockchain {
   // A new halving interval (MIN_HALVING_INTERVAL–MAX_HALVING_INTERVAL blocks) from the next block on.
   setHalvingInterval(value) {
     const n = Number(value);
-    if (!Number.isInteger(n) || n < MIN_HALVING_INTERVAL || n > MAX_HALVING_INTERVAL) return { outcome: 'invalid' };
+    if (!isHalvingInterval(n)) return { outcome: 'invalid' };
     if (n === this.halvingEvent) return { outcome: 'unchanged' };
     this.halvingEvent = n;
     return { outcome: 'applied' };
@@ -729,22 +734,6 @@ export class Blockchain {
     return { status: 'accepted', block };
   }
 
-  // Validation methods
-  areBlocksValid() {
-    // Genesis block validity check (timestamp-agnostic)
-    if (!this.blockArray[0].isValid()) return false;
-
-    for (let i = 1; i < this.blockArray.length; i++) {
-      const currentBlock = this.blockArray[i];
-      const previousBlock = this.blockArray[i - 1];
-
-      if (!currentBlock.isValid()) return false;
-      if (currentBlock.previousHash !== previousBlock.hash) return false;
-    }
-
-    return true;
-  }
-
   // Per-block checks for the chain health view. A block's own status:
   // `hash-mismatch` when its content no longer produces the stored hash or the
   // stored hash misses its target; `link-broken` when its stored previous hash
@@ -788,8 +777,10 @@ export class Blockchain {
     return this.ledger().blocks.every(block => block.issues.length === 0);
   }
 
+  // One validity rule (#109): the chain is valid exactly when every block status
+  // of inspectBlocks is `valid` — hashes, links, targets and the ledger together.
   isChainValid() {
-    return this.areBlocksValid() && this.areTransactionsValid();
+    return this.inspectBlocks().every(check => check.status === 'valid');
   }
 
   // Tamper with a transaction (for demo purposes): changes the value of its first
@@ -869,12 +860,17 @@ export class Blockchain {
    * derived again, so a saved state is checked by the same rules as a live one. A block's
    * subsidy is never read from the save: it follows from the genesis reward and the blocks
    * marked `halved`, so a coinbase that claims more shows as `coinbase-overclaim`. A save
-   * without a target block time (written before it was saved) gets DEFAULT_TARGET_SECONDS.
+   * without a target block time (written before it was saved) gets DEFAULT_TARGET_SECONDS, and a
+   * halving interval the setter would refuse but the factory default writes gets DEFAULT_HALVING_INTERVAL.
    */
   static fromSaved(saved) {
     if (!saved) fail('shape');
     const targetSeconds = saved.targetSeconds === undefined ? DEFAULT_TARGET_SECONDS : saved.targetSeconds;
-    if (typeof saved.name !== 'string' || !isCount(saved.miningDifficulty) || !(saved.halvingEvent >= 1) || !isTargetSeconds(targetSeconds)) fail('settings');
+    // The factory default is not the interval a learner sets (setHalvingInterval answers
+    // `invalid` for it), but a save from a config that left halvingEvent out carries it; it
+    // is admitted exactly so that save keeps loading, without widening the setter's range.
+    if (typeof saved.name !== 'string' || !isDifficulty(saved.miningDifficulty) || !isTargetSeconds(targetSeconds)
+      || !(saved.halvingEvent === DEFAULT_HALVING_INTERVAL || isHalvingInterval(saved.halvingEvent))) fail('settings');
     const chain = new Blockchain(saved.name, saved.miningDifficulty, genesis.coinbase.amount, saved.halvingEvent, targetSeconds);
     if (saved.genesis !== chain.blockArray[0].hash) fail('another genesis');
     if (!Array.isArray(saved.participants) || !Array.isArray(saved.blocks) || !Array.isArray(saved.memPool) || !Array.isArray(saved.edits)) fail('shape');
@@ -939,7 +935,7 @@ export function createBlockchain(config = {}) {
     name = 'powfyicoin',
     miningDifficulty = 1,
     blockReward = 3.125,
-    halvingEvent = 210000,
+    halvingEvent = DEFAULT_HALVING_INTERVAL,
     targetSeconds = DEFAULT_TARGET_SECONDS,
     participants = ['Alice', 'Bob', 'Chris', 'Hal', 'Dorian', 'Laszlo'],
     miners = ['Hal', 'Dorian', 'Laszlo']

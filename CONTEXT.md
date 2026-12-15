@@ -81,7 +81,8 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   hash differs from the predecessor's stored hash), `built-on-broken` (own hash and link fine, but an
   earlier block is broken), `signature-invalid` and `transaction-invalid` (hash and link fine, but a
   ledger rule fails; `issue` names it, also while a hash mismatch still decides the status),
-  otherwise `valid`.
+  otherwise `valid`. A valid chain (`chain.isChainValid()`) is exactly one whose statuses are all
+  `valid` — the one validity rule of the Chain module; `fromSaved` admits an unedited save by it.
 - **Edit** — a tampered value of a transaction's first output. `tamperTransaction` answers
   `{ applied, reason }` and remembers the original once; `undoTamper(block)` restores the originals
   of that block. An edit changes the txid.
@@ -116,8 +117,13 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   transaction bytes, edits included), the mempool, the participants with their recovery phrases, the
   open edits and the chain settings. Everything derived (UTXO set, statuses, balances, subsidies) is
   recomputed on load. A
-  save from another genesis, an unknown version, broken data or an unedited chain that no longer
-  validates is dropped and the simulator starts fresh. Saved after every change; Reset replaces it.
+  save is refused when it comes from another genesis, has an unknown version or broken data, when a
+  setting is outside the range its setter allows (difficulty, halving interval of 2–100 blocks,
+  target block time), or when an unedited chain no longer validates by the one validity rule
+  (**Block status**: every status `valid`, targets included). The sole exception to the setter ranges
+  is the factory-default halving interval of `210000` blocks, which is accepted based on the stored
+  value alone. A refused save is dropped and the simulator starts fresh; an edited save still loads
+  while invalid, exactly as it was left. Saved after every change; Reset replaces it.
 
 ## Search
 
