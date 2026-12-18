@@ -109,7 +109,7 @@ export const WORKBENCH_HINTS = {
     ? { title: `You back ${name}`, text: 'Your pick for the race. Click again to withdraw.' }
     : { title: `Back ${name}`, text: `Bet on ${name} to win the next race, just for fun: nothing is at stake. More hashpower means better odds, never a sure win.` }),
   'next.create-miner': full => (full
-    ? { title: 'Create miner', text: 'At most 4 miners race in this simulation.' }
+    ? { title: 'Create miner', text: 'At most 6 miners race in this simulation.' }
     : { title: 'Create miner', text: 'Add another simulated miner to the race, up to 4. It joins with the next block, with an equal share of the hashpower and with no coins.' }),
   'next.hashpower': { title: 'Hashpower', text: 'This miner’s share of all hashpower: how many hashes it tries compared with the others, and so its chance to find the next block. The other miners’ shares adjust proportionally. Works during a race too. In Bitcoin, this is the miner’s share of the network’s total hash rate.' },
   'next.normal-speed': { title: 'Normal speed', text: 'End slow motion: the race runs at full speed again. Slow motion also ends when you close the miner details or the block is found.' },

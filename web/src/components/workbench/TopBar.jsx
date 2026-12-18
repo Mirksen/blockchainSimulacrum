@@ -133,6 +133,7 @@ export function TopBar({
           <NavLinks view={view} onSelect={navigate} className="top-bar-tabs" />
         </nav>
       )}
+      {view === 'panorama' && <div id="pan-controls" />}
       <div className="top-bar-end" ref={rootRef} onKeyDown={onKeyDown} onBlur={onBlur}>
         {/* Shown on touch screens only (TopBar.css): there a hint cannot open on hover. */}
         <button type="button" className="top-bar-more top-bar-explain" data-hint-help-toggle=""
@@ -174,6 +175,7 @@ export function TopBar({
                 {nextTheme === 'light' ? Icon.sun : Icon.moon}
                 <span>{nextTheme === 'light' ? 'Light theme' : 'Dark theme'}</span>
               </button>
+              <a className="top-bar-item" href="#/panorama" onClick={() => close()}>Panorama</a>
             </div>
             <div className="top-bar-menu-section top-bar-usage">
               <AnalyticsControl />

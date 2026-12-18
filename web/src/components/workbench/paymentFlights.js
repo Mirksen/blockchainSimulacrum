@@ -68,7 +68,7 @@ export function paymentFlights(flights) {
   const root = document.documentElement;
   const targets = walletTargets();
   const rows = () => Array.from(document.querySelectorAll('.mempool-card-tx[data-txid]'));
-  function play(transfers, delay, confirmedRow = null) {
+  function play(transfers, delay, confirmedRow = null, settled = !!confirmedRow) {
     if (!transfers.length || flights.motion.matches) return;
     const started = performance.now();
     let active;
@@ -110,7 +110,7 @@ export function paymentFlights(flights) {
           'data-to': to,
           'data-ink': ink,
         });
-        if (confirmedRow) job.dataset.confirmed = 'true';
+        if (settled) job.dataset.confirmed = 'true';
         const size = sparkStyle(amount);
         job.style.setProperty('--spark-blur', size.blur + 'px');
         const shade = lightTrail(job);
@@ -119,7 +119,7 @@ export function paymentFlights(flights) {
           r: 13,
           stroke: ink,
           'stroke-width': 2,
-          'stroke-dasharray': confirmedRow ? 'none' : '4 4',
+          'stroke-dasharray': settled ? 'none' : '4 4',
         });
         const particles = Array.from({ length: 36 }, (_, j) =>
           element(job, 'circle', { class: 'ember', fill: j % 6 === 5 ? 'white' : ink }),
@@ -169,7 +169,9 @@ export function paymentFlights(flights) {
       if (ms < 0) return;
       if (!active) init();
       if (!active.isConnected) document.body.append(active);
-      const spacing = jobs.length > 5 ? 290 : 158;
+      // In Panorama the last transfer arrives by 995 ms, leaving 500 ms
+      // to read the confirmed rows before the next automatic search.
+      const spacing = settled ? 200 / Math.max(1, jobs.length - 1) : jobs.length > 5 ? 290 : 158;
       if (!jobs.length || ms > 1450 + spacing * (jobs.length - 1)) return false;
       const coords = jobs.map((item, index) => {
         const { row, dest, coinbase } = item;
@@ -206,7 +208,7 @@ export function paymentFlights(flights) {
           }
           let { x, y, u, v, real, source } = c;
           const opacity = clamp(age / 100) * clamp((1410 - age) / 450);
-          v = targets.locate(target, now, real, u, v, opacity, !!confirmedRow);
+          v = targets.locate(target, now, real, u, v, opacity, settled);
           if (!source && age >= 0) {
             const key = coinbase ? 'Coinbase' : from;
             if (!origins.has(key)) {

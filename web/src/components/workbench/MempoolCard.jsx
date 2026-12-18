@@ -139,7 +139,7 @@ function BlockSpace({ space, nextIndex }) {
   );
 }
 
-export function MempoolCard({
+export function MempoolCard({ settled, replay,
   people, traced,
   transactions = [], space = null, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
@@ -156,7 +156,8 @@ export function MempoolCard({
     <section className={`card-kit mempool-card${selecting ? ' is-mining' : ''}`} aria-label="Mempool">
       <div className="card-kit-head">
         <h2 className="card-kit-title" {...term('mempool.title')}>Mempool</h2>
-        {pending > 0
+        {replay && <button className="wallet-replay" type="button" aria-label="Replay transaction flow" title="Replay transaction flow" onClick={replay}>↻</button>}
+        {settled ? <span className="card-kit-pill">Confirmed in #{settled}</span> : pending > 0
           ? <span className={`card-kit-pill ${selecting ? 'is-live' : 'is-pending'}`}><i aria-hidden="true" />{selecting ? `${included} in #${nextIndex}` : `${pending} pending`}</span>
           : <span className="card-kit-pill is-none">Empty</span>}
         <span className="card-kit-aside mempool-card-aside">{selecting ? `candidate #${nextIndex}`
@@ -180,7 +181,7 @@ export function MempoolCard({
       </p>}
       {open && <NewTransactionForm names={names} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
       {space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
-      <ul className="mempool-card-list" aria-label="Pending transactions">
+      <ul className="mempool-card-list" aria-label={settled ? 'Confirmed transactions' : 'Pending transactions'}>
         {pending === 0 && (
           <li className="card-kit-empty mempool-card-empty">No transactions waiting.
             <small>Add one with New transaction, or mine #{nextIndex} with only its coinbase.</small></li>
@@ -202,10 +203,10 @@ export function MempoolCard({
             <span className="mempool-card-amt">{formatAmount(tx.amount)}</span>
           </li>
         ))}
-        <li className="mempool-card-tx is-coinbase">
+        {!settled && <li className="mempool-card-tx is-coinbase">
           <span className="mempool-card-what"><b {...term('mempool.coinbase')}><TxPath future /></b><small><span className="tx-full">added when #{nextIndex} is mined</span><span className="tx-short">in #{nextIndex}</span></small></span>
           <span className="mempool-card-amt">{reward != null ? formatAmount(reward) : ''}</span>
-        </li>
+        </li>}
       </ul>
     </section>
   );

@@ -93,6 +93,11 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     await page.waitForTimeout(2200);
     assert.equal(page.workers().length, 0, 'Auto-mine alone starts no search');
     assert.equal(await wb.tiles().count(), 1);
+    // The gate below, not the probability of a long search, provides the
+    // window to change sound. Use short real races on slower browsers.
+    const lower = page.getByRole('button', { name: 'Lower difficulty' });
+    await lower.click();
+    await lower.click();
     const delayed = holdNextWorker();
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await page.getByRole('button', { name: 'Pause', exact: true }).waitFor();

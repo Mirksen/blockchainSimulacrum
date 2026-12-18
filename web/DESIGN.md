@@ -478,7 +478,7 @@ decision, 2026-10-27):
   opens a name form under the lanes, like "Create wallet". The new miner is also a wallet, shares
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it
   shows a lane and a wallet row at once. It is offered between races only, never during a live
-  race or a repair. At most four miners race; from three on the lanes get slimmer so Mempool and
+  race or a repair. At most six miners race; from three on the lanes get slimmer so Mempool and
   Wallets keep their lists at the reference size.
 - **Wallets:** a narrow column with name and balance, sized for the five sample
   wallets plus one the learner creates; more wallets scroll inside the card and
@@ -860,3 +860,22 @@ looking.
 5. **Rebuild** in steps, one PR per step, each with before and after
    screenshots of the reference views.
 6. **Close.** The last PR removes the markers and the prototype.
+
+## Panorama
+
+Open Panorama from Starting point or the menu. The route `#/panorama` shares
+the workbench session, saved chain, miner identity and verified leaderboard.
+At desktop widths the chain spans the race, mempool and wallets, in that order.
+Opening a sealed block places the inspector over the desk. The disc makes a
+half turn on entry and reverses on dismissal. Reduced motion keeps the same
+information without moving the housing, sparks or seal.
+
+Both Auto settings start selected for an idle visit. The first search needs a
+deliberate start. The first unfunded block contains just its reward. During a
+search the moving light crosses one segment per target zero. The sealed strip
+counts the actual leading zeros in the stored hash. A find appears immediately
+in the ticker. Only verified leaderboard data supplies a rank.
+
+Payment trails start at the mined rows on acceptance. The rows stay visible
+for half a second after the last arrival. New and waiting payments remain in the
+live ledger through that transition. Replay is a visual action only.

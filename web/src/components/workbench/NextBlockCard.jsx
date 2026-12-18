@@ -98,7 +98,7 @@ function Track({ zeros, difficulty, label, hintProps = null }) {
   const pct = difficulty > 0 ? (reached / difficulty) * 100 : 0;
   const ticks = Array.from({ length: Math.max(0, difficulty - 1) }, (_, i) => ((i + 1) / difficulty) * 100);
   return (
-    <div className="next-block-track" role="img" aria-label={label} {...hintProps}>
+    <div className="next-block-track" data-peak={reached} role="img" aria-label={label} {...hintProps}>
       <span className="next-block-track-rail" />
       <span className="next-block-track-fill" style={{ width: `${pct}%` }} />
       {ticks.map(left => <span key={left} className="next-block-track-cp" style={{ left: `${left}%` }} />)}
@@ -130,7 +130,7 @@ function zeroStatus(zeros, difficulty, isWinner) {
 }
 
 export function NextBlockCard({
-  mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
+  panorama = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
   onStartDemo, onMine, onPause, onRemine, repair = null, miners = [], race = null, lastRound = null, payment = null,
   backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onRenameMiner, onShare, onOpenMiner, perMiner = {},
   slowMotion = false, onSlowMotion, loweringStartsNewChain = false, suggestion = null
@@ -202,12 +202,16 @@ export function NextBlockCard({
       <div className="next-block-head">
         <h2 className="next-block-title" {...term('next.title')}>Next block #{index}</h2>
         <span className="next-block-meta">{meta}</span>
+        {panorama && <details className="pan-target">
+          <summary>Target <b>{target}</b></summary>
+          {stepper}
+        </details>}
         {headStatus}
         {headAside}
       </div>
       {signature}
       <div className="next-block-actions">
-        {stepper}
+        {!panorama && stepper}
         <div className="next-block-action" role="group" aria-label="Mining controls">
           {action}
           {repeatToggle}
@@ -218,9 +222,10 @@ export function NextBlockCard({
         : isMining
           ? <LiveRace miners={miners} race={race} index={index} difficulty={difficulty} target={target} backedMiner={backedMiner} coach={coach}
             onShare={onShare} onOpenMiner={onOpenMiner} open={liveOpen} setOpen={setLiveOpen} wall={wall} setWall={setWall} />
-          : <LastRound payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
+          : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
             onCreateMiner={onCreateMiner} minersFull={minersFull} onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
+      {panorama && !isRepair && <div className="pan-reward">Next block reward · {formatAmount(reward)}</div>}
       {suggestion && <div className="next-block-suggestion">
         <span>Want a goal? Next mission: {suggestion.title}.</span>
         <button type="button" className="card-kit-btn is-sm" {...hint('next.start-mission', suggestion.title)} onClick={suggestion.onOpen}>Start mission</button>
@@ -254,7 +259,7 @@ function MinerNameField({ miner, onRename, onDone }) {
   );
 }
 
-function LastRound({ payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onCreateMiner, minersFull, onRenameMiner, onShare, onOpenMiner, perMiner }) {
+function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onCreateMiner, minersFull, onRenameMiner, onShare, onOpenMiner, perMiner }) {
   const [creating, setCreating] = useState(false);
   // The miner whose editor is open, by its position: a rename keeps the editor on it.
   const [editing, setEditing] = useState(null);
@@ -297,8 +302,11 @@ function LastRound({ payment, miners, lastRound, race, difficulty, backedMiner, 
                   <button type="button" className="next-block-who is-button" aria-expanded={open} {...hint('next.miner', miner.name)}
                     aria-label={`${miner.name}: hashpower, attempts and name`} onClick={() => setEditing(open ? null : index)}>{who}</button>
                 ) : <div className="next-block-who">{who}</div>}
-                <Track zeros={zeros} difficulty={d} hintProps={hint('next.progress')}
-                  label={result ? `${miner.name} reached ${zeros} of ${d} leading zeros` : `${miner.name} has not raced yet`} />
+                {panorama ? <div className="next-block-live">
+                  <CheckedHash hash={result?.hash} difficulty={d} />
+                  <Track zeros={zeros} difficulty={d} label={`${miner.name} reached ${zeros} of ${d} leading zeros`} />
+                </div> : <Track zeros={zeros} difficulty={d} hintProps={hint('next.progress')}
+                  label={result ? `${miner.name} reached ${zeros} of ${d} leading zeros` : `${miner.name} has not raced yet`} />}
                 <div className="next-block-lane-end">
                   <button type="button" className={`card-kit-btn is-sm${backed ? ' is-pressed' : coached ? '' : ' is-ghost'}`}
                     aria-pressed={backed ? 'true' : 'false'} {...hint('next.back', miner.name, backed)} onClick={() => onBack?.(backed ? null : miner.name)}>

@@ -1,6 +1,7 @@
 import { verifyWorkbenchProof } from './workbench-proof.acceptance.mjs';
 import { verifyFeeMission, verifyMerkleMission, verifySignatureMission } from './new-missions.acceptance.mjs';
 import { verifyConfirmationsMission, verifySignPaymentMission, verifyTwoNodesMission } from './chain-lab-missions.acceptance.mjs';
+import { verifyPanorama } from './panorama.acceptance.mjs';
 import { verifyMiningFeedback } from './mining-feedback.acceptance.mjs';
 import { verifyFeeMarketCounts, verifyNoticeLifetime } from './notices.acceptance.mjs';
 import { verifyMiningControlsAndSound } from './mining-controls.acceptance.mjs';
@@ -96,6 +97,7 @@ try {
  results.push(...await verifyWorkbenchProof(browser, baseURL, output));
  results.push(...await verifyMiningControlsAndSound(browser, baseURL, output));
  results.push(...await verifyMiningFeedback(browser, baseURL, output));
+ results.push(...await verifyPanorama(browser, baseURL, output));
  results.push(...await verifyNoticeLifetime(browser, baseURL, output));
  results.push(...await verifyFeeMarketCounts(browser, baseURL, output));
  results.push(...await verifyMissionVisibility(browser, baseURL, output));

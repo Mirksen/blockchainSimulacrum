@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { TransactionDetailsModal } from './TransactionDetailsModal';
 import { Participant } from '../lib/blockchain';
 import { WALLET_DERIVATION_PATH } from '../lib/wallet';
-import { Avatar } from './workbench/blockParts';
+import { Avatar, CopyButton } from './workbench/blockParts';
 import { hint, term } from '../lib/hints';
 
 // Wallet and miner colors that have a token in styles/tokens.css.
@@ -112,6 +112,18 @@ export function ParticipantDetailsModal({
                         <div className="details-modal-balance-label" {...term('details.balance')}>{coinName}</div>
                     </div>
 
+                    <div className="details-modal-section">
+                        <div className="details-modal-label" {...term('details.address')}>Wallet address <CopyButton look="card" text={participant.address} label="Copy address" /></div>
+                        <div className="details-modal-hash">{participant.address}</div>
+                    </div>
+
+                    <div className="details-modal-section">
+                        <div className="details-modal-label" {...term('details.public-key')}>Demo public key <CopyButton look="card" text={participant.publicKey} label="Copy public key" /></div>
+                        <div className="details-modal-hash">
+                            {participant.publicKey}
+                        </div>
+                    </div>
+
                     <div className="details-modal-stats">
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
@@ -173,6 +185,11 @@ export function ParticipantDetailsModal({
                         <div className="details-modal-label" {...term('details.coins')}>Coins ({coins.length} unspent {coins.length === 1 ? 'output' : 'outputs'})</div>
                         <p className="details-modal-note">The balance is calculated by adding these unspent outputs.</p>
                         {coins.length > 0 ? (
+                            <>
+                            <div className="wallet-parts" aria-hidden="true">
+                                {coins.map(coin => <i key={`${coin.txid}:${coin.vout}`} style={{ flexGrow: coin.value }}
+                                    title={`Block #${coin.blockIndex} · ${(coin.value / 1e8).toFixed(8)}`} />)}
+                            </div>
                             <ul className="details-modal-coins" aria-label="Unspent outputs">
                                 {coins.map(coin => (
                                     <li key={`${coin.txid}:${coin.vout}`} className="details-modal-coin">
@@ -182,19 +199,8 @@ export function ParticipantDetailsModal({
                                     </li>
                                 ))}
                             </ul>
+                            </>
                         ) : <div className="details-modal-empty">No unspent outputs</div>}
-                    </div>
-
-                    <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.address')}>Address</div>
-                        <div className="details-modal-hash">{participant.address}</div>
-                    </div>
-
-                    <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.public-key')}>Demo public key</div>
-                        <div className="details-modal-hash">
-                            {participant.publicKey}
-                        </div>
                     </div>
 
                     <div className="details-modal-section">
@@ -269,7 +275,7 @@ export function ParticipantDetailsModal({
                 </div>
             </div>
             {selectedTransaction && (
-                <TransactionDetailsModal
+                <TransactionDetailsModal height={blocks.length - 1} expanded
                     transaction={selectedTransaction.view}
                     blockIndex={selectedTransaction.blockIndex}
                     onClose={() => setSelectedTransaction(null)}

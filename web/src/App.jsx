@@ -17,8 +17,8 @@ import { TopBar } from './components/workbench/TopBar';
 import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
 import { RecordCelebration } from './components/workbench/RecordCelebration';
-import { SettingsDialog } from './components/workbench/SettingsDialog';
 import { LowerDifficultyDialog } from './components/workbench/LowerDifficultyDialog';
+import { SettingsDialog } from './components/workbench/SettingsDialog';
 import { Workbench } from './components/workbench/Workbench';
 import { MissionRail } from './components/workbench/MissionRail';
 import { StartChoice } from './components/StartChoice';
@@ -30,6 +30,7 @@ import { HintLayer } from './components/HintLayer';
 import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
+const Panorama = lazy(() => import('./components/workbench/Panorama'));
 const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
 const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
 const ParticipantDetailsModal = lazy(() => import('./components/ParticipantDetailsModal').then(module => ({ default: module.ParticipantDetailsModal })));
@@ -45,12 +46,12 @@ const INITIAL_CONFIG = {
   name: 'powfyicoin', miningDifficulty: 4, blockReward: 3.125, halvingEvent: 21,
   participants: ['Alice', 'Bob', 'Chris', 'Hal', 'Dorian', 'Laszlo'], miners: ['Hal', 'Dorian', 'Laszlo']
 };
-const VIEWS = { '': 'workbench', start: 'start', basics: 'basics', 'page-challenge': 'page-challenge', 'hash-lab': 'hash-lab', 'chain-lab': 'chain-lab', pool: 'pool' };
+const VIEWS = { panorama: 'panorama', '': 'workbench', start: 'start', basics: 'basics', 'page-challenge': 'page-challenge', 'hash-lab': 'hash-lab', 'chain-lab': 'chain-lab', pool: 'pool' };
 const RAIL_KEY = 'proofofwork-rail-collapsed';
 // Set by the first-visit invitation before the start question replaced it; read only to
 // keep earlier visitors away from the start question.
 const INTRO_KEY = 'proofofwork-missions-intro-seen';
-const VIEW_LABELS = { start: 'Start', basics: 'Basics', 'page-challenge': 'Page challenge', workbench: 'Workbench', 'hash-lab': 'Hash lab', 'chain-lab': 'Chain lab', pool: 'Leaderboard' };
+const VIEW_LABELS = { panorama: 'Panorama', start: 'Start', basics: 'Basics', 'page-challenge': 'Page challenge', workbench: 'Workbench', 'hash-lab': 'Hash lab', 'chain-lab': 'Chain lab', pool: 'Leaderboard' };
 // Views without the leaderboard ticker: the start question and the beginner course.
 const QUIET_VIEWS = ['start', 'basics', 'page-challenge'];
 
@@ -132,6 +133,7 @@ function App() {
   const [profile, setProfile] = useState(profileFromHash);
   const [winner, setWinner] = useState(null);
   const [coinName, setCoinName] = useState('powfyicoin');
+  const [restarting, setRestarting] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   // A manual lowering waits here until the learner confirms the new chain.
   const [lowerTo, setLowerTo] = useState(null);
@@ -342,6 +344,7 @@ function App() {
     expandRail();
     // A Basics scene lives only in the course: opening the missions goes there.
     if (guide?.view === 'basics') showMe();
+    else if (view === 'panorama') navigate('workbench');
   };
   // The answer to the start question: remembered, its skips replace those of an earlier
   // answer, and the learner lands on the first scene of the course or on the workbench.
@@ -402,16 +405,18 @@ function App() {
   const chainLesson = !railCollapsed && !proofSource && activeScreen.view === 'chain-lab';
   // Slow motion is a look at one miner in its drawer: leaving the workbench, closing the drawer
   // or opening another miner ends it.
-  const lookingAt = view === 'workbench' ? drawerMiner?.publicKey ?? null : null;
+  const panorama = view === 'panorama';
+  const atDesk = panorama || view === 'workbench';
+  const lookingAt = atDesk ? drawerMiner?.publicKey ?? null : null;
   useEffect(() => () => { actions.setSlowMotion(false); }, [actions, lookingAt]);
 
   return (
-    <div className={`app-shell${view === 'workbench' ? ' is-workbench' : ''}${view === 'workbench' && drawerMiner ? ' has-miner-drawer' : ''}${railCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
+    <div className={`app-shell${atDesk ? ' is-workbench' : ''}${panorama ? ' is-panorama' : ''}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${railCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
       onClickCapture={prepareSound} onKeyDownCapture={prepareSound}>
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>Skip to content</a>
       <HintLayer />
       <TopBar view={view} onNavigate={openView} coinName={coinName} theme={theme} onTheme={changeTheme}
-        muted={muted} onMuted={changeMuted} onReset={() => actions.reset()} onOpenSettings={() => setShowSettings(true)}
+        muted={muted} onMuted={changeMuted} onReset={() => panorama ? setRestarting(true) : actions.reset()} onOpenSettings={() => setShowSettings(true)}
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
       <UsageConsent />
       {!QUIET_VIEWS.includes(view) && <LeaderboardTicker onOpenPool={() => navigate('pool')} onBoard={onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
@@ -429,6 +434,9 @@ function App() {
             coach={touring ? null : coach} suggestion={suggestion}
             onOpen={open} onNavigate={openView} />}
           <Suspense fallback={<p role="status">Loading {VIEW_LABELS[view]}…</p>}>
+          {panorama && <Panorama session={session} coinName={coinName} identity={identity} boardRows={boardRows}
+              onOpen={open} onNavigate={openView} onReset={actions.reset} restarting={restarting} endRestart={() => setRestarting(false)} onSettings={() => setShowSettings(true)}
+              theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted} />}
           {view === 'basics' && <div className="wb-view">
             <BasicsCourse scene={scene} onSceneChange={id => navigate('basics', id)}
               onVisible={usageSharing && visibleMission ? seen : undefined}
@@ -454,7 +462,7 @@ function App() {
           </Suspense>
         </main>
       </div>
-      {winner && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} mined a block</span></div>}
+      {winner && !panorama && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} mined a block</span></div>}
       <RecordCelebration key={record?.id} record={record} name={record?.name} onClose={() => setRecord(null)}
         onOpenLeaderboard={() => openProfile(record.name)} />
       <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
@@ -468,16 +476,16 @@ function App() {
             onClose={() => setDetails(null)} participants={participants} describeTx={describeTx} coinName={coinName} />
         </Suspense>
       )}
-      {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal transaction={describeTx(pendingTx)} blockIndex={null}
+      {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={panorama} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
         onClose={() => setPendingTx(null)} coinName={coinName} />}
-      {blockTx && <TransactionDetailsModal transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
+      {blockTx && <TransactionDetailsModal expanded={panorama} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
         onClose={() => setBlockTx(null)} coinName={coinName} />}
       {wallet && <Suspense fallback={<p role="status">Loading wallet details…</p>}><ParticipantDetailsModal participant={wallet}
         balance={balances.find(b => b.name === wallet.name)} blocks={blocks} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
         onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
-      {view === 'workbench' && drawerMiner && <MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
+      {atDesk && drawerMiner && <MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
         progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} isMining={busy} winner={raceWinner} luck={luck}
         slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
         onOpenForkLab={() => { openMiner(null); navigate('chain-lab', 'fork'); }} />}

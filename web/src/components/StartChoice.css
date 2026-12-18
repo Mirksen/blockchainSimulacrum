@@ -43,3 +43,11 @@
   .start-choice-heading { margin-bottom: var(--s-4); }
   .start-choice-option { padding: var(--s-3); }
 }
+
+.start-panorama {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px;
+  margin-top: 12px; padding: 14px; color: var(--proof-color); border: 1px solid currentColor;
+  border-radius: var(--r-md); font-weight: 600; text-decoration: none;
+}
+.start-panorama span { color: var(--text-2); font-weight: normal; }
+.start-panorama:hover { background: var(--amber-bg); }

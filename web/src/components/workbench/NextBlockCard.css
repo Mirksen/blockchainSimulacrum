@@ -61,7 +61,7 @@
 }
 .next-block-suggestion .card-kit-btn { flex: none; }
 .next-block-winner { font-weight: 600; }
-.next-block-tgt { font-family: var(--mono); color: var(--green); font-weight: 700; }
+.next-block-tgt { font-family: var(--mono); color: var(--proof-color); font-weight: 700; }
 
 .next-block-lanes { display: grid; gap: 6px; margin-top: 10px; }
 .next-block-lane {
@@ -73,7 +73,7 @@
 .next-block-nm b { font-size: 13px; font-weight: 600; }
 .next-block-nm small { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
 .next-block-nm em { font-style: normal; }
-.next-block-nm em.is-win { color: var(--green); }
+.next-block-nm em.is-win { color: var(--proof-color); }
 .next-block-nm em.is-backed { color: var(--coach); }
 .next-block-lanes.is-compact { gap: 4px; margin-top: var(--s-2); }
 .next-block-lanes.is-compact .next-block-lane { min-height: 34px; }
@@ -87,7 +87,7 @@
 .next-block-track-rail { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: var(--panel-3); }
 .next-block-track-fill { position: absolute; left: 0; top: 6px; height: 4px; border-radius: 2px; background: var(--miner-color, var(--blue)); }
 .next-block-track-cp { position: absolute; top: 2px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--line-3); }
-.next-block-track-cp.is-goal { background: var(--green); }
+.next-block-track-cp.is-goal { background: var(--proof-color); }
 .next-block-track-runner {
   position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
   background: var(--miner-color, var(--blue)); border: 2px solid var(--bg-2);
@@ -99,7 +99,7 @@
   display: grid; place-items: center; width: 16px; height: 20px; border-radius: 4px;
   border: 1px solid var(--line-3); background: var(--panel-3); color: var(--text-2);
 }
-.next-block-hx-c.is-hit { border-color: var(--green-line); background: var(--green-bg); color: var(--green); font-weight: 700; }
+.next-block-hx-c.is-hit { border-color: var(--proof-color); background: var(--amber-bg); color: var(--proof-color); font-weight: 700; }
 .next-block-hx-rest { margin-left: 2px; color: var(--text-2); }
 
 .next-block-foot {
