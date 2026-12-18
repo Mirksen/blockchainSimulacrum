@@ -119,7 +119,7 @@ function proofProblem(candidate, nonce, hash) {
 
 const WALLET_NAME = /^[A-Za-z0-9]{2,16}$/;
 // Race lanes stay readable in the Next block card up to this many miners.
-export const MAX_MINERS = 4;
+export const MAX_MINERS = 6;
 export const MIN_HALVING_INTERVAL = 2;
 export const MAX_HALVING_INTERVAL = 100;
 // The factory default. The setter answers `invalid` for it (it is not the interval a learner
@@ -269,9 +269,10 @@ export class Blockchain {
     // The new miner joins with the average hashpower of the enabled miners: an equal share.
     const racing = this.getActiveMiners();
     const result = this.addNamed(name, true);
-    // Three default miners leave room for one more: it gets the spare miner color.
+    // Give added miners distinct colors that survive a rename or reload.
     if (result.success) {
-      result.participant.colorKey = 'spare';
+      const used = new Set(this.participants.filter(p => p.isMiner).map(p => p.colorKey));
+      result.participant.colorKey = ['spare', 'sea', 'rose'].find(key => !used.has(key)) ?? 'spare';
       if (racing.length) result.participant.hashpower = clampHashpower(racing.reduce((sum, p) => sum + p.hashpower, 0) / racing.length);
     }
     return result;

@@ -44,6 +44,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
           </li>
         ))}
       </ul>
+      <a className="start-panorama" href="#/panorama">Open Panorama <span>Watch mining and payments together →</span></a>
       <details className="start-questions">
         <summary {...hint('lesson.questions')}>Try a question</summary>
         {QUESTIONS.map(([view, lesson, title]) => <a key={lesson} href={`#/${view}/${lesson}`}

@@ -1,6 +1,6 @@
 // The color of a wallet or miner: fixed when it is created (its first name, lowercased, or
-// 'spare' for a miner the learner creates), so a rename keeps it. Created wallets have none.
-export const COLOR_KEYS = Object.freeze(['hal', 'dorian', 'laszlo', 'spare', 'alice', 'bob', 'chris']);
+// a spare color for an added miner), so a rename keeps it. Created wallets have none.
+export const COLOR_KEYS = Object.freeze(['hal', 'dorian', 'laszlo', 'spare', 'sea', 'rose', 'alice', 'bob', 'chris']);
 
 export function colorKeyOf(key) {
   const lower = String(key ?? '').toLowerCase();

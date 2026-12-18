@@ -53,7 +53,7 @@
   --hal: #e1eaf8;
   --dorian: #a78bfa;
   --laszlo: #f472b6;
-  --spare: #2dd4bf;
+  --spare: #2dd4bf; --sea: #83b9fc; --rose: #fea28a;
   --alice: #93c5fd;
   --bob: #86efac;
   --chris: #7dd3fc;
@@ -165,7 +165,7 @@ html[data-theme="light"] {
   --hal: #43546e;
   --dorian: #7c3aed;
   --laszlo: #be185d;
-  --spare: #0f766e;
+  --spare: #0f766e; --sea: #305cab; --rose: #9c3d37;
   --alice: #1f62d1;
   --bob: #15803d;
   --chris: #0e7490;
@@ -233,4 +233,53 @@ html[data-theme="light"] {
   --seal-face: radial-gradient(ellipse at 68% 12%, #425a9d, #192e68 64%, #0e1943);
   --seal-ink: #d3ecff;
   --seal-stage: radial-gradient(ellipse at top, #283c67, #0b1220);
+}
+
+:root { --proof-color: #ffab4a; }
+html[data-theme="light"] { --proof-color: #bf4900; }
+/* Panorama */
+.app-shell.is-panorama {
+  --bg: #101113; --bg-2: #141517; --panel: #17181a; --panel-2: #1d1e21; --panel-3: #26272a;
+  --line: #323336; --line-2: #2b2c2e; --line-3: #444548;
+  --text: #faf8f5; --text-2: #cbc9c6; --text-3: #aaa9ac;
+  --blue: #ffac50; --blue-2: #ffbf6c; --blue-bg: #ffab4a1a; --blue-line: #ffa64b55;
+  --blue-glow: #ffab4a44; --on-accent: #1d1308; --focus: var(--blue);
+  --coach: var(--blue);
+}
+html[data-theme="light"] .app-shell.is-panorama {
+  --bg: #f3f4f6; --bg-2: #fafafa; --panel: white; --panel-2: #f2f3f5; --panel-3: #e8eaee;
+  --line: #d3d5d9; --line-2: #e1e2e4; --line-3: #bcbfc3;
+  --text: #141518; --text-2: #393b41; --text-3: #56595e;
+  --blue: #191a1d; --blue-2: #323438; --on-accent: white; --blue-bg: #191a1d0d; --blue-line: #191a1d40;
+}
+:root {
+  --lamp-label: #ffb047;
+  --lamp-caption: #ffd9ac;
+  --lamp-seam: #321909;
+  --lamp-groove: #14141a99;
+  --lamp-edge: #fff8;
+  --lamp-warm: #ff922b;
+  --lamp-core: #ffd474;
+  --lamp-rim: #ff8b22;
+  --lamp-halo: #ff8e1c;
+  --lamp-wash: #fa71185c;
+  --lamp-fire: #ff8414;
+  --lamp-glow: #ffa13c99;
+  --lamp-spill: #ff9a283d;
+  --lamp-glint: #fff5b7;
+  --lamp-beam: #ffac34a8;
+  --lamp-flare: #ff7b13;
+  --lamp-flash: #ffa531;
+  --lamp-helmet: #ff9d28;
+  --lamp-skin: #ffcc8f;
+  --lamp-ink: #28150e;
+  --lamp-shine: #fff3ac;
+  --lamp-ore: #b75819;
+  --lamp-steel: #ffe38b;
+  --lamp-chips: #ffbc46;
+  --lamp-floor: #f1932912;
+  --lamp-win: #ff9415aa;
+  --lamp-shadow: #0005;
+  --lamp-star: #ffcb74;
+  --lamp-spark: #ff870c;
 }

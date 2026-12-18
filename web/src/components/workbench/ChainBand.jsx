@@ -113,7 +113,7 @@ function FullHash({ hash, miss = 0 }) {
   );
 }
 
-function Tile({ view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace }) {
+function Tile({ winner, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace }) {
   const tipId = useId();
   const [dismissed, setDismissed] = useState(false);
   const face = useRef(null);
@@ -135,7 +135,7 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
       <span className="chain-band-num" aria-hidden="true">#{view.index}<EpochMarks events={events} /></span>
       <button ref={face} type="button" className="chain-band-tile-face" aria-pressed={selected && pinned} aria-describedby={tipId}
         aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
-        <BlockModel hash={view.storedHash} />
+        <BlockModel hash={view.storedHash} winner={winner} />
         <span className="chain-band-tile-top">
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
@@ -193,7 +193,7 @@ function Tile({ view, views, newest, selected, pinned, repairPosition, shade, on
 // Compact tile below 1024 px (web/DESIGN.md, "Screen sizes"): number, miner and short
 // hash on a small block; a tap selects it like a full tile and the Block card below
 // carries the details, so there is no tooltip.
-function MiniTile({ view, newest, selected, pinned, repairPosition, shade, onSelect, pace }) {
+function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shade, onSelect, pace }) {
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', 'is-mini', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
@@ -207,7 +207,7 @@ function MiniTile({ view, newest, selected, pinned, repairPosition, shade, onSel
       ) : null}
       <button type="button" className="chain-band-tile-face" aria-pressed={selected && pinned}
         aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
-        <BlockModel hash={view.storedHash} />
+        <BlockModel hash={view.storedHash} winner={winner} />
         <span className="chain-band-tile-top">
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
@@ -230,7 +230,7 @@ function MiniCandidate({ candidate }) {
   const state = candidate.state ?? 'idle';
   return (
     <div className={`chain-band-cand is-mini is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
-      <BlockModel />
+      <BlockModel difficulty={candidate.difficulty} mining={state === 'mining'} tries={candidate.attempts} />
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
       </span>
@@ -259,7 +259,7 @@ function Candidate({ candidate, upcoming = [] }) {
   return (
     <div className={`chain-band-cand is-${state}`} role="group" aria-label={[copy.label, ...ahead.map(mark => mark.title)].join('; ')}
       aria-busy={state === 'mining' || undefined} {...hint('chain.candidate')}>
-      <BlockModel />
+      <BlockModel difficulty={candidate.difficulty} mining={state === 'mining'} tries={candidate.attempts} />
       <span className="chain-band-num" aria-hidden="true">#{candidate.index}</span>
       <span className="chain-band-tile-top">
         <span className="chain-band-tag">{copy.tag}</span><span className="chain-band-time">{copy.time}</span>
@@ -290,7 +290,7 @@ const END_SLACK = 48;
 export function ChainBand({
   views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
   keyFigures, events = {}, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], compact = false,
-  viewSwitch = null, foundHash = null
+  viewSwitch = null, foundHash = null, title = null
 }) {
   const stripId = useId();
   const scrollRef = useRef(null);
@@ -361,7 +361,7 @@ export function ChainBand({
     <section className={`chain-band${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}`} aria-label="Chain">
       <div className="chain-band-inner">
         <div className={`chain-band-header chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
-          <h2 {...term('chain.title')}>Chain</h2>
+          {title ?? <h2 {...term('chain.title')}>Chain</h2>}
           <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact={compact} />
           {!(compact && healthOpen) && <KeyFigures keyFigures={keyFigures} className="chain-band-stats" short={compact} />}
           {viewSwitch}
@@ -373,7 +373,7 @@ export function ChainBand({
             <div className="chain-band-row">
               {views.map(view => {
                 const position = repairOrder.indexOf(view.index) + 1;
-                const tile = { view, newest: view.index === newestIndex, selected: selectedIndex === view.index, pinned,
+                const tile = { view, winner: !view.isGenesis && view.storedHash === foundHash ? view.minerName : null, newest: view.index === newestIndex, selected: selectedIndex === view.index, pinned,
                   repairPosition: position || null, shade: shadeOf(view), onSelect };
                 return (
                   <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${!view.isGenesis && view.storedHash === foundHash ? ' is-found' : ''}`} data-index={view.index}>

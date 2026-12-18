@@ -23,7 +23,7 @@ function captureReward() {
 
 // Load visual effects only in the simulator. A late chunk must never resurrect
 // an old session or delay the ledger and its text feedback.
-export function useFlights(session, moment) {
+export function useFlights(session, moment, panorama = false) {
   const clock = useRef(null);
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -64,6 +64,7 @@ export function useFlights(session, moment) {
         active.clear();
         return;
       }
+      if (panorama) return;
       const demo = events.some((e) => e.type === 'block-accepted' && e.demo);
       const created = events.find((e) => e.type === 'transaction-created');
       if (!demo && !created) return;
@@ -86,11 +87,12 @@ export function useFlights(session, moment) {
       clock.current?.dispose();
       clock.current = null;
     };
-  }, [session]);
+  }, [session, panorama]);
   useLayoutEffect(() => {
-    if (!moment?.winnerKey || !clock.current) return;
+    if (panorama && moment?.payments?.length) clock.current?.payments(moment.payments, 60, null, true);
+    if (moment?.replay || !moment?.winnerKey || !clock.current) return;
     const origin = captureReward();
     if (origin) clock.current.reward(origin);
-  }, [moment]);
+  }, [moment, panorama]);
   return useCallback((tx, row) => clock.current?.payments([tx], 55, row), []);
 }

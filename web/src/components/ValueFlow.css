@@ -1,0 +1,8 @@
+.value-flow { margin: 12px 0; color: var(--text-2); }
+.value-flow svg { display: block; width: 100%; height: 66px; fill: currentColor; }
+.value-flow path { opacity: .8; }
+.value-flow [data-kind=payment] { color: var(--proof-color); }
+.value-flow [data-kind=change] { color: var(--green); }
+.value-flow [data-kind=fee] { color: var(--text-3); }
+.value-flow figcaption { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; text-transform: capitalize; }
+.value-flow span:first-child { margin-right: auto; }

@@ -1,6 +1,6 @@
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainTimeline } from './ChainTimeline';
 import { ChainViewSwitch } from './ChainViewSwitch';
@@ -9,7 +9,6 @@ import { NextBlockCard } from './NextBlockCard';
 import { MinerName } from './MinerName';
 import { WalletsCard } from './WalletsCard';
 import { MempoolCard } from './MempoolCard';
-import { ActivityCard } from './ActivityCard';
 import { BlockTransactions } from './BlockTransactions';
 import { buildBlockViews } from './blockView';
 import { readChainView, storeChainView } from '../../lib/chainView';
@@ -21,6 +20,9 @@ import { eventNote } from './keyFigureText';
 import { colorOf } from './minerColors';
 import './Workbench.css';
 import './WalletFeedback.css';
+
+// The secondary activity panel is only visible on tall desktop screens.
+const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ default: module.ActivityCard })));
 
 // The workbench view (web/DESIGN.md, "Information architecture"): chain band and
 // card grid; App frames it with the mission rail. It turns the snapshot of the workbench
@@ -78,7 +80,7 @@ function WorkbenchNotes({ events, blocks, halvingInterval, targetSeconds, coinNa
   return notes.length > 0 && <aside className="wb-notes" aria-label="What changed"><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
 }
 
-export function Workbench({ session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
+export function Workbench({ panorama, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
     halvingInterval, targetSeconds, nextBlock, loweringStartsNewChain, canAddMiner, chainValid, run, progress, raceWinner, backedMiner, settings, repeating,
@@ -97,12 +99,13 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
   const [blockMoment, setBlockMoment] = useState(null);
   const [lastFind, setLastFind] = useState(null);
   const [traced, traceWallet] = useState(null);
-  const inspectPayment = useFlights(session, blockMoment);
+  const inspectPayment = useFlights(session, blockMoment, !!panorama);
   useEffect(() => followBlocks(session, (events, movements) => {
     for (const event of events) {
       if (event.type === 'block-accepted') {
         const winnerKey = session.getSnapshot().balances.find(row => row.isMiner && row.name === event.winner)?.publicKey;
-        const found = { hash: event.block.hash, index: event.index, winnerKey, movements,
+        const payments = event.block.transactions.slice(1).map(session.getSnapshot().describeTx);
+        const found = { payments, hash: event.block.hash, index: event.index, winnerKey, movements,
           changes: event.demo ? [] : [event.retarget && { kind: 'difficulty', index: event.index + 1, from: event.retarget.from, to: event.retarget.to },
             event.halved && { kind: 'halving', index: event.index }].filter(Boolean) };
         setLastFind(found);
@@ -137,12 +140,13 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
     setRepairFocus(null);
     setSelectedIndex(current => (current === index ? null : index));
   };
+  const inspect = panorama?.inspect ?? onSelect;
   const onToggleHealth = () => setHealthOpen(open => !open);
   const onDismissNote = key => setDismissedNotes(current => new Set(current).add(key));
   const openChainLab = () => onNavigate?.('chain-lab');
   const openMiner = name => onOpen?.({ kind: 'miner', name });
   // A repair shows its block only while the chain is invalid; a click on a tile outranks it.
-  const shownIndex = !chainValid && repairFocus !== null ? repairFocus : selectedIndex;
+  const shownIndex = panorama ? panorama.index : !chainValid && repairFocus !== null ? repairFocus : selectedIndex;
   const held = shownIndex !== null && shownIndex === selectedIndex;
   const compact = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
   const [chainView, setChainView] = useState(readChainView);
@@ -172,8 +176,8 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
 
   const mode = busy ? 'mining' : fresh ? 'fresh' : repair ? 'repair' : 'idle';
   const candidate = {
-    index: nextIndex, txCount: template.included.length,
-    state: minesNew ? 'mining' : repair ? 'paused' : fresh ? 'fresh' : 'idle',
+    index: nextIndex, difficulty, txCount: template.included.length,
+    state: minesNew ? 'mining' : repair ? 'paused' : fresh && !panorama ? 'fresh' : 'idle',
     elapsedMs: progress.total?.elapsedMs, attempts: progress.total?.iterations, slow: busy && settings.slowMotion
   };
   const miners = participants.filter(p => p.isMiner && p.minerEnabled)
@@ -190,7 +194,7 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
   };
 
   const selected = shownIndex !== null && blocks[shownIndex] ? shownIndex : height;
-  const pinned = held && selected === shownIndex;
+  const pinned = panorama ? panorama.index !== null : held && selected === shownIndex;
   const block = blocks[selected];
   const selectedView = views[selected];
   const selectedBlock = block ? {
@@ -221,9 +225,9 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
     return { id: view.txid, tx, from: view.from, to: view.to, amount: view.amount, reference: view.memo, inputs: view.inputs.length,
       change: view.change, fee: view.fee, size: view.size, rate: entry?.rate ?? null, waits: template.reasons[index] ?? null };
   });
-  const incoming = incomingPayments(pending);
+  const incoming = panorama ? null : incomingPayments(pending);
   const replay = !busy && chainValid && !blockMoment && lastFind && lastFind.hash === blocks.at(-1)?.hash
-    ? () => setBlockMoment({ ...lastFind, changes: [] }) : null;
+    ? () => setBlockMoment({ ...lastFind, changes: [], replay: !!panorama }) : null;
   const space = { bytes: template.bytes, capacity: template.space, included: template.included.length, total: memPool.length };
   let payment = null;
   if (lastRound?.manualTxid) {
@@ -281,55 +285,60 @@ export function Workbench({ session, coinName, identity, boardRows, coach, sugge
   const selectedTransactions = selectedBlock ? (blocks[selected]?.transactions ?? []).map(describeTx) : [];
   const repairOrder = repair && !repair.undoOnly ? repair.order : [];
 
+  const Inspector = panorama?.Inspector;
+  const Pool = panorama?.Pool ?? MempoolCard;
+  const selection = (
+    <SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
+      edit={edits.length ? edits : null} onOpenDetails={index => onOpen?.({ kind: 'block', index })} onOpenChainLab={openChainLab}
+      onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
+      <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
+        onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
+        onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
+    </SelectedBlockCard>
+  );
   return (
     <>
     {error && <div role="alert" className="wb-error">{error}</div>}
-    <KeyFigureBar keyFigures={keyFigures} height={height} />
+    {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
-        <ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={onSelect}
-          onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
+        <ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+          onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={<ChainViewSwitch view="list" onChange={switchView} />} />
       ) : (
-        <ChainBand views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={onSelect}
-          keyFigures={keyFigures} events={fresh ? {} : events} foundHash={blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
+        <ChainBand title={panorama?.title} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+          keyFigures={keyFigures} events={fresh ? {} : events} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} compact={compact}
           viewSwitch={compact ? <ChainViewSwitch view="row" onChange={switchView} /> : null} />
       )}
     </div>
     <div className="wb-grid">
-      <div className="wb-selected" data-tour="block">
-        <SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
-          edit={edits.length ? edits : null} onOpenDetails={index => onOpen?.({ kind: 'block', index })} onOpenChainLab={openChainLab}
-          onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
-          <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
-            onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
-            onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
-        </SelectedBlockCard>
-      </div>
+      {Inspector
+        ? panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>
+        : <div className="wb-selected" data-tour="block">{selection}</div>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
-        <NextBlockCard mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
-          reward={nextBlock.subsidy / 1e8} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
+        <NextBlockCard panorama={!!panorama} mode={panorama && fresh ? 'idle' : mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
+          reward={nextBlock.subsidy / 1e8 + (panorama ? pendingFees : 0)} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
           backedMiner={backedMiner} onBack={actions.backMiner} coach={workbenchCoach} suggestion={suggestion}
           onCreateMiner={actions.createMiner} onRenameMiner={actions.renameMiner} onShare={actions.setMinerShare} onOpenMiner={openMiner} perMiner={progress.perMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
-          signature={<MinerName identity={identity} rows={boardRows} locked={busy} />} />
+          signature={!panorama && <MinerName identity={identity} rows={boardRows} locked={busy} />} />
       </div>
       <div className="wb-wallets" data-tour="wallets">
-        <WalletsCard onReplay={replay} trace={traceWallet} incoming={incoming} pulse={blockMoment?.hash}
+        <WalletsCard onReplay={panorama ? null : replay} trace={traceWallet} incoming={incoming} pulse={blockMoment?.hash}
           wallets={wallets} coinName={coinName} onOpenWallet={name => onOpen?.({ kind: 'wallet', name })} onCreateWallet={actions.createWallet} />
       </div>
       <div className="wb-mempool" data-tour="mempool">
-        <MempoolCard traced={traced} people={wallets} transactions={pending} space={space} nextIndex={nextIndex} mining={minesNew} remining={remining} participants={participants.map(p => p.name)}
+        <Pool {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} nextIndex={nextIndex} mining={minesNew} remining={remining} participants={participants.map(p => p.name)}
           coinName={coinName} reward={nextBlock.subsidy / 1e8 + pendingFees} onCreateTransaction={actions.createTransaction}
           onPreviewTransaction={previewTransaction} onOpenTransaction={tx => onOpen?.({ kind: 'transaction', tx, blockIndex: null })}
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>
-      <div className="wb-activity">
-        <ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} />
-      </div>
+      {!panorama && <div className="wb-activity">
+        <Suspense fallback={null}><ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} /></Suspense>
+      </div>}
     </div>
     <WorkbenchNotes key={blocks[1]?.hash ?? 'fresh'} events={events} blocks={blocks} halvingInterval={halvingInterval}
       targetSeconds={targetSeconds} coinName={coinName} blockMoment={blockMoment} dismissed={dismissedNotes} onDismiss={onDismissNote} />

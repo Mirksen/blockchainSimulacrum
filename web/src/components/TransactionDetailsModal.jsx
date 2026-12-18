@@ -1,5 +1,8 @@
+import { lazy, Suspense } from 'react';
 import { Modal } from './Modal';
 import { hint, term } from '../lib/hints';
+
+const ValueFlow = lazy(() => import('./ValueFlow'));
 
 const CloseIcon = () => (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
@@ -52,7 +55,7 @@ function ScriptRow({ label, kind, asm }) {
 }
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ transaction, blockIndex, onClose, coinName = 'powfyicoin' }) {
+export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, onClose, coinName = 'powfyicoin' }) {
     if (!transaction) return null;
     const { coinbase, inputs, outputs, fee, signed } = transaction;
     const signature = coinbase ? { text: 'No signature required for a coinbase', short: 'None', tone: '' }
@@ -77,6 +80,12 @@ export function TransactionDetailsModal({ transaction, blockIndex, onClose, coin
                         <div className="details-modal-amount-label">{coinbase ? `${coinName} to ${transaction.to}` : `${coinName} from ${transaction.from} to ${transaction.to}`}</div>
                     </div>
 
+                    {expanded && <div className="pan-summary">
+                        <span>{transaction.size} bytes</span>
+                        {!coinbase && fee !== null && <span>Fee {coins(fee)}</span>}
+                        <span>{blockIndex == null ? 'Unconfirmed' : height === blockIndex ? '1 confirmation' : (height - blockIndex + 1) + ' confirmations'}</span>
+                    </div>}
+                    {expanded && !coinbase && <Suspense fallback={null}><ValueFlow transaction={transaction} /></Suspense>}
                     <div className="details-modal-flow">
                         <div className="details-modal-flow-side">
                             <div className="details-modal-label" {...term('details.inputs')}>Inputs ({coinbase ? 0 : inputs.length})</div>
@@ -108,7 +117,7 @@ export function TransactionDetailsModal({ transaction, blockIndex, onClose, coin
                         <div className={`details-modal-sig ${signature.tone}`}>{signature.text}</div>
                     </div>
 
-                    <details className="details-modal-more">
+                    <details open={expanded} className="details-modal-more">
                         <summary {...hint('details.scripts')}>Scripts</summary>
                         {coinbase && <ScriptRow label="Coinbase scriptSig" kind="coinbase" asm={transaction.coinbaseScriptAsm} />}
                         {inputs.map((input, index) => (
@@ -120,7 +129,7 @@ export function TransactionDetailsModal({ transaction, blockIndex, onClose, coin
                         {outputs.map(output => <ScriptRow key={output.index} label={`Output ${output.index} scriptPubKey`} kind="pubkey" asm={output.scriptAsm} />)}
                     </details>
 
-                    <details className="details-modal-more">
+                    <details open={expanded} className="details-modal-more">
                         <summary {...hint('details.raw')}>Raw bytes ({transaction.size} bytes)</summary>
                         <div className="details-modal-hash is-small"><code>{transaction.hex}</code></div>
                     </details>

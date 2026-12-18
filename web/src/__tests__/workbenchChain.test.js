@@ -92,12 +92,12 @@ describe('addMiner', () => {
     expect(chain.participants).toHaveLength(3);
   });
 
-  it('stops at four miners, counting miners that are switched off', () => {
+  it('stops at six miners, counting miners that are switched off', () => {
     const chain = setup();
-    expect(['Two2', 'Three3', 'Four4'].map(name => chain.addMiner(name).success)).toEqual([true, true, true]);
+    expect(['Two2', 'Three3', 'Four4', 'Five5', 'Six6'].map(name => chain.addMiner(name).success)).toEqual([true, true, true, true, true]);
     chain.toggleMiner('Two2');
-    expect(chain.addMiner('Five5')).toEqual({ success: false, error: 'At most 4 miners race in this simulation.' });
-    expect(chain.addWallet('Five5').success).toBe(true);
+    expect(chain.addMiner('Seven7')).toEqual({ success: false, error: 'At most 6 miners race in this simulation.' });
+    expect(chain.addWallet('Seven7').success).toBe(true);
   });
 });
 

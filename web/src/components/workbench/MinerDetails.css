@@ -22,7 +22,7 @@
 
 /* hashes and the attempt stream */
 .miner-hash { font-family: var(--mono); color: var(--text-3); }
-.miner-hash-hit { color: var(--green); font-weight: 700; }
+.miner-hash-hit { color: var(--proof-color); font-weight: 700; }
 .miner-hash-miss { color: var(--red); }
 .miner-stream {
   --row: 19px;
@@ -36,10 +36,10 @@
 .miner-stream-hash { overflow: hidden; text-overflow: ellipsis; }
 .miner-stream-zeros { text-align: right; color: var(--text-3); }
 .miner-stream-row.is-some { background: color-mix(in srgb, var(--green) 6%, transparent); }
-.miner-stream-row.is-some .miner-stream-zeros { color: var(--green); }
+.miner-stream-row.is-some .miner-stream-zeros { color: var(--proof-color); }
 .miner-stream-row.is-close { background: var(--green-bg); }
 .miner-stream-row.is-close .miner-hash { color: var(--text-2); }
-.miner-stream-row.is-close .miner-stream-zeros { color: var(--green); font-weight: 700; }
+.miner-stream-row.is-close .miner-stream-zeros { color: var(--proof-color); font-weight: 700; }
 .miner-stream-row.is-win { background: var(--green); }
 .miner-stream-row.is-win, .miner-stream-row.is-win * { color: var(--on-light); font-weight: 700; }
 
@@ -88,7 +88,7 @@
 .miner-hist-cols { display: flex; align-items: flex-end; gap: 10px; height: 110px; padding-top: 16px; }
 .miner-hist-col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .miner-hist-bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--miner-color, var(--blue)); opacity: .85; }
-.miner-hist-col.is-goal .miner-hist-bar { background: var(--green); }
+.miner-hist-col.is-goal .miner-hist-bar { background: var(--proof-color); }
 .miner-hist-exp { position: absolute; left: -3px; right: -3px; margin-bottom: 18px; border-top: 2px dashed var(--text-2); }
 .miner-hist-n { position: absolute; top: -16px; font: 10px var(--mono); color: var(--text-2); }
 .miner-hist-label { height: 18px; font: 11px/18px var(--mono); color: var(--text-3); }
