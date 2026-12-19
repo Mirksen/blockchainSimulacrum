@@ -5,6 +5,7 @@ import { inspectChain, remineBlock, sampleChain } from '../lib/chainLab';
 import { SEARCH_LIMIT } from '../lib/hashLab';
 import { LessonLink } from './LessonLink';
 import { CoachMark } from './workbench/CoachMark';
+import { BlockModel } from './workbench/BlockModel';
 import { ForkExperiment } from './ForkExperiment';
 import { NodeViews } from './NodeViews';
 import { DoubleSpendExperiment } from './DoubleSpendExperiment';
@@ -25,6 +26,17 @@ const INTROS = {
   merkle: 'Use a block header and a few sibling hashes to check that a payment is in the block.',
   keys: 'A private key signs a payment; anyone can check the signature with the matching public key.'
 };
+
+// A stale link breaks this block, not its stored seal. A descendant can
+// still have both an intact seal and a matching link.
+function repairDisplay(check) {
+  if (check.valid) return { tone: 'intact', caption: 'Sealed' };
+  if (check.error) return { tone: 'broken', caption: 'Invalid nonce' };
+  if (!check.hashMatches) return { tone: 'broken', caption: 'Hash mismatch', lifted: true };
+  if (!check.linkMatches) return { tone: 'broken', caption: 'Broken link' };
+  if (!check.workValid) return { tone: 'broken', caption: 'Target missed' };
+  return { tone: 'dependent', caption: 'Built on a broken block' };
+}
 
 export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = null, experiment, onExperimentChange, proofSource = null, onUseExample }) {
   const [localExperiment, setLocalExperiment] = useState(() => experimentOf(coach?.mission));
@@ -52,6 +64,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
   const checks = inspectChain(blocks);
   const consistent = checks.every(check => check.valid);
   const firstBroken = checks.findIndex(check => !check.valid);
+  const displays = checks.map(repairDisplay);
 
   function cancel() {
     active.current?.abort();
@@ -137,26 +150,51 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
         onLessonEvent={proofSource ? undefined : lessonEvent} coach={proofSource ? null : coach} /> : <>
     <div className="chain-lab-summary">
       <p className={consistent ? 'chain-lab-positive' : 'chain-lab-negative'}><strong {...term('lab.chain.status', consistent)}>{consistent ? 'Toy chain consistent' : 'Toy chain inconsistent'}</strong></p>
+      <p className="chain-lab-feedback" role="status">{feedback}</p>
       <button className="btn btn-default" {...hint('lab.chain.reset')} onClick={reset}>Reset chain lab</button>
     </div>
-    <p className="chain-lab-help">Change Block 1’s data, then re-mine blocks 1, 2 and 3. Each hash must start with a hex zero. Editing data leaves stored hashes and links unchanged.</p>
+    <ol className="chain-lab-trace" aria-label="Stored seals and links">
+      {blocks.map((block, index) => {
+        const { tone, caption, lifted } = displays[index];
+        return <li key={block.number} data-state={tone}>
+          <div className="chain-lab-housing">
+            {index > 0 && <span className="chain-lab-link" data-broken={!checks[index].linkMatches} aria-hidden="true" />}
+            <div className="chain-lab-model" data-lifted={!!lifted}>
+              <BlockModel hash={block.hash} />
+              <span className="chain-lab-screen">#{block.number}<span aria-hidden="true"> {block.hash.slice(0, 6)}…</span></span>
+            </div>
+          </div>
+          <span className="chain-lab-caption">{caption}</span>
+        </li>;
+      })}
+    </ol>
     <ol className="chain-lab-blocks">
       {blocks.map((block, index) => {
         const check = checks[index];
         return <li key={block.number}>
-          <article aria-labelledby={`chain-block-${index}-title`} className="chain-lab-block">
+          <article aria-labelledby={`chain-block-${index}-title`} className="chain-lab-block" data-state={displays[index].tone}>
             <header><h3 id={`chain-block-${index}-title`}>Block {block.number}</h3>
-              <span className={check.valid ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.valid', check.valid)}>{check.valid ? 'Valid through here' : 'Invalid through here'}</span></header>
+              <span {...term('lab.chain.valid', check.valid)}>{check.valid ? 'Valid through here' : 'Invalid through here'}</span></header>
             <label htmlFor={`chain-data-${index}`}>Block {block.number} data</label>
             <CoachMark target={index === 0 ? 'chain-lab.block-1' : undefined} coach={index === 0 ? coach : null}>
               <textarea id={`chain-data-${index}`} rows={2} maxLength={300} value={block.data} {...hint('lab.chain.data', block.number)}
                 onChange={event => edit(index, { data: event.target.value })} />
             </CoachMark>
-            <label htmlFor={`chain-nonce-${index}`} {...term('lab.chain.nonce')}>Block {block.number} nonce</label>
-            <input id={`chain-nonce-${index}`} inputMode="numeric" value={block.nonce}
-              aria-invalid={!!check.error} aria-describedby={check.error ? `chain-error-${index}` : undefined} {...hint('lab.chain.nonce')}
-              onChange={event => edit(index, { nonce: event.target.value })} />
+            <div className="chain-lab-nonce">
+              <label htmlFor={`chain-nonce-${index}`} {...term('lab.chain.nonce')}>Block {block.number} nonce</label>
+              <input id={`chain-nonce-${index}`} inputMode="numeric" value={block.nonce}
+                aria-invalid={!!check.error} aria-describedby={check.error ? `chain-error-${index}` : undefined} {...hint('lab.chain.nonce')}
+                onChange={event => edit(index, { nonce: event.target.value })} />
+            </div>
             {check.error && <p id={`chain-error-${index}`} className="chain-lab-negative" role="alert">{check.error}</p>}
+            <CoachMark target={index === firstBroken ? 'chain-lab.remine' : undefined} coach={index === firstBroken ? coach : null}>
+              {/* One wrapper in both states, so the button stays the same node and keeps its focus. */}
+              <span className="hint-wrap" {...(searching === index ? hint('lab.chain.stop') : hint('lab.chain.remine', block.number))}>
+                {searching === index ? <button className="btn btn-negative" onClick={() => active.current?.abort()}>Stop search</button>
+                  : <button className={`btn ${searching === null && index === (consistent ? 0 : firstBroken) ? 'btn-emphasized' : 'btn-default'}`}
+                    disabled={!!check.error || searching !== null} onClick={() => mine(index)}>Re-mine Block {block.number}</button>}
+              </span>
+            </CoachMark>
             <dl className="chain-lab-hashes">
               <dt {...term('lab.chain.previous', index === 0)}>Previous stored hash{index === 0 ? ' (starting anchor)' : ''}</dt><dd><code>{block.previousHash}</code></dd>
               <dt {...term('lab.chain.stored')}>Stored hash</dt><dd><code>{block.hash}</code></dd>
@@ -165,15 +203,8 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
               <li className={check.hashMatches ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-hash', check.hashMatches)}>{check.hashMatches ? 'Hash matches input' : 'Hash does not match input'}</li>
               <li className={check.workValid ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-target', check.workValid)}>{check.workValid ? 'Stored hash meets target' : 'Stored hash misses target'}</li>
               <li className={check.linkMatches ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-link', check.linkMatches)}>{check.linkMatches ? 'Previous link matches' : 'Previous link does not match'}</li>
-              {index > 0 && <li className={check.ancestorsValid ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-ancestors', check.ancestorsValid)}>{check.ancestorsValid ? 'Earlier blocks valid' : 'Earlier block invalid'}</li>}
+              {index > 0 && <li className={check.ancestorsValid ? 'chain-lab-positive' : 'chain-lab-dependent'} {...term('lab.chain.check-ancestors', check.ancestorsValid)}>{check.ancestorsValid ? 'Earlier blocks valid' : 'Earlier block invalid'}</li>}
             </ul>
-            <CoachMark target={index === firstBroken ? 'chain-lab.remine' : undefined} coach={index === firstBroken ? coach : null}>
-              {/* One wrapper in both states, so the button stays the same node and keeps its focus. */}
-              <span className="hint-wrap" {...(searching === index ? hint('lab.chain.stop') : hint('lab.chain.remine', block.number))}>
-                {searching === index ? <button className="btn btn-negative" onClick={() => active.current?.abort()}>Stop search</button>
-                  : <button className="btn btn-emphasized" disabled={!!check.error || searching !== null} onClick={() => mine(index)}>Re-mine Block {block.number}</button>}
-              </span>
-            </CoachMark>
             <details className="chain-lab-input"><summary {...hint('lab.chain.inspect', block.number)}>Inspect Block {block.number} input</summary>
               <p>These 80 header bytes are hashed twice with SHA-256. The block’s data represents its transactions; its double SHA-256 becomes the Merkle root.</p>
               {check.trial ? <HeaderBytes header={check.trial.header} hash={check.trial.hash} /> : <code>Enter a valid nonce to inspect the input.</code>}
@@ -183,7 +214,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
         </li>;
       })}
     </ol>
-    <p className="chain-lab-feedback" role="status">{feedback}</p>
+    <p className="chain-lab-help">Change Block 1’s data, then re-mine blocks 1, 2 and 3. Each hash must start with a hex zero. Editing data leaves stored hashes and links unchanged.</p>
     <p className="chain-lab-help">Search checks up to {SEARCH_LIMIT.toLocaleString()} candidates and can be stopped. Editing, resetting or closing cancels pending work.</p>
     <p className="chain-lab-note">This toy chain checks hashes, links and proof of work. Passing these checks does not validate signatures, balances or network agreement. Your simulator stays unchanged.</p>
     </>}

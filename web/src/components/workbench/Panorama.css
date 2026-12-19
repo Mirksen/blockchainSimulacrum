@@ -3,7 +3,6 @@
   --page-x: clamp(12px, 2.2vw, 36px);
   height: auto; overflow: visible; min-height: 100dvh;
 }
-.is-panorama .top-bar-logo { filter: brightness(0) saturate(100%) invert(72%) sepia(65%) saturate(1950%) hue-rotate(326deg); }
 .is-panorama .wb-shell { flex: 1 0 auto; }
 .is-panorama .wb-main { overflow: visible; }
 .is-panorama .wb-main .wb-band { position: relative; top: auto; height: auto; margin: 0 var(--page-x); }

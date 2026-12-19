@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, totalXp } from '../../lib/missions';
 import { hint } from '../../lib/hints';
 import './MissionRail.css';
@@ -28,7 +28,7 @@ const Icon = {
 const STATUS_WORD = { done: 'done', skipped: 'skipped', active: 'in progress', locked: 'locked' };
 
 function rewardText(reward) {
-  return `Reward: +${reward.xp} XP${reward.badge ? ` · ${reward.badge} badge` : ''}`;
+  return `+${reward.xp} XP${reward.badge ? ` · ${reward.badge} badge` : ''}`;
 }
 
 // Everything the open form, the icon form and the bar need, derived once from progress.
@@ -90,7 +90,7 @@ function ActiveBody({ info, tone, onShowMe }) {
         })}
       </ol>
       <div className="mission-rail-hint">{textOf(mission.hint, tone)}</div>
-      <div className="mission-rail-reward">{rewardText(mission.reward)}</div>
+      <div className="mission-rail-reward">Reward: {rewardText(mission.reward)}</div>
     </>
   );
 }
@@ -103,13 +103,14 @@ function MissionItem({ mission, index, progress, info, tone, onShowMe, onSelectM
     : <div className="mission-rail-title" {...(mission.hintKey ? hint(mission.hintKey) : {})}>{label}</div>;
   return (
     <li className={`mission-rail-mission is-${status}`} aria-current={status === 'active' ? 'step' : undefined}>
-      <span className="mission-rail-ic">
+      <span className="mission-rail-ic" aria-hidden="true">
         {status === 'done' ? Icon.check(12) : status === 'skipped' ? Icon.skip : status === 'locked' ? Icon.lock : index + 1}
       </span>
       <div className="mission-rail-body">
         <div className="mission-rail-n">Mission {index + 1} · {STATUS_WORD[status]}</div>
         {title}
         {status === 'active' && <ActiveBody info={info} tone={tone} onShowMe={onShowMe} />}
+        {status === 'done' && <div className="mission-rail-earned">{rewardText(mission.reward)}</div>}
         {status === 'done' && mission.hintKey && <details>
           <summary {...hint('mission.recap')}>What you learned</summary>
           <p>{textOf(mission.result, tone)}</p>
@@ -119,16 +120,45 @@ function MissionItem({ mission, index, progress, info, tone, onShowMe, onSelectM
   );
 }
 
-// One small heading and list per chapter; the numbers continue across chapters.
+// Reveal the station after the sheet's showModal(). Keep the preceding station or
+// chapter heading if it fits; on short screens give the current instruction priority.
 function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
+  const scroll = useRef(null);
+  useEffect(() => {
+    const pane = scroll.current;
+    const active = pane.querySelector('.mission-rail-mission.is-active');
+    if (!active) {
+      pane.scrollTop = 0;
+      return;
+    }
+    const reveal = () => {
+      const box = pane.getBoundingClientRect();
+      if (!box.height) return; // The desktop rail is also mounted at phone widths.
+      const prior = active.previousElementSibling ?? active.closest('.mission-rail-chapter');
+      const item = active.getBoundingClientRect();
+      const before = prior.getBoundingClientRect().top;
+      const start = item.bottom - before <= box.height ? before : item.top;
+      const step = active.querySelector('.is-current').getBoundingClientRect();
+      pane.scrollTop += Math.max(start - box.top, step.bottom - box.bottom);
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [info.index, info.stepsDone, info.current?.target, tone]);
+
   return (
-    <div className="mission-rail-chapters">
+    <div className="mission-rail-scroll" ref={scroll}>
+      {!info.current && <Complete info={info} />}
       {CHAPTERS.map(chapter => {
         const missions = MISSIONS.filter(mission => mission.chapter === chapter.id);
         if (!missions.length) return null;
+        const done = missions.filter(mission => progress.completed.includes(mission.id)).length;
         return (
           <div key={chapter.id} className="mission-rail-chapter">
             <h3 className="mission-rail-chapter-title">{chapter.title}</h3>
+            <span className="mission-rail-count">{done} of {missions.length} done</span>
             <ol className="mission-rail-list">
               {missions.map(mission => <MissionItem key={mission.id} mission={mission} index={MISSIONS.indexOf(mission)}
                 progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission} />)}
@@ -178,11 +208,8 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
           <button type="button" className="mission-rail-icon-btn" aria-label="Close missions" onClick={onClose}>{Icon.close}</button>
         </div>
         <Stats info={info} />
-        <div className="mission-rail-scroll">
-          <MissionList progress={progress} info={info} tone={tone} onSelectMission={onSelectMission}
-            onShowMe={step => { onClose(); onShowMe?.(step); }} />
-          {!info.current && <Complete info={info} />}
-        </div>
+        <MissionList progress={progress} info={info} tone={tone} onSelectMission={onSelectMission}
+          onShowMe={step => { onClose(); onShowMe?.(step); }} />
         <div className="mission-rail-foot">You can explore freely at any time. Your mission progress stays in this browser.</div>
       </div>
     </dialog>
@@ -237,10 +264,7 @@ export function MissionRail({ progress, guide = activeStep(progress), tone = 'te
               {...hint('mission.collapse')} onClick={() => onToggle?.()}>{Icon.collapse}</button>
           </div>
           <Stats info={info} />
-          <div className="mission-rail-scroll">
-            <MissionList progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission} />
-            {!info.current && <Complete info={info} />}
-          </div>
+          <MissionList progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission} />
           <div className="mission-rail-foot">Hide missions to make more room. Your progress stays in this browser.</div>
         </div>
       )}

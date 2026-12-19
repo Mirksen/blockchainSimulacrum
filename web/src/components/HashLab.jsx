@@ -1,7 +1,7 @@
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { TextHashLab } from './TextHashLab';
+import { HashReadout, TextHashLab } from './TextHashLab';
 import { changedPositions, createTrial, findNonce, INITIAL_MESSAGE, meetsTarget, parseNonce, SEARCH_LIMIT } from '../lib/hashLab';
 import { CoachMark } from './workbench/CoachMark';
 import { HeaderBytes } from './HeaderBytes';
@@ -146,12 +146,10 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
       </div>
 
       <div className="hash-lab-output">
-        <div className="hash-lab-hash-label"><h3 {...term('lab.hash.fingerprint')}>Double SHA-256 fingerprint</h3>
-          <span className={targetMet ? 'hash-lab-target-met' : ''} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? 'Waiting for valid input' : targetMet ? 'Target met' : 'Target not met'}</span></div>
-        <div className="hash-lab-fingerprint" role="img" aria-label={`Double SHA-256 hash: ${trial.hash}`}>
-          {[...trial.hash].map((character, index) => <span key={index} aria-hidden="true"
-            className={changed[index] ? 'hash-lab-changed' : undefined}>{character}</span>)}
-        </div>
+        <HashReadout hash={trial.hash} label="Double SHA-256 hash" changed={changed} zeros={error ? 0 : difficulty}>
+          <h3 {...term('lab.hash.fingerprint')}>Double SHA-256 fingerprint</h3>
+          <span className={targetMet ? 'hash-lab-target-met' : ''} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? 'Waiting for valid input' : targetMet ? 'Target met' : 'Target not met'}</span>
+        </HashReadout>
         <p className="hash-lab-comparison">{previousHash ? <><strong>{changedCount} of 64</strong> hex characters changed from the previous displayed hash. Marked characters changed.</> : 'Each character is hexadecimal: 0–9 or a–f. Edit the input to compare fingerprints.'}</p>
         {previousHash && <details className="hash-lab-previous"><summary {...hint('lab.hash.previous')}>Previous hash</summary><code>{previousHash}</code></details>}
       </div>

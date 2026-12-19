@@ -31,6 +31,19 @@ describe('plain text hashing and manual mining', () => {
     expect(screen.queryByRole('button', { name: 'Try automatically' })).toBeNull();
   });
 
+  it('pairs the live print with all 64 characters, even after the first proof is saved', () => {
+    render(<HashLab />);
+    const first = manualMatch();
+    for (const text of [first, 'abc', '']) {
+      edit(text);
+      const hash = digest(text);
+      const grid = screen.getByRole('img', { name: `SHA-256 hash: ${hash}` });
+      expect(grid.textContent).toBe(hash);
+      const print = screen.getByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
+      expect(grid.parentElement.contains(print)).toBe(true);
+    }
+  });
+
   it('reveals the explanation only after a manual match and continues explicitly', () => {
     render(<HashLab />);
     edit('abc');

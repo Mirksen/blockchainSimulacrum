@@ -116,6 +116,9 @@ describe('skipped missions', () => {
     expect(screen.getByText('Mission 3 · skipped')).toBeTruthy();
     expect(screen.getByText('Mission 4 · in progress')).toBeTruthy();
     expect(stats()).toBe('10 XP0 badges1 of 20 done');
+    expect(screen.getByText('1 of 6 done')).toBeTruthy();
+    expect(within(missionItems()[0]).getByText('+10 XP')).toBeTruthy();
+    expect(within(missionItems()[1]).queryByText(/XP/)).toBeNull();
     const [done, skipped, , , locked] = missionItems().map(item => item.querySelector('.mission-rail-ic').innerHTML);
     expect(skipped).toContain('<svg');
     expect(skipped).not.toBe(done);

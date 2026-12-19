@@ -229,16 +229,14 @@ html[data-theme="light"] {
   --fork-left: #4741ac;
   --fork-selected: #505dd0;
   --seal-error: #ff9a9a;
-  --seal-dependent: #ffce75;
   --seal-face: radial-gradient(ellipse at 68% 12%, #425a9d, #192e68 64%, #0e1943);
   --seal-ink: #d3ecff;
-  --seal-stage: radial-gradient(ellipse at top, #283c67, #0b1220);
 }
 
 :root { --proof-color: #ffab4a; }
 html[data-theme="light"] { --proof-color: #bf4900; }
-/* Panorama */
-.app-shell.is-panorama {
+/* Panorama and the learning views use the same material and action colors. */
+.app-shell:is(.is-panorama, .is-learning) {
   --bg: #101113; --bg-2: #141517; --panel: #17181a; --panel-2: #1d1e21; --panel-3: #26272a;
   --line: #323336; --line-2: #2b2c2e; --line-3: #444548;
   --text: #faf8f5; --text-2: #cbc9c6; --text-3: #aaa9ac;
@@ -246,11 +244,19 @@ html[data-theme="light"] { --proof-color: #bf4900; }
   --blue-glow: #ffab4a44; --on-accent: #1d1308; --focus: var(--blue);
   --coach: var(--blue);
 }
-html[data-theme="light"] .app-shell.is-panorama {
+html[data-theme="light"] .app-shell:is(.is-panorama, .is-learning) {
   --bg: #f3f4f6; --bg-2: #fafafa; --panel: white; --panel-2: #f2f3f5; --panel-3: #e8eaee;
   --line: #d3d5d9; --line-2: #e1e2e4; --line-3: #bcbfc3;
   --text: #141518; --text-2: #393b41; --text-3: #56595e;
   --blue: #191a1d; --blue-2: #323438; --on-accent: white; --blue-bg: #191a1d0d; --blue-line: #191a1d40;
+}
+.app-shell.is-learning {
+  --coach-ring: var(--blue-bg);
+  --coach-glow: var(--blue-line);
+  --active-line: var(--blue-line);
+  --glow-action: 0 6px 20px -8px var(--blue-line);
+  --seal-face: var(--polar-ink);
+  --seal-ink: var(--polar-print);
 }
 :root {
   --lamp-label: #ffb047;

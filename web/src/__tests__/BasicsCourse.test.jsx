@@ -50,6 +50,13 @@ describe('BasicsCourse host', () => {
     expect(heading()).toBe('Take a fingerprint');
     expect(steps[1].getAttribute('aria-current')).toBe('step');
     expect(screen.getByText('A hash is a fingerprint of data. Type anything and watch.')).toBeTruthy();
+    const track = nav.querySelector('.basics-outline-track');
+    expect(track.getAttribute('aria-hidden')).toBe('true');
+    expect(track.children).toHaveLength(6);
+    expect(track.querySelector('.is-current')).toBe(track.children[1]);
+    fireEvent.click(steps[4]);
+    expect(track.querySelector('.is-current')).toBe(track.children[4]);
+    expect(steps[1].textContent.endsWith('now')).toBe(true);
   });
 
   it('opens the first scene when the active mission is outside Basics and marks skipped scenes', () => {
@@ -138,8 +145,12 @@ describe('BasicsCourse host', () => {
 describe('Basics scenes complete their missions', () => {
   it('1 the copy problem: photo, double spend, rejection by the shared list', () => {
     const { events, state } = renderCourse();
+    const people = within(screen.getByRole('list', { name: 'People' })).getAllByRole('listitem');
+    const routes = () => people.slice(1).map(person => person.querySelector('[data-transfer]').dataset.transfer);
+    expect(routes()).toEqual(['empty', 'empty']);
     expect(filled().map(button => button.textContent)).toEqual(['Send photo to Bob']);
     click('Send photo to Bob');
+    expect(routes()).toEqual(['received', 'empty']);
     expect(screen.getByText('Bob got a copy. Alice still has hers.')).toBeTruthy();
     expect(screen.getAllByText('Holds: Photo, Coin')).toHaveLength(1);
     expect(screen.getByText('Holds: Photo')).toBeTruthy();
@@ -152,9 +163,11 @@ describe('Basics scenes complete their missions', () => {
     const chips = kind => document.querySelectorAll(`.basics-person .basics-chip.is-${kind}`);
     expect(chips('coin')).toHaveLength(3);
     expect(chips('photo')).toHaveLength(2);
+    expect(routes()).toEqual(['received', 'received']);
     expect([...document.querySelectorAll('.basics-person .basics-chips')].every(row => row.getAttribute('aria-hidden') === 'true')).toBe(true);
     fireEvent.click(screen.getByRole('switch', { name: 'Shared list' }));
     expect(screen.getByRole('heading', { name: 'Shared list: who paid whom' })).toBeTruthy();
+    expect(routes()).toEqual(['received', 'empty']);
     expect(screen.getByText('Holds: Photo')).toBeTruthy();
     expect(chips('coin')).toHaveLength(1);
     click('Send coin to Bob');
@@ -162,6 +175,9 @@ describe('Basics scenes complete their missions', () => {
     expect(chips('coin')).toHaveLength(1);
     click('Send same coin to Carol');
     expect(screen.getByText('Rejected: the list says Alice already paid this coin to Bob.')).toBeTruthy();
+    expect(routes()).toEqual(['received', 'blocked']);
+    expect(within(people[1]).getByText('Holds: Photo, Coin')).toBeTruthy();
+    expect(within(people[2]).getByText('Holds nothing')).toBeTruthy();
     expect(screen.getByText('A simplified example of how a ledger prevents double spending.')).toBeTruthy();
     expect(events).toEqual([
       { type: 'copy_tried', kind: 'photo' }, { type: 'copy_tried', kind: 'double-spend' }, { type: 'copy_tried', kind: 'rejected' }

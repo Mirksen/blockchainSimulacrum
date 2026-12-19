@@ -4,6 +4,7 @@ import { getMiner, isValidPoolName, minerProfileHash, POOL_HASH, POOL_UNAVAILABL
 import { formatDifficulty, leadingZeros, verifyRow } from '../lib/poolProof';
 import { hint, term } from '../lib/hints/pool';
 import { shareFind } from '../lib/shareFind';
+import SealDisc from './SealDisc';
 import './MinerProfile.css';
 
 const blockLink = height => `https://mempool.space/block/${height}`;
@@ -35,27 +36,35 @@ function Verification({ block }) {
   </div>;
 }
 
+// On narrow screens the column labels sit above the values in each round.
+function RoundMetric({ hintKey, children }) {
+  return <td role="cell"><span className="miner-profile-cell-label" aria-hidden="true" {...term(hintKey)} />{children}</td>;
+}
+
 function Rounds({ blocks }) {
   const [open, setOpen] = useState(null);
   return <div className="miner-profile-table" tabIndex={0} role="region" aria-labelledby="miner-profile-rounds-title">
-    <table>
-      <thead><tr><th scope="col" {...term('pool.round-block')}>Bitcoin block</th><th scope="col" {...term('pool.zeros')}>Zeros</th>
-        <th scope="col" {...term('pool.difficulty')}>Difficulty</th><th scope="col" {...term('pool.round-blocks')}>Blocks</th>
-        <th scope="col" {...term('pool.found')}>Found</th><th scope="col"><span className="miner-profile-sr">Check</span></th></tr></thead>
-      <tbody>{blocks.map(block => {
+    <table role="table">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" {...term('pool.round-block')}>Bitcoin block</th><th role="columnheader" scope="col" {...term('pool.zeros')}>Zeros</th>
+        <th role="columnheader" scope="col" {...term('pool.difficulty')}>Difficulty</th><th role="columnheader" scope="col" {...term('pool.round-blocks')}>Blocks</th>
+        <th role="columnheader" scope="col" {...term('pool.found')}>Found</th><th role="columnheader" scope="col"><span className="miner-profile-sr">Rank and check</span></th></tr></thead>
+      <tbody role="rowgroup">{blocks.map(block => {
         const key = `${block.round.height}:${block.round.hash}`;
         const isOpen = open === key;
         return <Fragment key={key}>
-          <tr>
-            <td><a href={blockLink(block.round.height)} target="_blank" rel="noreferrer" {...hint('pool.bitcoin-block', block.round.height)}>#{block.round.height}</a></td>
-            <td>{block.bestZeros}</td>
-            <td>{formatDifficulty(block.difficulty)}</td>
-            <td>{formatNumber(block.proofs)}</td>
-            <td><time dateTime={new Date(block.foundAt).toISOString()}>{formatTime(block.foundAt)}</time></td>
-            <td>{block.rank && <span {...term('pool.round-rank')}>#{block.rank} · </span>}<button type="button" className="btn btn-transparent miner-profile-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
-              aria-label={`Verify the block of round ${block.round.height}`} onClick={() => setOpen(isOpen ? null : key)}>Verify</button></td>
+          <tr role="row" className="miner-profile-round">
+            <td role="cell"><a href={blockLink(block.round.height)} target="_blank" rel="noreferrer" {...hint('pool.bitcoin-block', block.round.height)}>#{block.round.height}</a></td>
+            <RoundMetric hintKey="pool.zeros">{block.bestZeros}</RoundMetric>
+            <RoundMetric hintKey="pool.difficulty">{formatDifficulty(block.difficulty)}</RoundMetric>
+            <RoundMetric hintKey="pool.round-blocks">{formatNumber(block.proofs)}</RoundMetric>
+            <td role="cell" className="miner-profile-found"><time dateTime={new Date(block.foundAt).toISOString()}>{formatTime(block.foundAt)}</time></td>
+            <td role="cell" className="miner-profile-check"><div>
+              {block.rank && <span {...term('pool.round-rank')}>Rank #{block.rank}</span>}
+              <button type="button" className="btn btn-transparent miner-profile-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
+                aria-label={`Verify the block of round ${block.round.height}`} onClick={() => setOpen(isOpen ? null : key)}>Verify</button>
+            </div></td>
           </tr>
-          {isOpen && <tr className="miner-profile-verify-row"><td colSpan={6}><Verification block={block} /></td></tr>}
+          {isOpen && <tr role="row" className="miner-profile-verify-row"><td role="cell" colSpan={6}><Verification block={block} /></td></tr>}
         </Fragment>;
       })}</tbody>
     </table>
@@ -114,19 +123,33 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
     {state === 'unknown' && <p>{UNKNOWN_MINER_MESSAGE}</p>}
     {state === 'unavailable' && <p className="miner-profile-note">{POOL_UNAVAILABLE_MESSAGE}</p>}
     {state === 'ready' && <>
-      <dl className="miner-profile-stats">
-        <div><dt {...term('pool.rank-recent')}>{`Rank · last ${ROUND_WINDOW} blocks`}</dt><dd>{formatRank(miner.rank.window)}</dd></div>
-        <div><dt {...term('pool.rank-all-time')}>Rank · all time</dt><dd>{formatRank(miner.rank.allTime)}</dd></div>
-        <div><dt {...term('pool.rounds')}>Rounds</dt><dd>{formatNumber(miner.summary?.allTime.rounds ?? blocks.length)}</dd></div>
-        <div><dt {...term('pool.blocks-sent')}>Blocks sent</dt><dd>{formatNumber(sent)}</dd></div>
-      </dl>
-      {miner.summary?.window && <p className="miner-profile-help" {...term('pool.personal-window')}>Last {ROUND_WINDOW} blocks: {formatNumber(miner.summary.window.proofs)} blocks · best {miner.summary.window.bestZeros ?? '—'} zeros{miner.summary.window.bestHash && <FullHash hash={miner.summary.window.bestHash} />}</p>}
-      {best && <button type="button" className="btn btn-transparent" {...hint('pool.share-find')} onClick={async () => {
-        setCopied(await shareFind({ name, bestHash: best }));
-      }}>Share best find</button>}
-      {best && <div className="miner-profile-best"><span className="miner-profile-label" {...term('pool.profile-best')}>Best hash</span><FullHash hash={best} /></div>}
+      {best && <div className="miner-profile-best">
+        <SealDisc className="miner-profile-seal" hash={best} />
+        <div className="miner-profile-label">
+          <h4 {...term('pool.profile-best')}>Best hash</h4>
+          <span {...term('pool.zeros')}>{zerosLabel(leadingZeros(best))}</span>
+        </div>
+        <FullHash hash={best} />
+        <button type="button" className="btn btn-default" {...hint('pool.share-find')} onClick={async () => {
+          setCopied(await shareFind({ name, bestHash: best }));
+        }}>Share best find</button>
+      </div>}
+      <section className="miner-profile-summary" aria-labelledby="miner-profile-summary-title">
+        <h4 id="miner-profile-summary-title">Ranks and totals</h4>
+        <p className="miner-profile-help">Totals and the best hash cover all rounds still on the board. When space runs low, the board drops weaker entries.</p>
+        <dl className="miner-profile-stats">
+          <div><dt {...term('pool.rank-recent')}>{`Rank · last ${ROUND_WINDOW} blocks`}</dt><dd>{formatRank(miner.rank.window)}</dd></div>
+          <div><dt {...term('pool.rank-all-time')}>Rank · all time</dt><dd>{formatRank(miner.rank.allTime)}</dd></div>
+          <div><dt {...term('pool.rounds')}>Rounds</dt><dd>{formatNumber(miner.summary?.allTime.rounds ?? blocks.length)}</dd></div>
+          <div><dt {...term('pool.blocks-sent')}>Blocks sent</dt><dd>{formatNumber(sent)}</dd></div>
+        </dl>
+        {miner.summary?.window && <div className="miner-profile-window">
+          <p><span {...term('pool.personal-window')}>Last {ROUND_WINDOW} blocks</span>: {formatNumber(miner.summary.window.proofs)} {miner.summary.window.proofs === 1 ? 'block' : 'blocks'} · best {zerosLabel(miner.summary.window.bestZeros ?? '—')}</p>
+          {miner.summary.window.bestHash && <FullHash hash={miner.summary.window.bestHash} />}
+        </div>}
+      </section>
       <h4 id="miner-profile-rounds-title" className="miner-profile-rounds-title" {...term('pool.rounds')}>Rounds</h4>
-      <p className="miner-profile-help">Showing the latest rounds ({blocks.length}). Totals count the blocks still on the board. When space runs low, the board drops weaker entries.</p>
+      <p className="miner-profile-help">Showing the latest rounds ({blocks.length}).</p>
       <Rounds blocks={blocks} />
     </>}
   </section>;
