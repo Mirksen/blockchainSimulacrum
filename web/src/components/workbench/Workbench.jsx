@@ -315,7 +315,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
           viewSwitch={compact ? <ChainViewSwitch view="row" onChange={switchView} /> : null} />
       )}
     </div>
-    <div className="wb-grid">
+    <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>
       {Inspector && panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
         <NextBlockCard panorama={!!panorama} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
