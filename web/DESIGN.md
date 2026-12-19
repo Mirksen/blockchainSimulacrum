@@ -505,6 +505,21 @@ decision, 2026-10-27):
 - **Activity** (only on tall screens): recent confirmed transactions and
   block times.
 
+### Learning views
+
+Starting point, Basics, the page challenge, both labs, the leaderboard and
+miner profiles share Panorama’s surfaces and action colors. Keep one clear
+experiment or record in focus. Use the open housing for a candidate, the
+stored fingerprint for a seal and leading zeros for a find. Never use a
+sample result as decoration. A mismatch lifts the seal; a stale link breaks
+the connector. Always name the state in text, including with reduced motion.
+
+After building, run `node scripts/learning-views.acceptance.mjs` in `web/`.
+Set `SCREENSHOTS` to a directory to compare the same routes, both themes,
+the keyboard skip link and the open mission rail across screen sizes.
+The pool and telemetry are blocked; the separate leaderboard growth check
+uses fixtures for populated records.
+
 ### Mission rail
 
 - **Starts collapsed for free play.** The learner can expand it at any
@@ -526,7 +541,10 @@ decision, 2026-10-27):
   line is gone for good.
 - When expanded, the rail lists the missions of the track in its chapters
   (Basics, Proof of work, The simulator, Going deeper) with progress; the
-  active mission is expanded with its steps, a hint and its reward.
+  active mission is expanded with its steps, a hint and its reward. Keep
+  the current instruction and Show me in view when the step changes. Only
+  the list scrolls inside the rail; chapter counts exclude skipped missions.
+  Completed entries show the XP and any badge earned.
 - **Completion is a set, not a line.** The active mission is the first one in
   track order that is neither done nor skipped. A skipped mission says
   "skipped" in words and stays open to anyone who wants it; it earns nothing

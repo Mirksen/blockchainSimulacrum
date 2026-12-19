@@ -11,27 +11,42 @@ const PAYMENT = 'Alice → Bob · 1 coin';
 const ICONS = {
   Photo: (
     <>
-      <rect x="2" y="3.5" width="16" height="13" rx="2" className="basics-icon-frame" />
-      <path d="M4 14.5l4.2-4.6 2.8 3 2-2 3 3.6z" className="basics-icon-hill" />
-      <circle cx="13.5" cy="7.5" r="1.6" className="basics-icon-sun" />
+      <rect x="1.5" y="2.5" width="17" height="15" rx="2" className="basics-icon-frame" />
+      <circle cx="13.5" cy="7" r="2" className="basics-icon-sun" />
+      <path d="M3 15 8 8l3.5 4 2-2 3.5 5z" className="basics-icon-hill" />
     </>
   ),
   Coin: (
     <>
-      <circle cx="10" cy="10" r="7.5" className="basics-icon-coin" />
-      <circle cx="10" cy="10" r="4.6" className="basics-icon-coin-ring" />
-      <path d="M10 7.4v5.2" className="basics-icon-coin-ring" />
+      <circle cx="10" cy="10" r="8.5" className="basics-icon-coin" />
+      <circle cx="10" cy="10" r="6.4" className="basics-icon-coin-ring" />
+      <path d="M8 8.5 10 7v6m-2 0h4" className="basics-icon-coin-value" />
     </>
   )
 };
 
+// Both branches start at Alice. A blocked payment ends at the shield, not at Carol.
+function Transfer({ received, blocked }) {
+  return (
+    <span className="basics-transfer" aria-hidden="true" data-transfer={blocked ? 'blocked' : received ? 'received' : 'empty'}>
+      <svg className="basics-transfer-line" viewBox="0 0 100 50" preserveAspectRatio="none" focusable="false">
+        <path d="M0 50 C48 50 52 0 100 0" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <svg className="basics-transfer-end" viewBox="0 0 20 20" focusable="false">
+        {blocked ? <path d="M10 2 17 5v4q0 6-7 9-7-3-7-9V5z M7 10l2 2 4-4" /> : <path d="m7 5 5 5-5 5" />}
+      </svg>
+    </span>
+  );
+}
+
 // What a person holds, as chips. A chip that was not there when the scene opened enters
 // with a short motion (Basics.css; none with reduced motion), so the eye sees a copy
 // appear. The chips are pictures; the hidden sentence says the same in words.
-function Person({ name, color, items }) {
+function Person({ name, color, items, recipient = false, blocked = false }) {
   const [opening] = useState(items);
   return (
     <li className="basics-person" style={{ '--person': `var(--${color})` }}>
+      {recipient && <Transfer received={items.length > 0} blocked={blocked} />}
       <span className="basics-person-avatar" aria-hidden="true">{name[0]}</span>
       <span className="basics-person-name">{name}</span>
       {items.length ? <span className="basics-person-items">
@@ -39,7 +54,7 @@ function Person({ name, color, items }) {
         <span className="basics-chips" aria-hidden="true">
           {items.map(item => (
             <span key={item} className={`basics-chip is-${item.toLowerCase()}${opening.includes(item) ? '' : ' is-new'}`}>
-              <svg viewBox="0 0 20 20" width="22" height="22" focusable="false">{ICONS[item]}</svg>
+              <svg viewBox="0 0 20 20" width="32" height="32" focusable="false">{ICONS[item]}</svg>
               {item}
             </span>
           ))}
@@ -107,8 +122,8 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
     <div className="basics-scene-body basics-copy">
       <ul className="basics-people" aria-label="People">
         <Person name="Alice" color="alice" items={holdings.alice} />
-        <Person name="Bob" color="bob" items={holdings.bob} />
-        <Person name="Carol" color="chris" items={holdings.carol} />
+        <Person name="Bob" color="bob" items={holdings.bob} recipient />
+        <Person name="Carol" color="chris" items={holdings.carol} recipient blocked={rejected} />
       </ul>
       <div className="basics-actions">
         <CoachMark target="basics.copy-photo" coach={coach}>

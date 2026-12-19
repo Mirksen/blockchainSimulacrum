@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageChallenge } from '../components/basics/PageChallenge';
 import { telemetry } from '../lib/telemetry';
@@ -71,6 +71,58 @@ describe('PageChallenge', () => {
     expect(reason.value).toBe('');
     expect(reason.readOnly).toBe(false);
     expect(reveal().disabled).toBe(true);
+  });
+
+  it('keeps the stored prints through the edit and breaks only the stale link during repair', () => {
+    render(<PageChallenge />);
+    const sheets = within(screen.getByRole('list', { name: 'Notebook pages' })).getAllByRole('listitem');
+    const value = (sheet, label) => within(sheet).getByText(label).nextElementSibling.querySelector('code').title;
+    const seals = () => sheets.map(sheet => {
+      const stored = value(sheet, 'Stored seal');
+      expect(stored).toMatch(/^00[0-9a-f]{62}$/);
+      expect(within(sheet).getByRole('img').getAttribute('aria-label')).toContain(stored.slice(0, 8));
+      return stored;
+    });
+    const links = () => [value(sheets[1], 'From page 1'), value(sheets[2], 'From page 2')];
+    const initial = seals();
+    expect(new Set(initial).size).toBe(3);
+    expect(links()).toEqual(initial.slice(0, 2));
+    fireEvent.click(choice('Page 2'));
+    expect(screen.queryByText('With the edit')).toBeNull();
+    expect(screen.queryByText('Replaced')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(sheets.every(sheet => !sheet.hasAttribute('data-check'))).toBe(true);
+
+    fireEvent.click(reveal());
+    expect(seals()).toEqual(initial);
+    expect(links()).toEqual(initial.slice(0, 2));
+    expect(value(sheets[1], 'With the edit')).not.toBe(initial[1]);
+    expect(sheets.map(sheet => sheet.dataset.check)).toEqual(['fits', 'broken', 'built-on-broken']);
+    expect(within(sheets[2]).getByText(/Its own seal still fits/)).toBeTruthy();
+    expect(sheets[2].querySelector('.challenge-link.is-stale')).toBeNull();
+
+    fireEvent.click(button('Reseal page 2'));
+    const middle = seals()[1];
+    expect(middle).not.toBe(initial[1]);
+    expect(seals()).toEqual([initial[0], middle, initial[2]]);
+    expect(value(sheets[1], 'Replaced')).toBe(initial[1]);
+    expect(links()).toEqual(initial.slice(0, 2));
+    expect(sheets.map(sheet => sheet.dataset.check)).toEqual(['fits', 'fits', 'broken']);
+    expect(within(sheets[2]).getByText('This page still points to the old seal on page 2.')).toBeTruthy();
+    expect(sheets[2].querySelector('.challenge-link.is-stale')).toBeTruthy();
+
+    fireEvent.click(button('Relink and reseal page 3'));
+    expect(seals().slice(0, 2)).toEqual([initial[0], middle]);
+    expect(seals()[2]).not.toBe(initial[2]);
+    expect(value(sheets[2], 'Replaced')).toBe(initial[2]);
+    expect(links()).toEqual([initial[0], middle]);
+    expect(sheets.every(sheet => sheet.dataset.check === 'fits')).toBe(true);
+    expect(sheets[2].querySelector('.challenge-link.is-stale')).toBeNull();
+
+    fireEvent.click(button('Try again'));
+    expect(seals()).toEqual(initial);
+    expect(links()).toEqual(initial.slice(0, 2));
+    expect(screen.queryByText('Replaced')).toBeNull();
   });
 
   it('accepts pages 2 and 3 as the correct prediction without requiring a reason', () => {

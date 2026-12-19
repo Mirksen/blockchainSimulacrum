@@ -3,6 +3,20 @@ import { telemetry } from '../lib/telemetry';
 import { textHash, textTargetMet, searchText } from '../lib/textHash';
 import { changedPositions } from '../lib/hashLab';
 import { hint, term } from '../lib/hints/labs';
+import SealDisc from './SealDisc';
+
+// Both experiments draw the print and all 64 characters from the same value.
+// Only the full value needs to be announced.
+export function HashReadout({ hash, label, changed, zeros, children }) {
+  return <div className="hash-lab-readout">
+    <div className="hash-lab-hash-label">{children}</div>
+    <span className="hash-lab-print" aria-hidden="true"><SealDisc hash={hash} /></span>
+    <div className="hash-lab-fingerprint" role="img" aria-label={`${label}: ${hash}`}>
+      {[...hash].map((character, index) => <span key={index} aria-hidden="true"
+        className={[changed[index] ? 'hash-lab-changed' : '', index < zeros && hash.slice(0, index + 1) === '0'.repeat(index + 1) ? 'text-hash-zero' : ''].join(' ')}>{character}</span>)}
+    </div>
+  </div>;
+}
 
 // The free "Mine by hand" experiment. It counts the distinct non-empty texts hashed by hand,
 // so the first proof can say on which try it was found.
@@ -104,12 +118,10 @@ export function TextHashLab({ onHeaders, onClose }) {
         <p className="hash-lab-help">Try adding a number: your name 1, your name 2, your name 3… There is no known shortcut to picking a matching input.</p>
       </div>
       <div className="hash-lab-output">
-        <div className="hash-lab-hash-label"><h3 {...term('lab.text.hash')}>SHA-256 hash</h3>
-          <span className={met ? 'hash-lab-target-met' : ''}>{met ? 'Target met' : 'Looking for ' + '0'.repeat(zeros)}</span></div>
-        <div className="hash-lab-fingerprint" role="img" aria-label={`SHA-256 hash: ${hash}`}>
-          {[...hash].map((character, index) => <span key={index} aria-hidden="true"
-            className={[changed[index] ? 'hash-lab-changed' : '', index < zeros && hash.slice(0, index + 1) === '0'.repeat(index + 1) ? 'text-hash-zero' : ''].join(' ')}>{character}</span>)}
-        </div>
+        <HashReadout hash={hash} label="SHA-256 hash" changed={changed} zeros={zeros}>
+          <h3 {...term('lab.text.hash')}>SHA-256 hash</h3>
+          <span className={met ? 'hash-lab-target-met' : ''}>{met ? 'Target met' : 'Looking for ' + '0'.repeat(zeros)}</span>
+        </HashReadout>
         <p className="hash-lab-comparison">Always 64 hex characters. The same text always gives the same hash.</p>
         <p className="hash-lab-help">Exactly the text above, hashed once with SHA-256. You can check it in any SHA-256 text tool.</p>
       </div>

@@ -45,8 +45,8 @@ export const POOL_HINTS = {
   'pool.rank-recent': { title: `Rank · last ${ROUND_WINDOW} blocks`, text: `This name’s place among rounds whose Bitcoin block is one of the last ${ROUND_WINDOW} (about a day). A dash means no block in that window.` },
   'pool.rank-all-time': { title: 'Rank · all time', text: 'This name’s place by its best hash from any round.' },
   'pool.rounds': { title: 'Rounds', text: 'The Bitcoin blocks this name mined for. For each round the leaderboard keeps the best block and counts the others.' },
-  'pool.blocks-sent': { title: 'Blocks sent', text: 'All blocks of this name the leaderboard accepted, over the rounds listed below.' },
-  'pool.profile-best': { title: 'Best hash', text: 'The smallest hash this name found in any listed round. The highlighted leading zeros show how rare it is.' },
+  'pool.blocks-sent': { title: 'Blocks sent', text: 'All accepted blocks for this name across the rounds still on the board, including older rounds not shown below.' },
+  'pool.profile-best': { title: 'Best hash', text: 'The smallest hash this name found across all rounds still on the board. The highlighted leading zeros show how rare it is.' },
   'pool.round-block': { title: 'Bitcoin block', text: 'The round: a real Bitcoin block whose hash went into this name’s blocks, so the work cannot have been done before it existed. Click the number to look it up.' },
   'pool.round-blocks': { title: 'Blocks', text: 'How many blocks this name sent in this round that the leaderboard accepted. Only the best one is kept.' },
   'pool.found': { title: 'Found', text: 'When the leaderboard received this round’s best block, in your local time.' }

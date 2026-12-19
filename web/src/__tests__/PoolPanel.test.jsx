@@ -110,6 +110,7 @@ describe('PoolPanel', () => {
     render(<Panel onClose={() => {}} />);
     await screen.findByText('No entries in this window yet. Mine a block to take first place.');
     expect(screen.getByText('No blocks yet.')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
     join();
     await waitFor(() => expect(submitProof).toHaveBeenCalledTimes(1));
     expect(getChallenge).toHaveBeenCalledWith(NAME, expect.anything());
@@ -134,8 +135,26 @@ describe('PoolPanel', () => {
     expect(allTimeRows).toHaveLength(3);
     expect(cells(allTimeRows[1])).toEqual(['1', 'other-miner', '0000000abcde…', '7', '2.5 B', '1,234', 'Verify']);
     expect(cells(allTimeRows[2])[1]).toBe(NAME);
+    // The record is the first retained all-time row, not the current window's winner.
+    const record = screen.getByRole('region', { name: 'Rank #1 of all time' });
+    expect(within(record).getByText(leader.name)).toBeTruthy();
+    expect(within(record).getByRole('img', { name: `Drawn fingerprint of the hash starting ${leader.bestHash.slice(0, 8)}` })).toBeTruthy();
+    expect(record.textContent).toContain('7 leading zeros');
+    expect(record.querySelector('code').textContent).toBe(leader.bestHash);
+    expect(record.querySelector('.pool-panel-zero').textContent).toBe('0000000');
     // Mount, round start and the accepted proof each read the board once.
     expect(getLeaderboard).toHaveBeenCalledTimes(3);
+  });
+
+  it('removes the record if a later board refresh is unavailable', async () => {
+    const row = { name: 'test-leader', bestHash: `0${'a'.repeat(63)}`, bestZeros: 1, difficulty: 16, proofs: 1 };
+    vi.mocked(getLeaderboard).mockResolvedValueOnce({ recent: null, allTime: [row] }).mockRejectedValueOnce(httpError(503));
+    const { rerender } = render(<Panel refreshKey={1} />);
+    const record = await screen.findByRole('region', { name: 'Rank #1 of all time' });
+    expect(record.textContent).toContain('1 leading zero');
+    rerender(<Panel refreshKey={2} />);
+    await waitFor(() => expect(status()).toBe(UNAVAILABLE));
+    expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
   });
 
   it('raises its goal by one zero after each accepted block', async () => {
@@ -361,6 +380,8 @@ describe('PoolPanel', () => {
     const onCloseProfile = vi.fn();
     const { rerender } = render(<Panel onClose={() => {}} onOpenProfile={onOpenProfile} onCloseProfile={onCloseProfile} />);
     const allTime = await findRegion('All time · top 20');
+    const record = screen.getByRole('region', { name: 'Rank #1 of all time' });
+    expect(within(record).getByRole('link', { name: 'other-miner' }).getAttribute('href')).toBe('#/pool/other-miner');
     const link = within(allTime).getByRole('link', { name: 'other-miner' });
     expect(link.getAttribute('href')).toBe('#/pool/other-miner');
     fireEvent.click(link);
@@ -369,6 +390,7 @@ describe('PoolPanel', () => {
     rerender(<Panel onClose={() => {}} profile="other-miner" onOpenProfile={onOpenProfile} onCloseProfile={onCloseProfile} />);
     expect(await screen.findByRole('heading', { name: 'other-miner' })).toBeTruthy();
     expect(getMiner).toHaveBeenCalledWith('other-miner', expect.anything());
+    expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'All time · top 20' })).toBeNull();
     expect(screen.queryByRole('region', { name: recentTitle(round) })).toBeNull();
     expect(screen.getByRole('button', { name: 'Start mining' })).toBeTruthy();

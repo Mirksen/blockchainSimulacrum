@@ -23,6 +23,18 @@ describe('HashLab independent interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next nonce' }));
     expect(screen.getByLabelText(/Nonce/).value).toBe('1');
   });
+  it('keeps the print and all 64 characters together on edits and invalid input', () => {
+    render(<HashLab onClose={() => {}} />);
+    for (const nonce of ['1', '2', '1.5']) {
+      fireEvent.change(screen.getByLabelText(/Nonce/), { target: { value: nonce } });
+      const grid = screen.getByRole('img', { name: /^Double SHA-256 hash:/ });
+      const hash = grid.textContent;
+      expect(hash).toHaveLength(64);
+      expect(fingerprint()).toBe(`Double SHA-256 hash: ${hash}`);
+      const print = screen.getByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
+      expect(grid.parentElement.contains(print)).toBe(true);
+    }
+  });
   it('shows a real match and its exact attempt count', async () => {
     vi.useFakeTimers();
     render(<HashLab onClose={() => {}} />);

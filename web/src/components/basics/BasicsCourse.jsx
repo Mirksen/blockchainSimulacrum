@@ -158,7 +158,11 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
         <button type="button" ref={outlineButton} className="basics-outline-toggle"
           aria-expanded={outlineOpen} aria-controls={outlineId} {...hint('basics.outline')}
           onClick={() => setOutlineOpen(value => !value)}>
-          Course outline <span aria-hidden="true">{outlineOpen ? '−' : '+'}</span>
+          Course outline
+          <span className="basics-outline-track" aria-hidden="true">
+            {SCENES.map(item => <span key={item.id} className={item.id === shown ? 'is-current' : undefined} />)}
+          </span>
+          <span aria-hidden="true">{outlineOpen ? '−' : '+'}</span>
         </button>
         <ol id={outlineId}>
           {SCENES.map((scene, at) => {

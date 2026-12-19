@@ -81,6 +81,7 @@ describe('MinerProfile', () => {
     const best = document.querySelector('.miner-profile-hash');
     expect(best.textContent).toBe(BEST);
     expect(best.textContent).toHaveLength(64);
+    expect(screen.getByRole('img', { name: `Drawn fingerprint of the hash starting ${BEST.slice(0, 8)}` })).toBeTruthy();
     expect(best.querySelector('.miner-profile-zero').textContent).toBe('0'.repeat(leadingZeros(BEST)));
     expect(screen.queryByText('you')).toBeNull();
   });
@@ -157,6 +158,7 @@ describe('MinerProfile', () => {
     render(<MinerProfile name="nobody-here" onBack={onBack} />);
     await screen.findByText('No blocks for this name yet.');
     expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
     const back = screen.getByRole('link', { name: 'Leaderboard' });
     expect(back.getAttribute('href')).toBe('#/pool');
     fireEvent.click(back);
@@ -233,7 +235,14 @@ it('shows retained totals and best beyond the newest displayed rounds, and share
   await screen.findByRole('region', { name: 'Rounds' });
   expect(stat('Rounds')).toBe('250');
   expect(stat('Blocks sent')).toBe('9,876');
-  expect(document.querySelector('.miner-profile-best .miner-profile-hash').textContent).toBe(oldBest);
+  const summary = screen.getByRole('region', { name: 'Ranks and totals' });
+  expect(within(summary).getByText('250')).toBeTruthy();
+  expect(summary.querySelector('.miner-profile-hash').textContent).toBe(NEW.bestHash);
+  expect(rows()).toHaveLength(2);
+  const best = document.querySelector('.miner-profile-best');
+  expect(best.querySelector('.miner-profile-hash').textContent).toBe(oldBest);
+  expect(within(best).getByRole('img', { name: 'Drawn fingerprint of the hash starting 000000aa' })).toBeTruthy();
+  expect(within(best).getByText('6 zeros')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Share best find' }));
   await screen.findByText('Find and link copied.');
   expect(writeText).toHaveBeenCalledWith(expect.stringContaining(oldBest));
