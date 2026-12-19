@@ -50,7 +50,11 @@ export async function verifyChainLab(page, output, before) {
     const observer = new MutationObserver(() => {
       if (button.textContent !== 'Stop search') return;
       observer.disconnect();
-      if (button === document.activeElement && button.getClientRects().length) button.click();
+      // Enter is still activating this button. A recursive HTMLElement.click()
+      // is suppressed while that activation is in progress.
+      if (button === document.activeElement && button.getClientRects().length && !button.disabled) {
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      }
     });
     observer.observe(button, { childList: true, characterData: true, subtree: true });
   });
