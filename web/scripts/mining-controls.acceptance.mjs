@@ -84,7 +84,7 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     await wb.tile(0).waitFor();
     assert.equal((await audioSnapshot(page)).contexts, 0, 'Loading the page creates no audio context');
     await page.getByRole('button', { name: 'More', exact: true }).click();
-    const sound = () => page.getByRole('button', { name: /^Sound/ });
+    const sound = () => page.locator('.top-bar-menu').getByRole('button', { name: /^Sound/ });
     assert.equal(await sound().getAttribute('aria-pressed'), 'true', 'Sound starts on');
     await page.keyboard.press('Escape');
 

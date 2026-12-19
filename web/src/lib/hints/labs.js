@@ -125,7 +125,7 @@ export const LAB_HINTS = {
   'lab.fork.inspect': number => ({ title: `Inspect block ${number}`, text: `Show Block ${number}’s nonce, its stored hash and the hash of the block before it, which links the two.` }),
 
   // ---------- chain lab: prove a payment ----------
-  'lab.merkle.reset-proof': { title: 'Reset proof', text: 'Restore the transaction you opened and its original sibling hashes from this copy. The copied header stays fixed; this does not undo an edit made in the workbench.' },
+  'lab.merkle.reset-proof': { title: 'Reset proof', text: 'Restore the transaction you opened and its original sibling hashes from this copy. The copied header stays fixed; this does not undo an edit made in Panorama.' },
   'lab.merkle.txid': { title: 'Transaction ID', text: 'This hash comes from the copied raw transaction bytes. Edit one hexadecimal character to try a different transaction ID against the same header and sibling hashes. Reset proof restores it.' },
   'lab.merkle.reset': { title: 'Reset example', text: 'Back to the 16-payment block with transaction 5 chosen. Undoes every edit to the payment text and the sibling hashes.' },
   'lab.merkle.size': size => ({ title: `${size.toLocaleString('en-US')} transactions`, text: `A block with ${size.toLocaleString('en-US')} payments. The proof needs one sibling hash per tree level: ${Math.ceil(Math.log2(size))} here. Doubling the payments adds only one hash.` }),

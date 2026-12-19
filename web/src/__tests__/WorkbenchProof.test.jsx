@@ -88,7 +88,7 @@ describe('workbench inclusion experiment', () => {
     const before = JSON.stringify(chain.toSaved());
     const report = vi.fn();
     render(<MerkleProof source={source} onLessonEvent={report} />);
-    expect(screen.getByRole('region', { name: 'Workbench block copy' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Panorama block copy' })).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Block size' })).toBeNull();
     expect(screen.getByLabelText('Transaction ID of transaction 1').value).toBe(source.txids[1]);
     const verdict = () => screen.getByRole('status').textContent;
@@ -144,7 +144,7 @@ describe('workbench inclusion experiment', () => {
     expect(screen.getByLabelText('Transaction ID of transaction 0').value).toBe(next.txids[0]);
     expect(within(screen.getByRole('list', { name: 'Proof path' })).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('status').textContent).toMatch(/^Inclusion proven/);
-    fireEvent.click(screen.getByRole('button', { name: 'Back to workbench' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' }));
     fireEvent.click(screen.getByRole('button', { name: 'Use example block' }));
     expect(onBack).toHaveBeenCalledOnce();
     expect(useExample).toHaveBeenCalledOnce();

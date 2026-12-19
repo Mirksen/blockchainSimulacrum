@@ -121,7 +121,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
   return <section className="chain-lab" aria-labelledby="chain-lab-title">
     <header className="chain-lab-header">
       <div><h2 id="chain-lab-title">{TITLES[shownExperiment] ?? TITLES.repair}</h2>
-        <p>{shownExperiment === 'merkle' && proofSource ? `Trace a transaction from your workbench’s block #${proofSource.blockIndex} to its mined header.` : INTROS[shownExperiment] ?? INTROS.repair}</p></div>
+        <p>{shownExperiment === 'merkle' && proofSource ? `Trace a transaction from your Panorama block #${proofSource.blockIndex} to its mined header.` : INTROS[shownExperiment] ?? INTROS.repair}</p></div>
       {!embedded && <div className="chain-lab-links">
         {!proofSource && <LessonLink key={shownExperiment} view="chain-lab" id={shownExperiment} />}
         <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose(); }}>Back to simulator</button>

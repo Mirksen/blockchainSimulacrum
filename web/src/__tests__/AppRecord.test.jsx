@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { playRecordSound } from '../lib/sound';
@@ -37,7 +37,7 @@ const celebration = () => document.querySelector('.record-celebration');
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('proofofwork-start', 'play'); // a returning visitor: the workbench, not the start question
+  localStorage.setItem('proofofwork-panorama-intro', 'hide');
   history.replaceState(null, '', '/');
   vi.mocked(playRecordSound).mockClear();
   render(<App />);
@@ -45,20 +45,20 @@ beforeEach(() => {
 afterEach(() => { cleanup(); });
 
 describe('App record celebration', () => {
-  it('celebrates the first accepted block that puts the visitor on the board, with the fanfare', () => {
+  it('celebrates the first accepted block that puts the visitor on the board, with the fanfare', async () => {
     board(...others);
     accepted();
     board(...others, { name: 'test-visitor', rank: 3, bestZeros: 4 });
-    expect(celebration().textContent).toContain('You are on the leaderboard!');
+    await waitFor(() => expect(celebration()?.textContent).toContain('You are on the leaderboard!'));
     expect(celebration().textContent).toContain('Rank #3 of all time with 4 leading zeros.');
     expect(playRecordSound).toHaveBeenCalledTimes(1);
   });
 
-  it('celebrates a climb to rank 1 against the board before the block', () => {
+  it('celebrates a climb to rank 1 against the board before the block', async () => {
     board(...others, { name: 'test-visitor', rank: 3, bestZeros: 6 });
     accepted();
     board({ name: 'test-visitor', rank: 1, bestZeros: 10 }, ...others.map(row => ({ ...row, rank: row.rank + 1 })));
-    expect(celebration().textContent).toContain('Rank #1 of all time!');
+    await waitFor(() => expect(celebration()?.textContent).toContain('Rank #1 of all time!'));
   });
 
   it('stays quiet for a regular ticker refresh and for an accepted block without a record', () => {

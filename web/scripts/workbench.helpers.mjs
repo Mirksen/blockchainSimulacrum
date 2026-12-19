@@ -6,15 +6,15 @@ import { START_KEY } from '../src/lib/startChoice.js';
 
 const TILE = /^(Genesis block 0|Block \d+)(,|$)/;
 
-// A returning visitor who answered the start question with "Just let me play": the app
-// opens on the workbench instead of asking "Where do you want to start?". `target` is a
-// Page or a BrowserContext; call it before the first navigation. Only an absent answer is
-// filled in, so a choice made during the test survives its reloads. Blocked storage stays
-// blocked: that visit starts at the question.
+// A returning player who pinned the block details for single-step exercises.
+// Seed only missing preferences. The default automatic path, including the
+// welcome, is exercised separately by verifyPanorama and the home journey.
 export async function asReturningVisitor(target) {
   await target.addInitScript(key => {
     try {
       if (localStorage.getItem(key) === null) localStorage.setItem(key, 'play');
+      if (localStorage.getItem('proofofwork-step-by-step') === null) localStorage.setItem('proofofwork-step-by-step', '1');
+      localStorage.setItem('proofofwork-panorama-intro', 'hide');
     } catch { /* Storage blocked on purpose by the test. */ }
   }, START_KEY);
 }
@@ -75,6 +75,9 @@ export async function menu(page, item) {
   const toggle = page.getByRole('button', { name: /^(More|Menu)$/ });
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   await page.locator('.top-bar-menu').getByRole('button', { name: new RegExp(`^${item}`) }).click();
+  if (item === 'Reset' && await page.locator('.app-shell.is-panorama').count()) {
+    await page.getByRole('dialog', { name: 'Restart chain' }).getByRole('button', { name: 'Restart chain' }).click();
+  }
   // Theme and sound keep the menu open; close it so later steps start from a clean view.
   if (await toggle.getAttribute('aria-expanded') === 'true') await page.keyboard.press('Escape');
 }
@@ -82,7 +85,7 @@ export async function menu(page, item) {
 // What a lab or the pool must leave untouched: chain height, next block and wallets.
 export async function snapshot(page) {
   if (!page.url().match(/#\/?$/) && page.url().includes('#/')) {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Workbench' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Panorama' }).click();
   }
   const { tiles } = workbench(page);
   return {

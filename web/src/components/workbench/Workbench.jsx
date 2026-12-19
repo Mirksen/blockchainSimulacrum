@@ -2,7 +2,6 @@ import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
-import { ChainTimeline } from './ChainTimeline';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { SelectedBlockCard } from './SelectedBlockCard';
 import { NextBlockCard } from './NextBlockCard';
@@ -21,6 +20,7 @@ import { colorOf } from './minerColors';
 import './Workbench.css';
 import './WalletFeedback.css';
 
+const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
 // The secondary activity panel is only visible on tall desktop screens.
 const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ default: module.ActivityCard })));
 
@@ -80,7 +80,7 @@ function WorkbenchNotes({ events, blocks, halvingInterval, targetSeconds, coinNa
   return notes.length > 0 && <aside className="wb-notes" aria-label="What changed"><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
 }
 
-export function Workbench({ panorama, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
+export function Workbench({ title, panorama, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
     halvingInterval, targetSeconds, nextBlock, loweringStartsNewChain, canAddMiner, chainValid, run, progress, raceWinner, backedMiner, settings, repeating,
@@ -305,20 +305,18 @@ export function Workbench({ panorama, session, coinName, identity, boardRows, co
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
-        <ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <Suspense fallback={<p role="status">Loading blocks…</p>}><ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
-          coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={<ChainViewSwitch view="list" onChange={switchView} />} />
+          coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={<ChainViewSwitch view="list" onChange={switchView} />} /></Suspense>
       ) : (
-        <ChainBand title={panorama?.title} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <ChainBand title={title} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           keyFigures={keyFigures} events={fresh ? {} : events} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} compact={compact}
           viewSwitch={compact ? <ChainViewSwitch view="row" onChange={switchView} /> : null} />
       )}
     </div>
-    <div className="wb-grid">
-      {Inspector
-        ? panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>
-        : <div className="wb-selected" data-tour="block">{selection}</div>}
+    <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>
+      {Inspector && panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
         <NextBlockCard panorama={!!panorama} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
           reward={nextBlock.subsidy / 1e8 + (panorama ? pendingFees : 0)} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
@@ -339,6 +337,7 @@ export function Workbench({ panorama, session, coinName, identity, boardRows, co
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>
+      {!panorama && <div className="wb-selected" data-tour="block">{selection}</div>}
       {!panorama && <div className="wb-activity">
         <Suspense fallback={null}><ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} /></Suspense>
       </div>}

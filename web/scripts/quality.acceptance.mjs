@@ -30,7 +30,7 @@ try {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }
   })).violations.map(v => ({ id: v.id, targets: v.nodes.map(node => node.target) }))));
   await verifyLessons(browser, base, auditPage);
-  // A first visit: the start question, then the first Basics scene with its coach mark after
+  // A first visit: Panorama welcome, Starting point, then the first Basics scene after
   // "I know what a hash is" (the live site is never answered with "Hashes are new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -40,6 +40,13 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}/`);
+    const welcome = page.getByRole('dialog', { name: 'Welcome to Panorama' });
+    await welcome.waitFor();
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
+      assert.deepEqual(await auditPage(page), [], `Welcome ${theme} ${width}px`);
+    }
+    await welcome.getByRole('button', { name: /Choose a starting point/ }).click();
     const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
     const notice = page.getByRole('region', { name: 'This site counts usage', exact: true });
     await question.waitFor();
@@ -137,6 +144,9 @@ try {
         await audit(`${route || 'workbench'} ${theme}`);
       }
       if (!route) {
+        const notice = page.locator('.app-shell > .usage-consent');
+        if (await notice.count()) assert.ok(await notice.evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('.wb-shell').getBoundingClientRect().top),
+          'The notice must not cover simulator controls, even before a visitor answers it');
         const newTransaction = page.getByRole('button', { name: 'New transaction', exact: true });
         await newTransaction.click();
         await page.getByRole('button', { name: 'Cancel', exact: true }).focus();
@@ -162,7 +172,7 @@ try {
     await page.getByRole('button', { name: width < 768 ? 'Menu' : 'More', exact: true }).click();
     await page.getByRole('button', { name: 'Reset', exact: true }).hover();
     await page.getByRole('tooltip').waitFor();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('.top-bar-menu').getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('dialog', { name: 'Settings', exact: true }).waitFor();
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);

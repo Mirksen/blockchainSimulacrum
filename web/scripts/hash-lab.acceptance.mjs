@@ -67,7 +67,7 @@ export async function verifyHashLab(page, output, before) {
   await openTab(page, 'Hash lab');
   await page.getByRole('button', { name: 'Explore block headers', exact: true }).click();
   assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`, 'Reopening restores the sample');
-  await openTab(page, 'Workbench');
+  await openTab(page, 'Panorama');
   return [...textResults, 'Hash lab fingerprints and exact search result verified', 'Lab keyboard Stop and reset verified',
     'Lab fits five widths with long input; leaving preserves chain and wallet state'];
 }

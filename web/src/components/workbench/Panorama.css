@@ -1,4 +1,4 @@
-/* The same ledger and controls as the workbench, arranged around the race. */
+/* One simulator grid. For lessons keep the inspected block below the race. */
 .app-shell.is-panorama {
   --page-x: clamp(12px, 2.2vw, 36px);
   height: auto; overflow: visible; min-height: 100dvh;
@@ -40,6 +40,10 @@
 }
 .is-panorama .wb-grid > :is(.wb-next,.wb-mempool,.wb-wallets) { grid-row: 1; grid-column: auto; height: auto; max-height: none; }
 .is-panorama .wb-grid > .wb-wallets { grid-column: 3; }
+.wb-grid > :is(.wb-selected,.wb-activity) { grid-column: 1 / -1; }
+.wb-grid > .wb-selected { max-width: 100%; }
+.wb-grid > .wb-activity { display: none; }
+@media (min-height: 1100px) { .wb-grid > .wb-activity { display: block; } }
 .is-panorama .wb-grid > .wb-mempool { grid-column: 2; }
 .is-panorama .wb-grid :is(.next-block,.card-kit) {
   border-radius: 20px; background: linear-gradient(155deg,var(--panel),var(--bg-2)); border: 1px solid var(--line);
@@ -47,7 +51,9 @@
 }
 .is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 600 clamp(18px,1.65vw,24px)/1.3 var(--ui); letter-spacing: -.045em; }
 .is-panorama .wb-grid .next-block { padding: clamp(12px,1.3vw,22px); overflow: visible; }
-.is-panorama :is(.wallets-card-aside,.mempool-card-aside,.next-block-meta,.next-block-head > .card-kit-pill,.kf-bar-anchor) { display: none; }
+.is-panorama :is(.wallets-card-aside,.mempool-card-aside,.kf-bar-anchor),
+.wb-grid:not(.is-stepped) :is(.next-block-meta,.next-block-head > .card-kit-pill) { display: none; }
+.is-stepped .next-block-head { flex-wrap: wrap; }
 .is-panorama .wb-grid .card-kit-head { height: auto; min-height: 60px; padding: 14px 18px; flex-wrap: wrap; border: 0; }
 .is-panorama .wb-grid .wallets-card-new { margin-left: auto; }
 .is-panorama .wallets-card-list > li { min-height: 44px; max-height: 64px; }
@@ -79,7 +85,15 @@
 }
 .pan-dialog h2 { letter-spacing: -.04em; font-size: 24px; margin-right: 28px; }
 .pan-dialog p { margin: 14px 0; color: var(--text-2); }
-.pan-dialog .miner-name { margin-block: 20px; }
+.pan-dialog .miner-name, .wb-next .miner-name { grid-template-columns: auto minmax(0, 1fr); }
+.pan-dialog .miner-name { margin-block: 16px; }
+.pan-dialog .miner-name-status, .wb-next .miner-name-status { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.pan-dialog .miner-name-input, .wb-next .miner-name-input { min-width: 0; width: 100%; }
+.pan-learn { border: 0; background: none; padding: 4px 0; color: var(--blue); cursor: pointer; font: inherit; }
+.pan-learn:hover { text-decoration: underline; }
+.pan-dialog .usage-consent { position: static; width: auto; margin: 18px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; max-height: none; }
+.pan-dialog .usage-consent h2 { font-size: 15px; }
+.pan-dialog .usage-consent p { margin: 4px 0 8px; }
 .pan-dialog .miner-name-input { box-shadow: 0 0 14px var(--blue-bg); border-color: var(--blue); }
 .pan-intro { width: 140px; aspect-ratio: 1; position: relative; margin: auto; }
 .pan-buttons { justify-content: space-between; margin-top: 18px; }
@@ -159,7 +173,9 @@
   .pan-screen { font-size: max(11px, 4.35cqi); }
   .pan-screen span { font-size: inherit; }
 }
-.is-panorama .mempool-card-what .mempool-card-spend, .is-panorama .mempool-card-what .tx-reference { display: none; }
+.wb-grid:not(.is-stepped) .mempool-card-what :is(.mempool-card-spend,.tx-reference) { display: none; }
+.wb-grid.is-stepped .mempool-card-tx:not(.is-coinbase) { flex: none; max-height: none; }
+.is-stepped .mempool-card-what small.mempool-card-spend { white-space: normal; }
 .is-panorama .mempool-card-list .mempool-card-what { display: block; }
 .is-panorama .mempool-card-list .mempool-card-what > button { max-width: 100%; }
 .is-panorama .mempool-card-list .mempool-card-tx { padding-inline: 15px; }

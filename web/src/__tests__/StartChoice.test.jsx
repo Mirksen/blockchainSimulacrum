@@ -25,7 +25,7 @@ describe('StartChoice', () => {
     expect(options().map(button => button.textContent)).toEqual([
       'Hashes are new to meStart with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.',
       'I know what a hash isSkip the two fingerprint exercises and try finding a hash that starts with zero.',
-      'Just let me playGo straight to the workbench to mine blocks and send coins.'
+      'Just let me playMine blocks and send coins in Panorama without mission guidance.'
     ]);
     expect(screen.getByText('To choose again, open Starting point in the menu.')).toBeTruthy();
   });

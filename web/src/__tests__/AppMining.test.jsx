@@ -39,7 +39,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));
   localStorage.clear();
-  localStorage.setItem('proofofwork-start', 'play'); // a returning visitor: the workbench, not the start question
+  localStorage.setItem('proofofwork-start', 'play');
+  localStorage.setItem('proofofwork-step-by-step', '1');
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
   history.replaceState(null, '', '/');
   controlled.runs.length = 0;
   controlled.walletSequence = 0;
@@ -51,7 +54,7 @@ const tiles = () => within(document.querySelector('.wb-band')).getAllByRole('but
 // Let the whole chain of awaits after the search settle before React renders, as the
 // browser's scheduler does, so App records the round it just finished.
 const release = index => act(async () => { await controlled.runs[index].release(); await vi.advanceTimersByTimeAsync(0); });
-const sound = () => screen.getByRole('button', { name: /^Sound/ });
+const sound = () => within(document.querySelector('.top-bar-menu')).getByRole('button', { name: /^Sound/ });
 const more = () => fireEvent.click(screen.getByRole('button', { name: 'More', exact: true }));
 const wait = ms => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const pending = () => document.querySelectorAll('.mempool-card-tx:not(.is-coinbase)');
@@ -420,7 +423,7 @@ describe('mining feedback', () => {
   async function openSettings() {
     more();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Settings', exact: true }));
+      fireEvent.click(within(document.querySelector('.top-bar-menu')).getByRole('button', { name: 'Settings', exact: true }));
       await import('../components/workbench/SettingsDialog');
     });
   }
@@ -443,7 +446,7 @@ describe('mining feedback', () => {
     fireEvent.click(within(footer).getByRole('button', { name: 'Got it' }));
     expect(screen.queryByRole('complementary', { name: 'What changed' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Hash lab', exact: true }));
-    fireEvent.click(screen.getByRole('link', { name: 'Workbench', exact: true }));
+    fireEvent.click(screen.getByRole('link', { name: 'Panorama', exact: true }));
     expect(screen.queryByRole('complementary', { name: 'What changed' })).toBeNull();
   });
 
@@ -467,7 +470,7 @@ describe('mining feedback', () => {
     await wait(1);
     expect(screen.queryByRole('complementary', { name: 'What changed' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Hash lab', exact: true }));
-    fireEvent.click(screen.getByRole('link', { name: 'Workbench', exact: true }));
+    fireEvent.click(screen.getByRole('link', { name: 'Panorama', exact: true }));
     expect(screen.queryByRole('complementary', { name: 'What changed' })).toBeNull();
   });
 
@@ -476,12 +479,13 @@ describe('mining feedback', () => {
     await completeDemo();
     expect(document.querySelector('.is-found')).not.toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Hash lab', exact: true }));
-    fireEvent.click(screen.getByRole('link', { name: 'Workbench', exact: true }));
+    fireEvent.click(screen.getByRole('link', { name: 'Panorama', exact: true }));
     expect(document.querySelector('.is-found')).toBeNull();
     await mineOnce();
     expect(document.querySelector('.is-found')).not.toBeNull();
     more();
     fireEvent.click(screen.getByRole('button', { name: /^Reset/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restart chain' }));
     expect(document.querySelector('.is-found')).toBeNull();
     expect(document.querySelector('.wb-announce')).toBeNull();
   });
@@ -497,7 +501,10 @@ describe('compact mining feedback', () => {
       await completeDemo();
       await wait(500);
       expect(document.querySelector('.chain-band-item.is-found')).not.toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a list' }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a list' }));
+        await import('../components/workbench/ChainTimeline');
+      });
       expect(document.querySelector('.chain-timeline')).not.toBeNull();
       expect(document.querySelector('.is-found')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a row' }));

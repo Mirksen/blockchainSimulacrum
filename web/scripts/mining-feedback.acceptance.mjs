@@ -108,24 +108,24 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       return { footerTop: footer.top, footerBottom: footer.bottom, gridBottom: grid.bottom, height: innerHeight };
     });
     assert.ok(layout.footerTop >= layout.gridBottom - 1, 'Explanations follow the cards');
-    assert.ok(layout.footerBottom <= layout.height + 1, 'Footer remains visible in the fixed desktop layout');
+    await notes.scrollIntoViewIfNeeded();
+    const noteBox = await notes.boundingBox();
+    assert.ok(noteBox.y >= 0 && noteBox.y + noteBox.height <= layout.height + 1, 'Explanations are reachable by scrolling the page');
     assert.ok(await page.locator('.next-block').evaluate(el =>
       el.querySelector('.next-block-lanes').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom),
     'The miner lanes remain inside their card above the lower cards');
-    // The fixed footer must never make the bottom cards unreachable.
+    // Panorama scrolls as one page. The three cards share a row, not a nested scroller.
     const cards = page.locator('.wb-grid');
-    assert.equal(await cards.evaluate(el => getComputedStyle(el).overflowY), 'auto');
-    await cards.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    assert.equal(await cards.evaluate(el => getComputedStyle(el).overflowY), 'visible');
+    await cards.scrollIntoViewIfNeeded();
     const reachable = await page.evaluate(() => {
       const grid = document.querySelector('.wb-grid').getBoundingClientRect();
-      return ['.wb-wallets', '.wb-mempool'].every(selector => {
-        const box = document.querySelector(selector).getBoundingClientRect();
-        return box.bottom <= grid.bottom + 1 && box.top < grid.bottom;
-      });
+      const row = ['.wb-next', '.wb-mempool', '.wb-wallets'].map(selector => document.querySelector(selector).getBoundingClientRect());
+      return row.every((box, i) => box.bottom <= grid.bottom + 1 && box.top === row[0].top && (!i || box.left > row[i-1].right));
     });
     assert.ok(reachable, 'Bottom cards are reachable above the explanations');
     await page.screenshot({ path: join(output, 'mining-feedback-desktop.png') });
-    await cards.evaluate(el => { el.scrollTop = 0; });
+    await page.evaluate(() => scrollTo(0, 0));
     const animations = await page.evaluate(() => globalThis.feedbackAnimations);
     for (const name of ['wb-block-arrive', 'kf-rule-spark', 'kf-half-left', 'kf-extra-zero']) {
       assert.ok(animations.includes(name), `Observed ${name}`);

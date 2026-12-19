@@ -61,6 +61,7 @@ const openFromMenu = () => {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('proofofwork-panorama-intro', 'hide');
   history.replaceState(null, '', '/');
   bench.coach = undefined;
   vi.stubGlobal('requestAnimationFrame', callback => callback());
@@ -144,7 +145,7 @@ describe('the arrival tour opens by itself', () => {
     render(<App />);
     expect(await screen.findByText('Free hash lab', {}, LOAD)).toBeTruthy();
     expect(tour()).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Workbench' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Panorama' }));
     expect(screen.getByRole('dialog', { name: 'The notebook' })).toBeTruthy();
   });
 
@@ -154,7 +155,7 @@ describe('the arrival tour opens by itself', () => {
     expect(tour()).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'Hash lab' }));
     expect(await screen.findByText('Free hash lab', {}, LOAD)).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'Workbench' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Panorama' }));
     expect(tour()).toBeNull();
     expect(localStorage.getItem(TOUR_KEY)).toBe('1');
   });

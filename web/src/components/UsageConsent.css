@@ -19,6 +19,14 @@
 .usage-consent a { color: var(--blue); }
 /* Move the notice, not keyboard focus or page content, when they overlap. */
 .usage-consent.is-top { top: calc(52px + var(--usage-gap)); bottom: auto; }
+/* Keep an unanswered notice out of the way of the block editor and mission controls. */
+.is-panorama > .usage-consent {
+  position: static; z-index: auto; width: auto; max-height: none; margin: var(--s-2) var(--page-x); box-shadow: none;
+}
+@media (min-width: 900px) {
+  .is-panorama > .usage-consent { display: grid; grid-template-columns: 1fr 240px; column-gap: var(--s-4); }
+  .is-panorama .usage-consent-actions { grid-area: 1 / 2 / 3; align-self: center; }
+}
 @media (max-width: 600px) {
   .usage-consent {
     position: static; z-index: auto; flex: none; width: auto; max-height: none;

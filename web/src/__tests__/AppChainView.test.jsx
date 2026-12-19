@@ -17,19 +17,20 @@ const band = () => document.querySelector('.wb-band');
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('proofofwork-start', 'play'); // a returning visitor: the workbench, not the start question
+  localStorage.setItem('proofofwork-panorama-intro', 'hide');
   history.replaceState(null, '', '/');
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('chain view switch', () => {
-  it('switches a phone between the sideways row and the vertical list, and remembers the list', () => {
+  it('switches a phone between the sideways row and the vertical list, and remembers the list', async () => {
     screenWidth(true);
     render(<App />);
     expect(band().querySelector('.chain-band.is-compact')).not.toBeNull();
     expect(band().className).not.toContain('is-list');
 
     fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a list' }));
+    await screen.findByRole('button', { name: 'Show the blocks as a row' }, { timeout: 5000 });
     expect(band().querySelector('.chain-timeline')).not.toBeNull();
     expect(band().querySelector('.chain-band')).toBeNull();
     expect(band().className).toContain('is-list');

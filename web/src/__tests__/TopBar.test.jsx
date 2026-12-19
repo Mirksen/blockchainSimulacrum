@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 const renderBar = (props = {}) => {
   const handlers = {
-    onNavigate: vi.fn(), onTheme: vi.fn(), onMuted: vi.fn(), onReset: vi.fn(), onOpenSettings: vi.fn(), onOpenStart: vi.fn(),
+    onNavigate: vi.fn(), onTheme: vi.fn(), onMuted: vi.fn(), onReset: vi.fn(), onOpenSettings: vi.fn(), onOpenStart: vi.fn(), onWelcome: vi.fn(),
   };
   const utils = render(<TopBar view="workbench" coinName="testCoin" theme="dark" muted={false} {...handlers} {...props} />);
   return { ...utils, ...handlers };
@@ -30,7 +30,7 @@ describe('navigation', () => {
     const { onNavigate } = renderBar({ view: 'chain-lab' });
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map(link => link.textContent)).toEqual(['Basics', 'Workbench', 'Hash lab', 'Chain lab', 'Leaderboard']);
+    expect(links.map(link => link.textContent)).toEqual(['Basics', 'Panorama', 'Hash lab', 'Chain lab', 'Leaderboard']);
     expect(within(nav).getByRole('link', { name: 'Chain lab' }).getAttribute('aria-current')).toBe('page');
     expect(links.filter(link => link.hasAttribute('aria-current'))).toHaveLength(1);
     expect(within(nav).getByRole('link', { name: 'Leaderboard' }).getAttribute('href')).toBe('#/pool');
@@ -50,7 +50,7 @@ describe('navigation', () => {
     expect(basics.getAttribute('aria-current')).toBe('page');
     expect(basics.getAttribute('data-hint-title')).toBe('Basics');
     expect(basics.getAttribute('data-hint')).toContain('No prior knowledge needed.');
-    fireEvent.click(within(nav).getByRole('link', { name: 'Workbench' }));
+    fireEvent.click(within(nav).getByRole('link', { name: 'Panorama' }));
     expect(onNavigate).toHaveBeenLastCalledWith('workbench');
     fireEvent.click(basics);
     expect(onNavigate).toHaveBeenLastCalledWith('basics');
@@ -105,9 +105,9 @@ describe('overflow menu', () => {
     expect(more().getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(more());
     expect(more().getAttribute('aria-expanded')).toBe('true');
-    const panorama = screen.getByRole('link', { name: 'Panorama' });
+    const panorama = screen.getByRole('button', { name: 'Welcome to Panorama' });
     expect(document.activeElement).toBe(panorama);
-    expect(panorama.getAttribute('href')).toBe('#/panorama');
+    expect(screen.getByRole('link', { name: 'Panorama' }).getAttribute('href')).toBe('#/');
 
     fireEvent.keyDown(document.activeElement, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Settings' }));
@@ -215,7 +215,7 @@ describe('compact (below 768 px)', () => {
     const menuButton = screen.getByRole('button', { name: 'Menu' });
     fireEvent.click(menuButton);
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Basics', 'Workbench', 'Hash lab', 'Chain lab', 'Leaderboard']);
+    expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Basics', 'Panorama', 'Hash lab', 'Chain lab', 'Leaderboard']);
     expect(within(nav).getByRole('link', { name: 'Leaderboard' }).getAttribute('aria-current')).toBe('page');
     expect(document.activeElement).toBe(within(nav).getByRole('link', { name: 'Basics' }));
     fireEvent.click(within(nav).getByRole('link', { name: 'Hash lab' }));

@@ -16,18 +16,18 @@ After changing a network trace or its visible text, regenerate the silent walk-t
 
 ## Optional missions and storage
 
-A first visit opens one question, "Where do you want to start?". "Hashes are new to
+The site opens Panorama. Close its welcome to explore without mining, or choose **Mine block** to begin. The menu can reopen the welcome and switch to **Step by step** with automatic repeats off and block details below the cards.
+
+**Starting point** (`#/start`) asks "Where do you want to start?". "Hashes are new to
 me" and "I know what a hash is" open the Basics course with the missions; "Just let me
 play" opens the simulator with the missions hidden behind the Missions entry. The
-question returns only for a visitor who left the page on it, and stays available in the
-menu under Starting point. Collapse the desktop rail or use Hide missions
+question stays available from the welcome and the menu. Collapse the desktop rail or use Hide missions
 on smaller screens to explore without coach marks. Closing the mobile task sheet
 keeps guidance enabled; Hide missions disables it. Existing explicit visibility
 choices are respected.
 
 The browser stores the visibility choice (`proofofwork-rail-collapsed`), the starting
-point (`proofofwork-start`; `proofofwork-missions-intro-seen` marks a first visit as
-over) and mission progress (`proofofwork-missions`) in
+point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`) and mission progress (`proofofwork-missions`) in
 localStorage. Opening or hiding missions does not erase progress. Completed missions
 survive a reload; unfinished hash/chain-lab steps restart because the experiments'
 state is temporary. These values are
@@ -35,7 +35,7 @@ local to this browser and site: clearing site data or using another browser/devi
 does not recover them. If storage is blocked, controls still work for the current
 visit, but the choice and progress cannot survive a reload.
 
-The public miner name starts generated, can be changed at the top of the Next block card and is
+The public miner name starts generated, can be changed from the welcome or the chain title and is
 remembered separately as `proofofwork-pool-name`. The leaderboard server stores each name's best block per round in SQLite.
 Names are not unique: people using the same name share a leaderboard entry.
 The name is not a login or a protected account, and it does not identify or sync

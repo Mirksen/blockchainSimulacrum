@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from 'react-dom';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { Modal } from '../Modal';
+import { UsageConsent } from '../UsageConsent';
 import { Workbench } from './Workbench';
 import { BlockModel } from './BlockModel';
 import { MinerName } from './MinerName';
@@ -9,16 +10,11 @@ import { MempoolCard } from './MempoolCard';
 import { celebrate, sparks, slide } from './panoramaMotion';
 import './Panorama.css';
 
-const desktop = () => matchMedia('(min-width: 1280px)').matches;
+const desktop = () => Boolean(globalThis.matchMedia?.('(min-width: 1280px)').matches);
 function subscribe(notify) {
-  const media = matchMedia('(min-width: 1280px)');
-  media.addEventListener('change', notify);
-  return () => media.removeEventListener('change', notify);
-}
-
-const introKey = 'proofofwork-panorama-intro';
-function welcome() {
-  try { return localStorage.getItem(introKey) !== 'hide'; } catch { return true; }
+  const media = globalThis.matchMedia?.('(min-width: 1280px)');
+  media?.addEventListener?.('change', notify);
+  return () => media?.removeEventListener?.('change', notify);
 }
 
 function Inspector({ block, onClose, children }) {
@@ -91,11 +87,13 @@ function Success({ proof, identity, boardRows }) {
   return ticker ? createPortal(badge, ticker) : badge;
 }
 
-export default function Panorama({ session, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onReset, restarting, endRestart, ...props }) {
+export default function Panorama({ session, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onReset, restarting, endRestart,
+  stepByStep, welcome, onWelcomeClose, ...props }) {
   const { actions } = session;
   const { blocks, run, chainValid, difficulty, repeating } = useSessionSnapshot(session);
   const busy = run.kind !== 'idle';
-  const [sheet, setSheet] = useState(() => !busy && !repeating && welcome() ? 'intro' : null);
+  const [panel, setSheet] = useState(null);
+  const sheet = welcome ? 'intro' : panel;
   const [index, inspect] = useState(null);
   const [proof, setProof] = useState(null);
   const [skip, setSkip] = useState(false);
@@ -103,7 +101,7 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
   const owner = identity.generated || !identity.valid ? 'Your chain' : `${identity.signingName}’s chain`;
   useEffect(() => {
     const initial = session.getSnapshot();
-    if (initial.run.kind !== 'idle' || initial.repeating) return;
+    if (stepByStep || initial.run.kind !== 'idle' || initial.repeating) return;
     actions.setAutoMine(true);
     actions.setAutoTransact(true);
     return () => {
@@ -112,7 +110,7 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
       actions.setAutoMine(initial.settings.autoMine);
       actions.setAutoTransact(initial.settings.autoTransact);
     };
-  }, [actions, session]);
+  }, [actions, session, stepByStep]);
   useEffect(() => session.subscribe(events => {
     for (const event of events) {
       if (event.type === 'reset') {
@@ -137,16 +135,16 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
     return () => clearTimeout(timer);
   }, [proof]);
   function close() {
-    if (sheet === 'intro' && skip) {
-      try { localStorage.setItem(introKey, 'hide'); } catch { /* Optional preference. */ }
-    }
+    if (sheet === 'intro') onWelcomeClose(skip);
     setSheet(null);
     endRestart();
   }
   function restart() {
     onReset();
-    actions.setAutoMine(true);
-    actions.setAutoTransact(true);
+    if (!stepByStep) {
+      actions.setAutoMine(true);
+      actions.setAutoTransact(true);
+    }
     close();
   }
   function name() {
@@ -165,9 +163,9 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
     </div>;
   return <>
     {dock ? createPortal(controls, dock) : controls}
-    {proof && <Success proof={proof} identity={identity} boardRows={boardRows} />}
+    {proof && !stepByStep && <Success proof={proof} identity={identity} boardRows={boardRows} />}
     <Workbench {...props} session={session} identity={identity} boardRows={boardRows}
-      panorama={{ title, Pool, Inspector, index, inspect }} />
+      title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
     {(sheet || restarting) && <Modal label={sheet === 'intro' ? 'Welcome to Panorama' : restarting || sheet === 'reset' ? 'Restart chain' : 'Your name'} onClose={close}>
       <div className="pan-dialog">
         <button className="pan-x" aria-label="Close" onClick={close}>×</button>
@@ -181,6 +179,7 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
             <h2>Follow a block from hash to wallet</h2>
             <p>Miners race to find a hash starting with <b>{'0'.repeat(difficulty)}</b>. Each light marks one leading zero. When the block seals, watch its payments fly from the mempool to the wallets.</p>
             <p>Mining and transactions repeat automatically. Use Pause or switch off either Auto button. Your name and verified work appear on the public leaderboard.</p>
+            <button type="button" className="pan-learn" onClick={() => { close(); props.onNavigate('start'); }}>Choose a starting point →</button>
           </>}
           <MinerName identity={identity} rows={boardRows} locked={busy} />
           <div className="pan-buttons">
@@ -190,6 +189,7 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
               if (sheet === 'intro' && chainValid && !busy) actions.mine();
             }}>{sheet === 'intro' && chainValid ? `Mine block #${blocks.length}` : 'Done'}</button>
           </div>
+          {sheet === 'intro' && <UsageConsent />}
         </>}
       </div>
     </Modal>}
