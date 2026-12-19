@@ -184,7 +184,11 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   track order that is neither. A version 1 save (an in-order prefix of the old track) is read as that
   set; a Basics scene before a completed mission counts as skipped, so nobody is sent back into the
   course. The track is grouped into **chapters** (`CHAPTERS`): Basics, Proof of work, The simulator,
-  Going deeper.
+  Going deeper. In guided mode, the last observation opens a **transfer case** (`review`)
+  for the active ID. Only a correct answer completes it. A saved case may include the
+  optional prediction index, never the retry or a snapshot of the lab. Restore a case only
+  if it still matches the active ID. Practice counts observations separately and awards no
+  guided credit. See [the walkthrough](docs/learning-path.md).
 
 - **Hash lab / chain lab / learning path** — isolated experiments with their own temporary state;
   they never change the simulator chain or wallets. The block-header and chain experiments hash real 80-byte headers: the learner's

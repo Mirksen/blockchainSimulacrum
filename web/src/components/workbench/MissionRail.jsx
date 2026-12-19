@@ -241,12 +241,12 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
           <span className="mission-rail-bar-txt">
             <b>Mission {index + 1}</b>
             <span className="mission-rail-bar-title"> · {title}</span>
-            {' · '}{progress.review ? 'Apply the idea' : `${stepsDone} of ${stepCount} steps`}
+            {' · '}{progress.review ? 'Review' : `${stepsDone} of ${stepCount} steps`}
           </span>
         ) : (
           <span className="mission-rail-bar-txt"><b>{finishedText(info)}</b> · {info.xp} XP</span>
         )}
-        {!collapsed && current && <span className="mission-rail-bar-prog" aria-hidden="true"><i style={{ width: `${info.fraction * 100}%` }} /></span>}
+        {!collapsed && current && !progress.review && <span className="mission-rail-bar-prog" aria-hidden="true"><i style={{ width: `${info.fraction * 100}%` }} /></span>}
         <span className="mission-rail-bar-chev">{Icon.chevron}</span>
       </button>
       {!collapsed && <button type="button" className="mission-rail-hide" {...hint('mission.collapse')} onClick={() => { setOpen(false); onToggle?.(); }}>Hide missions</button>}

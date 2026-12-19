@@ -36,9 +36,9 @@ describe('mission track', () => {
     expect(MISSIONS.map(mission => textOf(mission.title))).toEqual([
       'The copy problem', 'Take a fingerprint', 'One letter, everything changes', 'Guess a fingerprint',
       'Why would anyone guess?', 'Sealed pages', 'Earn a proof of work', 'Change the past', 'Send your first coin',
-      'Compare two mining races', 'Forge a block without getting caught', 'Watch a halving', 'Explain a difficulty adjustment',
+      'Compare two mining races', 'Change a miner’s payout', 'Watch a halving', 'Explain a difficulty adjustment',
       'Follow the stronger chain', 'Predict what two nodes choose', 'Wait for confirmations', 'Get your payment in',
-      'Prove a payment', 'Sign a payment', 'Try to steal a coin'
+      'Prove a payment', 'Sign a payment', 'Can work replace a signature?'
     ]);
     expect(MISSIONS.map(mission => mission.view)).toEqual([...Array(6).fill('basics'), 'hash-lab', 'chain-lab', 'workbench',
       'workbench', 'workbench', 'workbench', 'workbench', 'chain-lab', 'chain-lab', 'chain-lab', 'workbench', 'chain-lab',

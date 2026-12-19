@@ -239,22 +239,11 @@ decision, 2026-10-27):
 - **Missions and the learning path are one track** (Mirko). The three guided
   experiments become missions; the learning path dialog goes away. A
   mission names the view it needs, switches to that tab and marks the
-  element with the coach ring. Track:
-  1. Mine by hand (Hash lab)
-  2. Earn a proof of work (Hash lab)
-  3. Send your first coin (Workbench)
-  4. Win a mining race (Workbench)
-  5. Change the past (Chain lab)
-  6. Forge a block without getting caught (Workbench)
-  7. Survive a halving (Workbench)
-  8. Beat the difficulty adjustment (Workbench)
-  9. Follow the stronger chain (Chain lab)
-  10. Get your payment in (Workbench)
-  11. Prove a payment (Chain lab)
-  12. Try to steal a coin (Workbench)
-  Missions unlock in order; free play never needs a mission. Progress stays
-  in the browser. Reloading retains completed missions and rewards; the active
-  mission restarts at its first step because lab state starts fresh and mission evidence must come from this visit; the simulator chain itself is restored.
+  element with the coach ring. See the [twenty-mission walkthrough](../docs/learning-path.md)
+  and `src/lib/missions.js` for the order. Missions unlock in order; free play never needs
+  a mission. Progress stays in the browser. Reloading retains completed missions, rewards
+  and a pending transfer question. Incomplete instrument steps restart because lab state
+  starts fresh and mission evidence must come from this visit; the simulator chain itself is restored.
   Opening or hiding missions within the page retains earlier missions’ active steps.
   An unfinished Merkle proof restarts when its experiment is left or guidance is hidden,
   because its local proof inputs are discarded. Lab missions
@@ -561,10 +550,15 @@ uses fixtures for populated records.
   line is gone for good.
 - When expanded, the rail lists the missions of the track in its chapters
   (Basics, Proof of work, The simulator, Going deeper) with progress; the
-  active mission is expanded with its steps, a hint and its reward. Keep
+  active mission shows its optional forecast, steps and hint. Keep
   the current instruction and Show me in view when the step changes. Only
   the list scrolls inside the rail; chapter counts exclude skipped missions.
-  Completed entries show the XP and any badge earned.
+  Completed entries offer a recap and show the XP and any badge earned.
+- **A result is not yet an explanation.** Replace the steps with a fresh case
+  after the last observation. Compare with the learner’s forecast if present.
+  Give feedback specific to the mistaken choice. Never require winning a lottery.
+  Keep the instrument usable. On phones show the question inline or in the open
+  sheet, not both. The next mission follows a correct answer, not a button count.
 - **Completion is a set, not a line.** The active mission is the first one in
   track order that is neither done nor skipped. A skipped mission says
   "skipped" in words and stays open to anyone who wants it; it earns nothing

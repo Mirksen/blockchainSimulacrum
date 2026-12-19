@@ -33,7 +33,7 @@ export const questions = {
     choices: [
       ['The counts cannot tell us', 'A hash detects a mismatch. Its distance is not a ruler for the size of an edit.'],
       ['The one with 62', 'Try adding a single space. That tiny change can affect nearly every digit.'],
-      ['Both changed 60 letters', 'You counted differences in the output, not letters in the input.']
+      ['Both edits were equally big', 'They might have been. But you measured output digits, not input letters.']
     ]
   },
   'change-fingerprint': {
@@ -48,7 +48,7 @@ export const questions = {
     ]
   },
   'why-guess': {
-    predict: 'Can the same writer win two pages in a row?',
+    predict: 'Let three writers race to find a match. Can one win twice in a row?',
     options: ['Yes', 'No, they take turns'], expected: 0,
     reason: 'The next draw starts fresh. Three draws need not include a repeat.',
     ask: 'One writer uses ten names but makes the same total number of different guesses. What happens to their odds?',
@@ -83,7 +83,7 @@ export const questions = {
     ]
   },
   'change-the-past': {
-    predict: 'Edit block 1 without re-mining. Does block 2 immediately lose its own hash match?',
+    predict: 'Now link the headers. If you edit block 1, does block 2 immediately lose its own hash match?',
     options: ['No', 'Yes'], expected: 0,
     reason: 'Block 2 still holds the old reference. Its own bytes have not changed, but its history is invalid.',
     ask: 'You repair only block 1. Why does block 2 now need work?',
@@ -94,7 +94,7 @@ export const questions = {
     ]
   },
   'send-first-coin': {
-    predict: 'Does adding a payment to the waiting list give it a confirmation?',
+    predict: 'Put a payment in the waiting list, not a block. Is it confirmed?',
     options: ['Yes', 'Not yet'], expected: 1,
     reason: 'The mempool is a local waiting list. A miner may choose other payments first.',
     ask: 'A block just arrived without your payment. How many confirmations does your pending payment have?',
@@ -105,7 +105,7 @@ export const questions = {
     ]
   },
   'win-mining-race': {
-    predict: 'Does backing a miner give it more attempts?',
+    predict: 'Miners race to include payments. Does backing a miner give it more attempts?',
     options: ['No', 'Yes'], expected: 0,
     reason: 'Back marks a favorite. Compare the share slider before and after backing.',
     ask: 'A miner making 80% of attempts just lost twice. What follows for the next race at the same shares?',
@@ -116,7 +116,7 @@ export const questions = {
     ]
   },
   'forge-a-block': {
-    predict: 'Can a miner take less than the allowed payout and still produce a valid block?',
+    predict: 'The winner gets a payout. Can the miner claim less than the limit and still make a valid block?',
     options: ['Yes', 'No'], expected: 0,
     reason: 'The payout rule sets a ceiling. Here you reduced an unspent miner payout, not a signed transfer.',
     ask: 'A block pays the miner one unit above subsidy plus fees. What would ten more blocks on top fix?',
@@ -138,11 +138,11 @@ export const questions = {
     ]
   },
   'beat-difficulty-adjustment': {
-    predict: 'If blocks arrive much too fast, which way should difficulty move?',
+    predict: 'Halvings count blocks. What should difficulty do if blocks arrive too fast?',
     options: ['Up', 'Down'], expected: 0,
     reason: 'A stricter target accepts fewer hashes, slowing the average pace at the same hash rate.',
     observed: direction => `Your adjustment went ${direction}.`,
-    ask: 'The goal is 10 seconds. The last ten blocks averaged 18 seconds at 4 zeros. What does this lab require next?',
+    ask: 'New run: target 10 seconds. Ten blocks averaged 18 seconds at 4 zeros. What does this lab require next?',
     choices: [
       ['5 zeros', 'Another zero would make a slow search even slower on average.'],
       ['3 zeros', '18 exceeds the lab’s 15-second threshold. Bitcoin mainnet instead adjusts a numeric target every 2,016 blocks.'],
@@ -161,7 +161,7 @@ export const questions = {
     ]
   },
   'predict-two-nodes': {
-    predict: 'Must two computers following the same rules always agree right away?',
+    predict: 'Two computers hear about the split in different orders. Must they agree right away?',
     options: ['Yes', 'Not necessarily'], expected: 1,
     reason: 'Each node sees only delivered blocks. The first tip seen can differ at equal work.',
     ask: 'A third node knows only B. Another node extends A but the message is delayed. What does the third node select now?',
@@ -172,7 +172,7 @@ export const questions = {
     ]
   },
   'wait-for-confirmations': {
-    predict: 'Can a smaller miner still reverse a payment after six confirmations in this model?',
+    predict: 'A shop waits for six confirmations. Can a smaller miner still replace the branch with the payment?',
     options: ['Still possible', 'Impossible'], expected: 0,
     reason: 'Waiting reduces the risk at these shares. It does not rule out a lucky run.',
     observed: ([share, zero, six]) => `At ${share}%: ${zero} reversals without waiting, ${six} after six confirmations, per 100 trials. ${six >= zero ? 'Your samples did not show a drop. Compare the model estimates.' : ''}`,
@@ -184,7 +184,7 @@ export const questions = {
     ]
   },
   'get-payment-in': {
-    predict: 'Can spending a waiting payment help that payment get into a block?',
+    predict: 'Before the first confirmation, can spending a waiting payment help it get into a block?',
     options: ['Never', 'Sometimes'], expected: 1,
     reason: 'A child spends its parent’s output, so it needs the parent first. Compare their combined fees per byte (sat/B).',
     ask: 'A 100-byte parent pays 100 sat. A 300-byte child pays 1,500 sat. What rate does the pair offer?',
@@ -195,7 +195,7 @@ export const questions = {
     ]
   },
   'prove-a-payment': {
-    predict: 'Keep the payment fixed. Can changing one neighboring hash break its proof?',
+    predict: 'The payment made it into a block. Can changing just a neighboring hash break its proof?',
     options: ['Yes', 'No'], expected: 0,
     reason: 'Every sibling contributes to the path. Changing one changes the root computed from that path.',
     observed: n => `First difference: level ${n}.`,
@@ -207,7 +207,7 @@ export const questions = {
     ]
   },
   'sign-a-payment': {
-    predict: 'Can Bob sign the same words and pass the check with Alice’s key?',
+    predict: 'Inclusion is one check. For permission, can Bob sign the same words and pass with Alice’s public key?',
     options: ['Yes', 'No'], expected: 1,
     reason: 'The check needs both the signed text and the matching public key.',
     ask: 'Alice signs “Pay 5”. A copy now says “Pay 50”. What restores the original signature check?',
@@ -218,7 +218,7 @@ export const questions = {
     ]
   },
   'test-a-signature': {
-    predict: 'Will re-mining a changed transfer fix its signature?',
+    predict: 'From text to a signed transfer: will re-mining a changed amount fix the signature?',
     options: ['No', 'Yes'], expected: 0,
     reason: 'Look at the checks separately: the header passes, but the signed amount changed.',
     ask: 'A merchant sees a matching Merkle path and more work on a branch with an invalid required signature. What should a validating node do?',

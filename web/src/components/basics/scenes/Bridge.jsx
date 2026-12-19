@@ -20,8 +20,7 @@ export function Bridge() {
           {WORDS.map(([ours, bitcoin]) => <tr key={ours}><td>{ours}</td><td>{bitcoin}</td></tr>)}
         </tbody>
       </table>
-      <p>You explored fingerprints (cryptography), linked blocks, and proof of work.
-        Bitcoin also relies on a network of computers that check and share the chain. In Chain lab, choose Two nodes to see why their copies can briefly disagree.</p>
+      <p>Next, look inside a block. Its header is an 80-byte summary. Instead of rolling by hand, let the computer change the nonce. Will asking for one more zero always take longer?</p>
     </div>
   );
 }

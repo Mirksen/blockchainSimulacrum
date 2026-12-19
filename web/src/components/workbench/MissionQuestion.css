@@ -7,7 +7,7 @@
 .mission-question button { background: var(--panel); border: 1px solid var(--line-3); padding: 7px 10px; min-height: 36px; border-radius: 12px; margin: 4px 5px 0 0; cursor: pointer; text-align: left; max-width: 100%; }
 .mission-question.is-current button { display: block; width: 100%; }
 .mission-question button:hover, .mission-question button[aria-pressed=true] { border-color: var(--coach); background: var(--blue-bg); }
-.mission-question button[aria-pressed=true]::before { content: '✓ '; }
+.mission-question button[aria-pressed=true]::before { content: '● '; }
 .mission-question-retry strong { color: var(--amber); }
 .mission-question-solved strong { color: var(--green); }
 .wb-mbar .mission-question { padding: 2px var(--s-4); max-width: 620px; }

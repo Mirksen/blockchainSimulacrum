@@ -43,6 +43,10 @@ for (const path of ['novice', 'curious', 'student', 'expert']) {
         }
         expect([...observed]).toEqual(steps.map((_, i) => i));
         expect(state.review).toBe(id);
+        if (q.observed) {
+          expect(state.observation).toBeDefined();
+          expect(q.observed(state.observation)).not.toMatch(/undefined|NaN/);
+        }
         expect(guided(state, { type: 'lesson_reset' })).toBe(state);
         expect(guided(state, { ...answer, id: 'foreign' })).toBe(state);
         if (path === 'student') {

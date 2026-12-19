@@ -106,7 +106,7 @@ describe('BasicsCourse host', () => {
     const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
     expect(rows).toEqual([['Page', 'Block'], ['Seal', 'Hash'], ['Lucky number', 'Nonce'], ['Notebook', 'Blockchain'],
       ['The draw', 'Mining'], ['Postage', 'Proof of work'], ['Guessing: 3 zeros', 'Difficulty'], ['Writer', 'Miner']]);
-    expect(screen.getByText(/You explored fingerprints \(cryptography\), linked blocks, and proof of work\. Bitcoin also relies on a network of computers that check and share the chain\. In Chain lab, choose Two nodes to see why their copies can briefly disagree\./)).toBeTruthy();
+    expect(screen.getByText(/80-byte summary.*change the nonce.*one more zero/)).toBeTruthy();
     expect(onContinue).not.toHaveBeenCalled();
     click('Continue');
     expect(onContinue).toHaveBeenCalledTimes(1);

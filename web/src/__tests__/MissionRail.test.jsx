@@ -15,7 +15,7 @@ const at = (missionNumber, step = 0) => ({
   ...initialProgress(), completed: MISSIONS.slice(0, missionNumber - 1).map(mission => mission.id), step,
 });
 const MISSION_1 = at(1);         // The copy problem, the first Basics scene
-const MISSION_10 = at(10, 1);    // Win a mining race, miner backed
+const MISSION_10 = at(10, 1);    // Compare two mining races, miner backed
 const MISSION_11 = at(11, 1);    // Forge a block, tamper done
 const ALL_DONE = { ...initialProgress(), completed: MISSIONS.map(mission => mission.id) };
 const SKIPS = ['see-a-fingerprint', 'change-one-letter'];
@@ -64,7 +64,7 @@ describe('open rail', () => {
     expect(statuses()).toEqual([...Array(10).fill('done'), 'active', ...Array(MISSIONS.length - 11).fill('locked')]);
     expect(stats()).toBe('300 XP4 badges10 of 20 done');
     const active = missionItems()[10];
-    expect(within(active).getByText('Forge a block without getting caught')).toBeTruthy();
+    expect(within(active).getByText('Change a miner’s payout')).toBeTruthy();
     expect(within(active).getByText('1 of 3 steps')).toBeTruthy();
     expect(within(active).queryByText(/^Reward:/)).toBeNull();
     const current = active.querySelector('.mission-rail-step.is-current');
@@ -87,7 +87,7 @@ describe('open rail', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Send your first coin' }));
     expect(onSelectMission).toHaveBeenCalledWith('send-first-coin');
-    expect(screen.queryByRole('button', { name: 'Survive a halving' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Watch a halving' })).toBeNull();
   });
 });
 
@@ -212,8 +212,8 @@ describe('mission bar', () => {
   it('reads "Mission N · k of m steps" and opens the full list as a dialog', () => {
     const onShowMe = vi.fn();
     render(<MissionRail progress={MISSION_11} variant="bar" onShowMe={onShowMe} />);
-    const bar = screen.getByRole('button', { name: 'Mission 11, Forge a block without getting caught, 1 of 3 steps. Open missions' });
-    expect(bar.textContent).toBe('11Mission 11 · Forge a block without getting caught · 1 of 3 steps');
+    const bar = screen.getByRole('button', { name: 'Mission 11, Change a miner’s payout, 1 of 3 steps. Open missions' });
+    expect(bar.textContent).toBe('11Mission 11 · Change a miner’s payout · 1 of 3 steps');
     expect(bar.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(bar);
     const sheet = screen.getByRole('dialog', { name: 'Missions' });

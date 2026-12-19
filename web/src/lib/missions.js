@@ -240,7 +240,7 @@ export const MISSIONS = freeze([
     reward: { xp: 60, badge: 'Backer' }
   },
   {
-    id: 'forge-a-block', title: 'Forge a block without getting caught', chapter: 'simulator', view: 'workbench',
+    id: 'forge-a-block', title: 'Change a miner’s payout', chapter: 'simulator', view: 'workbench',
     steps: [
       {
         id: 'tamper',
@@ -379,7 +379,7 @@ export const MISSIONS = freeze([
     reward: { xp: 60, badge: 'Key holder' }
   },
   {
-    id: 'test-a-signature', title: 'Try to steal a coin', chapter: 'deeper', view: 'workbench', hintKey: 'mission.signature',
+    id: 'test-a-signature', title: 'Can work replace a signature?', chapter: 'deeper', view: 'workbench', hintKey: 'mission.signature',
     steps: [
       { id: 'edit-signed-payment', text: 'Mine a payment, then change a signed transfer’s amount in the newest block.', target: 'workbench.selected-block.tamper' },
       { id: 'redo-work', text: 'Choose Test proof of work anyway. See the signature stay invalid after re-mining.', target: 'workbench.signature-test' }
@@ -806,8 +806,8 @@ function normalize(stored) {
   const last = Math.max(-1, ...completed.map(id => BY_ID.get(id)));
   const passed = MISSIONS.filter((mission, index) => mission.chapter === 'basics' && index < last &&
     !completed.includes(mission.id)).map(mission => mission.id);
-  // Reload creates fresh labs and a fresh simulator. Backing, edited blocks and
-  // observed halving epochs no longer exist. A pending transfer case is independent
+  // Reload creates fresh labs. A restored ledger alone is not evidence that
+  // the learner saw an edit or a halving. A pending transfer case is independent
   // of those prerequisites. Restore it, but never invent readings for the new lab.
   const progress = { ...fresh, completed, skipped: inTrackOrder([...skipped, ...passed]) };
   if (stored.version === 2 && stored.review && stored.review === activeMission(progress)?.id) {
