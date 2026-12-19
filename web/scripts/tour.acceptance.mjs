@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
 import { STORAGE_KEY } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
@@ -125,7 +126,7 @@ export async function verifyTour(browser, baseURL, output) {
       await form.getByLabel(/^Amount/).fill('0.25');
       await form.getByText(/Spends .*0.25 to Bob/).waitFor();
       await form.getByRole('button', { name: 'Add to mempool' }).click();
-      await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).completed.includes('send-first-coin'), STORAGE_KEY);
+      await applyIdea(page, 'send-first-coin');
       const details = page.getByRole('dialog', { name: 'Transaction details' });
       await pool.getByRole('button', { name: `Details of ${from} to Bob, 0.25` }).click();
       const txid = await details.getByText(/^[a-f0-9]{64}$/).first().innerText();

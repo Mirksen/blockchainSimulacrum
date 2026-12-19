@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
 import { asReturningVisitor, headerHash, isolateNetwork, labHeader, menu, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
 import { MISSIONS } from '../src/lib/missions.js';
@@ -140,6 +141,7 @@ export async function verifyForkMission(browser, baseURL, output) {
       await lab.getByRole('button', { name: 'Mine one block' }).click();
       await lab.getByText(`${i} / 12 new blocks`, { exact: true }).waitFor();
     }
+    await applyIdea(page, 'follow-stronger-chain');
     await rail.getByText(counted(earlier + 1), { exact: false }).waitFor();
     await lab.getByText(/The alternative gained more valid work/).waitFor();
     assert.equal(await page.locator('.coach-mark.is-active').count(), 0);

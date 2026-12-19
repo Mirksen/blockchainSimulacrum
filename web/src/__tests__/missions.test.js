@@ -36,7 +36,7 @@ describe('mission track', () => {
     expect(MISSIONS.map(mission => textOf(mission.title))).toEqual([
       'The copy problem', 'Take a fingerprint', 'One letter, everything changes', 'Guess a fingerprint',
       'Why would anyone guess?', 'Sealed pages', 'Earn a proof of work', 'Change the past', 'Send your first coin',
-      'Win a mining race', 'Forge a block without getting caught', 'Survive a halving', 'Beat the difficulty adjustment',
+      'Compare two mining races', 'Forge a block without getting caught', 'Watch a halving', 'Explain a difficulty adjustment',
       'Follow the stronger chain', 'Predict what two nodes choose', 'Wait for confirmations', 'Get your payment in',
       'Prove a payment', 'Sign a payment', 'Try to steal a coin'
     ]);
@@ -70,7 +70,7 @@ describe('mission track', () => {
     expect(textOf(guess.steps[0].text, 'technical')).toBe('Find a text whose SHA-256 hash starts with 0: append a number and increment it.');
     expect(textOf(guess.steps[0].text)).toBe(textOf(guess.steps[0].text, 'technical'));
     expect(textOf(guess.hint, 'plain')).toBe(textOf(guess.hint, 'technical'));
-    expect(textOf(byId('copy-problem').hint, 'plain')).toBe('A file never leaves your device when you send it. You send a copy.');
+    expect(textOf(byId('copy-problem').hint, 'plain')).toBe('Sending a photo makes a copy. Look at what Alice still has.');
     expect(textOf(byId('sealed-pages').result, 'technical')).toMatch(/^A hash chain alone is tamper-evident/);
   });
 
@@ -107,7 +107,7 @@ describe('mission track', () => {
         'two-zeros': 'Ask for two zeros and roll again.'
       },
       hint: 'Both searches use the same message and start at lucky number 0, so only the difficulty differs.',
-      result: 'The computer tried numbers for you. Each extra leading zero makes a match 16 times less likely, though the attempts needed vary from run to run.'
+      result: 'One more zero means about 16 times as many tries on average. Repeat the exact same search and you get the same answer: the computer tries the same numbers in order.'
     },
     'change-the-past': {
       steps: {
@@ -119,48 +119,48 @@ describe('mission track', () => {
     },
     'send-first-coin': {
       steps: { 'new-transaction': 'Use New transaction to send coins from one wallet to another.' },
-      hint: 'A wallet holds coins. The form shows which coins the payment spends; what it does not use comes back as change, and a small fee goes to the miner (the writer of the page).',
-      result: 'Your payment now waits in the mempool, the waiting room for the next block. It becomes part of the chain when a miner wins the draw for that block. powfyicoin is virtual: no real money moves.'
+      hint: 'Think of paying with a banknote. You spend it whole and get change. The wallet keeps the keys to spend; the list records the coins.',
+      result: 'The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. powfyicoin is virtual.'
     },
     'win-mining-race': {
       steps: {
         'back-miner': 'Pick a miner to cheer for with Back.',
         'watch-race': 'Press Mine and watch one full draw.',
-        'win-block': 'Keep mining until your miner wins a block.'
+        'compare-winners': 'Mine once more. Did the same miner win?'
       },
       hint: 'This is the draw from the course, with real blocks. A stronger miner rolls more often, but every roll is a fresh chance.',
-      result: 'Your miner hit first and wrote the block. More hash power means more rolls per second, not a sure win. All miners run in your browser; there is no network.'
+      result: 'Backing a miner only marks your choice. More hash power means more rolls per second, not a sure win. All miners run in your browser.'
     },
     'forge-a-block': {
       steps: { tamper: 'Open a mined block and lower the reward its miner received (the coinbase), in a block whose coin nobody has spent.' },
       hint: 'Like Sealed pages, in the real simulator. Editing a signed payment invalidates its signature. Editing a spent coin also invalidates the payment that spends it. The miner’s payout cannot exceed the reward plus fees. Undo starts over.'
     },
     'survive-halving': {
-      hint: 'Every block creates new coins as the miner’s reward. After a fixed number of blocks that reward halves, so new coins become scarcer. A shorter halving interval in Settings gets you there sooner.',
-      result: 'The reward halved. Halving reduces the new coins per block without changing the difficulty. That is why the total number of coins has a limit.'
+      hint: 'Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 before the first block of this exercise.',
+      result: 'Halving cuts the new coins per block, called the subsidy. It does not cut fees, existing balances or the difficulty.'
     },
     'beat-difficulty-adjustment': {
-      steps: { 'change-pace': 'Mine 10 blocks clearly faster or slower than the target block time.' },
-      hint: 'The chain wants a steady pace. If blocks come too fast, it asks for one more zero; too slow, one less. Lower difficulty mines faster. The target block time is in Settings.',
+      steps: { 'change-pace': 'Watch the pace. Mine to a check that adds or removes a zero.' },
+      hint: 'Here the check runs every 10 blocks. Set the target time to 60 seconds and use Auto. If the average is under 42 seconds, expect another zero (up to 10).',
       result: 'The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'
     },
     'follow-stronger-chain': {
-      hint: 'Two versions of the notebook compete, and everyone follows the one with more work in it. Give the alternative branch more hash power. Equal work keeps the current branch.'
+      hint: 'Compare work, not the luckiest hash. Try giving the alternative 100% of the attempts and step one block at a time. At a tie, which stays selected?'
     },
     'predict-two-nodes': {
       hint: 'Two computers each keep their own copy of the notebook and hear about new pages in a different order. Make your guess before every delivery, then compare it with what each computer does.'
     },
     'wait-for-confirmations': {
-      hint: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. The longer the shop waits, the further the cheat falls behind.'
+      hint: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. Waiting usually helps against a smaller miner, but a lucky streak can still reverse a payment.'
     },
     'get-payment-in': {
-      hint: 'A block has limited room, so miners take the payments that pay the most per byte. Send a low-fee payment to a new wallet, add high-fee transfers until it waits, then spend it from that wallet at 20 sat/B: the new payment pulls the waiting one along.'
+      hint: 'Send a low-fee payment to a new wallet. Add other payments until it waits. Spend a smaller amount from that wallet at 20 sat/B. Here the miner compares the pair’s fees per byte.'
     },
     'prove-a-payment': {
       hint: 'A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a sibling, keeping all 64 characters. Reset example starts over.'
     },
     'sign-a-payment': {
-      hint: 'A private key is a secret only its owner has; the matching public key lets everyone check what was signed with it. A signature fits exactly one text and one key.'
+      hint: 'A private key signs. Its public partner lets anyone check the signed text. Edit only the copy under Check so you can compare it with the original.'
     },
     'test-a-signature': {
       hint: 'Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining repairs the hash, but only the sender’s key can sign the changed payment. Undo starts over.'
@@ -380,10 +380,10 @@ describe('mission track', () => {
     expect(proof.data).toEqual({ attempts: { 1: 7 } });
     const race = apply(reach('win-mining-race'), [{ type: 'miner_backed', name: 'Lars' }, { type: 'block_mined', backedWon: true, epoch: 0 }]);
     // The first race is only watched, even when the backed miner wins it.
-    expect(activeStep(race).step.id).toBe('win-block');
+    expect(activeStep(race).step.id).toBe('compare-winners');
     expect(reduce(race, { type: 'miner_backed', name: 'Lars' })).toBe(race);
     expect(reduce(race, { type: 'miner_backed', name: 'Minas' })).toMatchObject({ step: 2, data: { backed: 'Minas' } });
-    expect(missionStatus(reduce(race, { type: 'block_mined', backedWon: false, epoch: 0 }), 'win-mining-race')).toBe('active');
+    expect(missionStatus(reduce(race, { type: 'block_mined', backedWon: false, epoch: 0 }), 'win-mining-race')).toBe('done');
   });
 
   it('restarts a lab or Basics mission on lesson_reset but not on a simulator reset', () => {

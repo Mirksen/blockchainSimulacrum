@@ -20,8 +20,34 @@ function BlockRecord({ block }) {
   </li>;
 }
 
+// Separate from the fixed-target race: compare hypothetical valid histories
+// after a target change, not blocks that arbitrarily choose their own target.
+function WorkComparison() {
+  const [work, setWork] = useState(16);
+  const [invalid, setInvalid] = useState(false);
+  const total = 2 * work;
+  return <details className="fork-work-example">
+    <summary {...hint('lab.fork.compare')}>Can a shorter chain win?</summary>
+    <p>Separate example: A is selected. Imagine different required targets after a split. Can you make B win with just two blocks?</p>
+    <div className="fork-experiment-actions">
+      <label {...hint('lab.fork.weight')}>Work per B block{' '}
+        <select value={work} onChange={event => setWork(Number(event.target.value))}>
+          {[16, 32, 48].map(n => <option key={n}>{n}</option>)}
+        </select>
+      </label>
+      <label {...hint('lab.fork.invalid')}><input type="checkbox" checked={invalid} onChange={event => setInvalid(event.target.checked)} /> B contains an invalid payment</label>
+    </div>
+    <p>A: 4 × 16 = 64 · B: 2 × {work} = {total}</p>
+    <p aria-live="polite">{invalid ? 'Keep A. Reject B before comparing work: a payment fails validation.'
+      : total === 64 ? 'Keep A. Equal work does not displace the current branch here.'
+      : total > 64 ? 'Switch to B. Fewer blocks, but more accumulated work.' : 'Keep A. Its four blocks contribute more work.'}</p>
+    <p className="fork-experiment-note">Illustrative work units only. Bitcoin nodes check the required target. Miners cannot choose their own weight.</p>
+  </details>;
+}
+
 export function ForkExperiment({ onLessonEvent, coach = null }) {
   const [experiment, setExperiment] = useState(createForkExperiment);
+  const [example, setExample] = useState(0);
   const [power, setPower] = useState(50);
   const [running, setRunning] = useState(false);
   const [attempts, setAttempts] = useState(0);
@@ -51,6 +77,7 @@ export function ForkExperiment({ onLessonEvent, coach = null }) {
   function reset(scenario = experiment.scenario, nextPower = power) {
     cancel();
     setExperiment(createForkExperiment(scenario));
+    setExample(value => value + 1);
     setPower(nextPower);
     setAttempts(0);
     setError(false);
@@ -173,6 +200,7 @@ export function ForkExperiment({ onLessonEvent, coach = null }) {
       : 'Rewrite not observed yet. Catching up to equal work is not enough to replace the original history.'}</p>}
 
     <p className="fork-experiment-note">Both branches use the same target: one leading hex zero. Each valid block adds {BLOCK_WORK} work units, based on the target. Actual attempts vary with luck. Extra zeros add no extra work.</p>
+    <WorkComparison key={example} />
     <p className="fork-experiment-note">This is a local network model with a {ROUND_LIMIT}-new-block limit, not a measured Bitcoin attack probability. Changing payment text is not forging a signature. Your simulator, wallets and mining pool stay untouched.</p>
   </section>;
 }

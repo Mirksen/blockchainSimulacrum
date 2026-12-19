@@ -277,6 +277,8 @@ describe('the Basics view', () => {
     render(<App />);
     await findCourse();
     act(() => ['photo', 'double-spend', 'rejected'].forEach(kind => course.props.onLessonEvent({ type: 'copy_tried', kind })));
+    expect(stored().review).toBe('copy-problem');
+    fireEvent.click(await within(document.querySelector('.wb-rail')).findByText('The coin is already spent'));
     expect(stored().completed).toEqual(['copy-problem']);
     expect(course.props.progress.completed).toEqual(['copy-problem']);
     expect(course.props.coach).toMatchObject({ mission: 'see-a-fingerprint', target: 'basics.text' });
@@ -377,6 +379,8 @@ describe('counting the start and the missions', () => {
     act(() => course.props.onLessonEvent({ type: 'lesson_reset' }));
     expect(counted('mission_completed')).toEqual([]);
     act(() => ['photo', 'double-spend', 'rejected'].forEach(kind => course.props.onLessonEvent({ type: 'copy_tried', kind })));
+    expect(counted('mission_completed')).toEqual([]);
+    fireEvent.click(await within(document.querySelector('.wb-rail')).findByText('The coin is already spent'));
     expect(stored().completed).toEqual(['copy-problem']);
     expect(counted('mission_completed')).toEqual([{ mission: 'copy-problem' }]);
     // Further evidence and a reload of the same progress count nothing more.

@@ -33,6 +33,10 @@ export const LAB_HINTS = {
   'shipping.reset': { text: 'Clear the shipping decision, explanation and comparison so you can try again.' },
   'lab.back': { title: 'Back to simulator', text: 'Leave the lab and return to the simulator. A running search stops. Nothing you did in the lab changed the simulator’s chain or wallets.' },
 
+  'lab.fork.compare': { text: 'Test block count against work in a separate example. The race above keeps its fixed target.' },
+  'lab.fork.weight': { text: 'Try a harder required target for B. Work is the expected cost of meeting that target, not a count of actual guesses.' },
+  'lab.fork.invalid': { text: 'Make a payment in B fail its spending rules. See whether more work can rescue that branch.' },
+
   // ---------- hash lab ----------
   'lab.hash.reset': { title: 'Reset lab', text: 'Start over with the original message “Hello, block.”, nonce 0 and the starting target. A running search stops, and recorded search results are cleared.' },
   'lab.hash.message': fixed => (fixed

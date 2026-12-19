@@ -33,7 +33,7 @@ async function missionPage(browser, baseURL, id) {
 const progress = page => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
 const coach = (page, target) => page.locator(`[data-coach-target="${target}"].is-active`);
 const stepIs = (page, step) => page.waitForFunction(expected => JSON.parse(localStorage.getItem('proofofwork-missions')).step === expected, step);
-const completed = (page, id) => page.waitForFunction(mission => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes(mission), id);
+import { applyIdea as completed } from './transfer.helpers.mjs';
 
 async function verifyMissionEvents(page, events, id) {
   if (process.env.EXPECT_POSTHOG !== '1') return;

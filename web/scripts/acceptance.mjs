@@ -1,5 +1,5 @@
 import { verifyWorkbenchProof } from './workbench-proof.acceptance.mjs';
-import { verifyFeeMission, verifyMerkleMission, verifySignatureMission } from './new-missions.acceptance.mjs';
+import { verifyFeeMission, verifyMerkleMission, verifyMiningLessons, verifySignatureMission } from './new-missions.acceptance.mjs';
 import { verifyConfirmationsMission, verifySignPaymentMission, verifyTwoNodesMission } from './chain-lab-missions.acceptance.mjs';
 import { verifyPanorama } from './panorama.acceptance.mjs';
 import { verifyMiningFeedback } from './mining-feedback.acceptance.mjs';
@@ -776,6 +776,7 @@ try {
  results.push(...await verifyConfirmationsMission(browser, baseURL, output));
  results.push(...await verifySignPaymentMission(browser, baseURL, output));
  if (['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname)) {
+  results.push(...await verifyMiningLessons(browser, baseURL, output));
   results.push(...await verifyFeeMission(browser, baseURL, output));
   results.push(...await verifySignatureMission(browser, baseURL, output));
  }

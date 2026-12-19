@@ -36,7 +36,7 @@ describe('open rail', () => {
     expect(screen.getByText('Mission 1 · in progress')).toBeTruthy();
     expect(screen.getByText('0 of 3 steps')).toBeTruthy();
     expect(screen.getByText(MISSIONS[0].hint.technical)).toBeTruthy();
-    expect(screen.getByText('Reward: +10 XP')).toBeTruthy();
+    expect(screen.queryByText(/^Reward:/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
     expect(onShowMe).toHaveBeenCalledWith(expect.objectContaining({ view: 'basics', target: 'basics.copy-photo' }));
   });
@@ -54,7 +54,7 @@ describe('open rail', () => {
     expect(steps[1].getAttribute('aria-current')).toBe('step');
     expect(steps[0].textContent).toContain('(done)');
     expect(screen.getByRole('progressbar', { name: '1 of 3 steps' })).toBeTruthy();
-    expect(screen.getByText('Reward: +60 XP · Backer badge')).toBeTruthy();
+    expect(screen.getAllByText('What you learned')).toHaveLength(9);
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
     expect(onShowMe).toHaveBeenCalledWith(expect.objectContaining({ view: 'workbench', target: 'workbench.mine' }));
   });
@@ -66,7 +66,7 @@ describe('open rail', () => {
     const active = missionItems()[10];
     expect(within(active).getByText('Forge a block without getting caught')).toBeTruthy();
     expect(within(active).getByText('1 of 3 steps')).toBeTruthy();
-    expect(within(active).getByText('Reward: +80 XP · Forger badge')).toBeTruthy();
+    expect(within(active).queryByText(/^Reward:/)).toBeNull();
     const current = active.querySelector('.mission-rail-step.is-current');
     expect(current.textContent).toContain('Re-mine the changed block.');
   });

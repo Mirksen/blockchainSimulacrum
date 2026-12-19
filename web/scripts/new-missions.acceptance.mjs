@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
 import { asReturningVisitor, isolateNetwork, menu, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 
@@ -25,6 +26,41 @@ async function missionPage(browser, baseURL, id) {
 }
 const progress = page => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
 const coach = (page, target) => page.locator(`[data-coach-target="${target}"].is-active`);
+
+export async function verifyMiningLessons(browser, baseURL, output) {
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname));
+  const { context, page, errors } = await missionPage(browser, baseURL, 'win-mining-race');
+  try {
+    const wb = workbench(page);
+    for (let n = 0; n < 3; n++) await page.getByRole('button', { name: 'Lower difficulty', exact: true }).click();
+    await page.getByRole('button', { name: 'Start demo', exact: true }).click();
+    await wb.mine(2).waitFor();
+    await page.getByRole('button', { name: /^Back Hal/ }).click();
+    await wb.mine(2).click();
+    await wb.mine(3).click();
+    await applyIdea(page, 'win-mining-race');
+    await menu(page, 'Settings');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByLabel('Halving interval', { exact: true }).fill('2');
+    await settings.getByLabel('Target block time', { exact: true }).fill('60');
+    await settings.getByRole('button', { name: 'Done' }).click();
+    for (let height = 4; height <= 6; height++) await wb.mine(height).click();
+    await applyIdea(page, 'survive-halving');
+    for (let height = 7; height <= 10; height++) await wb.mine(height).click();
+    await page.locator('.mission-question.is-current:visible').waitFor();
+    await page.reload();
+    assert.equal((await progress(page)).review, 'beat-difficulty-adjustment');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Hide missions' }).click();
+    assert.equal(await page.locator('.mission-question:visible').count(), 0);
+    await page.getByRole('button', { name: 'Open missions' }).click();
+    await page.keyboard.press('Escape');
+    await page.screenshot({ path: join(output, 'pace-review-390.png') });
+    await applyIdea(page, 'beat-difficulty-adjustment');
+    assert.deepEqual(errors, []);
+    return ['Two races regardless of winner, subsidy at #6, retarget at #10, reload and mobile review'];
+  } finally { await context.close(); }
+}
 
 export async function verifyFeeMission(browser, baseURL, output) {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname), 'Fee mining acceptance requires a local preview');
@@ -60,7 +96,7 @@ export async function verifyFeeMission(browser, baseURL, output) {
     await page.setViewportSize({ width: 1512, height: 860 });
     await settle(page);
     await wb.mine(3).click();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes('get-payment-in'));
+    await applyIdea(page, 'get-payment-in');
     assert.deepEqual(errors, []);
     return ['Fee mission: low-fee payment waits, its high-fee child selects the package, only accepted inclusion completes'];
   } finally { await context.close(); }
@@ -112,7 +148,7 @@ export async function verifyMerkleMission(browser, baseURL, output, screenshots 
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     await sibling.fill(changed);
     await page.getByRole('status').filter({ hasText: /Inclusion not proven.*fails at level 1/ }).waitFor();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes('prove-a-payment'));
+    await applyIdea(page, 'prove-a-payment');
     assert.equal(await page.locator('.merkle-proof-level.is-failed').count(), 1);
     assert.equal(await page.locator('.coach-mark.is-active').count(), 0, 'The observed result stays visible without stale coaching');
     if (screenshots) await referenceViews(page, output, 'mission-merkle-complete', '.merkle-proof-level.is-failed');
@@ -144,7 +180,7 @@ export async function verifySignatureMission(browser, baseURL, output) {
     assert.equal((await progress(page)).step, 1);
     await page.getByRole('button', { name: 'Test proof of work anyway', exact: true }).click();
     await page.locator('.selected-block .card-kit-pill').filter({ hasText: 'Signature invalid' }).waitFor();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes('test-a-signature'));
+    await applyIdea(page, 'test-a-signature');
     await wb.chainPill().filter({ hasText: 'Chain invalid' }).waitFor();
     await referenceViews(page, output, 'mission-signature-complete');
     assert.deepEqual(errors, []);

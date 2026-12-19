@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, totalXp } from '../../lib/missions';
 import { hint } from '../../lib/hints';
 import './MissionRail.css';
@@ -12,6 +12,13 @@ import './MissionRail.css';
 // ('plain' | 'technical') picks the variant of every mission text (textOf).
 
 const TOTAL = MISSIONS.length;
+const MissionQuestion = lazy(() => import('./MissionQuestion'));
+
+function Thinking({ info }) {
+  return info.report && (info.current || info.progress.recap) && <Suspense fallback={null}>
+    <MissionQuestion id={info.current?.mission.id} progress={info.progress} report={info.report} />
+  </Suspense>;
+}
 
 const Icon = {
   check: size => <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>,
@@ -32,13 +39,13 @@ function rewardText(reward) {
 }
 
 // Everything the open form, the icon form and the bar need, derived once from progress.
-function summarize(progress, current) {
+function summarize(progress, current, report) {
   const index = current ? MISSIONS.indexOf(current.mission) : -1;
   const stepsDone = current ? progress.step : 0;
   const stepCount = current ? current.mission.steps.length : 0;
   const badges = earnedBadges(progress).length;
   return {
-    current, index, stepsDone, stepCount, badges,
+    current, index, stepsDone, stepCount, badges, progress, report,
     xp: totalXp(progress), done: progress.completed.length, skipped: (progress.skipped ?? []).length,
     fraction: stepCount ? stepsDone / stepCount : 0,
   };
@@ -90,7 +97,7 @@ function ActiveBody({ info, tone, onShowMe }) {
         })}
       </ol>
       <div className="mission-rail-hint">{textOf(mission.hint, tone)}</div>
-      <div className="mission-rail-reward">Reward: {rewardText(mission.reward)}</div>
+
     </>
   );
 }
@@ -109,9 +116,10 @@ function MissionItem({ mission, index, progress, info, tone, onShowMe, onSelectM
       <div className="mission-rail-body">
         <div className="mission-rail-n">Mission {index + 1} · {STATUS_WORD[status]}</div>
         {title}
-        {status === 'active' && <ActiveBody info={info} tone={tone} onShowMe={onShowMe} />}
+        {status === 'active' && <Thinking info={info} />}
+        {status === 'active' && !progress.review && <ActiveBody info={info} tone={tone} onShowMe={onShowMe} />}
         {status === 'done' && <div className="mission-rail-earned">{rewardText(mission.reward)}</div>}
-        {status === 'done' && mission.hintKey && <details>
+        {status === 'done' && <details>
           <summary {...hint('mission.recap')}>What you learned</summary>
           <p>{textOf(mission.result, tone)}</p>
         </details>}
@@ -138,19 +146,20 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
       const item = active.getBoundingClientRect();
       const before = prior.getBoundingClientRect().top;
       const start = item.bottom - before <= box.height ? before : item.top;
-      const step = active.querySelector('.is-current').getBoundingClientRect();
-      pane.scrollTop += Math.max(start - box.top, step.bottom - box.bottom);
+      const step = active.querySelector('.is-current')?.getBoundingClientRect();
+      pane.scrollTop += progress.review || !step ? item.top - box.top : Math.max(start - box.top, step.bottom - box.bottom);
     };
     reveal();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(reveal);
     observer.observe(pane);
+    observer.observe(active);
     return () => observer.disconnect();
-  }, [info.index, info.stepsDone, info.current?.target, tone]);
+  }, [info.index, info.stepsDone, info.current?.target, tone, progress.review]);
 
   return (
     <div className="mission-rail-scroll" ref={scroll}>
-      {!info.current && <Complete info={info} />}
+      {!info.current && <><Thinking info={info} /><Complete info={info} /></>}
       {CHAPTERS.map(chapter => {
         const missions = MISSIONS.filter(mission => mission.chapter === chapter.id);
         if (!missions.length) return null;
@@ -220,10 +229,10 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   const [open, setOpen] = useState(false);
   const { current, index, stepsDone, stepCount } = info;
   const title = current ? textOf(current.mission.title, tone) : '';
-  const label = collapsed ? 'Open missions' : current
+  const label = collapsed ? 'Open missions' : progress.review ? `Mission ${index + 1}, ${title}, Apply the idea. Open missions` : current
     ? `Mission ${index + 1}, ${title}, ${stepsDone} of ${stepCount} steps. Open missions`
     : `${finishedText(info)}. Open missions`;
-  return (
+  return (<>
     <div className={`mission-rail is-bar${collapsed ? ' is-free-play' : ''}`}>
       <button type="button" className="mission-rail-bar" aria-haspopup="dialog" aria-expanded={open} aria-label={label}
         onClick={() => { if (collapsed) onToggle?.(); setOpen(true); }}>
@@ -232,7 +241,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
           <span className="mission-rail-bar-txt">
             <b>Mission {index + 1}</b>
             <span className="mission-rail-bar-title"> · {title}</span>
-            {' · '}{stepsDone} of {stepCount} steps
+            {' · '}{progress.review ? 'Apply the idea' : `${stepsDone} of ${stepCount} steps`}
           </span>
         ) : (
           <span className="mission-rail-bar-txt"><b>{finishedText(info)}</b> · {info.xp} XP</span>
@@ -244,11 +253,12 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
       {open && <MissionSheet progress={progress} info={info} tone={tone} onClose={() => setOpen(false)}
         onShowMe={onShowMe} onSelectMission={onSelectMission} />}
     </div>
-  );
+    {!collapsed && !open && <Thinking info={info} />}
+  </>);
 }
 
-export function MissionRail({ progress, guide = activeStep(progress), tone = 'technical', collapsed = false, onToggle, onShowMe, onSelectMission, variant = 'rail' }) {
-  const info = summarize(progress, guide);
+export function MissionRail({ progress, report, guide = activeStep(progress), tone = 'technical', collapsed = false, onToggle, onShowMe, onSelectMission, variant = 'rail' }) {
+  const info = summarize(progress, guide, report);
   if (variant === 'bar') return <Bar progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission}
     collapsed={collapsed} onToggle={onToggle} />;
   return (

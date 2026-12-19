@@ -128,12 +128,12 @@ export const WORKBENCH_HINTS = {
   'mempool.auto': on => (on
     ? { title: 'Auto-transact is on', text: 'Sample payments between wallets with coins keep the mempool filled. Click to stop; payments already waiting stay.' }
     : { title: 'Auto-transact', text: 'Fill an empty mempool with random sample payments between wallets that have coins. It waits while a block is mined.' }),
-  'mempool.space': { title: 'Block space', text: 'A block has limited room. Miners fill it with the highest fee per byte first; the rest waits for a later block.' },
+  'mempool.space': { title: 'Block space', text: 'A block has limited room. Here a miner compares fee per byte, counting any waiting payments a transfer depends on. A payment that does not fit waits.' },
   'mempool.from': { title: 'From', text: 'The wallet that pays. It signs the payment with its private key and needs enough coins.' },
   'mempool.to': { title: 'To', text: 'The wallet that receives the coins.' },
   'mempool.amount': { title: 'Amount', text: 'How much to send. The coin is virtual: no real money moves.' },
   'mempool.reference': { title: 'Reference', text: 'An optional note, like a payment reference. It is stored in the transaction and can be read by anyone.' },
-  'mempool.fee-rate': { title: 'Fee rate', text: 'The fee per byte of the payment’s size, in satoshis (the smallest unit). When blocks are full, miners take the highest fee rate first. The fee goes to the miner.' },
+  'mempool.fee-rate': { title: 'Fee rate', text: 'The fee per byte of the payment’s size, in satoshis (the smallest unit). A higher rate can help, but inclusion is not guaranteed. The fee goes to the miner if the payment is included.' },
   'mempool.add': { title: 'Add to mempool', text: 'Sign the payment and put it in the mempool. It is confirmed once a mined block includes it.' },
   'mempool.wait': reason => ({ title: { full: 'Block full', parent: 'Waits for its parent', invalid: 'Orphaned by an edit' }[reason], text: {
     full: 'No room left in the next block: payments with a higher fee per byte go first.',
@@ -157,7 +157,7 @@ export const WORKBENCH_HINTS = {
   // ---------- settings ----------
   'settings.coin': { title: 'Coin name', text: 'Just a label for the virtual coin. It changes nothing in the rules.' },
   'settings.difficulty': { title: 'Mining difficulty', text: 'How many zeros a block hash must start with. Each step makes mining about 16 times slower on average. Raising difficulty keeps the chain. Lowering it manually starts a new one.' },
-  'settings.halving': { title: 'Halving interval', text: 'After this many blocks the block reward is cut in half. Bitcoin halves every 210,000 blocks.' },
+  'settings.halving': { title: 'Halving interval', text: 'At each multiple of this interval the new coins per block halve, not the fees. Bitcoin’s interval is 210,000 blocks.' },
   'settings.block-time': { title: 'Target block time', text: 'How long a block should take on average. Every 10 blocks, difficulty adjusts to bring the average block time closer to this target. Bitcoin aims at 10 minutes.' },
   'settings.shortcut': { title: 'Mining shortcut', text: 'M starts mining or re-mining between races. Turn this off if single-letter shortcuts interfere with speech input or assistive technology. The mining button always works.' }
 };

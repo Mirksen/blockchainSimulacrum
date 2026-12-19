@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyIdea } from './transfer.helpers.mjs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { MISSIONS, textOf } from '../src/lib/missions.js';
@@ -187,6 +188,7 @@ export async function verifyBasics(browser, baseURL, output) {
     await page.getByRole('switch', { name: 'Shared list' }).check();
     await button('Send coin to Bob').click();
     await button('Send same coin to Carol').click();
+    await applyIdea(page, 'copy-problem');
     await page.getByRole('region', { name: 'What you learned' }).getByRole('button', { name: 'Continue' }).click();
     const next = page.getByRole('heading', { level: 2, name: SCENES[3].title, exact: true });
     await next.waitFor();

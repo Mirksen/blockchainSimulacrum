@@ -61,6 +61,10 @@
 .fork-experiment-short-hash strong { color: var(--green); }
 .fork-experiment-block details { margin-top: 8px; font-size: 11px; }
 .fork-experiment summary { cursor: pointer; }
+.fork-work-example { margin: 12px 0; padding: 12px; border-radius: var(--r-md); background: var(--panel-2); }
+.fork-work-example summary { font-weight: 600; color: var(--blue); }
+.fork-work-example p, .fork-work-example .fork-experiment-actions { margin-top: 8px; }
+.fork-work-example select { border: 1px solid var(--line-3); padding: 6px; border-radius: var(--r-sm); color: var(--text); background: var(--panel); }
 .fork-experiment-block dl { margin: 8px 0 0; }
 .fork-experiment-block dt { color: var(--text-2); margin-top: 6px; }
 .fork-experiment-block dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }

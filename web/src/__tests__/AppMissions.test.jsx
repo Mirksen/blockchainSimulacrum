@@ -164,6 +164,8 @@ describe('optional missions in App', () => {
     expect(screen.getByText('Guided basics')).toBeTruthy();
     expect(completedCounts()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Complete the copy problem' }));
+    expect(completedCounts()).toEqual([]);
+    fireEvent.click(await rail().findByText('The coin is already spent', {}, LOAD));
     expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('10 XP0 badges1 of 20 done');
     expect(completedCounts()).toEqual([{ mission: 'copy-problem' }]);
     fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));
@@ -230,6 +232,8 @@ describe('optional missions in App', () => {
     fireEvent.change(within(form).getByLabelText(/^Amount/), { target: { value: '0.1' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Add to mempool' }));
     expect(screen.queryByRole('form', { name: 'New transaction' })).toBeNull();
+    expect(completedCounts()).toEqual([]);
+    fireEvent.click(await rail().findByRole('button', { name: 'Zero' }, LOAD));
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).completed).toEqual(MISSIONS.slice(0, before + 1).map(mission => mission.id));
     expect(completedCounts()).toEqual([{ mission: 'send-first-coin' }]);
   });
@@ -300,7 +304,7 @@ describe('every mission outside the workbench', () => {
     const [first] = COMPLETE[mission.id];
     if (own === 'repair') editBlockOne();
     else send([first]);
-    const advanced = reduce(start, first);
+    const advanced = reduce(start, first, 'guided');
     expect(advanced).not.toBe(start);
     expect(saved()).toEqual(advanced);
     for (const experiment of CHAIN_EXPERIMENTS.filter(other => other !== own)) {
