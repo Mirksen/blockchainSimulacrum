@@ -54,7 +54,7 @@ export async function verifyPanorama(browser, baseURL, output) {
         const image = new Image();
         image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
         await image.decode();
-        return [layer.className, image.src];
+        return [layer.className, { url: image.src, width: image.naturalWidth, height: image.naturalHeight }];
       }))));
     const theme = name => page.waitForFunction(value => document.documentElement.dataset.theme === value, name);
     const hashes = () => page.locator('.chain-band-tile-hash').allInnerTexts();
@@ -63,15 +63,23 @@ export async function verifyPanorama(browser, baseURL, output) {
     await menu(page, 'Light theme');
     await theme('light');
     const light = await passes();
-    assert.notEqual(light['block-base'], dark['block-base']);
-    assert.notEqual(light['block-lid'], dark['block-lid']);
-    assert.equal(light['block-body'], dark['block-body']);
+    for (const layer of [...Object.values(dark), ...Object.values(light)]) {
+      assert.deepEqual([layer.width, layer.height], [1280, 1280], layer.url);
+    }
+    assert.notEqual(light['block-base'].url, dark['block-base'].url);
+    assert.notEqual(light['block-lid'].url, dark['block-lid'].url);
+    assert.deepEqual(light['block-body'], dark['block-body']);
     await menu(page, 'Dark theme');
     await theme('dark');
     assert.deepEqual(await passes(), dark);
     assert.deepEqual(await hashes(), chain);
     await sealed.locator('.chain-band-tile-face').click();
     const inspector = page.locator('.pan-inspector');
+    const sealRatio = root => root.locator('.block-stamp').evaluate(stamp =>
+      stamp.offsetWidth / stamp.parentElement.offsetWidth);
+    const ratio = await sealRatio(sealed);
+    assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
+    assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
     const details = inspector.getByRole('button', { name: 'Details', exact: true });
     await details.click();
     const proof = page.locator('.details-modal-proof');
@@ -93,6 +101,14 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
       if (width < 768) {
+        await sealed.locator('.chain-band-tile-face').click();
+        const screen = inspector.locator('.pan-screen');
+        const readable = await screen.evaluate(el => [...el.children].every(line =>
+          parseFloat(getComputedStyle(line).fontSize) >= 11 && line.scrollWidth <= line.clientWidth));
+        assert.ok(readable, `Readable block display at ${width}px`);
+        assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01);
+        await page.keyboard.press('Escape');
+        await inspector.waitFor({ state: 'detached' });
         const toggle = page.getByRole('button', { name: 'Menu', exact: true });
         await toggle.press('Enter');
         const popup = page.locator('.top-bar-menu');

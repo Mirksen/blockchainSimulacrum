@@ -8,7 +8,7 @@
   width: var(--model-w); height: var(--model-h);
   inset: var(--model-top) auto auto calc(50% - var(--model-w) / 2);
 }
-.chain-band .block-stamp { width: 37.88%; scale: 1 .90; }
+.chain-band .block-stamp { scale: 1 .90; }
 .chain-band .is-mini .block-stamp { scale: 1 .932; }
 .chain-band .block-lid::after { width: 40.28%; left: 29.86%; scale: 1 .495; }
 .chain-band .is-mini .block-lid::after { scale: 1 .515; }
@@ -22,17 +22,18 @@
 .block-base { background-image: url('./base.webp'); filter: drop-shadow(0 3px 3px var(--shadow)); }
 .block-body { background-image: url('./body.webp'); }
 .block-lid { background-image: url('./lid.webp'); }
-/* Light theme: matte graphite base and lid, precomposed on the same passes; one image per layer. */
+/* Light theme: satin graphite base and lid, rendered with the same camera. */
 html[data-theme="light"] .block-base { background-image: url('./base-graphite.webp'); }
 html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp'); }
 .block-stamp {
-  position: absolute; width: 43.7%; left: 50%; top: var(--ring); aspect-ratio: 1;
-  translate: -50% -50%; transform: scaleY(.55); display: grid;
+  position: absolute; width: 37.88%; left: 50%; top: var(--ring); aspect-ratio: 1;
+  translate: -50% -50%; scale: 1 .936; transform: scaleY(.55); display: grid;
 }
 .block-stamp .seal-disc {
-  --seal-face: var(--polar-ink); --seal-ink: var(--polar-print);
-  box-shadow: inset 0 0 0 1px var(--bitcoin), 0 1px 3px var(--shadow);
+  --seal-face: var(--polar-seal); --seal-ink: var(--polar-print);
+  box-shadow: var(--polar-inset);
 }
+.block-stamp .basics-fingerprint { width: 72%; }
 .chain-band-tile[data-h="0"] .block-assembly { filter: brightness(.9) saturate(.72); }
 .chain-band-tile.is-dependent .block-assembly { filter: saturate(.3); }
 .chain-band-tile[data-status="hash-mismatch"] .block-stamp {
@@ -194,6 +195,12 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
 .is-mining .block-light { opacity: .48; }
 .chain-band-item:has(+ .chain-band-item:is(.is-found,:has(.is-mining))) .block-body {
   filter: drop-shadow(6px 1px 6px var(--lamp-spill));
+}
+/* The reflection travels with the moving body, below the chain labels. */
+.block-body::before {
+  content: ''; position: absolute; left: 41.2%; top: 70.25%; width: 56.65%; height: 21.4%;
+  transform: translate(-50%, -50%) skewY(var(--slant, 7.857deg));
+  border-radius: 6.5% / 15%; background: var(--polar-glass);
 }
 .block-display {
   position: absolute; left: 41.45%; top: 70%; width: 53%; height: 17%;
