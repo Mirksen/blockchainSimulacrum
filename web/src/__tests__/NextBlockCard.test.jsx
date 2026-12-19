@@ -62,18 +62,18 @@ describe('NextBlockCard', () => {
     expect(screen.queryByRole('form', { name: 'Create miner' })).toBeNull();
   });
 
-  it('the share follows hashpower, so a miner without a measured rate still has its share', () => {
+  it('the share follows hashpower, so a miner without a measured rate still has its share', async () => {
     const three = [{ name: 'Lars', hashpower: 5, hashrate: 12000 }, { name: 'Minas', hashpower: 5, hashrate: 9000 }, { name: 'Hal', hashpower: 10 }];
     render(<NextBlockCard {...base} mode="idle" miners={three} onShare={vi.fn()} />);
     expect(card().textContent).not.toContain('Odds per block');
     expect(document.querySelector('.next-block-lanes').classList.contains('is-compact')).toBe(true);
-    const shareOf = name => {
+    const shareOf = async name => {
       fireEvent.click(screen.getByRole('button', { name: `${name}: hashpower, attempts and name` }));
-      const popover = screen.getByRole('group', { name: `Miner ${name}` });
+      const popover = await screen.findByRole('group', { name: `Miner ${name}` });
       return within(popover).getByRole('slider').getAttribute('aria-valuetext');
     };
-    expect(shareOf('Lars')).toBe('25 %, 25 % chance to find the next block');
-    expect(shareOf('Hal')).toBe('50 %, 50 % chance to find the next block');
+    expect(await shareOf('Lars')).toBe('25 %, 25 % chance to find the next block');
+    expect(await shareOf('Hal')).toBe('50 %, 50 % chance to find the next block');
   });
 
   it('Create miner shows the refusal and is disabled while the race is full', () => {
