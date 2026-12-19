@@ -1,96 +1,120 @@
 .hash-lab {
-  --hash-lab-action: var(--blue);
-  --hash-lab-positive: var(--green);
-  --hash-lab-error: var(--red);
-  box-sizing: border-box;
-  width: min(880px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  padding: 28px;
-  border-radius: var(--r-md);
+  container: hash-lab / inline-size;
+  min-width: 0;
   color: var(--text);
-  background: var(--panel);
+  font-variant-numeric: tabular-nums;
   line-height: 1.55;
 }
-.hash-lab .btn.btn-transparent, .hash-lab .btn.btn-default { color: var(--hash-lab-action); }
-.hash-lab *, .hash-lab *::before, .hash-lab *::after { box-sizing: border-box; }
-.hash-lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
-.hash-lab-header h2 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
-.hash-lab-header p { margin: 10px 0 0; max-width: 55ch; }
-.hash-lab-header > .btn { flex-shrink: 0; }
-.hash-lab-workbench { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px; margin: 28px 0; }
+.hash-lab :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.hash-lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
+.hash-lab-header p { margin-top: var(--s-1); max-width: 60ch; color: var(--text-2); }
+.hash-lab-header > .btn { flex: none; }
+.hash-lab-text-back { align-self: flex-start; margin-bottom: var(--s-2); }
+.hash-lab-workbench {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--s-7); margin-block: var(--s-6);
+}
 .hash-lab-inputs, .hash-lab-output { min-width: 0; }
-.hash-lab label { display: block; margin-bottom: 6px; font-weight: 600; }
+.hash-lab label { display: block; margin-bottom: var(--s-2); font-weight: 600; }
 .hash-lab label > span { font-weight: 400; }
 .hash-lab textarea, .hash-lab input, .hash-lab select {
-  width: 100%; padding: 10px 12px; color: var(--text);
-  background: var(--panel); border: 1px solid var(--line-3);
-  border-radius: var(--r-sm); font: inherit;
+  display: block; width: 100%; padding: 10px var(--s-3); font: inherit; color: var(--text);
+  background: var(--bg-2); border: 1px solid var(--line-3); border-radius: var(--r-lg);
 }
 .hash-lab textarea { resize: vertical; min-height: 94px; max-height: 240px; }
+.hash-lab textarea::placeholder { color: var(--text-3); opacity: 1; }
 .hash-lab .hash-lab-help { font-size: 13px; color: var(--text-2); }
-.hash-lab-inputs > .hash-lab-help { margin: 6px 0 18px; }
-.hash-lab-nonce-row { display: flex; gap: 8px; }
-.hash-lab-nonce-row input { min-width: 0; }
-.hash-lab-nonce-row button { flex-shrink: 0; }
-.hash-lab-error { color: var(--hash-lab-error); font-size: 13px; }
-.hash-lab-hash-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.hash-lab-hash-label h3 { margin: 0; font-size: 15px; }
-.hash-lab-hash-label > span { font-size: 12px; }
-.hash-lab-target-met { color: var(--hash-lab-positive); font-weight: 700; }
+.hash-lab-inputs > .hash-lab-help { margin-top: var(--s-1); }
+.hash-lab-inputs > .hash-lab-help + label, .text-hash-rule { margin-top: var(--s-4); }
+.text-hash-rule { font-weight: 600; }
+.text-hash-rule strong { font: 700 20px/1 var(--mono); color: var(--proof-color); }
+.hash-lab-nonce-row { display: flex; gap: var(--s-2); }
+.hash-lab-nonce-row input { min-width: 0; font-family: var(--mono); }
+.hash-lab-nonce-row input[aria-invalid="true"] { border-color: var(--red); }
+.hash-lab-error { color: var(--red); font-size: 13px; }
+
+/* The Polar stamp and the live digits form one readout, not two cards. */
+.hash-lab-output { container: hash-output / inline-size; }
+.hash-lab-readout {
+  display: grid; grid-template-columns: min(28%, 148px) minmax(0, 1fr);
+  grid-template-areas: 'label label' 'print digits'; align-items: center;
+  gap: var(--s-4); margin-bottom: var(--s-3);
+}
+.hash-lab-hash-label {
+  grid-area: label; display: flex; justify-content: space-between; align-items: baseline;
+  flex-wrap: wrap; gap: var(--s-1) var(--s-3); min-width: 0;
+}
+.hash-lab-hash-label h3 { font-size: 16px; letter-spacing: -.02em; }
+.hash-lab-hash-label > span { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.hash-lab-hash-label > .hash-lab-target-met { color: var(--green); }
+.hash-lab-print { grid-area: print; display: grid; }
+.hash-lab-print .seal-disc {
+  --seal-face: var(--polar-ink); --seal-ink: var(--polar-print);
+  box-shadow: inset 0 0 0 1px var(--bitcoin), 0 1px 3px var(--shadow);
+}
 .hash-lab-fingerprint {
-  display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px 2px;
-  margin: 14px 0; padding: 18px 12px; border: 1px solid var(--line);
-  border-radius: var(--r-md); font: 500 20px/1.5 var(--mono);
+  grid-area: digits; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: var(--s-1) 2px; font: 500 18px/1.5 var(--mono);
 }
 .hash-lab-fingerprint span { text-align: center; border-bottom: 2px solid transparent; }
-.hash-lab-fingerprint .hash-lab-changed { background: color-mix(in srgb, var(--blue) 12%, transparent); border-bottom-color: var(--blue); }
-.hash-lab-comparison { margin: 0; font-size: 13px; }
-.hash-lab-previous { margin-top: 12px; font-size: 13px; }
-.hash-lab code { overflow-wrap: anywhere; white-space: pre-wrap; }
-.hash-lab-previous code { display: block; margin-top: 8px; }
-.hash-lab-mining { display: flex; justify-content: space-between; gap: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-.hash-lab-mining select { width: auto; min-width: 200px; }
-.hash-lab-mining p { margin: 8px 0 0; }
-.hash-lab-search-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.hash-lab-feedback { margin: 20px 0 6px; font-weight: 600; }
-.hash-lab-results { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-.hash-lab-results h3 { margin: 0; font-size: 16px; }
-.hash-lab-results p { font-size: 13px; }
-.hash-lab-results table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
-.hash-lab-results caption { text-align: left; margin-bottom: 8px; color: var(--text-2); }
-.hash-lab-results th, .hash-lab-results td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-.hash-lab-results th { font-weight: 600; }
-.hash-lab-results details { margin-top: 4px; }
-.hash-lab-results details code { display: block; margin-top: 6px; font-size: 11px; }
-.hash-lab-preimage { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; }
-.hash-lab-preimage code { display: block; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
-.hash-lab summary { cursor: pointer; }
-.text-hash-rule strong { font: 700 24px var(--mono); color: var(--blue); }
+.hash-lab-fingerprint .hash-lab-changed { background: var(--blue-bg); border-bottom-color: var(--blue); }
 .hash-lab-fingerprint .text-hash-zero { color: var(--green); font-weight: 700; border-bottom-color: var(--green); }
-.text-hash-proof { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-.text-hash-proof h3 { margin: 0; color: var(--green); font-size: 18px; }
-.text-hash-proof pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-.text-hash-proof details code { display: block; margin-top: 8px; }
-.text-hash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.text-hash-footer { margin-top: 24px; }
-.hash-lab-text-back { align-self: flex-start; }
-.text-hash-lab { max-height: none; overflow-y: visible; }
-.hash-lab :focus-visible { outline: 2px solid var(--hash-lab-action); outline-offset: 3px; }
-@media (max-width: 700px) {
-  .hash-lab { padding: 20px; }
-  .hash-lab-header { flex-direction: column-reverse; gap: 16px; }
-  .hash-lab-header > .btn { align-self: flex-end; }
-  .hash-lab-header h2 { font-size: 24px; }
-  .hash-lab-workbench { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 24px 0; }
-  .hash-lab-mining { flex-direction: column; gap: 16px; }
-  .hash-lab-search-actions { justify-content: flex-start; flex-wrap: wrap; }
-  .hash-lab-fingerprint { font-size: 21px; }
+.hash-lab-comparison { font-size: 13px; }
+.hash-lab-comparison strong { font: 600 16px var(--mono); }
+.hash-lab-previous { margin-top: var(--s-2); font-size: 13px; }
+.hash-lab code { overflow-wrap: anywhere; white-space: pre-wrap; font-family: var(--mono); }
+.hash-lab-previous code, .text-hash-proof details code { display: block; margin-top: var(--s-2); }
+.hash-lab summary { cursor: pointer; color: var(--blue); font-weight: 500; }
+
+.hash-lab-mining, .hash-lab-results, .hash-lab-preimage, .text-hash-proof {
+  border-top: 1px solid var(--line); padding-top: var(--s-4); margin-top: var(--s-5);
 }
-@media (max-width: 380px) {
-  .hash-lab { padding: 16px; }
-  .hash-lab-fingerprint { font-size: 16px; padding: 12px 6px; }
+.hash-lab-mining { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); }
+.hash-lab-mining select { width: min(100%, 220px); }
+.hash-lab-mining p { margin-top: var(--s-2); max-width: 75ch; }
+.hash-lab-search-actions, .text-hash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.hash-lab-search-actions { flex: none; }
+.hash-lab-feedback {
+  margin: var(--s-5) 0 var(--s-2); padding-inline-start: var(--s-3);
+  border-inline-start: 3px solid var(--blue); font-weight: 600;
+}
+.hash-lab-results h3 { font-size: 16px; }
+.hash-lab-results p, .hash-lab-preimage { font-size: 13px; }
+.hash-lab-results p, .hash-lab-preimage > p, .text-hash-proof > p, .text-hash-proof details { margin-block: var(--s-2); }
+.hash-lab-results table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.hash-lab-results caption { text-align: left; margin-bottom: var(--s-2); color: var(--text-2); }
+.hash-lab-results th, .hash-lab-results td { padding: 10px var(--s-2); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.hash-lab-results th { font-weight: 600; }
+.hash-lab-results details { margin-top: var(--s-1); }
+.hash-lab-results details code { display: block; margin-top: var(--s-1); font-size: 12px; }
+.text-hash-proof h3 { color: var(--green); font-size: 18px; }
+.text-hash-proof pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.text-hash-proof .text-hash-actions { margin-top: var(--s-4); }
+.text-hash-footer { margin-top: var(--s-5); justify-content: space-between; }
+
+@container hash-lab (max-width: 700px) {
+  .hash-lab-workbench { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); margin-block: var(--s-4); }
+  .hash-lab-mining { flex-direction: column; align-items: stretch; gap: var(--s-4); }
+}
+@container hash-lab (max-width: 500px) {
+  .hash-lab-header { flex-direction: column; gap: var(--s-1); }
+  .hash-lab-header > .btn { align-self: flex-end; }
+  .hash-lab-results th, .hash-lab-results td { padding-inline: var(--s-1); }
+}
+@container hash-lab (max-width: 320px) {
   .hash-lab-nonce-row { flex-wrap: wrap; }
+}
+/* When the seal no longer fits beside 16 digits, place it beside the label. */
+@container hash-output (max-width: 360px) {
+  .hash-lab-readout {
+    grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: 'print label' 'digits digits';
+    gap: var(--s-3);
+  }
+  .hash-lab-hash-label { flex-direction: column; }
+  .hash-lab-fingerprint { column-gap: 1px; }
+}
+@container hash-output (max-width: 220px) {
+  .hash-lab-fingerprint { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hash-lab *, .hash-lab *::before, .hash-lab *::after { transition: none; animation: none; }

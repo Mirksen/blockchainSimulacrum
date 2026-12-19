@@ -17,7 +17,8 @@
 .mission-rail-full { height: 100%; min-height: 0; padding: var(--s-4); display: flex; flex-direction: column; gap: 10px; }
 .mission-rail-head { flex: none; display: flex; align-items: center; gap: var(--s-2); height: 28px; }
 .mission-rail-flag { display: grid; color: var(--text-2); }
-.mission-rail-head h2 { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.mission-rail-head h2 { font: 600 20px/1.2 var(--ui); letter-spacing: -.04em; }
+.mission-rail-head .mission-rail-flag { color: var(--proof-color); }
 .mission-rail-icon-btn {
   width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border-radius: var(--r-sm);
   border: 1px solid var(--line); background: transparent; color: var(--text-2); cursor: pointer;
@@ -29,17 +30,21 @@
 .mission-rail-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; margin: 0 calc(-1 * var(--s-1)); padding: 0 var(--s-1); }
 .mission-rail-foot { flex: none; font-size: 12px; line-height: 17px; color: var(--text-3); border-top: 1px solid var(--line-2); padding-top: var(--s-3); }
 
-.mission-rail-chapters { display: flex; flex-direction: column; gap: var(--s-3); }
-.mission-rail-chapter-title {
-  margin: 0 0 var(--s-1); padding: 0 var(--s-2); font-size: 11px; line-height: 16px; font-weight: 600;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--text-3);
-}
-.mission-rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.mission-rail-chapter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-2); padding-top: var(--s-3); }
+.mission-rail-chapter + .mission-rail-chapter { border-top: 1px solid var(--line); margin-top: var(--s-3); }
+.mission-rail-chapter-title { font-size: 14px; letter-spacing: -.02em; }
+.mission-rail-count { font-size: 12px; color: var(--text-3); }
+.mission-rail-earned { font-size: 12px; color: var(--green); }
+.mission-rail-list { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
 .mission-rail-mission {
   display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start;
-  padding: 6px var(--s-2); border-radius: var(--r-md); border: 1px solid transparent;
+  position: relative; padding: 8px; border-radius: 14px; border: 1px solid transparent;
 }
-.mission-rail-ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.mission-rail-mission:not(:last-child)::after {
+  content: ''; position: absolute; left: 20px; top: 36px; bottom: -10px;
+  border-left: 1px solid var(--line-3); pointer-events: none;
+}
+.mission-rail-ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); }
 .mission-rail-body { min-width: 0; }
 .mission-rail-n { font-size: 11px; line-height: 16px; color: var(--text-3); }
 .mission-rail-title { display: block; font-size: 13px; line-height: 18px; font-weight: 500; }
@@ -52,7 +57,9 @@
 .mission-rail-mission.is-skipped .mission-rail-title { color: var(--text-2); }
 .mission-rail-mission.is-locked .mission-rail-ic { background: var(--panel-2); color: var(--text-3); }
 .mission-rail-mission.is-locked .mission-rail-title { color: var(--text-3); }
-.mission-rail-mission.is-active { background: var(--panel); border-color: var(--active-line); padding: var(--s-3) 10px; }
+.mission-rail-mission.is-active { background: linear-gradient(155deg, var(--panel-2), var(--panel)); border-color: var(--active-line); }
+.mission-rail-mission.is-active::after { border-color: var(--blue-line); }
+.mission-rail-mission.is-active .mission-rail-title { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
 .mission-rail-mission.is-active .mission-rail-ic { background: var(--blue); color: var(--on-accent); }
 
 .mission-rail-progress { height: 4px; border-radius: 2px; background: var(--panel-3); overflow: hidden; margin: var(--s-2) 0 var(--s-1); }
@@ -69,14 +76,13 @@
 .mission-rail-step.is-current .mission-rail-step-ck { border: 2px solid var(--coach); box-shadow: 0 0 0 3px var(--coach-ring); }
 .mission-rail-step.is-next .mission-rail-step-ck { border: 1.5px solid var(--line-3); }
 .mission-rail-step.is-next .mission-rail-step-txt { color: var(--text-3); }
-.mission-rail-show {
-  display: flex; align-items: center; gap: var(--s-1); margin-top: 6px; padding: 0; border: 0; background: none;
-  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--coach); cursor: pointer;
+.mission-rail .mission-rail-show {
+  display: flex; align-items: center; gap: var(--s-1); margin-top: 6px; padding: 6px 10px;
+  border: 1px solid var(--blue-line); border-radius: 20px; background: var(--panel); color: var(--coach); cursor: pointer;
 }
 .mission-rail-show:hover { text-decoration: underline; }
 .mission-rail-hint {
-  margin-top: var(--s-2); padding: var(--s-2) 10px; border-radius: var(--r-sm); background: var(--bg-2);
-  border: 1px solid var(--line-2); font-size: 12px; line-height: 17px; color: var(--text-2);
+  margin-top: var(--s-2); font-size: 12px; line-height: 17px; color: var(--text-2);
 }
 .mission-rail-reward { margin-top: var(--s-2); font-size: 12px; line-height: 16px; color: var(--text-3); }
 .mission-rail-complete {
@@ -129,7 +135,8 @@
   background: var(--bg-2); color: var(--text); box-shadow: 0 -18px 40px -10px var(--shadow);
 }
 .mission-rail-sheet::backdrop { background: var(--overlay); opacity: .7; }
-.mission-rail-sheet .mission-rail-head .mission-rail-icon-btn { margin-left: auto; }
+.mission-rail-sheet .mission-rail-icon-btn { width: 40px; height: 40px; }
+.mission-rail-sheet .mission-rail-show { min-height: 40px; }
 @media (min-width: 768px) {
   .mission-rail-sheet { margin: auto; border-bottom: 1px solid var(--line-3); border-radius: var(--r-lg); }
 }

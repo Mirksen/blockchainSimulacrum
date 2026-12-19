@@ -411,7 +411,7 @@ function App() {
   useEffect(() => () => { actions.setSlowMotion(false); }, [actions, lookingAt]);
 
   return (
-    <div className={`app-shell${atDesk ? ' is-workbench' : ''}${panorama ? ' is-panorama' : ''}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${railCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
+    <div className={`app-shell${atDesk ? ' is-workbench' : ' is-learning'}${panorama ? ' is-panorama' : ''}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${railCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
       onClickCapture={prepareSound} onKeyDownCapture={prepareSound}>
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>Skip to content</a>
       <HintLayer />

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChainLab } from '../components/ChainLab';
 import { remineBlock, sampleChain } from '../lib/chainLab';
@@ -16,7 +16,26 @@ const mine = async number => {
   await act(async () => { await vi.runAllTimersAsync(); });
 };
 
+const trace = () => within(screen.getByRole('list', { name: 'Stored seals and links' })).getAllByRole('listitem');
+
 describe('ChainLab interaction', () => {
+  it('keeps the stored prints on the housings and only lifts a mismatched seal', async () => {
+    render(<ChainLab onClose={() => {}} />);
+    const [first, second, third] = trace();
+    const prints = () => trace().map(item => item.querySelector('.block-stamp svg')?.getAttribute('aria-label'));
+    const stored = sampleChain().map(block => `Drawn fingerprint of the hash starting ${block.hash.slice(0, 8)}`);
+    await waitFor(() => expect(prints()).toEqual(stored));
+    fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'A new parcel.' } });
+    expect(prints()).toEqual(stored);
+    expect(first.querySelector('[data-lifted="true"] .block-stamp')).toBeTruthy();
+    expect(within(first).getByText('Hash mismatch')).toBeTruthy();
+    for (const descendant of [second, third]) {
+      expect(within(descendant).getByText('Built on a broken block')).toBeTruthy();
+      expect(descendant.querySelector('[data-lifted="false"] .block-stamp')).toBeTruthy();
+      expect(descendant.querySelector('.chain-lab-link').dataset.broken).toBe('false');
+    }
+  });
+
   it('keeps another mission intact while freely exploring the Merkle experiment', () => {
     // Change the past is the active mission: everything before it in the track is done.
     let progress = { ...initialProgress(), completed: MISSIONS.slice(0, MISSIONS.findIndex(m => m.id === 'change-the-past')).map(m => m.id) };
@@ -63,6 +82,11 @@ describe('ChainLab interaction', () => {
     await mine(1);
     expect(within(card(1)).getByText('Valid through here')).toBeTruthy();
     expect(within(card(2)).getByText('Previous link does not match')).toBeTruthy();
+    expect(within(trace()[1]).getByText('Broken link')).toBeTruthy();
+    expect(trace()[1].querySelector('.chain-lab-link').dataset.broken).toBe('true');
+    expect(trace()[1].querySelector('.chain-lab-model').dataset.lifted).toBe('false');
+    expect(within(trace()[2]).getByText('Built on a broken block')).toBeTruthy();
+    expect(Array.from(document.querySelectorAll('.btn-emphasized'))).toEqual([within(card(2)).getByRole('button', { name: 'Re-mine Block 2' })]);
     expect(within(card(3)).getByText('Previous link matches')).toBeTruthy();
     await mine(2);
     expect(within(card(3)).getByText('Previous link does not match')).toBeTruthy();
@@ -75,6 +99,8 @@ describe('ChainLab interaction', () => {
     render(<ChainLab onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText('Block 1 nonce'), { target: { value: '1.5' } });
     expect(screen.getByRole('alert').textContent).toContain('whole number');
+    expect(within(trace()[0]).getByText('Invalid nonce')).toBeTruthy();
+    expect(trace()[0].querySelector('.chain-lab-model').dataset.lifted).toBe('false');
     expect(screen.getByRole('button', { name: 'Re-mine Block 1' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Reset chain lab' }));
     expect(screen.queryByRole('alert')).toBeNull();

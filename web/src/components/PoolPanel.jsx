@@ -9,6 +9,7 @@ import { runSearch } from '../lib/powSearch';
 import { hint, term } from '../lib/hints/pool';
 import { MinerProfile } from './MinerProfile';
 import { RoundHistory } from './RoundHistory';
+import SealDisc from './SealDisc';
 import './PoolPanel.css';
 
 // How long one search runs before the panel asks the pool again whether its round is still in the window.
@@ -28,9 +29,30 @@ const emptyStats = { attempts: 0, rate: 0, accepted: 0, bestHash: null };
 
 function zerosLabel(count) { return `${count} ${count === 1 ? 'zero' : 'zeros'}`; }
 
-function ShortHash({ hash }) {
+function BoardHash({ hash, full = false }) {
   const zeros = leadingZeros(hash);
-  return <code><span className="pool-panel-zero">{hash.slice(0, zeros)}</span>{hash.slice(zeros, 12)}…</code>;
+  return <code title={full ? undefined : hash}><span className="pool-panel-zero">{hash.slice(0, zeros)}</span>{full ? hash.slice(zeros) : `${hash.slice(zeros, 12)}…`}</code>;
+}
+
+function BoardName({ name, onOpenProfile }) {
+  if (!onOpenProfile) return name;
+  return <a href={minerProfileHash(name)} {...hint('pool.profile-link', name)} onClick={event => {
+    if (!plainClick(event)) return;
+    event.preventDefault();
+    onOpenProfile(name);
+  }}>{name}</a>;
+}
+
+function AllTimeRecord({ row, onOpenProfile }) {
+  return <section className="pool-panel-record" aria-labelledby="pool-panel-record-title">
+    <SealDisc hash={row.bestHash} className="pool-panel-record-seal" />
+    <h3 id="pool-panel-record-title" {...term('pool.rank-all-time')}>Rank #1 of all time</h3>
+    <p className="pool-panel-record-name"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></p>
+    <p className="pool-panel-record-zeros" {...term('pool.zeros')}>
+      <strong>{row.bestZeros}</strong> leading {row.bestZeros === 1 ? 'zero' : 'zeros'}
+    </p>
+    <BoardHash hash={row.bestHash} full />
+  </section>;
 }
 
 // One row's proof, recomputed in this browser from the public fields.
@@ -75,14 +97,8 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
         return <Fragment key={key}>
           <tr className="pool-panel-entry" role="row">
             <td className="pool-panel-cell-rank" role="cell">{index + 1}</td>
-            <td className="pool-panel-cell-name" role="cell">{onOpenProfile
-              ? <a href={minerProfileHash(row.name)} {...hint('pool.profile-link', row.name)} onClick={event => {
-                if (!plainClick(event)) return;
-                event.preventDefault();
-                onOpenProfile(row.name);
-              }}>{row.name}</a>
-              : row.name}</td>
-            <BoardMetric className="pool-panel-cell-hash" label="Best hash" hintKey="pool.best-hash"><ShortHash hash={row.bestHash} /></BoardMetric>
+            <td className="pool-panel-cell-name" role="cell"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></td>
+            <BoardMetric className="pool-panel-cell-hash" label="Best hash" hintKey="pool.best-hash"><BoardHash hash={row.bestHash} /></BoardMetric>
             <BoardMetric className="pool-panel-cell-zeros" label="Zeros" hintKey="pool.zeros">{row.bestZeros}</BoardMetric>
             <BoardMetric className="pool-panel-cell-difficulty" label="Difficulty" hintKey="pool.difficulty">{formatDifficulty(row.difficulty)}</BoardMetric>
             <BoardMetric className="pool-panel-cell-blocks" label="Blocks" hintKey="pool.blocks">{formatNumber(row.proofs)}</BoardMetric>
@@ -276,10 +292,12 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
 
     {profile !== null && <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey} onBack={onCloseProfile} />}
     {profile === null && <>
-    {nameValid && <p><a href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
+    {nameValid && <p className="pool-panel-personal"><a href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
       if (!onOpenProfile || !plainClick(event)) return;
       event.preventDefault(); onOpenProfile(name);
     }}>Your personal bests · {name}</a></p>}
+    {board.state === 'ready' && board.allTime.length > 0 &&
+      <AllTimeRecord row={board.allTime[0]} onOpenProfile={onOpenProfile} />}
     <section className="pool-panel-board" aria-labelledby="pool-panel-round-title">
       <h3 id="pool-panel-round-title" {...term('pool.recent')}>{`Last ${ROUND_WINDOW} blocks`}{recent ? <> · Bitcoin #{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
         {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>

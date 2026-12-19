@@ -8,6 +8,7 @@
 .top-bar *, .top-bar *::before, .top-bar *::after { box-sizing: border-box; }
 .top-bar.is-compact { gap: 10px; padding: 0 var(--s-4); }
 
+:is(.is-learning, .is-panorama) .top-bar-logo { filter: brightness(0) saturate(100%) invert(72%) sepia(65%) saturate(1950%) hue-rotate(326deg); }
 .top-bar-brand { min-height: 40px; color: inherit; text-decoration: none; border-radius: var(--r-sm); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .top-bar.is-compact .top-bar-brand { gap: var(--s-2); }
 .top-bar-logo { flex: none; }

@@ -1,6 +1,7 @@
 import { hint } from '../lib/hints';
 import { telemetry } from '../lib/telemetry';
 import { useId } from 'react';
+import { BlockModel } from './workbench/BlockModel';
 import './StartChoice.css';
 
 // The first-visit question (lib/startChoice.js). Rendered as the main content of the
@@ -18,39 +19,55 @@ const CHOICES = [
   { id: 'play', title: 'Just let me play', text: 'Go straight to the workbench to mine blocks and send coins.' }
 ];
 
+function ChoiceArrow() {
+  return <svg className="start-choice-arrow" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M3 10h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+
 export function StartChoice({ current = null, onChoose, resume, onResume }) {
   const titleId = useId();
   return (
     <section className="start-choice" aria-labelledby={titleId}>
-      <h2 id={titleId} className="start-choice-heading">Where do you want to start?</h2>
-      {resume && <button type="button" className="start-choice-option is-primary start-resume" {...hint('lesson.resume')} onClick={() => {
-        void telemetry.track('start_chosen', { choice: 'resume' });
-        onResume();
-      }}>
-        <span className="start-choice-title">Resume Basics · {resume}</span>
-      </button>}
-      <ul className="start-choice-list">
-        {CHOICES.map(choice => (
-          <li key={choice.id}>
-            {/* The beginner path is the one filled primary action of this view. */}
-            <button type="button" className={`start-choice-option${!resume && choice.id === 'new' ? ' is-primary' : ''}`}
-              aria-current={current === choice.id ? 'true' : undefined} onClick={() => onChoose?.(choice.id)}>
-              <span className="start-choice-title">
-                {choice.title}
-                {current === choice.id && <>{' '}<span className="start-choice-current">current</span></>}
-              </span>
-              <span className="start-choice-text">{choice.text}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <a className="start-panorama" href="#/panorama">Open Panorama <span>Watch mining and payments together →</span></a>
-      <details className="start-questions">
-        <summary {...hint('lesson.questions')}>Try a question</summary>
-        {QUESTIONS.map(([view, lesson, title]) => <a key={lesson} href={`#/${view}/${lesson}`}
-          onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title}</a>)}
-      </details>
-      <p className="start-choice-foot">To choose again, open Starting point in the menu.</p>
+      <div className="start-choice-paths">
+        <h2 id={titleId} className="start-choice-heading">Where do you want to start?</h2>
+        {resume && <button type="button" className="start-choice-option is-primary start-resume" {...hint('lesson.resume')} onClick={() => {
+          void telemetry.track('start_chosen', { choice: 'resume' });
+          onResume();
+        }}>
+          <span className="start-choice-title">Resume Basics · {resume}</span>
+          <ChoiceArrow />
+        </button>}
+        <ul className="start-choice-list">
+          {CHOICES.map(choice => (
+            <li key={choice.id}>
+              <button type="button" className={`start-choice-option${!resume && choice.id === 'new' ? ' is-primary' : ''}`}
+                aria-current={current === choice.id ? 'true' : undefined} onClick={() => onChoose?.(choice.id)}>
+                <span>
+                  <span className="start-choice-title">
+                    {choice.title}
+                    {current === choice.id && <>{' '}<span className="start-choice-current">current</span></>}
+                  </span>
+                  <span className="start-choice-text">{choice.text}</span>
+                </span>
+                <ChoiceArrow />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <a className="start-panorama" href="#/panorama">
+        <span className="start-panorama-model" aria-hidden="true"><BlockModel /></span>
+        <span><strong>Open Panorama</strong> <span className="start-choice-text">Watch mining and payments together →</span></span>
+      </a>
+      <div className="start-choice-footer">
+        <details className="start-questions">
+          <summary {...hint('lesson.questions')}>Try a question</summary>
+          {QUESTIONS.map(([view, lesson, title]) => <a key={lesson} href={`#/${view}/${lesson}`}
+            onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title}</a>)}
+        </details>
+        <p className="start-choice-foot">To choose again, open Starting point in the menu.</p>
+      </div>
     </section>
   );
 }
