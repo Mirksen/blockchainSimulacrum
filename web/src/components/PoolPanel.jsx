@@ -287,7 +287,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     <header className="pool-panel-header">
       <div><h2 id="pool-panel-title">Leaderboard</h2>
         <p>The smallest hash takes first place. Pick a block and select Verify to check the result in your browser.</p></div>
-      <button className="btn btn-transparent" {...hint('pool.back')} onClick={() => { if (run.current) stop(); onClose(); }}>Back to simulator</button>
+      <button className="btn btn-transparent" {...hint('pool.back')} onClick={() => { if (run.current) stop(); onClose(); }}>Back to Panorama</button>
     </header>
 
     {profile !== null && <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey} onBack={onCloseProfile} />}

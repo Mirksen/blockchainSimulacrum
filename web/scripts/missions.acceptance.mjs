@@ -160,7 +160,7 @@ export async function verifyMissions(page, output) {
   await applyIdea(page, 'earn-proof-of-work');
   await done(7).waitFor({ timeout: 30000 });
   assert.deepEqual(await completed(), firstIds(7));
-  await lab.getByRole('button', { name: 'Back to simulator' }).waitFor();
+  await lab.getByRole('button', { name: 'Back to Panorama' }).waitFor();
   assert.equal(await row('One zero').innerText(), first, 'Mission completion retains the first result');
   assert.equal(await row('Two zeros').getByRole('cell').first().innerText(), '188');
   assert.match(await comparison.innerText(), /more or fewer attempts than the average/);

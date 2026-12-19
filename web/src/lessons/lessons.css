@@ -7,7 +7,9 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
 }
 #lesson header { justify-content: space-between; padding: 20px 0; }
-#lesson header a:first-child { padding-left: 32px; background: url('/pixel-bridge.svg') no-repeat left center / 22px; color: var(--text); font-weight: 600; }
+#lesson header a:first-child { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; color: var(--text); font-weight: 600; text-decoration: none; }
+#lesson header a:first-child::before { content: ''; width: 22px; height: 22px; background: url('/pixel-bridge.svg') center / contain no-repeat; filter: var(--brand-filter); }
+#lesson header a:first-child:hover { color: var(--blue); }
 #lesson a:not(.btn) { color: var(--blue); text-underline-offset: 4px; }
 #lesson main { padding: clamp(16px, 4vw, 40px); border-radius: 20px; border: 1px solid var(--line); background: var(--panel); }
 #lesson h1 { font-size: 32px; letter-spacing: -.04em; max-width: 34ch; text-wrap: balance; }
@@ -48,7 +50,10 @@
 .waiting { flex: 1; align-content: start; }
 .waiting code { padding: 4px 8px; border: 1px dashed var(--text-3); border-radius: var(--r-sm); }
 .measure { justify-content: space-between; }
-.measure meter { width: 100%; height: 24px; }
+.measure meter { width: 100%; height: 14px; border: 0; border-radius: 8px; appearance: none; background: var(--panel-3); }
+.measure meter::-webkit-meter-bar { background: var(--panel-3); border: 0; }
+.measure meter::-webkit-meter-optimum-value { background: var(--proof-color); }
+.measure meter::-moz-meter-bar { background: var(--proof-color); }
 #lesson nav { display: grid; border-top: 1px solid var(--line); padding-top: var(--s-2); }
 #lesson nav a { display: flex; justify-content: space-between; gap: 12px; text-decoration: none; padding: var(--s-3) 0; }
 #lesson nav a::after { content: '→'; }

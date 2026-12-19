@@ -43,6 +43,6 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
       <code aria-hidden="true"><mark>{zeros}</mark>{sample.slice(zeros.length)}…</code>
       <figcaption>Fig. {index} &emsp; {index ? 'The winning hash' : 'Genesis block'}</figcaption>
     </figure>
-    <UsageConsent />
+    <UsageConsent theme={theme} />
   </>;
 }

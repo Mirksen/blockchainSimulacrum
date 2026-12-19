@@ -87,8 +87,8 @@
 .kf-sparks i:nth-child(2) { --x: -21px; --y: -20px; }
 .kf-sparks i:nth-child(3) { --x: 22px; --y: 18px; }
 .kf-sparks i:nth-child(4) { --x: -22px; --y: 18px; }
-.kf-zero-change { display: block; font: 600 15px/20px var(--mono); color: var(--coach); margin-bottom: 4px; }
-.kf-zero-change b { display: inline-block; color: var(--coach); }
+.kf-zero-change { display: block; font: 600 15px/20px var(--mono); color: var(--proof-color); margin-bottom: 4px; }
+.kf-zero-change b { display: inline-block; }
 .kf-zero-change b.is-removed { text-decoration: line-through; color: var(--text-3); }
 @media (prefers-reduced-motion: no-preference) {
   .kf-note.is-live .kf-arrow { animation: kf-rule-rise 480ms ease-out both; }

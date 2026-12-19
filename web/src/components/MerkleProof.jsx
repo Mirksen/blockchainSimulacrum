@@ -109,7 +109,7 @@ export function MerkleProof({ onLessonEvent, coach = null, source = null, onUseE
       <h3>Your block #{source.blockIndex} · {count(size, 'transaction')}</h3>
       <p>This copy keeps the header and transactions as they were when you opened it. Edits here leave your simulation unchanged.</p>
       <div className="merkle-proof-source-actions">
-        {onBack && <button type="button" className="btn btn-default" onClick={onBack}>Back to Panorama</button>}
+        {onBack && <button type="button" className="btn btn-transparent" {...hint('lab.back')} onClick={onBack}>Back to Panorama</button>}
         {onUseExample && <button type="button" className="btn btn-transparent" onClick={onUseExample}>Use example block</button>}
       </div>
       {source.treeRoot !== source.root && <p className="merkle-proof-negative">These transactions no longer match the mined header’s Merkle root. An edit in Panorama changed the block after mining. Reset proof restores this copy, not the original block.</p>}

@@ -72,7 +72,7 @@ export async function verifyTextHashLab(page, output) {
   await lab.getByRole('button', { name: 'Reset text experiment' }).click();
   assert.equal(await readHash(), sha(''));
   assert.equal(await lab.getByRole('heading', { name: 'You mined by hand' }).count(), 0);
-  await lab.getByRole('button', { name: 'Back to simulator' }).click();
+  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
   assert.deepEqual(await snapshot(page), before, 'Text hashing leaves simulator and wallets unchanged');
   await openTab(page, 'Hash lab');
   assert.equal(await readHash(), sha(''), 'Text is not persisted across leaving');

@@ -29,9 +29,23 @@ describe('design tokens', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('uses the proof color for leading zeros, not the valid-state color', () => {
+    for (const [file, selector] of [
+      ['workbench/LeaderboardTicker', '.leaderboard-ticker-zero'],
+      ['workbench/ChainBand', '.chain-band-zero'],
+      ['HashLab', '.text-hash-zero'],
+      ['basics/Basics', '.basics-zero'],
+      ['ForkExperiment', '.fork-experiment-short-hash b'],
+    ]) {
+      const css = readFileSync(join(root, 'components', `${file}.css`), 'utf8');
+      const rule = css.split(`${selector} {`)[1]?.split('}')[0];
+      expect(rule, selector).toContain('color: var(--proof-color)');
+    }
+  });
+
   it('tokens.css defines the colors the guard sends components to', () => {
     const tokens = readFileSync(join(root, TOKENS), 'utf8');
-    for (const name of ['--bg', '--panel', '--line', '--text', '--blue', '--green', '--amber', '--red']) {
+    for (const name of ['--bg', '--panel', '--line', '--text', '--blue', '--proof-color', '--green', '--amber', '--red']) {
       expect(tokens).toMatch(new RegExp(`${name}:`));
     }
   });

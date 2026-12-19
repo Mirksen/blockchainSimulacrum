@@ -112,6 +112,18 @@ export async function verifyLessons(browser, base, audit) {
       }
       assert.equal(await page.evaluate(() => localStorage.length), 0);
     }
+    // A standalone visit follows the system. An explicit Panorama choice wins
+    // across navigation and language changes, without saving exercise state.
+    for (const theme of ['dark', 'light']) {
+      await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' });
+      await page.evaluate(theme => localStorage.setItem('proofofwork-light', theme === 'light' ? '1' : '0'), theme);
+      for (const id of pages) {
+        await page.goto(`${base}${url(lang, id)}`);
+        await page.locator('#exercise .btn').first().waitFor();
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme, `${lang}:${id}`);
+        assert.equal(await page.evaluate(() => localStorage.length), 1);
+      }
+    }
     assert.deepEqual(errors, []);
     await context.close();
   }

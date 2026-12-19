@@ -120,7 +120,7 @@ describe('ChainLab interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Re-mine Block 1', exact: true }));
     if (action === 'edit') fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'A later edit.' } });
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset chain lab' }));
-    if (action === 'close') { fireEvent.click(screen.getByRole('button', { name: 'Back to simulator' })); expect(onClose).toHaveBeenCalledTimes(1); }
+    if (action === 'close') { fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' })); expect(onClose).toHaveBeenCalledTimes(1); }
     if (action === 'unmount') view.unmount();
     expect(signal.aborted).toBe(true);
     await act(async () => { resolve({ status: 'found', attempts: 1, block: { ...sampleChain()[0], data: 'Stale result' } }); });

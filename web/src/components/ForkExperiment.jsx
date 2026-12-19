@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { BLOCK_WORK, ROUND_LIMIT, createForkExperiment, inspectFork, mineForkRound } from '../lib/forkLab';
 import { CoachMark } from './workbench/CoachMark';
 import { ForkPicture } from './ForkPicture';
+import { HashText } from './workbench/blockParts';
 import { hint, term } from '../lib/hints/labs';
 import './ForkExperiment.css';
 
@@ -12,7 +13,7 @@ function BlockRecord({ block }) {
   return <li className="fork-experiment-block">
     <strong>Block {block.number}</strong>
     <p>{block.data}</p>
-    <code className="fork-experiment-short-hash"><strong>{block.hash.slice(0, 1)}</strong>{block.hash.slice(1, 6)}…{block.hash.slice(-2)}</code>
+    <code className="fork-experiment-short-hash"><HashText hash={block.hash.slice(0, 6)} />…{block.hash.slice(-2)}</code>
     <details><summary {...hint('lab.fork.inspect', block.number)}>Inspect block {block.number}</summary>
       <dl><dt>Nonce</dt><dd>{block.nonce}</dd><dt>Stored hash</dt><dd><code>{block.hash}</code></dd>
         <dt>Previous hash</dt><dd><code>{block.previousHash}</code></dd></dl>

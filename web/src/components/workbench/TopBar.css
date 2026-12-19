@@ -10,7 +10,7 @@
 
 .top-bar-brand { min-height: 40px; color: inherit; text-decoration: none; border-radius: var(--r-sm); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .top-bar.is-compact .top-bar-brand { gap: var(--s-2); }
-.top-bar-logo { flex: none; filter: brightness(0) saturate(100%) invert(72%) sepia(65%) saturate(1950%) hue-rotate(326deg); }
+.top-bar-logo { flex: none; filter: var(--brand-filter); }
 .top-bar-brand:hover { color: var(--blue); }
 
 .top-bar-tabs { display: flex; gap: var(--s-1); list-style: none; margin: 0; padding: 0; }

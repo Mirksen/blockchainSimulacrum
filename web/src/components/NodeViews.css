@@ -10,7 +10,9 @@
 .node-views .node-views-observation { margin: 0; color: var(--text); font-weight: 600; }
 .node-views .node-views-reveal { margin: 6px 0 0; color: var(--text-2); }
 .node-views-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.node-views-card { min-width: 0; padding: 12px; border: 1px solid var(--line-3); border-radius: var(--r-md); background: var(--panel-2); }
+.node-views-card { min-width: 0; padding: 14px; border: 1px solid var(--line-3); border-radius: 20px; background: linear-gradient(155deg, var(--panel), var(--bg-2)); container-type: inline-size; }
+.node-views-tip { display: flex; align-items: center; gap: var(--s-3); --lab-size: clamp(76px, 30cqi, 120px); }
+.node-views-tip > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .node-views-card h3 { margin: 0; font-size: 14px; }
 .node-views-card p { margin: 6px 0 0; color: var(--text-2); }
 .node-views-card strong { color: var(--text); }

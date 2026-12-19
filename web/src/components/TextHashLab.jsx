@@ -106,7 +106,7 @@ export function TextHashLab({ onHeaders, onClose }) {
     <header className="hash-lab-header">
       <div><h2 id="text-hash-title">Mine by hand</h2>
         <p>Type some text to see its SHA-256 fingerprint.</p></div>
-      <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose?.(); }}>Back to simulator</button>
+      <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose?.(); }}>Back to Panorama</button>
     </header>
     <div className="hash-lab-workbench">
       <div className="hash-lab-inputs">

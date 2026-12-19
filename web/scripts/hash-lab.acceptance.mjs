@@ -61,7 +61,7 @@ export async function verifyHashLab(page, output, before) {
     await page.screenshot({ path: join(output, `hash-lab-${width}.png`) });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await lab.getByRole('button', { name: 'Back to simulator' }).click();
+  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
   await lab.waitFor({ state: 'hidden' });
   assert.deepEqual(await snapshot(page), before, 'The hash lab leaves the chain and wallets untouched');
   await openTab(page, 'Hash lab');

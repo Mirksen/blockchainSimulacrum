@@ -122,7 +122,7 @@ try {
   await usageNotice.waitFor();
   for (let i=0; i<50 && !telemetryRequests.some(event=>event.event==='app_opened'); i++) await page.waitForTimeout(100);
   assert.equal(telemetryRequests.filter(event=>event.event==='app_opened').length,1,'A first visit shares by default');
-  assert.equal(await usageNotice.getByRole('link',{name:'Privacy policy'}).getAttribute('href'),'/privacy.html');
+  assert.equal(await usageNotice.getByRole('link',{name:'Privacy policy'}).getAttribute('href'),'/privacy.html#dark');
   await page.screenshot({path:join(output,'view-usage-notice-1440.png')});
   assert.equal(await usageNotice.locator('.btn-primary').innerText(),'OK','OK is the one filled button');
   await usageNotice.getByRole('button',{name:'Opt out',exact:true}).click();
@@ -718,7 +718,7 @@ try {
   assert.equal(labPayload.action, 'double_spend_run');
   assert.equal(labPayload.attempt_count, 100);
   await experiments.getByRole('button', { name: 'Repair a chain', exact: true }).click();
-  await page.getByRole('button', { name: 'Back to simulator', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Panorama', exact: true }).click();
   const demoRace = summaries[0].properties;
   assert.equal(demoRace.mode, 'demo');
   assert.equal(demoRace.operation_id, telemetryRequests.find(event => event.event === 'mining_started').properties.operation_id);

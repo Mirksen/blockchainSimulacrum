@@ -7,7 +7,7 @@ import { createHints } from './index';
 
 export const POOL_HINTS = {
   // ---------- leaderboard page ----------
-  'pool.back': { title: 'Back to simulator', text: 'Return to Panorama and stop mining on this page. Your accepted blocks stay on the leaderboard.' },
+  'pool.back': { title: 'Back to Panorama', text: 'Return to Panorama and stop mining on this page. Your accepted blocks stay on the leaderboard.' },
   'pool.recent': { title: `Last ${ROUND_WINDOW} blocks`, text: `Each name ranks by its smallest hash in rounds tied to the latest ${ROUND_WINDOW} Bitcoin blocks (about a day). Older rounds still count toward the all-time ranking.` },
   'pool.all-time': { title: 'All time · top 20', text: 'The 20 names with the best single hash on this leaderboard, from any round.' },
   'pool.bitcoin-block': height => ({ title: `Bitcoin block #${height}`, text: `Opens block #${height} of the real Bitcoin chain on mempool.space, in a new tab. Leaderboard rounds are tied to recent Bitcoin blocks like this one, so the work cannot be done before they existed.` }),

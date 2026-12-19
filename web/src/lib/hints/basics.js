@@ -5,7 +5,7 @@ import { createHints } from './index';
 
 export const BASICS_HINTS = {
   // ---------- course host ----------
-  'basics.back': { title: 'Back to simulator', text: 'Return to the simulator. Completed scenes stay complete, and your chain and wallets are unchanged.' },
+  'basics.back': { title: 'Back to Panorama', text: 'Return to Panorama. Completed scenes stay complete, and your chain and wallets are unchanged.' },
   'basics.reset': { title: 'Reset scene', text: 'Restore this scene’s starting values and stop any running search or draw. Completed scenes stay complete.' },
   'basics.outline': { title: 'Course outline', text: 'Show or hide the list of lessons. Choose any lesson by its title.' },
   'basics.scene': (number, title, status) => ({ title: `Scene ${number}: ${title}`, text: `Open this scene (${status}). Every scene can be opened at any time, in any order.` }),

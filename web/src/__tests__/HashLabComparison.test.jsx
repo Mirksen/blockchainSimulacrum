@@ -83,7 +83,7 @@ describe('measured work-lesson comparison', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).review).toBe('earn-proof-of-work');
     fireEvent.click(screen.getAllByRole('button', { name: 'Same winner, time may vary' })[0]);
     // The next mission is in Chain lab; App now mounts the free-play lab.
-    expect(screen.getByRole('button', { name: 'Back to simulator' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to Panorama' })).toBeTruthy();
     expect(row('One zero').textContent).toBe(first);
     expect(row('Two zeros').textContent).not.toContain('Not found yet');
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).completed).toEqual(['change-fingerprint', 'earn-proof-of-work']);

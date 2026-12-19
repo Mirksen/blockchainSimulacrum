@@ -39,7 +39,7 @@
 .leaderboard-ticker-name { color: var(--text); font-weight: 500; }
 .leaderboard-ticker-points { color: var(--text-2); font-family: var(--mono); font-size: 11px; }
 .leaderboard-ticker-hash { color: var(--text-3); font-family: var(--mono); font-size: 11px; }
-.leaderboard-ticker-zero { color: var(--green); font-weight: 600; }
+.leaderboard-ticker-zero { color: var(--proof-color); font-weight: 700; }
 /* the visitor's own row: their name in the accent, a quiet "you" */
 .leaderboard-ticker-row.is-own .leaderboard-ticker-name { color: var(--coach); font-weight: 700; }
 .leaderboard-ticker-you {

@@ -153,7 +153,7 @@
 .is-panorama .next-block-lane .next-block-track-cp.is-goal { background: var(--proof-color); }
 .is-panorama .next-block-head { flex-wrap: wrap; }
 .is-panorama .next-block-lane-end .card-kit-btn { text-overflow: ellipsis; overflow: hidden; }
-.is-panorama .pan-model { container-type: inline-size; }
+.pan-model { container-type: inline-size; }
 .pan-screen {
   position: absolute; top: 70.3%; left: 41.15%; width: 50.5%; transform: translate(-50%, -50%) skewY(7.857deg);
   display: grid; color: var(--polar-print); font: 500 4cqi/1.32 var(--mono); white-space: nowrap;
