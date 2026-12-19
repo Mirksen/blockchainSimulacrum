@@ -1,38 +1,47 @@
 import { Fragment, useEffect, useState } from 'react';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
-import { getMiner, isValidPoolName, minerProfileHash, POOL_HASH, POOL_UNAVAILABLE_MESSAGE, UNKNOWN_MINER_MESSAGE } from '../lib/poolApi';
-import { formatDifficulty, leadingZeros, verifyRow } from '../lib/poolProof';
+import { locale, t } from '../i18n.js';
+import { getMiner, isValidPoolName, minerProfileHash, POOL_HASH } from '../lib/poolApi';
+import { leadingZeros, verifyRow } from '../lib/poolProof';
 import { hint, term } from '../lib/hints/pool';
-import { shareFind } from '../lib/shareFind';
+import { formatFindDifficulty, shareFindResult, shareMessage } from '../lib/shareFind';
 import SealDisc from './SealDisc';
 import './MinerProfile.css';
 
 const blockLink = height => `https://mempool.space/block/${height}`;
-const formatNumber = value => Number(value).toLocaleString('en-US');
-const formatTime = time => new Date(time).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+const formatNumber = value => Number(value).toLocaleString(locale() === 'de' ? 'de-DE' : 'en-US');
+const formatTime = time => new Date(time).toLocaleString(locale() === 'de' ? 'de-DE' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' });
+const zerosLabel = count => count === 1 ? t('1 zero') : t('{count} zeros', { count });
 const formatRank = rank => (rank === null ? '—' : `#${rank}`);
 const isAbort = error => error?.name === 'AbortError';
 // A plain click stays in this page; a modified click opens the link as the browser does.
 const plainClick = event => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-function zerosLabel(count) { return `${count} ${count === 1 ? 'zero' : 'zeros'}`; }
+function copyMessage(result) {
+  if (result === 'link-copied') return t('Link copied.');
+  if (result === 'link-failed') return t('Copy the profile link from your address bar.');
+  return shareMessage(result);
+}
 
 function FullHash({ hash }) {
   const zeros = leadingZeros(hash);
   return <code className="miner-profile-hash"><span className="miner-profile-zero">{hash.slice(0, zeros)}</span>{hash.slice(zeros)}</code>;
 }
 
-// One round's block, recomputed in this browser from the public fields (as Verify on the board).
-function Verification({ block }) {
+// The board and the profile verify the same public fields in this browser.
+function ProofVerification({ block, onBoard = false }) {
   const check = verifyRow(block);
-  return <div className="miner-profile-verify" role="status">
-    <p {...term('pool.header-check')}>80-byte block header</p>
-    <code className="miner-profile-preimage">{check.header}</code>
-    <p>Recomputed hash <code className="miner-profile-preimage">{check.hash}</code></p>
-    <p {...term('pool.commitment')}>Commitment in the coinbase transaction <code className="miner-profile-preimage">{check.commitment}</code></p>
-    <p className={check.matches ? 'miner-profile-verify-ok' : 'miner-profile-verify-bad'}>
-      {check.matches ? `Matches the listed hash: ${zerosLabel(block.bestZeros)}, recorded for ${block.name} in round ${block.round.height}.`
-        : 'Verification failed. The hash or miner commitment does not match.'}</p>
+  const prefix = onBoard ? 'pool-panel' : 'miner-profile';
+  const count = block.bestZeros;
+  const zeros = count === 1 ? t('{count} zero', { count }) : t('{count} zeros', { count });
+  return <div className={`${prefix}-verify`} role="status">
+    <p {...term('pool.header-check')}>{t('80-byte block header')}</p>
+    <code className={`${prefix}-preimage`}>{check.header}</code>
+    <p>{t('Recomputed hash')} <code className={`${prefix}-preimage`}>{check.hash}</code></p>
+    <p {...term('pool.commitment')}>{t('Commitment in the coinbase transaction')} <code className={`${prefix}-preimage`}>{check.commitment}</code></p>
+    <p className={check.matches ? `${prefix}-verify-ok` : onBoard ? 'pool-panel-error' : 'miner-profile-verify-bad'}>
+      {check.matches ? t('Matches the listed hash: {zeros}, recorded for {name} in round {round}.', { zeros, name: block.name, round: block.round.height })
+        : t('Verification failed. The hash or miner commitment does not match.')}</p>
   </div>;
 }
 
@@ -45,9 +54,9 @@ function Rounds({ blocks }) {
   const [open, setOpen] = useState(null);
   return <div className="miner-profile-table" tabIndex={0} role="region" aria-labelledby="miner-profile-rounds-title">
     <table role="table">
-      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" {...term('pool.round-block')}>Bitcoin block</th><th role="columnheader" scope="col" {...term('pool.zeros')}>Zeros</th>
-        <th role="columnheader" scope="col" {...term('pool.difficulty')}>Difficulty</th><th role="columnheader" scope="col" {...term('pool.round-blocks')}>Blocks</th>
-        <th role="columnheader" scope="col" {...term('pool.found')}>Found</th><th role="columnheader" scope="col"><span className="miner-profile-sr">Rank and check</span></th></tr></thead>
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" {...term('pool.round-block')}>{t('Bitcoin block')}</th><th role="columnheader" scope="col" {...term('pool.zeros')}>{t('Zeros')}</th>
+        <th role="columnheader" scope="col" {...term('pool.difficulty')}>{t('Difficulty')}</th><th role="columnheader" scope="col" {...term('pool.round-blocks')}>{t('Blocks')}</th>
+        <th role="columnheader" scope="col" {...term('pool.found')}>{t('Found')}</th><th role="columnheader" scope="col"><span className="miner-profile-sr">{t('Rank and check')}</span></th></tr></thead>
       <tbody role="rowgroup">{blocks.map(block => {
         const key = `${block.round.height}:${block.round.hash}`;
         const isOpen = open === key;
@@ -55,16 +64,16 @@ function Rounds({ blocks }) {
           <tr role="row" className="miner-profile-round">
             <td role="cell"><a href={blockLink(block.round.height)} target="_blank" rel="noreferrer" {...hint('pool.bitcoin-block', block.round.height)}>#{block.round.height}</a></td>
             <RoundMetric hintKey="pool.zeros">{block.bestZeros}</RoundMetric>
-            <RoundMetric hintKey="pool.difficulty">{formatDifficulty(block.difficulty)}</RoundMetric>
+            <RoundMetric hintKey="pool.difficulty">{formatFindDifficulty(block.difficulty)}</RoundMetric>
             <RoundMetric hintKey="pool.round-blocks">{formatNumber(block.proofs)}</RoundMetric>
             <td role="cell" className="miner-profile-found"><time dateTime={new Date(block.foundAt).toISOString()}>{formatTime(block.foundAt)}</time></td>
             <td role="cell" className="miner-profile-check"><div>
-              {block.rank && <span {...term('pool.round-rank')}>Rank #{block.rank}</span>}
+              {block.rank && <span {...term('pool.round-rank')}>{t('Rank #')}{block.rank}</span>}
               <button type="button" className="btn btn-transparent miner-profile-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
-                aria-label={`Verify the block of round ${block.round.height}`} onClick={() => setOpen(isOpen ? null : key)}>Verify</button>
+                aria-label={t('Verify the block of round {p0}', { p0: block.round.height })} onClick={() => setOpen(isOpen ? null : key)}>{t('Verify')}</button>
             </div></td>
           </tr>
-          {isOpen && <tr role="row" className="miner-profile-verify-row"><td role="cell" colSpan={6}><Verification block={block} /></td></tr>}
+          {isOpen && <tr role="row" className="miner-profile-verify-row"><td role="cell" colSpan={6}><ProofVerification block={block} /></td></tr>}
         </Fragment>;
       })}</tbody>
     </table>
@@ -102,9 +111,9 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
     const { origin, pathname, search } = globalThis.location;
     try {
       await globalThis.navigator.clipboard.writeText(`${origin}${pathname}${search}${minerProfileHash(name)}`);
-      setCopied('Link copied.');
+      setCopied('link-copied');
     } catch {
-      setCopied('Copy the profile link from your address bar.');
+      setCopied('link-failed');
     }
   }
 
@@ -113,43 +122,43 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
       if (!onBack || !plainClick(event)) return;
       event.preventDefault();
       onBack();
-    }}><span aria-hidden="true">← </span>Leaderboard</a>
+    }}><span aria-hidden="true">← </span>{t('Leaderboard')}</a>
     <div className="miner-profile-head">
-      <h3 id="miner-profile-title">{name}{ownName !== '' && ownName === name && <span className="miner-profile-you" {...term('pool.you')}>you</span>}</h3>
-      {state === 'ready' && <button type="button" className="btn btn-transparent miner-profile-copy" {...hint('pool.copy-link')} onClick={copyLink}>Copy link</button>}
+      <h3 id="miner-profile-title">{name}{ownName !== '' && ownName === name && <span className="miner-profile-you" {...term('pool.you')}>{t('you')}</span>}</h3>
+      {state === 'ready' && <button type="button" className="btn btn-transparent miner-profile-copy" {...hint('pool.copy-link')} onClick={copyLink}>{t('Copy link')}</button>}
     </div>
-    {copied && <p className="miner-profile-help" role="status">{copied}</p>}
-    {state === 'loading' && <p className="miner-profile-help">Loading the profile…</p>}
-    {state === 'unknown' && <p>{UNKNOWN_MINER_MESSAGE}</p>}
-    {state === 'unavailable' && <p className="miner-profile-note">{POOL_UNAVAILABLE_MESSAGE}</p>}
+    {copied && <p className="miner-profile-help" role="status">{copyMessage(copied)}</p>}
+    {state === 'loading' && <p className="miner-profile-help">{t('Loading the profile…')}</p>}
+    {state === 'unknown' && <p>{t('No blocks for this name yet.')}</p>}
+    {state === 'unavailable' && <p className="miner-profile-note">{t('The leaderboard server is unavailable right now. The simulator keeps working.')}</p>}
     {state === 'ready' && <>
       {best && <div className="miner-profile-best">
         <SealDisc className="miner-profile-seal" hash={best} />
         <div className="miner-profile-label">
-          <h4 {...term('pool.profile-best')}>Best hash</h4>
+          <h4 {...term('pool.profile-best')}>{t('Best hash')}</h4>
           <span {...term('pool.zeros')}>{zerosLabel(leadingZeros(best))}</span>
         </div>
         <FullHash hash={best} />
         <button type="button" className="btn btn-default" {...hint('pool.share-find')} onClick={async () => {
-          setCopied(await shareFind({ name, bestHash: best }));
-        }}>Share best find</button>
+          setCopied(await shareFindResult({ name, bestHash: best }));
+        }}>{t('Share best find')}</button>
       </div>}
       <section className="miner-profile-summary" aria-labelledby="miner-profile-summary-title">
-        <h4 id="miner-profile-summary-title">Ranks and totals</h4>
-        <p className="miner-profile-help">Totals and the best hash cover all rounds still on the board. When space runs low, the board drops weaker entries.</p>
+        <h4 id="miner-profile-summary-title">{t('Ranks and totals')}</h4>
+        <p className="miner-profile-help">{t('Totals and the best hash cover all rounds still on the board. When space runs low, the board drops weaker entries.')}</p>
         <dl className="miner-profile-stats">
-          <div><dt {...term('pool.rank-recent')}>{`Rank · last ${ROUND_WINDOW} blocks`}</dt><dd>{formatRank(miner.rank.window)}</dd></div>
-          <div><dt {...term('pool.rank-all-time')}>Rank · all time</dt><dd>{formatRank(miner.rank.allTime)}</dd></div>
-          <div><dt {...term('pool.rounds')}>Rounds</dt><dd>{formatNumber(miner.summary?.allTime.rounds ?? blocks.length)}</dd></div>
-          <div><dt {...term('pool.blocks-sent')}>Blocks sent</dt><dd>{formatNumber(sent)}</dd></div>
+          <div><dt {...term('pool.rank-recent')}>{t('Rank · last {p0} blocks', { p0: ROUND_WINDOW })}</dt><dd>{formatRank(miner.rank.window)}</dd></div>
+          <div><dt {...term('pool.rank-all-time')}>{t('Rank · all time')}</dt><dd>{formatRank(miner.rank.allTime)}</dd></div>
+          <div><dt {...term('pool.rounds')}>{t('Rounds')}</dt><dd>{formatNumber(miner.summary?.allTime.rounds ?? blocks.length)}</dd></div>
+          <div><dt {...term('pool.blocks-sent')}>{t('Blocks sent')}</dt><dd>{formatNumber(sent)}</dd></div>
         </dl>
         {miner.summary?.window && <div className="miner-profile-window">
-          <p><span {...term('pool.personal-window')}>Last {ROUND_WINDOW} blocks</span>: {formatNumber(miner.summary.window.proofs)} {miner.summary.window.proofs === 1 ? 'block' : 'blocks'} · best {zerosLabel(miner.summary.window.bestZeros ?? '—')}</p>
+          <p><span {...term('pool.personal-window')}>{t('Last')} {ROUND_WINDOW} {t('blocks')}</span>: {formatNumber(miner.summary.window.proofs)} {miner.summary.window.proofs === 1 ? t('block') : t('blocks')} {t('· best')} {zerosLabel(miner.summary.window.bestZeros ?? '—')}</p>
           {miner.summary.window.bestHash && <FullHash hash={miner.summary.window.bestHash} />}
         </div>}
       </section>
-      <h4 id="miner-profile-rounds-title" className="miner-profile-rounds-title" {...term('pool.rounds')}>Rounds</h4>
-      <p className="miner-profile-help">Showing the latest rounds ({blocks.length}).</p>
+      <h4 id="miner-profile-rounds-title" className="miner-profile-rounds-title" {...term('pool.rounds')}>{t('Rounds')}</h4>
+      <p className="miner-profile-help">{t('Showing the latest rounds (')}{blocks.length}).</p>
       <Rounds blocks={blocks} />
     </>}
   </section>;

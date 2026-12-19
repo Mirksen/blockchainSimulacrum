@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { t } from '../../i18n.js';
 import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, reduce, textOf } from '../../lib/missions';
 import { telemetry } from '../../lib/telemetry';
 import { hint } from '../../lib/hints/basics';
@@ -21,8 +22,8 @@ import './Basics.css';
 // Props: progress (mission progress), tone ('plain' | 'technical'), coach (for CoachMark),
 // onLessonEvent(event) (optional), onContinue(), onClose() ("Back to Panorama").
 
-const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 const BRIDGE = 'bridge';
+const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 
 // The scene for a mission id; the Bridge for anything else.
 function SceneView({ id, onEvent, ...sceneProps }) {
@@ -57,40 +58,41 @@ function SceneView({ id, onEvent, ...sceneProps }) {
 }
 
 const LEDES = {
-  'copy-problem': {
-    plain: 'You can send a photo and still keep it. Great for photos, a disaster for money.',
-    technical: 'Sending digital data creates a copy. How can a digital coin change hands without being spent twice?'
-  },
-  'see-a-fingerprint': 'A hash is a fingerprint of data. Type anything and watch.',
-  'change-one-letter': 'Two almost identical texts. How similar are their fingerprints?',
-  'change-fingerprint': {
-    plain: 'Can you find a text whose fingerprint starts with 0? Try different texts, like rolling a die.',
-    technical: 'Find a text whose SHA-256 hash starts with 0. Try different inputs until you find a match.'
-  },
-  'why-guess': {
-    plain: 'A notebook everyone may copy. Who writes the next page when nobody is in charge?',
-    technical: 'Who appends the next block when there is no leader?'
-  },
-  'sealed-pages': {
-    plain: 'Each page is sealed together with the seal before it.',
-    technical: 'Each block commits to the hash of its predecessor.'
-  }
+  'copy-problem': technical => technical
+    ? t('Sending digital data creates a copy. How can a digital coin change hands without being spent twice?')
+    : t('You can send a photo and still keep it. Great for photos, a disaster for money.'),
+  'see-a-fingerprint': () => t('A hash is a fingerprint of data. Type anything and watch.'),
+  'change-one-letter': () => t('Two almost identical texts. How similar are their fingerprints?'),
+  'change-fingerprint': technical => technical
+    ? t('Find a text whose SHA-256 hash starts with 0. Try different inputs until you find a match.')
+    : t('Can you find a text whose fingerprint starts with 0? Try different texts, like rolling a die.'),
+  'why-guess': technical => technical
+    ? t('Who appends the next block when there is no leader?')
+    : t('A notebook everyone may copy. Who writes the next page when nobody is in charge?'),
+  'sealed-pages': technical => technical
+    ? t('Each block commits to the hash of its predecessor.')
+    : t('Each page is sealed together with the seal before it.')
 };
 
-const STATUS_WORD = { done: 'done', skipped: 'skipped', active: 'now', locked: 'later' };
+const STATUS_CLASS = { done: 'done', skipped: 'skipped', active: 'now', locked: 'later' };
+const STATUS_WORD = {
+  done: () => t('done'), skipped: () => t('skipped'),
+  active: () => t('now'), locked: () => t('later')
+};
 
-function firstShown(progress) {
+function firstShown(progress, scenes) {
   const active = activeMission(progress);
-  return active?.view === 'basics' ? active.id : SCENES[0].id;
+  return active?.view === 'basics' ? active.id : scenes[0].id;
 }
 
 export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue, onClose }) {
+  const scenes = SCENES;
   const current = progress ?? initialProgress();
   const headingId = useId();
   const outlineId = useId();
   const outlineButton = useRef(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
-  const [initial, setInitial] = useState(() => firstShown(current));
+  const [initial, setInitial] = useState(() => firstShown(current, SCENES));
   const shown = scene ?? initial;
   const step = activeStep(current);
   const visible = !current.review && step?.mission.id === shown ? step : null;
@@ -140,8 +142,8 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
     if (visible) onLessonEvent?.({ type: 'lesson_reset' });
   }
 
-  const index = SCENES.findIndex(mission => mission.id === shown);
-  const mission = SCENES[index] ?? null;
+  const index = scenes.findIndex(mission => mission.id === shown);
+  const mission = scenes[index] ?? null;
   const done = mission ? missionStatus(current, mission.id) === 'done' : false;
 
   const previous = useRef({ shown, done });
@@ -154,27 +156,29 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
 
   return (
     <section className="basics" aria-labelledby={headingId}>
-      <nav className="basics-stepper" aria-label="Basics scenes" onKeyDown={dismissOutline}>
+      <nav className="basics-stepper" aria-label={t('Basics scenes')} onKeyDown={dismissOutline}>
         <button type="button" ref={outlineButton} className="basics-outline-toggle"
           aria-expanded={outlineOpen} aria-controls={outlineId} {...hint('basics.outline')}
           onClick={() => setOutlineOpen(value => !value)}>
-          Course outline
+          {t('Course outline')}
           <span className="basics-outline-track" aria-hidden="true">
             {SCENES.map(item => <span key={item.id} className={item.id === shown ? 'is-current' : undefined} />)}
           </span>
           <span aria-hidden="true">{outlineOpen ? '−' : '+'}</span>
         </button>
         <ol id={outlineId}>
-          {SCENES.map((scene, at) => {
-            const word = STATUS_WORD[missionStatus(current, scene.id)];
+          {scenes.map((scene, at) => {
+            const status = missionStatus(current, scene.id);
+            const word = STATUS_WORD[status]();
+            const title = textOf(scene.title, tone);
             return (
               <li key={scene.id}>
-                <button type="button" className={`basics-step is-${word}`} aria-current={scene.id === shown ? 'step' : undefined}
-                  aria-label={`Scene ${at + 1}: ${textOf(scene.title, tone)}, ${word}`}
-                  {...hint('basics.scene', at + 1, textOf(scene.title, tone), word)} onClick={() => open(scene.id)}>
+                <button type="button" className={`basics-step is-${STATUS_CLASS[status]}`} aria-current={scene.id === shown ? 'step' : undefined}
+                  aria-label={t('Scene {n}: {title}, {word}', { n: at + 1, title, word })}
+                  {...hint('basics.scene', at + 1, title, word)} onClick={() => open(scene.id)}>
                   <span className="basics-step-number" aria-hidden="true">{at + 1}</span>
-                  <span className="basics-visually-hidden">Scene {at + 1}: </span>
-                  <span className="basics-step-title">{textOf(scene.title, tone)}</span>
+                  <span className="basics-visually-hidden">{t('Scene {n}:', { n: at + 1 })} </span>
+                  <span className="basics-step-title">{title}</span>
                   <span className="basics-step-status">{word}</span>
                 </button>
               </li>
@@ -185,34 +189,36 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
 
       <header className="basics-header">
         <div>
-          <p className="basics-kicker">{mission ? `Basics · Scene ${index + 1} of ${SCENES.length}` : 'Basics · The end'}</p>
-          <h2 id={headingId} ref={heading} tabIndex={-1}>{mission ? textOf(mission.title, tone) : "Your words, Bitcoin's words"}</h2>
-          {mission && <p className="basics-lede">{textOf(LEDES[mission.id], tone)}</p>}
+          <p className="basics-kicker">{mission
+            ? t('Basics · Scene {n} of {total}', { n: index + 1, total: scenes.length })
+            : t('Basics · The end')}</p>
+          <h2 id={headingId} ref={heading} tabIndex={-1}>{mission ? textOf(mission.title, tone) : t('Your words, Bitcoin\'s words')}</h2>
+          {mission && <p className="basics-lede">{LEDES[mission.id](tone === 'technical')}</p>}
         </div>
         <div className="basics-header-actions">
           <LessonLink key={shown} view="basics" id={shown} />
-          {mission && <button type="button" className="btn btn-transparent" {...hint('basics.reset')} onClick={reset}>Reset scene</button>}
-          <button type="button" className="btn btn-transparent" {...hint('basics.back')} onClick={() => onClose?.()}>Back to Panorama</button>
+          {mission && <button type="button" className="btn btn-transparent" {...hint('basics.reset')} onClick={reset}>{t('Reset scene')}</button>}
+          <button type="button" className="btn btn-transparent" {...hint('basics.back')} onClick={() => onClose?.()}>{t('Back to Panorama')}</button>
         </div>
       </header>
 
       <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach}
         comparisons={visible && current.data?.seen?.length} onEvent={visible ? onLessonEvent : undefined} done={done} />
 
-      {mission?.id === 'sealed-pages' && <p><a className="btn btn-transparent" href="#/page-challenge">Try a fresh chain: predict which seals need replacing</a></p>}
+      {mission?.id === 'sealed-pages' && <p><a className="btn btn-transparent" href="#/page-challenge">{t('Try a fresh chain: predict which seals need replacing')}</a></p>}
 
       {mission && !done && !onLessonEvent && <div className="basics-actions">
         <button type="button" className="btn btn-transparent" {...hint('basics.continue')} onClick={next}>
-          {index === SCENES.length - 1 ? 'See the recap' : 'Next scene'}
+          {index === SCENES.length - 1 ? t('See the recap') : t('Next scene')}
         </button>
       </div>}
       {mission && done && <section ref={result} className="basics-result" aria-labelledby={`${headingId}-result`}>
-        <h3 id={`${headingId}-result`}>What you learned</h3>
+        <h3 id={`${headingId}-result`}>{t('What you learned')}</h3>
         <p>{textOf(mission.result, tone)}</p>
-        <button type="button" className="btn btn-emphasized" {...hint('basics.continue')} onClick={next}>Continue</button>
+        <button type="button" className="btn btn-emphasized" {...hint('basics.continue')} onClick={next}>{t('Continue')}</button>
       </section>}
       {!mission && <div className="basics-actions basics-bridge-actions">
-        <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>Continue</button>
+        <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>{t('Continue')}</button>
       </div>}
     </section>
   );

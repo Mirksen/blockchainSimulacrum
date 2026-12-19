@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
 import { BlockModel } from './BlockModel';
+import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import {
   CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
 } from './blockParts';
 import { KeyFigures } from './KeyFigures';
+import { editText, repairText, triesText, zeroText } from './keyFigureText';
 import {
-  brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, ordinal, pendingLink, shortHash, stateOf, statusLabel,
+  brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink, shortHash, stateOf, statusLabel,
   targetZeros
 } from './blockView';
 import './ChainTimeline.css';
@@ -17,17 +19,20 @@ import './ChainTimeline.css';
 // onOpenChainLab(index); `viewSwitch` goes into the heading line.
 
 function rowLabel(view, { newest, selected, link, repairPosition }) {
-  const parts = [view.isGenesis ? 'Block 0, Genesis' : `Block ${view.index}`];
-  if (newest) parts.push('newest');
-  if (selected) parts.push('selected');
-  if (view.status !== 'valid') parts.push(statusLabel(view.status).toLowerCase());
-  if (repairPosition) parts.push(`re-mine ${ordinal(repairPosition)}`);
+  const parts = [view.isGenesis ? t('Block 0, Genesis') : t('Block {n}', { n: view.index })];
+  if (newest) parts.push(t('newest'));
+  if (selected) parts.push(t('selected'));
+  if (view.status !== 'valid') {
+    const status = statusLabel(view.status);
+    parts.push(locale() === 'de' ? status : status.toLowerCase());
+  }
+  if (repairPosition) parts.push(repairText(repairPosition));
   if (!view.isGenesis) parts.push(view.minerName);
-  parts.push(`${view.txCount} tx`);
+  parts.push(t('{n} tx', { n: view.txCount }));
   const time = formatInterval(view.seconds);
   if (time) parts.push(time);
-  parts.push(`hash ${shortHash(view.status === 'hash-mismatch' ? view.computedHash : view.storedHash)}`);
-  if (link) parts.push(`link to block ${view.index - 1} ${link.word}`);
+  parts.push(t('hash {hash}', { hash: shortHash(view.status === 'hash-mismatch' ? view.computedHash : view.storedHash) }));
+  if (link) parts.push(t('link to block {n} {state}', { n: view.index - 1, state: link.word }));
   return parts.join(', ');
 }
 
@@ -47,33 +52,36 @@ function Details({ view, views, id, onOpenChainLab }) {
   // The status by its one name, in bold, then what that means for this block.
   const status = <b className={view.status === 'built-on-broken' ? 'is-dep' : 'chain-band-bad'}>{statusLabel(view.status)}</b>;
   let foot;
-  if (view.isGenesis) foot = view.anchor ? <>Built on Bitcoin block #{view.anchor.height}</> : <>First block, no parent</>;
-  else if (mismatch) foot = <><b className="chain-band-bad">{Math.min(view.zerosNow, view.difficulty)}/{view.difficulty} zeros</b> · stored hash no longer matches</>;
-  else if (view.status === 'built-on-broken') foot = <>{status} · sits on #{brokenBefore(views, view.index)}</>;
-  else if (view.status === 'signature-invalid' || view.status === 'transaction-invalid') foot = <>{status} · hash and link intact</>;
-  else if (view.status === 'link-broken') foot = <>{status} · prev is not the hash of #{view.index - 1}</>;
-  else foot = <><b>{zeros ? `Starts with ${zeros}` : 'No target'}</b> · {link?.title.toLowerCase()} to #{view.index - 1}</>;
+  if (view.isGenesis) foot = view.anchor
+    ? t('Built on Bitcoin block #{height}', { height: view.anchor.height })
+    : t('First block, no parent');
+  else if (mismatch) foot = <><b className="chain-band-bad">{zeroText(view)}</b> · {t('stored hash no longer matches')}</>;
+  else if (view.status === 'built-on-broken') foot = <>{status} · {t('sits on #{n}', { n: brokenBefore(views, view.index) })}</>;
+  else if (view.status === 'signature-invalid' || view.status === 'transaction-invalid') foot = <>{status} · {t('hash and link intact')}</>;
+  else if (view.status === 'link-broken') foot = <>{status} · {t('prev is not the hash of #{n}', { n: view.index - 1 })}</>;
+  else foot = <><b>{zeros ? t('Starts with {zeros}', { zeros }) : t('No target')}</b> · {t('{link} to #{n}',
+    { link: locale() === 'de' ? link?.word : link?.title.toLowerCase(), n: view.index - 1 })}</>;
   return (
     <div className="chain-timeline-det" id={id}>
       <div className="chain-timeline-det-head">
-        Block #{view.index} · full hash
-        <CopyButton text={mismatch ? view.computedHash : view.storedHash} label={`Copy full hash of block ${view.index}`} />
+        {t('Block #{n} · full hash', { n: view.index })}
+        <CopyButton text={mismatch ? view.computedHash : view.storedHash} label={t('Copy full hash of block {n}', { n: view.index })} />
       </div>
       {mismatch ? (
         <>
-          <div className="chain-timeline-det-row"><span>Now</span><FullHashLines hash={view.computedHash} miss={view.difficulty} /></div>
-          <div className="chain-timeline-det-row"><span>As mined</span><s><FullHashLines hash={view.storedHash} /></s></div>
+          <div className="chain-timeline-det-row"><span>{t('Now')}</span><FullHashLines hash={view.computedHash} miss={view.difficulty} /></div>
+          <div className="chain-timeline-det-row"><span>{t('As mined')}</span><s><FullHashLines hash={view.storedHash} /></s></div>
         </>
       ) : (
         <FullHashLines hash={view.storedHash} />
       )}
       {view.edited && (
-        <div className="chain-timeline-det-edit">Your edit: {view.edits.map(edit => `tx ${edit.txIndex + 1}: ${edit.from} → ${edit.to}`).join(', ')}</div>
+        <div className="chain-timeline-det-edit">{editText(view.edits)}</div>
       )}
       <div className="chain-timeline-det-foot">
         <span className="chain-timeline-det-check">{foot}</span>
         {onOpenChainLab && (
-          <button type="button" className="chain-timeline-lab" onClick={() => onOpenChainLab(view.index)}>Open in Chain lab</button>
+          <button type="button" className="chain-timeline-lab" onClick={() => onOpenChainLab(view.index)}>{t('Open in Chain lab')}</button>
         )}
       </div>
     </div>
@@ -104,8 +112,8 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
               <span className="chain-timeline-name">{view.minerName}</span>
               {marker}
             </span>
-            <span className="chain-timeline-tx">{view.txCount} tx</span>
-            <span className="chain-timeline-t">{view.isGenesis ? 'start' : formatInterval(view.seconds)}</span>
+            <span className="chain-timeline-tx">{t('{n} tx', { n: view.txCount })}</span>
+            <span className="chain-timeline-t">{view.isGenesis ? t('start') : formatInterval(view.seconds)}</span>
           </>
         ) : (
           <span className={`chain-timeline-status is-${state}`}>{marker}<span className="chain-timeline-status-text">{statusLabel(view.status)}</span></span>
@@ -114,7 +122,7 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
           <ShortHash hash={mismatch ? view.computedHash : view.storedHash} miss={mismatch ? Math.min(view.difficulty, 6) : 0} zeroClass="chain-band-zero" missClass="chain-band-bad" />
         </span>
         {!view.isGenesis && (
-          <span className="chain-timeline-prev">prev <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
+          <span className="chain-timeline-prev">{t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
         )}
         <ChevronIcon className="chain-timeline-chev" />
       </button>
@@ -137,6 +145,7 @@ export function ChainTimeline({
   const state = candidate.state ?? 'idle';
   const pending = count > 0 ? pendingLink(candidate.index, state) : null;
   const newestFirst = [...views].reverse();
+  const blocks = count === 1 ? t('1 block') : t('{count} blocks', { count });
 
   const tap = index => {
     setOpenIndex(current => (current === index ? null : index));
@@ -144,11 +153,11 @@ export function ChainTimeline({
   };
 
   return (
-    <section className={`chain-timeline${invalid ? ' is-invalid' : ''}`} aria-label={`Chain, ${count} ${count === 1 ? 'block' : 'blocks'}, newest on top`}>
+    <section className={`chain-timeline${invalid ? ' is-invalid' : ''}`} aria-label={t('Chain, {blocks}, newest on top', { blocks })}>
       <div className="chain-timeline-head">
-        <h2>Chain</h2>
-        <span className="chain-timeline-sub">{count} {count === 1 ? 'block' : 'blocks'} · newest on top</span>
-        <span className="chain-timeline-aside">tap a block for its hash</span>
+        <h2>{t('Chain')}</h2>
+        <span className="chain-timeline-sub">{t('{blocks} · newest on top', { blocks })}</span>
+        <span className="chain-timeline-aside">{t('tap a block for its hash')}</span>
         {viewSwitch}
       </div>
       <CoachMark target="workbench.chain" coach={coach}>
@@ -159,7 +168,7 @@ export function ChainTimeline({
             <div className={`chain-timeline-cand is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
               <span className="chain-timeline-n">#{candidate.index}</span>
               <span className="chain-timeline-tag">{copy.tag}</span>
-              <span className="chain-timeline-ctxt">{copy.tries ? <>{copy.what} · <b>{copy.tries}</b> tries</> : copy.what}</span>
+              <span className="chain-timeline-ctxt">{copy.tries ? <>{copy.what} · {triesText(candidate.attempts, <b>{copy.tries}</b>)}</> : copy.what}</span>
               <span className="chain-timeline-cend">
                 <span className="chain-timeline-ctime">{copy.time}</span>
                 <span className="chain-timeline-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
@@ -180,7 +189,7 @@ export function ChainTimeline({
       <div className={`chain-timeline-health chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
         <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact />
         {healthOpen && (
-          <div className="chain-timeline-strip" id={stripId} role="list" aria-label="Checks per block">
+          <div className="chain-timeline-strip" id={stripId} role="list" aria-label={t('Checks per block')}>
             <CandidateCell candidate={candidate} twoLine={invalid} />
             {newestFirst.map(view => <HealthCell key={view.index} view={view} views={views} twoLine={invalid} />)}
           </div>

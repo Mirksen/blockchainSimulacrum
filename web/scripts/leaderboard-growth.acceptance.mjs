@@ -6,16 +6,12 @@ import { asReturningVisitor, isolateNetwork, POOL_ROUTE, settle, TELEMETRY_ROUTE
 import { readFileSync } from 'node:fs';
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
 
-export async function verifyLeaderboardGrowth(page, output, baseURL) {
-  await mkdir(output, { recursive: true });
+export async function mockLeaderboard(page) {
   const name = 'fixture-miner-12345';
   const round = { height: 900001, hash: 'a'.repeat(64) };
   const bestHash = '000000' + 'a'.repeat(58);
   const block = { round, header: '00'.repeat(80), coinbase: '0100', branch: [], bestHash, bestZeros: 6, difficulty: 1048576, proofs: 12, foundAt: 1800000000000, inWindow: false, rank: 1 };
   const summary = { bestHash, bestZeros: 6, proofs: 9876, rounds: 250 };
-  const errors = [];
-  const onError = error => errors.push(error.message);
-  page.on('pageerror', onError);
   const mock = async route => {
     const request = route.request();
     assert.equal(request.method(), 'GET', 'Acceptance never writes to the pool');
@@ -29,6 +25,15 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
   };
   await page.route(TELEMETRY_ROUTE, route => route.abort());
   await page.route(POOL_ROUTE, mock);
+  return { name, mock };
+}
+
+export async function verifyLeaderboardGrowth(page, output, baseURL) {
+  await mkdir(output, { recursive: true });
+  const errors = [];
+  const onError = error => errors.push(error.message);
+  page.on('pageerror', onError);
+  const { name, mock } = await mockLeaderboard(page);
   try {
     await page.goto(`${baseURL}/`);
     const digits = page.locator('.leaderboard-ticker-zero').first();

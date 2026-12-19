@@ -197,7 +197,7 @@ function focusLab(heading) {
   heading.scrollIntoView?.({ block: 'start' });
 }
 
-export function NetworkReplay({ topic, demo, de = false, close, panorama = false }) {
+export function NetworkReplay({ topic, demo, de = false, close, panorama = false, languageSwitch = null }) {
   const [run, dispatch] = useReducer(update, { topic, demo, panorama }, initial);
   const [selected, select] = useState('A');
   const frame = frameAt(run.frames, run.time);
@@ -214,12 +214,13 @@ export function NetworkReplay({ topic, demo, de = false, close, panorama = false
   }
   const lab = <section className={`net-lab ${panorama ? 'net-desk' : 'experiment'}`}>
     <div className="net-row"><h2 ref={panorama ? null : focusLab} tabIndex={-1}>{run.original ? (de ? 'Variante' : 'Variant') : (de ? 'Netzwerk' : 'Network')}</h2>
-      {panorama && <button className="btn" onClick={() => reset(false)}>Free play</button>}
+      {languageSwitch}
+      {panorama && <button className="btn" onClick={() => reset(false)}>{de ? 'Freies Spiel' : 'Free play'}</button>}
       <button className="btn" onClick={() => reset(demo)}>{panorama ? 'Demo' : de ? 'Neu starten' : 'Restart'}</button>
-      {panorama ? <button className="net-dismiss" aria-label="Back to Panorama" title="Back to Panorama" onClick={leave}>×</button>
+      {panorama ? <button className="net-dismiss" aria-label={de ? 'Zurück zum Panorama' : 'Back to Panorama'} title={de ? 'Zurück zum Panorama' : 'Back to Panorama'} onClick={leave}>×</button>
         : <button className="btn" onClick={leave}>{de ? 'Zurück zum Ablauf' : 'Back to steps'}</button>}
     </div>
-    <p>{panorama ? 'Local model · Your chain is paused. Select a node or open a block.'
+    <p>{panorama ? (de ? 'Lokales Modell · Deine Kette pausiert. Wähle einen Knoten oder öffne einen Block.' : 'Local model · Your chain is paused. Select a node or open a block.')
       : de ? 'Wähle einen Rechner oder öffne einen Block. Du kannst jederzeit eingreifen.'
         : 'Select a node or open a block. You can step in at any time.'}</p>
     <Transport run={run} dispatch={dispatch} de={de} />
@@ -242,5 +243,5 @@ export function NetworkReplay({ topic, demo, de = false, close, panorama = false
         : 'Each node sends directly to both neighbours, one packet at a time per link. Blocks carry their full history. Affected transfers restart after reconnection or a delay change. Model seconds are not measurements. No real hashes, signatures or Bitcoin connections. Everything stays in this tab.'}</p>
     </details>
   </section>;
-  return panorama ? <Modal label="Network" onClose={leave}>{lab}</Modal> : lab;
+  return panorama ? <Modal label={de ? 'Netzwerk' : 'Network'} onClose={leave}>{lab}</Modal> : lab;
 }

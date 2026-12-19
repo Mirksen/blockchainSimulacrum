@@ -126,6 +126,12 @@
   background: var(--panel); cursor: pointer; font-size: 12px;
 }
 .mission-rail-hide:hover { background: var(--panel-2); }
+/* At phone widths keep the step count readable, even with a long hide label. */
+@container mission-bar (max-width: 499px) {
+  .mission-rail-bar { padding-inline: var(--s-2); gap: 6px; }
+  .mission-rail-bar-prog, .mission-rail:not(.is-free-play) .mission-rail-bar-n { display: none; }
+  .mission-rail-bar-txt { white-space: normal; line-height: 1.25; }
+}
 .is-free-play .mission-rail-bar-n { background: transparent; border-color: transparent; color: var(--text-2); }
 
 /* the full list as a sheet */

@@ -4,6 +4,7 @@
 // (blocks, blockStatus, participants, tamperedEdits) of the workbench session.
 
 import GENESIS from '../../../../shared/genesis.json';
+import { locale, t } from '../../i18n.js';
 import { colorKeyOf } from './minerColors';
 
 const BROKEN_STATUSES = new Set(['hash-mismatch', 'signature-invalid', 'transaction-invalid', 'link-broken']);
@@ -27,18 +28,23 @@ export function targetZeros(view) {
   return view.difficulty > 0 ? '0'.repeat(view.difficulty) : null;
 }
 
+// Keep the exact precision of the display string, without grouping its digits.
+export function localDecimal(text) {
+  return locale() === 'de' ? text.replace('.', ',') : text;
+}
+
 // A coin amount with at least two decimals and at most eight: "2.00", "0.125".
 export function formatAmount(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return String(value ?? '');
   const fixed = value.toFixed(8).replace(/0+$/, '');
   const [whole, fraction = ''] = fixed.split('.');
-  return `${whole}.${fraction.padEnd(2, '0')}`;
+  return localDecimal(`${whole}.${fraction.padEnd(2, '0')}`);
 }
 
 // "7.1 s"; null when there is no duration (Genesis, unknown timestamps).
 export function formatSeconds(seconds) {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return null;
-  return `${Math.max(0, seconds).toFixed(1)} s`;
+  return `${localDecimal(Math.max(0, seconds).toFixed(1))} s`;
 }
 
 // "7 s": a header's time has whole seconds, so an interval between blocks has too.
@@ -47,27 +53,32 @@ export function formatSeconds(seconds) {
 export function formatAge(time, now = Math.floor(Date.now() / 1000)) {
   if (!Number.isFinite(time) || !Number.isFinite(now)) return null;
   const seconds = Math.max(0, now - time);
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  if (seconds < 60) return t('just now');
+  if (seconds < 3600) return t('{n} min ago', { n: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('{n} h ago', { n: Math.floor(seconds / 3600) });
   const days = Math.floor(seconds / 86400);
-  return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return days === 1 ? t('1 day ago') : t('{days} days ago', { days });
 }
 
 export function formatInterval(seconds) {
-  return Number.isFinite(seconds) ? `${Math.max(0, seconds)} s` : null;
+  return Number.isFinite(seconds) ? `${localDecimal(String(Math.max(0, seconds)))} s` : null;
 }
 
-const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const ORDINALS = [
+  () => t('first'), () => t('second'), () => t('third'),
+  () => t('fourth'), () => t('fifth'), () => t('sixth'),
+  () => t('seventh'), () => t('eighth'), () => t('ninth'),
+  () => t('tenth')
+];
 export function ordinal(position) {
-  return ORDINALS[position - 1] ?? `number ${position}`;
+  return ORDINALS[position - 1]?.() ?? t('number {position}', { position });
 }
 
 // "#3 and #4", "#3, #4 and #5"
 export function listBlocks(indices) {
   const names = indices.map(index => `#${index}`);
   if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return t('{others} and {last}', { others: names.slice(0, -1).join(', '), last: names.at(-1) });
 }
 
 export function minerScript(block) {
@@ -92,7 +103,7 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
     const isGenesis = index === 0;
     const script = !isGenesis && minerScript(block);
     const miner = script ? miners.get(script) : null;
-    const minerName = isGenesis ? 'Genesis' : (miner?.name ?? 'Unknown miner');
+    const minerName = isGenesis ? 'Genesis' : miner?.name;
     // The color key stays with a miner through a rename; a miner without a color is 'other'.
     const minerKey = isGenesis ? 'genesis' : (colorKeyOf(miner?.colorKey ?? minerName) ?? 'other');
     const previous = blocks[index - 1];
@@ -107,7 +118,8 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
     return {
       index,
       isGenesis,
-      minerName,
+      // Workbench memoizes these views across language switches.
+      get minerName() { return minerName ?? t('Unknown miner'); },
       minerKey,
       txCount: (block.transactions ?? []).length,
       seconds,
@@ -145,12 +157,30 @@ export function stateOf(view) {
 // Every block status once: its name (text, never color alone) and the sentence that
 // explains it. The band, the list, the block card and the status hint all read here.
 const STATUSES = {
-  valid: { title: 'Valid', text: 'This block passes every check: its contents still produce its hash, the hash starts with enough zeros, and it correctly stores the hash of the block before it.' },
-  'hash-mismatch': { title: 'Hash mismatch', text: 'Something in this block changed after it was mined. Its contents now produce a different hash from the one stored. Re-mining finds a new nonce that fixes it.' },
-  'link-broken': { title: 'Link broken', text: 'This block still stores the old hash of the block before it. That block was changed and got a new hash, so the link no longer matches the previous block. Re-mining this block fixes the link.' },
-  'built-on-broken': { title: 'Built on a broken block', text: 'This block itself checks out, but it sits on top of a broken block. A chain is only valid if every earlier block is valid too.' },
-  'signature-invalid': { title: 'Signature invalid', text: 'A payment in this block was changed, so its digital signature no longer fits. Re-mining cannot fix that: only the sender’s private key could sign the new version. Undo the edit instead.' },
-  'transaction-invalid': { title: 'Transaction invalid', text: 'A payment in this block breaks a rule, for example it spends coins that do not exist. Re-mining cannot fix that. Undo the edit instead.' }
+  valid: {
+    get title() { return t('Valid'); },
+    get text() { return t('This block passes every check: its contents still produce its hash, the hash starts with enough zeros, and it correctly stores the hash of the block before it.'); }
+  },
+  'hash-mismatch': {
+    get title() { return t('Hash mismatch'); },
+    get text() { return t('Something in this block changed after it was mined. Its contents now produce a different hash from the one stored. Re-mining finds a new nonce that fixes it.'); }
+  },
+  'link-broken': {
+    get title() { return t('Link broken'); },
+    get text() { return t('This block still stores the old hash of the block before it. That block was changed and got a new hash, so the link no longer matches the previous block. Re-mining this block fixes the link.'); }
+  },
+  'built-on-broken': {
+    get title() { return t('Built on a broken block'); },
+    get text() { return t('This block itself checks out, but it sits on top of a broken block. A chain is only valid if every earlier block is valid too.'); }
+  },
+  'signature-invalid': {
+    get title() { return t('Signature invalid'); },
+    get text() { return t('A payment in this block was changed, so its digital signature no longer fits. Re-mining cannot fix that: only the sender’s private key could sign the new version. Undo the edit instead.'); }
+  },
+  'transaction-invalid': {
+    get title() { return t('Transaction invalid'); },
+    get text() { return t('A payment in this block breaks a rule, for example it spends coins that do not exist. Re-mining cannot fix that. Undo the edit instead.'); }
+  }
 };
 
 // A known status, or 'valid' for anything else.
@@ -171,12 +201,12 @@ export function statusLabel(status) {
 // Why re-mining cannot repair a block: the ledger rule it breaks, in one sentence.
 export function issueText(reason, index) {
   switch (reason) {
-    case 'signature': return `A transfer in block #${index} no longer matches its signature.`;
-    case 'missing-input': return `Block #${index} spends an output of the edited transaction. Its transaction ID changed, so that output can no longer be found under the old ID.`;
-    case 'double-spend': return `Block #${index} spends a coin that was already spent.`;
-    case 'overspend': return `Block #${index} pays out more than the total value of its inputs.`;
-    case 'coinbase-overclaim': return `The coinbase of block #${index} claims more than the reward plus fees.`;
-    default: return `Block #${index} breaks a transaction rule.`;
+    case 'signature': return t('A transfer in block #{index} no longer matches its signature.', { index });
+    case 'missing-input': return t('Block #{index} spends an output of the edited transaction. Its transaction ID changed, so that output can no longer be found under the old ID.', { index });
+    case 'double-spend': return t('Block #{index} spends a coin that was already spent.', { index });
+    case 'overspend': return t('Block #{index} pays out more than the total value of its inputs.', { index });
+    case 'coinbase-overclaim': return t('The coinbase of block #{index} claims more than the reward plus fees.', { index });
+    default: return t('Block #{index} breaks a transaction rule.', { index });
   }
 }
 
@@ -195,38 +225,40 @@ export function linkInto(view, previous) {
   const p = k - 1;
   if (!view.linkIntact || view.status === 'link-broken') {
     return {
-      state: 'broken', title: 'Link broken', word: 'broken',
-      text: `#${k} stores ${shortHash(view.prevHash)}, not the hash of #${p}`,
-      label: `Link broken: block ${k} does not store the hash of block ${p}`
+      state: 'broken', title: statusLabel('link-broken'), word: t('broken'),
+      text: t('#{k} stores {hash}, not the hash of #{p}', { k, hash: shortHash(view.prevHash), p }),
+      label: t('Link broken: block {k} does not store the hash of block {p}', { k, p })
     };
   }
   if (previous && previous.status === 'hash-mismatch') {
     return {
-      state: 'dependent', title: 'Link unchanged', word: 'unchanged',
-      text: `#${k} still stores ${shortHash(view.prevHash)}, #${p} as mined`,
-      label: `Link unchanged: block ${k} still stores ${shortHash(view.prevHash)}, the hash of block ${p} as mined`
+      state: 'dependent', title: t('Link unchanged'), word: t('unchanged'),
+      text: t('#{k} still stores {hash}, #{p} as mined', { k, hash: shortHash(view.prevHash), p }),
+      label: t('Link unchanged: block {k} still stores {hash}, the hash of block {p} as mined', { k, hash: shortHash(view.prevHash), p })
     };
   }
   return {
-    state: 'ok', title: 'Link intact', word: 'intact',
-    text: `#${k} stores the hash of #${p}`,
-    label: `Link intact: block ${k} stores the hash of block ${p}`
+    state: 'ok', title: t('Link intact'), word: t('intact'),
+    text: t('#{k} stores the hash of #{p}', { k, p }),
+    label: t('Link intact: block {k} stores the hash of block {p}', { k, p })
   };
 }
 
 // Link from the newest block to the candidate (not mined yet).
 export function pendingLink(candidateIndex, state) {
   const p = candidateIndex - 1;
-  if (state === 'mining') {
-    return { state: 'pending', title: 'Being mined', text: `#${candidateIndex} will store the hash of #${p}`,
-      label: `Not linked yet: block ${candidateIndex} is being mined and will store the hash of block ${p}` };
-  }
   if (state === 'paused') {
-    return { state: 'pending', title: 'Paused', text: `#${candidateIndex} waits until the chain is valid`,
-      label: `Not linked yet: block ${candidateIndex} waits until the chain is valid` };
+    return { state: 'pending', title: t('Paused'),
+      text: t('#{candidateIndex} waits until the chain is valid', { candidateIndex }),
+      label: t('Not linked yet: block {candidateIndex} waits until the chain is valid', { candidateIndex }) };
   }
-  return { state: 'pending', title: 'Not mined yet', text: `#${candidateIndex} will store the hash of #${p}`,
-    label: `Not linked yet: block ${candidateIndex} will store the hash of block ${p}` };
+  const text = t('#{candidateIndex} will store the hash of #{p}', { candidateIndex, p });
+  if (state === 'mining') {
+    return { state: 'pending', title: t('Being mined'), text,
+      label: t('Not linked yet: block {candidateIndex} is being mined and will store the hash of block {p}', { candidateIndex, p }) };
+  }
+  return { state: 'pending', title: t('Not mined yet'), text,
+    label: t('Not linked yet: block {candidateIndex} will store the hash of block {p}', { candidateIndex, p }) };
 }
 
 // The zeros mined blocks need, when they all share one target ("00"); else null.
@@ -246,9 +278,9 @@ export function healthSummary(views) {
   const hashOk = mined.filter(hashChecksOut).length;
   const linkOk = mined.filter(view => view.linkIntact).length;
   const target = sharedTarget(views);
-  const hashPhrase = target ? `hashes start with ${target}` : 'hashes meet their target';
+  const hashPhrase = target ? t('hashes start with {target}', { target }) : t('hashes meet their target');
   // The same for the compact line: "start 00", "meet target".
-  const shortHashPhrase = target ? `start ${target}` : 'meet target';
+  const shortHashPhrase = target ? t('start {target}', { target }) : t('meet target');
 
   const issues = [];
   const byStatus = status => views.filter(view => view.status === status).map(view => view.index);
@@ -257,13 +289,23 @@ export function healthSummary(views) {
   const rejected = byStatus('transaction-invalid');
   const unlinked = byStatus('link-broken');
   const dependents = byStatus('built-on-broken');
-  if (changed.length) issues.push(`${listBlocks(changed)} changed after mining`);
-  if (unsigned.length) issues.push(`${listBlocks(unsigned)} ${unsigned.length > 1 ? 'have' : 'has'} a signature that no longer matches`);
-  if (rejected.length) issues.push(`${listBlocks(rejected)} ${rejected.length > 1 ? 'break' : 'breaks'} a transaction rule`);
-  for (const index of unlinked) issues.push(`#${index} does not store the hash of #${index - 1}`);
+  if (changed.length) issues.push(t('{blocks} changed after mining', { blocks: listBlocks(changed) }));
+  if (unsigned.length) issues.push(unsigned.length > 1
+    ? t('{blocks} have a signature that no longer matches', { blocks: listBlocks(unsigned) })
+    : t('{blocks} has a signature that no longer matches', { blocks: listBlocks(unsigned) }));
+  if (rejected.length) issues.push(rejected.length > 1
+    ? t('{blocks} break a transaction rule', { blocks: listBlocks(rejected) })
+    : t('{blocks} breaks a transaction rule', { blocks: listBlocks(rejected) }));
+  for (const index of unlinked) issues.push(t('#{index} does not store the hash of #{previous}', { index, previous: index - 1 }));
   if (dependents.length) {
     const roots = changed.length + unsigned.length + rejected.length + unlinked.length;
-    issues.push(`${listBlocks(dependents)} ${dependents.length > 1 ? 'are' : 'is'} unchanged but built on ${roots === 1 ? 'it' : 'a broken block'}`);
+    const blocks = listBlocks(dependents);
+    if (roots === 1) issues.push(dependents.length > 1
+      ? t('{blocks} are unchanged but built on it', { blocks })
+      : t('{blocks} is unchanged but built on it', { blocks }));
+    else issues.push(dependents.length > 1
+      ? t('{blocks} are unchanged but built on a broken block', { blocks })
+      : t('{blocks} is unchanged but built on a broken block', { blocks }));
   }
 
   return {
@@ -282,27 +324,33 @@ export function healthSummary(views) {
 // Text of the candidate in each state; `short` for the list, where "Mine below" fits.
 export function candidateCopy(candidate, { short = false } = {}) {
   const { index, txCount = 0, state = 'idle', elapsedMs, attempts, slow = false } = candidate;
-  const tx = `${txCount} tx`;
-  switch (state) {
-    case 'mining': {
-      const elapsed = formatSeconds((elapsedMs ?? 0) / 1000);
-      const tries = Number.isFinite(attempts) ? attempts.toLocaleString('en-US') : null;
-      return { tag: slow ? 'slow motion' : 'mining', time: elapsed, what: tx, tries, down: 'Race below',
-        label: `Candidate block ${index}, being mined${slow ? ' in slow motion' : ''} for ${elapsed.replace(' s', ' seconds')}, ${txCount} transactions${tries ? `, ${tries} tries so far` : ''}` };
-    }
-    case 'paused':
-      return { tag: 'paused', time: 'not mined', what: `${tx} waiting`, down: 'Repair below',
-        label: `Candidate block ${index}, paused while the chain is invalid, ${txCount} transactions waiting` };
-    case 'fresh':
-      // Block #1 of a fresh chain holds only its reward; Start demo mines it.
-      return { tag: 'next', time: 'not mined', what: 'reward only', action: candidate.start ? 'Start demo' : null, down: 'Start demo below',
-        label: `Candidate block ${index}, not mined yet, it holds only the mining reward` };
-    default:
-      return { tag: 'next', time: 'not mined', what: `${tx} waiting`,
-        action: candidate.start ? (short ? 'Mine' : 'Press to mine') : null,
-        down: candidate.repeating ? 'Auto-mine on' : short ? 'Mine below' : 'Mine it below',
-        label: `Candidate block ${index}, not mined yet, ${txCount} transactions waiting` };
+  const transactions = txCount === 1 ? t('1 transaction') : t('{n} transactions', { n: txCount });
+  if (state === 'mining') {
+    const elapsed = formatSeconds((elapsedMs ?? 0) / 1000);
+    const seconds = elapsed.slice(0, -2);
+    const tries = Number.isFinite(attempts) ? attempts.toLocaleString(locale() === 'de' ? 'de-DE' : 'en-US') : null;
+    const progress = slow
+      ? t('being mined in slow motion for {seconds} seconds', { seconds })
+      : t('being mined for {seconds} seconds', { seconds });
+    const count = tries ? t(', {tries} tries so far', { tries }) : '';
+    return { tag: slow ? t('slow motion') : t('mining'), time: elapsed, what: t('{n} tx', { n: txCount }), tries, down: t('Race below'),
+      label: t('Candidate block {index}, {progress}, {transactions}{count}', { index, progress, transactions, count }) };
   }
+  const time = t('not mined');
+  const tag = t('next');
+  if (state === 'fresh') {
+    // Block #1 of a fresh chain holds only its reward; Start demo mines it.
+    return { tag, time, what: t('reward only'), action: candidate.start ? t('Start demo') : null, down: t('Start demo below'),
+      label: t('Candidate block {index}, not mined yet, it holds only the mining reward', { index }) };
+  }
+  const what = t('{n} tx waiting', { n: txCount });
+  if (state === 'paused') {
+    return { tag: t('paused'), time, what, down: t('Repair below'),
+      label: t('Candidate block {index}, paused while the chain is invalid, {transactions} waiting', { index, transactions }) };
+  }
+  return { tag, time, what, action: candidate.start ? (short ? t('Mine') : t('Press to mine')) : null,
+    down: candidate.repeating ? t('Auto-mine on') : short ? t('Mine below') : t('Mine it below'),
+    label: t('Candidate block {index}, not mined yet, {transactions} waiting', { index, transactions }) };
 }
 
 // Root cause a dependent block sits on: the nearest broken block before it.

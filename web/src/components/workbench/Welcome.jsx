@@ -1,3 +1,5 @@
+import { t } from '../../i18n.js';
+import { LanguageSwitch } from '../LanguageSwitch';
 import { UsageConsent } from '../UsageConsent';
 import { minerScript } from './blockView';
 import { MinerName } from './MinerName';
@@ -10,38 +12,41 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
   const block = blocks[index];
   const storedHash = block.hash;
   const script = minerScript(block);
-  const minerName = index ? participants.find(person => person.scriptPubKey === script)?.name ?? 'Unknown miner' : 'Genesis';
+  const minerName = index ? participants.find(person => person.scriptPubKey === script)?.name ?? t('Unknown miner') : 'Genesis';
   const payments = blockTemplate.included.length;
   const sample = storedHash.slice(0, 12);
   const zeros = sample.match(/^0*/)[0];
   const nextTheme = theme === 'light' ? 'dark' : 'light';
   return <>
-    <button className="welcome-theme" onClick={() => onTheme(nextTheme)}>Switch to {nextTheme}</button>
+    <div className="welcome-tools">
+      <LanguageSwitch />
+      <button className="welcome-theme" onClick={() => onTheme(nextTheme)}>{nextTheme === 'light' ? t('Switch to light') : t('Switch to dark')}</button>
+    </div>
     <div className="welcome-copy">
-      <div className="welcome-kicker">Proof of work &emsp;/&emsp; Interactive lab</div>
-      <h2>Who will mine<br /> <em>the next block?</em></h2>
+      <div className="welcome-kicker">Proof of work &emsp;/&emsp; {t('Interactive lab')}</div>
+      <h2>{t('Who will mine')}<br /> <em>{t('the next block?')}</em></h2>
       <p className="welcome-story">{onMine ? <>
-        {index ? `${minerName} mined block #${index}.` : 'This chain starts at Genesis.'}{' '}
-        {payments > 0 && `${payments} ${payments === 1 ? 'payment is' : 'payments are'} ready. `}
-        Miners race to find a hash starting with <b>{'0'.repeat(difficulty)}</b>. Follow each spark to a wallet.{' '}
-        {settings.autoMine ? 'Mining continues until you pause.' : 'Mine one block at a time.'}
-      </> : 'Repair the chain before mining the next block. The seal shows the stored hash.'}</p>
+        {index ? t('{minerName} mined block #{index}.', { minerName, index }) : t('This chain starts at Genesis.')}{' '}
+        {payments > 0 && <>{payments === 1 ? t('1 payment is ready.') : t('{payments} payments are ready.', { payments })}{' '}</>}
+        {t('Miners race to find a hash starting with {zeros}. Follow each spark to a wallet.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
+        {settings.autoMine ? t('Mining continues until you pause.') : t('Mine one block at a time.')}
+      </> : t('Repair the chain before mining the next block. The seal shows the stored hash.')}</p>
       <MinerName identity={identity} rows={boardRows} welcome />
       <div className="welcome-actions">
         {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose(); onMine(); }}>
-          <span aria-hidden="true">▶</span> Mine block #{index + 1}
+          <span aria-hidden="true">▶</span> {t('Mine block #{p0}', { p0: index + 1 })}
         </button>}
-        <button onClick={onClose}>Explore first →</button>
+        <button onClick={onClose}>{t('Explore first →')}</button>
       </div>
       <div className="welcome-options">
-        <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> Don’t show again</label>
-        <button onClick={() => { onClose(); onLearn(); }}>Choose a starting point →</button>
+        <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>
+        <button onClick={() => { onClose(); onLearn(); }}>{t('Choose a starting point →')}</button>
       </div>
     </div>
     <figure className="welcome-art">
       <PanelBlock index={index} hash={storedHash} miner={minerName} count={block.transactions.length} />
       <code aria-hidden="true"><mark>{zeros}</mark>{sample.slice(zeros.length)}…</code>
-      <figcaption>Fig. {index} &emsp; {index ? 'The winning hash' : 'Genesis block'}</figcaption>
+      <figcaption>{t('Fig.')} {index} &emsp; {index ? t('The winning hash') : t('Genesis block')}</figcaption>
     </figure>
     <UsageConsent theme={theme} />
   </>;

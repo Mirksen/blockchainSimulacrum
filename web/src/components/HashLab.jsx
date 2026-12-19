@@ -1,6 +1,8 @@
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { locale, t } from '../i18n.js';
+import { MAX_NONCE } from '../lib/blockHeader';
 import { HashReadout, TextHashLab } from './TextHashLab';
 import { changedPositions, createTrial, findNonce, INITIAL_MESSAGE, meetsTarget, parseNonce, SEARCH_LIMIT } from '../lib/hashLab';
 import { CoachMark } from './workbench/CoachMark';
@@ -38,25 +40,35 @@ function reducer(state, action) {
   }
 }
 
+function trialError(message) {
+  if (message === `Enter a whole number from 0 to ${MAX_NONCE}.`) {
+    return t('Enter a whole number from 0 to {max}.', { max: MAX_NONCE });
+  }
+  if (message === 'Choose 1, 2 or 3 leading zeros.') {
+    return t('Choose 1, 2 or 3 leading zeros.');
+  }
+  return message;
+}
+
 function SearchComparison({ comparison }) {
   if (!comparison) return null;
-  return <section className="hash-lab-results" aria-label="Proof-of-work search comparison">
-    <h3 {...term('lab.hash.searches')}>Your proof-of-work searches</h3>
-    <p>Recorded searches use the same message <code>{comparison.message}</code> and start at nonce {comparison.startNonce}.</p>
+  return <section className="hash-lab-results" aria-label={t('Proof-of-work search comparison')}>
+    <h3 {...term('lab.hash.searches')}>{t('Your proof-of-work searches')}</h3>
+    <p>{t('Recorded searches use the same message {message} and start at nonce {nonce}.', { message: <code>{comparison.message}</code>, nonce: comparison.startNonce })}</p>
     <table>
-      <caption>Successful searches in this experiment</caption>
-      <thead><tr><th scope="col">Target</th><th scope="col">Attempts</th><th scope="col">Winning nonce</th></tr></thead>
+      <caption>{t('Successful searches in this experiment')}</caption>
+      <thead><tr><th scope="col">{t('Target')}</th><th scope="col">{t('Attempts')}</th><th scope="col">{t('Winning nonce')}</th></tr></thead>
       <tbody>{[1, 2].map(target => {
         const result = comparison.results[target];
         return <tr key={target}>
-          <th scope="row">{target === 1 ? 'One zero' : 'Two zeros'} <code>({'0'.repeat(target)})</code></th>
-          <td>{result ? result.attempts.toLocaleString() : 'Not found yet'}</td>
-          <td>{result ? <>{result.nonce.toLocaleString()}<details><summary {...hint('lab.hash.result-hash')}>Hash</summary><code>{result.hash}</code></details></> : '—'}</td>
+          <th scope="row">{target === 1 ? t('One zero') : t('Two zeros')} <code>({'0'.repeat(target)})</code></th>
+          <td>{result ? result.attempts.toLocaleString(locale()) : t('Not found yet')}</td>
+          <td>{result ? <>{result.nonce.toLocaleString(locale())}<details><summary {...hint('lab.hash.result-hash')}>{t('Hash')}</summary><code>{result.hash}</code></details></> : '—'}</td>
         </tr>;
       })}</tbody>
     </table>
-    <p className="hash-lab-help">Each extra hex zero makes a match about 16 times less likely per attempt. Individual searches can take more or fewer attempts than the average.</p>
-    <p className="hash-lab-help">These results remain until you reset or reload the lab. Free-play searches leave them unchanged.</p>
+    <p className="hash-lab-help">{t('Each extra hex zero makes a match about 16 times less likely per attempt. Individual searches can take more or fewer attempts than the average.')}</p>
+    <p className="hash-lab-help">{t('These results remain until you reset or reload the lab. Free-play searches leave them unchanged.')}</p>
   </section>;
 }
 
@@ -112,74 +124,78 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
     }
   }
 
-  let feedback = 'Change one letter. See how much of the fingerprint changes.';
-  if (status === 'searching') feedback = `Searching… ${attempts.toLocaleString()} candidates checked.`;
-  if (status === 'stopping') feedback = 'Stopping search…';
-  if (status === 'found') feedback = `Valid hash found after ${attempts.toLocaleString()} ${attempts === 1 ? 'attempt' : 'attempts'} in this search.`;
-  if (status === 'stopped') feedback = `Stopped after ${attempts.toLocaleString()} attempts. You can keep experimenting.`;
-  if (status === 'exhausted') feedback = `No match in ${attempts.toLocaleString()} attempts. Try another message or require fewer zeros.`;
+  const n = attempts.toLocaleString(locale());
+  let feedback = t('Change one letter. See how much of the fingerprint changes.');
+  if (status === 'searching') feedback = t('Searching… {n} candidates checked.', { n });
+  if (status === 'stopping') feedback = t('Stopping search…');
+  if (status === 'found') feedback = attempts === 1
+    ? t('Valid hash found after {n} attempt in this search.', { n })
+    : t('Valid hash found after {n} attempts in this search.', { n });
+  if (status === 'stopped') feedback = attempts === 1 ? t('Stopped after one attempt. You can keep experimenting.')
+    : t('Stopped after {n} attempts. You can keep experimenting.', { n });
+  if (status === 'exhausted') feedback = t('No match in {n} attempts. Try another message or require fewer zeros.', { n });
 
   return <section className="hash-lab" aria-labelledby="hash-lab-title">
     <header className="hash-lab-header">
-      <div><h2 id="hash-lab-title">{lesson === 'work' ? 'Same message. A stricter target.' : 'Small change. New fingerprint.'}</h2>
-        <p>{lesson === 'work' ? 'Compare two searches, each beginning at nonce 0.' : 'A hash is repeatable. Finding one that starts with zeros takes trial and error.'}</p></div>
-      {!lesson && <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { invalidateSearch(); onClose(); }}>Back to Panorama</button>}
+      <div><h2 id="hash-lab-title">{lesson === 'work' ? t('Same message. A stricter target.') : t('Small change. New fingerprint.')}</h2>
+        <p>{lesson === 'work' ? t('Compare two searches, each beginning at nonce 0.') : t('A hash is repeatable. Finding one that starts with zeros takes trial and error.')}</p></div>
+      {!lesson && <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { invalidateSearch(); onClose(); }}>{t('Back to Panorama')}</button>}
     </header>
 
     <div className="hash-lab-workbench">
       <div className="hash-lab-inputs">
-        <label htmlFor="hash-lab-message">Message</label>
+        <label htmlFor="hash-lab-message">{t('Message')}</label>
         <CoachMark target="hash-lab.message" coach={coach}>
           <textarea id="hash-lab-message" value={message} readOnly={lesson === 'work'} maxLength={1000} rows={3} {...hint('lab.hash.message', lesson === 'work')}
             onChange={lesson === 'work' ? undefined : event => edit({ message: event.target.value })} aria-describedby="hash-lab-message-help" />
         </CoachMark>
-        <p id="hash-lab-message-help" className="hash-lab-help">{lesson === 'work' ? 'The message is held fixed so the two searches are comparable.' : 'Try changing one character, then changing it back.'}</p>
-        <label htmlFor="hash-lab-nonce" {...term('lab.hash.nonce', lesson === 'work')}>Nonce <span className="hash-lab-help">{lesson === 'work' ? 'the number the search changes' : 'a number you can change'}</span></label>
+        <p id="hash-lab-message-help" className="hash-lab-help">{lesson === 'work' ? t('The message is held fixed so the two searches are comparable.') : t('Try changing one character, then changing it back.')}</p>
+        <label htmlFor="hash-lab-nonce" {...term('lab.hash.nonce', lesson === 'work')}>{t('Nonce')} <span className="hash-lab-help">{lesson === 'work' ? t('the number the search changes') : t('a number you can change')}</span></label>
         <div className="hash-lab-nonce-row">
           <input id="hash-lab-nonce" inputMode="numeric" value={nonce} readOnly={lesson === 'work'} onChange={lesson === 'work' ? undefined : event => edit({ nonce: event.target.value })}
             aria-invalid={!!error} aria-describedby={error ? 'hash-lab-error' : 'hash-lab-nonce-help'} {...hint('lab.hash.nonce', lesson === 'work')} />
           {lesson !== 'work' && <span className="hint-wrap is-fixed" {...hint('lab.hash.next-nonce')}><button className="btn btn-default" disabled={!!error || Number(nonce) >= Number.MAX_SAFE_INTEGER}
-            onClick={() => edit({ nonce: String(parseNonce(nonce) + 1) })}>Next nonce</button></span>}
+            onClick={() => edit({ nonce: String(parseNonce(nonce) + 1) })}>{t('Next nonce')}</button></span>}
         </div>
-        <p id="hash-lab-nonce-help" className="hash-lab-help">Same message, target and nonce = same hash.</p>
-        {error && <p id="hash-lab-error" className="hash-lab-error" role="alert">{error} The hash below keeps the last valid input.</p>}
+        <p id="hash-lab-nonce-help" className="hash-lab-help">{t('Same message, target and nonce = same hash.')}</p>
+        {error && <p id="hash-lab-error" className="hash-lab-error" role="alert">{trialError(error)} {t('The hash below keeps the last valid input.')}</p>}
       </div>
 
       <div className="hash-lab-output">
-        <HashReadout hash={trial.hash} label="Double SHA-256 hash" changed={changed} zeros={error ? 0 : difficulty}>
-          <h3 {...term('lab.hash.fingerprint')}>Double SHA-256 fingerprint</h3>
-          <span className={targetMet ? 'hash-lab-target-met' : ''} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? 'Waiting for valid input' : targetMet ? 'Target met' : 'Target not met'}</span>
+        <HashReadout hash={trial.hash} label={t('Double SHA-256 hash')} changed={changed} zeros={error ? 0 : difficulty}>
+          <h3 {...term('lab.hash.fingerprint')}>{t('Double SHA-256 fingerprint')}</h3>
+          <span className={targetMet ? 'hash-lab-target-met' : ''} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? t('Waiting for valid input') : targetMet ? t('Target met') : t('Target not met')}</span>
         </HashReadout>
-        <p className="hash-lab-comparison">{previousHash ? <><strong>{changedCount} of 64</strong> hex characters changed from the previous displayed hash. Marked characters changed.</> : 'Each character is hexadecimal: 0–9 or a–f. Edit the input to compare fingerprints.'}</p>
-        {previousHash && <details className="hash-lab-previous"><summary {...hint('lab.hash.previous')}>Previous hash</summary><code>{previousHash}</code></details>}
+        <p className="hash-lab-comparison">{previousHash ? <><strong>{changedCount} {t('of 64')}</strong> {t('hex characters changed from the previous displayed hash. Marked characters changed.')}</> : t('Each character is hexadecimal: 0–9 or a–f. Edit the input to compare fingerprints.')}</p>
+        {previousHash && <details className="hash-lab-previous"><summary {...hint('lab.hash.previous')}>{t('Previous hash')}</summary><code>{previousHash}</code></details>}
       </div>
     </div>
 
     <div className="hash-lab-mining">
-      <div><label htmlFor="hash-lab-difficulty">Find a hash starting with</label>
+      <div><label htmlFor="hash-lab-difficulty">{t('Find a hash starting with')}</label>
         <select id="hash-lab-difficulty" {...hint('lab.hash.target-select')} value={difficulty} onChange={event => edit({ difficulty: Number(event.target.value), ...(lesson === 'work' ? { nonce: '0' } : {}) })}>
-          <option value="1">0 — one zero</option><option value="2">00 — two zeros</option>{lesson !== 'work' && <option value="3">000 — three zeros</option>}
+          <option value="1">{t('0 — one zero')}</option><option value="2">{t('00 — two zeros')}</option>{lesson !== 'work' && <option value="3">{t('000 — three zeros')}</option>}
         </select>
-        <p className="hash-lab-help">Each extra zero makes a match about 16 times less likely per attempt. The target is part of the header, so each target tests different hashes and a stricter one can occasionally get lucky.</p></div>
+        <p className="hash-lab-help">{t('Each extra zero makes a match about 16 times less likely per attempt. The target is part of the header, so each target tests different hashes and a stricter one can occasionally get lucky.')}</p></div>
       <CoachMark target="hash-lab.search" coach={coach}>
         <div className="hash-lab-search-actions">
           {/* One wrapper in both states, so the button stays the same node and keeps its focus. */}
           <span className="hint-wrap" {...(searching ? hint('lab.hash.stop') : hint('lab.hash.find', lesson === 'work'))}>
-            {searching ? <button className="btn btn-negative" onClick={() => { activeSearch.current?.abort(); dispatch({ type: 'stopping' }); }}>Stop search</button>
-              : <button className="btn btn-emphasized" disabled={!!error} onClick={search}>Find a nonce</button>}
+            {searching ? <button className="btn btn-negative" onClick={() => { activeSearch.current?.abort(); dispatch({ type: 'stopping' }); }}>{t('Stop search')}</button>
+              : <button className="btn btn-emphasized" disabled={!!error} onClick={search}>{t('Find a nonce')}</button>}
           </span>
-          <button className="btn btn-transparent" {...hint('lab.hash.reset')} onClick={reset}>Reset lab</button>
+          <button className="btn btn-transparent" {...hint('lab.hash.reset')} onClick={reset}>{t('Reset lab')}</button>
         </div>
       </CoachMark>
     </div>
     <p className="hash-lab-feedback" role="status">{feedback}</p>
-    <p className="hash-lab-help">Search starts at {lesson === 'work' ? 'nonce 0' : 'the displayed nonce'} and checks up to {SEARCH_LIMIT.toLocaleString()} candidates. Editing an input cancels the search.</p>
+    <p className="hash-lab-help">{t('Search starts at')} {lesson === 'work' ? t('nonce 0') : t('the displayed nonce')} {t('and checks up to')} {SEARCH_LIMIT.toLocaleString(locale())} {t('candidates. Editing an input cancels the search.')}</p>
     <SearchComparison comparison={state.comparison} />
 
-    <details className="hash-lab-preimage"><summary {...hint('lab.hash.preimage')}>What exactly are we hashing?</summary>
-      <p>These 80 bytes use Bitcoin’s block header format. Your message represents the transactions; its double SHA-256 becomes the Merkle root. Spaces and punctuation count. The bits field encodes the target, so changing the target changes the hash.</p>
+    <details className="hash-lab-preimage"><summary {...hint('lab.hash.preimage')}>{t('What exactly are we hashing?')}</summary>
+      <p>{t('These 80 bytes use Bitcoin’s block header format. Your message represents the transactions; its double SHA-256 becomes the Merkle root. Spaces and punctuation count. The bits field encodes the target, so changing the target changes the hash.')}</p>
       <HeaderBytes header={trial.header} hash={trial.hash} />
-      <p>Blocks in the simulator use the same 80 bytes with a real merkle root and the previous block’s hash. Your lab experiments never change the chain.</p>
+      <p>{t('Blocks in the simulator use the same 80 bytes with a real merkle root and the previous block’s hash. Your lab experiments never change the chain.')}</p>
     </details>
   </section>;
 }
@@ -193,7 +209,7 @@ export function HashLab(props) {
   if (!props.lesson && !headers) return <TextHashLab onClose={props.onClose} onHeaders={() => setHeaders(true)} />;
   return <>
     {!props.lesson && <button className="btn btn-transparent hash-lab-text-back" {...hint('lab.text.back')}
-      onClick={() => setHeaders(false)}>Back to text hashing</button>}
+      onClick={() => setHeaders(false)}>{t('Back to text hashing')}</button>}
     <BlockHeaderLab {...props} />
   </>;
 }

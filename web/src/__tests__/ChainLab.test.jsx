@@ -139,7 +139,7 @@ describe('ChainLab interaction', () => {
     await act(async () => { resolve({ status: 'found', attempts: 1, block: { ...sampleChain()[0], data: 'A stale completed search.' } }); });
     expect(screen.getByLabelText('Block 1 data').value).toBe(original);
     expect(onLessonEvent).not.toHaveBeenCalled();
-    expect(screen.getByRole('status').textContent).toContain('Stopped after 1 attempts');
+    expect(screen.getByRole('status').textContent).toContain('Stopped after 1 attempt');
   });
 
   it('stops before the first hash and leaves the stored block alone', async () => {

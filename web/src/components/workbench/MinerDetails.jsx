@@ -3,13 +3,15 @@ import { headerFields, le } from '../../../../shared/bitcoin-block.mjs';
 import { MAX_SHARE, MIN_SHARE } from '../../lib/blockchain';
 import { COUNT_ZEROS, SLOW_MS } from '../../lib/powSearch';
 import { hint } from '../../lib/hints';
-import { duration, expectedAttempts, minerColor, rateOf, shareOf } from './minerDetailsModel';
+import { locale, t } from '../../i18n.js';
+import { duration, expectedAttempts, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
 import { Avatar } from './blockParts';
 import { zerosOf } from './blockView';
 import './cardKit.css';
 import './MinerDetails.css';
 
-const count = value => Math.round(Number(value) || 0).toLocaleString('en-US');
+const count = value => Math.round(Number(value) || 0).toLocaleString(locale());
+const zeroCount = n => String(n) === '1' ? t('1 zero') : t('{n} zeros', { n });
 
 // Miner details (web/DESIGN.md, "Miner details"): a miner's share of the hashpower, which
 // it can change at any time, and its newest attempts as they happen. The popover under a
@@ -33,8 +35,8 @@ export function ShareSlider({ miner, miners, onShare, compact = false, note = tr
     <div className={`miner-share${compact ? ' is-compact' : ''}`} style={{ '--miner-color': minerColor(miner) }}>
       <div className="miner-share-row">
         <input id={id} type="range" min={MIN_SHARE} max={MAX_SHARE} step="1" value={alone ? 100 : Math.min(MAX_SHARE, Math.max(MIN_SHARE, share))}
-          disabled={alone || !onShare} aria-label={`${miner.name}'s share of the hashpower`} {...hint('next.hashpower')}
-          aria-valuetext={`${share} %, ${share} % chance to find the next block`}
+          disabled={alone || !onShare} aria-label={t("{name}'s share of the hashpower", { name: miner.name })} {...hint('next.hashpower')}
+          aria-valuetext={t('{share} %, {share} % chance to find the next block', { share })}
           onChange={event => onShare?.(miner.name, Number(event.target.value))} />
         <output htmlFor={id} className="miner-share-value">{share} %</output>
       </div>
@@ -43,8 +45,8 @@ export function ShareSlider({ miner, miners, onShare, compact = false, note = tr
           {miners.map(m => <i key={m.name} style={{ width: `${shareOf(m, miners)}%`, background: minerColor(m), opacity: m.name === miner.name ? 1 : 0.35 }} />)}
         </div>
       )}
-      {note && <p className="miner-note">{alone ? 'The only miner racing: it has all the hashpower.'
-        : <>Adjusts the other miners’ shares proportionally: {others.map(m => `${m.name} ${shareOf(m, miners)} %`).join(' · ')}</>}</p>}
+      {note && <p className="miner-note">{alone ? t('The only miner racing: it has all the hashpower.')
+        : t('Adjusts the other miners’ shares proportionally: {shares}', { shares: others.map(m => `${m.name} ${shareOf(m, miners)} %`).join(' · ') })}</p>}
     </div>
   );
 }
@@ -65,10 +67,10 @@ export function MarkedHash({ hash, difficulty }) {
 export function AttemptStream({ miner, stream, difficulty, rows = 24, winnerNonce = null }) {
   const list = (stream ?? []).slice(-rows).reverse();
   return (
-    <div className="miner-stream" role="table" aria-label={`Newest attempts of ${miner.name}`}>
-      <div role="rowgroup"><div role="row" className="miner-stream-row miner-stream-head"><span role="columnheader">Nonce</span><span role="columnheader">Hash</span><span role="columnheader" aria-label="Leading zeros">Zeros</span></div></div>
+    <div className="miner-stream" role="table" aria-label={t('Newest attempts of {p0}', { p0: miner.name })}>
+      <div role="rowgroup"><div role="row" className="miner-stream-row miner-stream-head"><span role="columnheader">{t('Nonce')}</span><span role="columnheader">{t('Hash')}</span><span role="columnheader" aria-label={t('Leading zeros')}>{t('Zeros')}</span></div></div>
       <div role="rowgroup">
-        {list.length === 0 && <div role="row" className="miner-stream-row is-empty"><span role="cell">No attempts yet. Mine a block to watch {miner.name} guess.</span></div>}
+        {list.length === 0 && <div role="row" className="miner-stream-row is-empty"><span role="cell">{t('No attempts yet. Mine a block to watch {name} guess.', { name: miner.name })}</span></div>}
         {list.map(attempt => {
           const win = attempt.zeros >= difficulty && attempt.nonce === winnerNonce;
           const cls = win ? ' is-win' : attempt.zeros >= difficulty - 1 && attempt.zeros > 0 ? ' is-close' : attempt.zeros >= 2 ? ' is-some' : '';
@@ -99,7 +101,11 @@ export function ZeroHistogram({ counts = [], difficulty }) {
   const height = v => (v > 0 ? Math.max(3, Math.log10(v + 1) / top * 100) : 0);
   return (
     <figure className="miner-hist">
-      <div className="miner-hist-cols" role="img" aria-label={`Attempts by leading zeros: ${columns.map(c => `${c.label} zeros ${count(c.n)}, expected ${count(c.expected)}`).join('; ')}`}>
+      <div className="miner-hist-cols" role="img" aria-label={t('Attempts by leading zeros: {columns}', {
+        columns: columns.map(c => t('{zeros} {n}, expected {expected}', {
+          zeros: zeroCount(c.label), n: count(c.n), expected: count(c.expected)
+        })).join('; ')
+      })}>
         {columns.map(c => (
           <div key={c.zeros} className={`miner-hist-col${c.zeros >= difficulty ? ' is-goal' : ''}`}>
             <span className="miner-hist-n">{count(c.n)}</span>
@@ -109,24 +115,25 @@ export function ZeroHistogram({ counts = [], difficulty }) {
           </div>
         ))}
       </div>
-      <figcaption className="miner-note">Leading zeros in this round’s attempts. The dashed line shows the expected counts. Each extra zero is 16 times rarer.</figcaption>
+      <figcaption className="miner-note">{t('Leading zeros in this round’s attempts. The dashed line shows the expected counts. Each extra zero is 16 times rarer.')}</figcaption>
     </figure>
   );
 }
 
-const FIELD_LABELS = { version: 'Version', previousHash: 'Previous hash', merkleRoot: 'Merkle root', time: 'Time', bits: 'Bits', nonce: 'Nonce' };
 // The header this miner hashes. Only the nonce changes from attempt to attempt; the merkle
 // root is its own, because its coinbase pays itself.
 export function MinerHeader({ header, nonce, difficulty }) {
-  if (!header || nonce == null) return <p className="miner-note">The header appears with the first attempt.</p>;
+  if (!header || nonce == null) return <p className="miner-note">{t('The header appears with the first attempt.')}</p>;
   const fields = headerFields(header + le(nonce, 4));
-  const shown = { version: v => v, previousHash: v => `${v.slice(0, 16)}…`, merkleRoot: v => `${v.slice(0, 16)}… (its own coinbase)`,
-    time: v => v, bits: v => `0x${v.toString(16).padStart(8, '0')} · ${difficulty} zeros`, nonce: v => count(v) };
+  const labels = { version: t('Version'), previousHash: t('Previous hash'), merkleRoot: t('Merkle root'),
+    time: t('Time'), bits: t('Bits'), nonce: t('Nonce') };
+  const shown = { version: v => v, previousHash: v => `${v.slice(0, 16)}…`, merkleRoot: v => t('{hash}… (its own coinbase)', { hash: v.slice(0, 16) }),
+    time: v => v, bits: v => `0x${v.toString(16).padStart(8, '0')} · ${zeroCount(difficulty)}`, nonce: v => count(v) };
   return (
     <dl className="miner-header">
       {fields.map(field => (
         <div key={field.name} className={field.name === 'nonce' ? 'is-nonce' : undefined}>
-          <dt>{FIELD_LABELS[field.name]}</dt><dd>{shown[field.name](field.value)}</dd>
+          <dt>{labels[field.name]}</dt><dd>{shown[field.name](field.value)}</dd>
         </div>
       ))}
     </dl>
@@ -136,15 +143,17 @@ export function MinerHeader({ header, nonce, difficulty }) {
 function Luck({ luck, miner }) {
   const races = luck?.races ?? 0;
   const own = luck?.perMiner?.[miner.publicKey];
-  if (races < 5 || !own) return <p className="miner-note">After 5 races, compare blocks won with the number expected from this miner’s share ({races} races so far).</p>;
+  if (races < 5 || !own) return <p className="miner-note">{t('After 5 races, compare blocks won with the number expected from this miner’s share ({races} races so far).', { races })}</p>;
+  const expected = fixed(own.expected);
   const max = Math.max(own.won, own.expected, 1) * 1.25;
   return (
     <div className="miner-luck" style={{ '--miner-color': minerColor(miner) }}>
-      <div className="miner-luck-bar" role="img" aria-label={`${own.won} blocks won, ${own.expected.toFixed(1)} expected`}>
+      <div className="miner-luck-bar" role="img" aria-label={own.won === 1 ? t('1 block won, {expected} expected', { expected })
+        : t('{won} blocks won, {expected} expected', { won: own.won, expected })}>
         <span className="miner-luck-won" style={{ width: `${own.won / max * 100}%` }} />
         <span className="miner-luck-exp" style={{ left: `${own.expected / max * 100}%` }} />
       </div>
-      <p className="miner-note"><b>{own.won}</b> won · <b>{own.expected.toFixed(1)}</b> expected from its share over {races} races this session.</p>
+      <p className="miner-note">{t('{won} won · {expected} expected from its share over {races} races this session.', { won: <b>{own.won}</b>, expected: <b>{expected}</b>, races })}</p>
     </div>
   );
 }
@@ -154,17 +163,19 @@ function SlowStep({ attempt, difficulty }) {
   if (!attempt) return null;
   return (
     <p className="miner-slow" role="status">
-      Nonce <b>{count(attempt.nonce)}</b> → header → SHA-256 twice → <MarkedHash hash={attempt.hash.slice(0, 12)} difficulty={Math.min(difficulty, 12)} />…
-      {' '}{attempt.zeros >= difficulty ? <b className="miner-hash-hit">{attempt.zeros} zeros: block found!</b>
-        : <>{attempt.zeros} of {difficulty} zeros, too large. Next nonce.</>}
+      {t('Nonce {nonce} → header → SHA-256 twice → {hash}…', {
+        nonce: <b>{count(attempt.nonce)}</b>, hash: <MarkedHash hash={attempt.hash.slice(0, 12)} difficulty={Math.min(difficulty, 12)} />
+      })}
+      {' '}{attempt.zeros >= difficulty ? <b className="miner-hash-hit">{t('{zeros}: block found!', { zeros: zeroCount(attempt.zeros) })}</b>
+        : t('{n} of {difficulty} zeros, too large. Next nonce.', { n: attempt.zeros, difficulty })}
     </p>
   );
 }
 
 function statusOf({ miner, isMining, winner }) {
-  if (winner === miner.name) return <span className="card-kit-pill is-ok"><i aria-hidden="true" />Found the block</span>;
-  if (isMining) return <span className="card-kit-pill is-live"><i aria-hidden="true" />Hashing</span>;
-  return <span className="card-kit-pill is-none">Waiting for the next race</span>;
+  if (winner === miner.name) return <span className="card-kit-pill is-ok"><i aria-hidden="true" />{t('Found the block')}</span>;
+  if (isMining) return <span className="card-kit-pill is-live"><i aria-hidden="true" />{t('Hashing')}</span>;
+  return <span className="card-kit-pill is-none">{t('Waiting for the next race')}</span>;
 }
 
 // The drawer: everything about one miner, beside the race. Not modal: the race stays usable.
@@ -188,58 +199,58 @@ export function MinerDrawer({ miner, miners, progress, difficulty, isMining, win
           <h2 id="miner-drawer-title">{miner.name}</h2>
           {statusOf({ miner, isMining, winner })}
         </div>
-        <button ref={closeRef} type="button" className="card-kit-btn is-sm is-ghost" aria-label="Close miner details" onClick={onClose}>Close</button>
+        <button ref={closeRef} type="button" className="card-kit-btn is-sm is-ghost" aria-label={t('Close miner details')} onClick={onClose}>{t('Close')}</button>
       </div>
       <div className="miner-drawer-body">
         <section className="miner-sec" aria-labelledby="miner-sec-power">
-          <div className="miner-sec-head"><h3 id="miner-sec-power">Hashpower</h3>
+          <div className="miner-sec-head"><h3 id="miner-sec-power">{t('Hashpower')}</h3>
             {share > 50 && racing && (
               <button type="button" className="miner-majority" onClick={onOpenForkLab}>
-                Majority: it could rewrite the chain. Try it in Competing branches →
+                {t('Majority: it could rewrite the chain. Try it in Competing branches →')}
               </button>
             )}
           </div>
           {racing ? <ShareSlider miner={miner} miners={miners} onShare={onShare} />
-            : <p className="miner-note">{miner.name} is switched off and does not race. Switch it on in its wallet details.</p>}
+            : <p className="miner-note">{t('{name} is switched off and does not race. Switch it on in its wallet details.', { name: miner.name })}</p>}
           <dl className="miner-kpis">
-            <div><dt>Attempts per second</dt><dd>{rate ? count(rate) : '–'}</dd></div>
-            <div><dt>Chance to find the next block</dt><dd>{racing ? `${share} %` : '–'}</dd></div>
-            <div><dt>Expected time to find a block</dt><dd>{rate ? duration(attempts / rate) : '–'}</dd></div>
-            <div><dt>Attempts this round</dt><dd>{count(progress?.iterations)}</dd></div>
+            <div><dt>{t('Attempts per second')}</dt><dd>{rate ? count(rate) : '–'}</dd></div>
+            <div><dt>{t('Chance to find the next block')}</dt><dd>{racing ? `${share} %` : '–'}</dd></div>
+            <div><dt>{t('Expected time to find a block')}</dt><dd>{rate ? duration(attempts / rate) : '–'}</dd></div>
+            <div><dt>{t('Attempts this round')}</dt><dd>{count(progress?.iterations)}</dd></div>
           </dl>
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-stream">
-          <div className="miner-sec-head"><h3 id="miner-sec-stream">{isMining ? 'Live attempts' : 'Last round’s attempts'}</h3>
+          <div className="miner-sec-head"><h3 id="miner-sec-stream">{isMining ? t('Live attempts') : t('Last round’s attempts')}</h3>
             <span className="miner-tools">
-              <button type="button" className="card-kit-btn is-sm" aria-pressed={Boolean(frozen)} onClick={() => setFrozen(f => (f ? null : stream))}>{frozen ? 'Resume' : 'Freeze'}</button>
+              <button type="button" className="card-kit-btn is-sm" aria-pressed={Boolean(frozen)} onClick={() => setFrozen(f => (f ? null : stream))}>{frozen ? t('Resume') : t('Freeze')}</button>
               <button type="button" className="card-kit-btn is-sm" aria-pressed={slowMotion} onClick={() => onSlowMotion?.(!slowMotion)}
-                title="One attempt every quarter second for the whole race, until this view closes or the block is found">Slow motion</button>
+                title={t('One attempt every quarter second for the whole race, until this view closes or the block is found')}>{t('Slow motion')}</button>
             </span>
           </div>
-          <p className="miner-note">A block needs a hash that starts with <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>. The first character that misses the target is red.</p>
+          <p className="miner-note">{t('A block needs a hash that starts with')} <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>{t('. The first character that misses the target is red.')}</p>
           <AttemptStream miner={miner} stream={frozen ?? stream} difficulty={difficulty} rows={20} winnerNonce={winnerNonce} />
           <p className="miner-note">{slowMotion
-            ? `Slow motion: every attempt, one at a time. At ${Math.round(1000 / SLOW_MS)} tries per second a block takes about ${duration(attempts / (1000 / SLOW_MS))}. It speeds up again when you close this view or the block is found.`
-            : rate ? `About ${count(rate)} attempts per second; the list shows up to 20 recent attempts.` : 'The newest attempts appear here while it mines.'}</p>
+            ? t('Slow motion: every attempt, one at a time. At {p0} tries per second a block takes about {p1}. It speeds up again when you close this view or the block is found.', { p0: Math.round(1000 / SLOW_MS), p1: duration(attempts / (1000 / SLOW_MS)) })
+            : rate ? t('About {p0} attempts per second; the list shows up to 20 recent attempts.', { p0: count(rate) }) : t('The newest attempts appear here while it mines.')}</p>
           {slowMotion && isMining && <SlowStep attempt={stream.at(-1)} difficulty={difficulty} />}
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-best">
-          <div className="miner-sec-head"><h3 id="miner-sec-best">Best hash this round</h3></div>
+          <div className="miner-sec-head"><h3 id="miner-sec-best">{t('Best hash this round')}</h3></div>
           {progress?.best ? (
             <p className="miner-best"><MarkedHash hash={progress.best.hash} difficulty={difficulty} />
-              <small>nonce {count(progress.best.nonce)} · {progress.best.zeros} zeros · the smallest of {count(progress.iterations)} attempts</small></p>
-          ) : <p className="miner-note">No attempt yet.</p>}
+              <small>{t('nonce {nonce} · {zeros} · the smallest of {n} attempts', { nonce: count(progress.best.nonce), zeros: zeroCount(progress.best.zeros), n: count(progress.iterations) })}</small></p>
+          ) : <p className="miner-note">{t('No attempt yet.')}</p>}
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-hist">
-          <div className="miner-sec-head"><h3 id="miner-sec-hist">How rare are zeros?</h3></div>
+          <div className="miner-sec-head"><h3 id="miner-sec-hist">{t('How rare are zeros?')}</h3></div>
           <ZeroHistogram counts={progress?.zeroCounts} difficulty={difficulty} />
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-luck">
-          <div className="miner-sec-head"><h3 id="miner-sec-luck">Luck</h3></div>
+          <div className="miner-sec-head"><h3 id="miner-sec-luck">{t('Luck')}</h3></div>
           <Luck luck={luck} miner={miner} />
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-header">
-          <div className="miner-sec-head"><h3 id="miner-sec-header">What it hashes</h3><span className="miner-note">only the nonce changes</span></div>
+          <div className="miner-sec-head"><h3 id="miner-sec-header">{t('What it hashes')}</h3><span className="miner-note">{t('only the nonce changes')}</span></div>
           <MinerHeader header={progress?.header} nonce={progress?.nonce} difficulty={difficulty} />
         </section>
       </div>
@@ -260,15 +271,17 @@ export function MinerPopover({ miner, miners, progress, difficulty, onShare, onO
   const rate = rateOf(progress);
   const racing = miners.some(m => m.name === miner.name);
   return (
-    <div ref={root} className="miner-pop" role="group" aria-label={`Miner ${miner.name}`} style={{ '--miner-color': minerColor(miner) }}
+    <div ref={root} className="miner-pop" role="group" aria-label={t('Miner {name}', { name: miner.name })} style={{ '--miner-color': minerColor(miner) }}
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
       {children}
       {racing && <ShareSlider miner={miner} miners={miners} onShare={onShare} compact />}
-      <p className="miner-note">{rate ? `${count(rate)} attempts/s · ` : ''}chance {shareOf(miner, miners)} %{rate ? ` · alone about ${duration(expectedAttempts(difficulty) / rate)} per block` : ''}</p>
+      <p className="miner-note">{rate
+        ? t('{rate} attempts/s · chance {share} % · alone about {time} per block', { rate: count(rate), share: shareOf(miner, miners), time: duration(expectedAttempts(difficulty) / rate) })
+        : t('chance {share} %', { share: shareOf(miner, miners) })}</p>
       {progress?.stream?.length > 0 && <AttemptStream miner={miner} stream={progress.stream} difficulty={difficulty} rows={5} />}
       <div className="miner-pop-foot">
-        {onOpenDetails && <button type="button" className="card-kit-btn is-sm" onClick={() => onOpenDetails(miner.name)}>All details →</button>}
-        <button type="button" className="card-kit-btn is-sm is-ghost" onClick={onClose}>Done</button>
+        {onOpenDetails && <button type="button" className="card-kit-btn is-sm" onClick={() => onOpenDetails(miner.name)}>{t('All details →')}</button>}
+        <button type="button" className="card-kit-btn is-sm is-ghost" onClick={onClose}>{t('Done')}</button>
       </div>
     </div>
   );
@@ -277,7 +290,7 @@ export function MinerPopover({ miner, miners, progress, difficulty, onShare, onO
 // All miners' attempts side by side: more hashpower, a faster stream.
 export function StreamWall({ miners, perMiner = {}, difficulty, onShare, onOpenDetails }) {
   return (
-    <div className="miner-wall" aria-label="Attempts of every miner">
+    <div className="miner-wall" aria-label={t('Attempts of every miner')}>
       {miners.map(miner => {
         const progress = perMiner[miner.name];
         const rate = rateOf(progress);
@@ -285,7 +298,7 @@ export function StreamWall({ miners, perMiner = {}, difficulty, onShare, onOpenD
           <div key={miner.name} className="miner-wall-col" style={{ '--miner-color': minerColor(miner) }}>
             <div className="miner-wall-head">
               <MinerAvatar miner={miner} size="sm" />
-              <button type="button" className="miner-wall-name" onClick={() => onOpenDetails?.(miner.name)} title={`All details of ${miner.name}`}>{miner.name}</button>
+              <button type="button" className="miner-wall-name" onClick={() => onOpenDetails?.(miner.name)} title={t('All details of {name}', { name: miner.name })}>{miner.name}</button>
               <span className="miner-note">{shareOf(miner, miners)} %{rate ? ` · ${count(rate)}/s` : ''}</span>
             </div>
             <ShareSlider miner={miner} miners={miners} onShare={onShare} compact note={false} />

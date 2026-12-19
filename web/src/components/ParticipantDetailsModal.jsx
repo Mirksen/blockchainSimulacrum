@@ -4,7 +4,8 @@ import { TransactionDetailsModal } from './TransactionDetailsModal';
 import { Participant } from '../lib/blockchain';
 import { WALLET_DERIVATION_PATH } from '../lib/wallet';
 import { Avatar, CopyButton } from './workbench/blockParts';
-import { hint, term } from '../lib/hints';
+import { hint, term } from '../lib/hints/details';
+import { t, locale } from '../i18n.js';
 
 // Wallet and miner colors that have a token in styles/tokens.css.
 
@@ -26,6 +27,7 @@ const ChevronIcon = () => (
 );
 
 const shortTxid = txid => `${txid.slice(0, 8)}…${txid.slice(-4)}`;
+const amountText = value => locale() === 'de' ? String(value).replace('.', ',') : String(value);
 
 export function ParticipantDetailsModal({
     participant,
@@ -87,7 +89,7 @@ export function ParticipantDetailsModal({
     const miningRewards = txHistory.filter(t => t.isMiningReward).reduce((sum, t) => sum + t.amount, 0);
 
     return (
-        <Modal onClose={onClose} label="Participant details">
+        <Modal onClose={onClose} label={t('Participant details')}>
             <div className="details-modal participant-details-modal" onClick={e => e.stopPropagation()}>
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
@@ -95,11 +97,11 @@ export function ParticipantDetailsModal({
                         <span>{participant.name}</span>
                         {participant.isMiner && (
                             <span className="details-modal-pill">
-                                Miner · {participant.blocksWon || 0} blocks won
+                                {participant.blocksWon === 1 ? t('Miner · 1 block won') : t('Miner · {n} blocks won', { n: participant.blocksWon || 0 })}
                             </span>
                         )}
                     </h2>
-                    <button type="button" className="details-modal-close" aria-label="Close details" {...hint('details.close')} onClick={onClose}>
+                    <button type="button" className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose}>
                         <CloseIcon />
                     </button>
                 </div>
@@ -107,7 +109,7 @@ export function ParticipantDetailsModal({
                 <div className="details-modal-body">
                     <div className="details-modal-balance">
                         <div className="balance-amount">
-                            {balance?.balance?.toFixed(8) || '0.00000000'}
+                            {amountText(balance?.balance?.toFixed(8) || '0.00000000')}
                         </div>
                         <div className="details-modal-balance-label" {...term('details.balance')}>{coinName}</div>
                     </div>
@@ -115,55 +117,55 @@ export function ParticipantDetailsModal({
                     <div className="details-modal-stats">
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                +{totalReceived.toFixed(4)}
+                                +{amountText(totalReceived.toFixed(4))}
                             </div>
-                            <div className="details-modal-stat-label" {...term('details.received')}>Total received</div>
+                            <div className="details-modal-stat-label" {...term('details.received')}>{t('Total received')}</div>
                         </div>
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                -{totalSent.toFixed(4)}
+                                -{amountText(totalSent.toFixed(4))}
                             </div>
-                            <div className="details-modal-stat-label" {...term('details.sent')}>Total sent</div>
+                            <div className="details-modal-stat-label" {...term('details.sent')}>{t('Total sent')}</div>
                         </div>
                         {participant.isMiner && (
                             <div className="details-modal-stat">
                                 <div className="details-modal-stat-value">
-                                    {miningRewards.toFixed(4)}
+                                    {amountText(miningRewards.toFixed(4))}
                                 </div>
-                                <div className="details-modal-stat-label" {...term('details.rewards')}>Mining rewards</div>
+                                <div className="details-modal-stat-label" {...term('details.rewards')}>{t('Mining rewards')}</div>
                             </div>
                         )}
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">{txHistory.length}</div>
-                            <div className="details-modal-stat-label" {...term('details.tx-total')}>Transactions</div>
+                            <div className="details-modal-stat-label" {...term('details.tx-total')}>{t('Transactions')}</div>
                         </div>
                     </div>
 
                     <div className="details-modal-section">
                         <div className="details-modal-label" {...term('details.history')}>
-                            Transaction history ({txHistory.length})
+                            {t('Transaction history (')}{txHistory.length})
                         </div>
                         <div className="details-modal-list">
-                            {txHistory.length === 0 && <div className="details-modal-empty">No transactions yet</div>}
+                            {txHistory.length === 0 && <div className="details-modal-empty">{t('No transactions yet')}</div>}
                             {txHistory.map(item => (
                                 <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
                                     className="details-modal-row" onClick={() => setSelectedTransaction(item)}
-                                    aria-label={`Transaction in block ${item.blockIndex}: ${item.amount}`}
+                                    aria-label={t('Transaction in block {p0}: {p1}', { p0: item.blockIndex, p1: item.amount })}
                                     {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}>
                                     <span className="details-modal-row-icon">
                                         {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
                                     </span>
                                     <span className="details-modal-row-main">
                                         <span className="details-modal-row-title">
-                                            {item.isMiningReward ? `Mining reward (block #${item.blockIndex})`
-                                                : item.isIncoming ? `From: ${item.view.from}` : `To: ${item.view.to}`}
+                                            {item.isMiningReward ? t('Mining reward (block #{p0})', { p0: item.blockIndex })
+                                                : item.isIncoming ? t('From: {p0}', { p0: item.view.from }) : t('To: {p0}', { p0: item.view.to })}
                                         </span>
                                         {item.view.memo && !item.isMiningReward && (
-                                            <span className="details-modal-row-meta">Ref: {item.view.memo}</span>
+                                            <span className="details-modal-row-meta">{t('Ref:')} {item.view.memo}</span>
                                         )}
                                     </span>
                                     <span className="details-modal-row-amount">
-                                        {item.isIncoming ? '+' : '-'}{item.amount.toFixed(4)}
+                                        {item.isIncoming ? '+' : '-'}{amountText(item.amount.toFixed(4))}
                                     </span>
                                     <ChevronIcon />
                                 </button>
@@ -174,7 +176,7 @@ export function ParticipantDetailsModal({
                     {participant.isMiner && (
                         <div className="details-modal-miner">
                             <div className="details-modal-miner-head">
-                                <span className="details-modal-miner-title">Miner settings</span>
+                                <span className="details-modal-miner-title">{t('Miner settings')}</span>
                                 <span className="hint-wrap" {...hint('details.miner-enabled', participant.minerEnabled)}>
                                     <button
                                         type="button"
@@ -182,79 +184,83 @@ export function ParticipantDetailsModal({
                                         onClick={() => toggleMiner?.(participant.name)}
                                         disabled={isMining}
                                     >
-                                        {participant.minerEnabled ? 'Enabled' : 'Disabled'}
+                                        {participant.minerEnabled ? t('Enabled') : t('Disabled')}
                                     </button>
                                 </span>
                             </div>
                             <div className="details-modal-hashpower" {...hint('details.hashpower')}>
-                                <span className="details-modal-hashpower-label">Hashpower</span>
-                                <span className="details-modal-hashpower-value">{share === null ? 'not racing' : `${share} %`}</span>
+                                <span className="details-modal-hashpower-label">{t('Hashpower')}</span>
+                                <span className="details-modal-hashpower-value">{share === null ? t('not racing') : `${amountText(share)} %`}</span>
                                 {onOpenMiner && (
                                     <button type="button" className="details-modal-btn" onClick={() => onOpenMiner(participant.name)}>
-                                        Miner details
+                                        {t('Miner details')}
                                     </button>
                                 )}
                             </div>
                             <p className="details-modal-note">
-                                This miner’s share of active hash power sets its chance of finding the next block. Open Miner details to adjust it and watch its attempts.
+                                {t('This miner’s share of active hash power sets its chance of finding the next block. Open Miner details to adjust it and watch its attempts.')}
                             </p>
                         </div>
                     )}
 
                     <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.coins')}>Coins ({coins.length} unspent {coins.length === 1 ? 'output' : 'outputs'})</div>
-                        <p className="details-modal-note">The balance is calculated by adding these unspent outputs.</p>
+                        <div className="details-modal-label" {...term('details.coins')}>
+                            {coins.length === 1
+                                ? t('Coins (1 unspent output)')
+                                : t('Coins ({n} unspent outputs)', { n: coins.length })}
+                        </div>
+                        <p className="details-modal-note">{t('The balance is calculated by adding these unspent outputs.')}</p>
                         {coins.length > 0 ? (
                             <>
                             <div className="wallet-parts" aria-hidden="true">
                                 {coins.map(coin => <i key={`${coin.txid}:${coin.vout}`} style={{ flexGrow: coin.value }}
-                                    title={`Block #${coin.blockIndex} · ${(coin.value / 1e8).toFixed(8)}`} />)}
+                                    title={t('Block #{p0} · {p1}', { p0: coin.blockIndex, p1: amountText((coin.value / 1e8).toFixed(8)) })} />)}
                             </div>
-                            <ul className="details-modal-coins" aria-label="Unspent outputs">
+                            <ul className="details-modal-coins" aria-label={t('Unspent outputs')}>
                                 {coins.map(coin => (
                                     <li key={`${coin.txid}:${coin.vout}`} className="details-modal-coin">
                                         <span className="details-modal-coin-ref" title={`${coin.txid}:${coin.vout}`}>{shortTxid(coin.txid)}:{coin.vout}</span>
-                                        <span className="details-modal-coin-block">block #{coin.blockIndex}</span>
-                                        <span className="details-modal-row-amount">{(coin.value / 1e8).toFixed(8)}</span>
+                                        <span className="details-modal-coin-block">{t('block #{n}', { n: coin.blockIndex })}</span>
+                                        <span className="details-modal-row-amount">{amountText((coin.value / 1e8).toFixed(8))}</span>
                                     </li>
                                 ))}
                             </ul>
                             </>
-                        ) : <div className="details-modal-empty">No unspent outputs</div>}
+                        ) : <div className="details-modal-empty">{t('No unspent outputs')}</div>}
                     </div>
 
                     <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.address')}>Wallet address <CopyButton look="card" text={participant.address} label="Copy address" /></div>
+                        <div className="details-modal-label" {...term('details.address')}>{t('Wallet address')} <CopyButton look="card" text={participant.address} label={t('Copy address')} /></div>
                         <div className="details-modal-hash">{participant.address}</div>
                     </div>
 
                     <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.public-key')}>Demo public key <CopyButton look="card" text={participant.publicKey} label="Copy public key" /></div>
+                        <div className="details-modal-label" {...term('details.public-key')}>{t('Demo public key')} <CopyButton look="card" text={participant.publicKey} label={t('Copy public key')} /></div>
                         <div className="details-modal-hash">{participant.publicKey}</div>
                     </div>
 
                     <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.recovery-phrase')}>Demo recovery phrase (BIP39)</div>
-                        <p className="details-modal-note">These words recover this demo key. Resetting still clears the simulated ledger. Never use this simulation for real funds.</p>
+                        <div className="details-modal-label" {...term('details.recovery-phrase')}>{t('Demo recovery phrase (BIP39)')}</div>
+                        <p className="details-modal-note">{t('These words recover this demo key. Resetting still clears the simulated ledger. Never use this simulation for real funds.')}</p>
                         <div className="details-modal-seed">
                             {participant.seedPhrase?.split(' ').map((word, idx) => (
                                 <div key={idx} className="details-modal-seed-word">
                                     <span className="details-modal-seed-number">{idx + 1}</span>
                                     <span className="details-modal-seed-text">{word}</span>
                                 </div>
-                            )) || <span>No seed phrase available</span>}
+                            )) || <span>{t('No seed phrase available')}</span>}
                         </div>
-                        <p className="details-modal-note">Derivation: <code>{WALLET_DERIVATION_PATH}</code>, empty passphrase.</p>
+                        <p className="details-modal-note">{t('Derivation: {path}, empty passphrase.', { path: <code>{WALLET_DERIVATION_PATH}</code> })}</p>
                         <span className="hint-wrap" {...hint('details.verify-recovery')}>
                             <button type="button" className="details-modal-btn" onClick={verifyRecovery} disabled={isMining}>
-                                Verify recovery
+                                {t('Verify recovery')}
                             </button>
                         </span>
                         {recoveryResult?.publicKey === participant.publicKey && (
                             <p role="status" className={`details-modal-result${recoveryResult.verified ? ' is-ok' : ''}`}>
                                 {recoveryResult.verified
-                                    ? 'Verified: this phrase recovers the same demo public key.'
-                                    : 'Recovery could not be verified.'}
+                                    ? t('Verified: this phrase recovers the same demo public key.')
+                                    : t('Recovery could not be verified.')}
                             </p>
                         )}
                     </div>

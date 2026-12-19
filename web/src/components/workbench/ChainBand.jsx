@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BlockModel } from './BlockModel';
+import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { KeyFigures } from './KeyFigures';
-import { epochMark, upcomingOf } from './keyFigureText';
+import { editText, epochMark, repairText, triesText, upcomingOf, zeroText } from './keyFigureText';
 import {
-  brokenBefore, candidateCopy, formatAge, formatInterval, healthSummary, linkInto, ordinal, pendingLink,
+  brokenBefore, candidateCopy, formatAge, formatInterval, healthSummary, linkInto, pendingLink,
   shortHash, stateOf, statusLabel, targetZeros
 } from './blockView';
 import { CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
@@ -67,38 +68,46 @@ function PaceBar({ seconds, pace }) {
 /* ---------- tile ---------- */
 
 function tileLabel(view, { newest, selected, repairPosition, events }) {
-  const parts = [view.isGenesis ? 'Genesis block 0' : `Block ${view.index}`];
+  const parts = [view.isGenesis ? t('Genesis block 0') : t('Block {n}', { n: view.index })];
   (events ?? []).forEach(event => parts.push(epochMark(event).title));
-  if (newest) parts.push('newest');
-  if (selected) parts.push('selected');
-  if (view.status !== 'valid') parts.push(statusLabel(view.status).toLowerCase());
-  if (repairPosition) parts.push(`re-mine ${ordinal(repairPosition)}`);
+  if (newest) parts.push(t('newest'));
+  if (selected) parts.push(t('selected'));
+  if (view.status !== 'valid') {
+    const status = statusLabel(view.status);
+    parts.push(locale() === 'de' ? status : status.toLowerCase());
+  }
+  if (repairPosition) parts.push(repairText(repairPosition));
   if (view.status === 'hash-mismatch') {
-    parts.push(`hash now ${shortHash(view.computedHash)}, ${Math.min(view.zerosNow, view.difficulty)} of ${view.difficulty} zeros; as mined ${shortHash(view.storedHash)}`);
+    parts.push(t('hash now {hash}, {n} of {total} zeros; as mined {original}',
+      { hash: shortHash(view.computedHash), n: Math.min(view.zerosNow, view.difficulty), total: view.difficulty, original: shortHash(view.storedHash) }));
   } else {
-    parts.push(`hash ${shortHash(view.storedHash)}`);
+    parts.push(t('hash {hash}', { hash: shortHash(view.storedHash) }));
   }
   return parts.join(', ');
 }
 
 function TipMeta({ view, views }) {
   const zeros = targetZeros(view);
-  const starts = zeros ? <b>Starts with {zeros}</b> : <b>No target</b>;
+  const starts = <b>{zeros ? t('Starts with {zeros}', { zeros }) : t('No target')}</b>;
   const next = views[view.index + 1];
-  if (view.isGenesis) return view.anchor ? <>{starts} · built on Bitcoin block #{view.anchor.height}</> : <>{starts} · first block, no parent</>;
+  if (view.isGenesis) return <>{starts} · {view.anchor
+    ? t('built on Bitcoin block #{height}', { height: view.anchor.height })
+    : t('first block, no parent')}</>;
   switch (view.status) {
     case 'hash-mismatch':
-      return <><b className="chain-band-bad">{Math.min(view.zerosNow, view.difficulty)}/{view.difficulty} zeros</b> · {next ? `#${next.index} still stores the hash as mined` : 'the stored hash no longer matches'}</>;
+      return <><b className="chain-band-bad">{zeroText(view)}</b> · {next
+        ? t('#{n} still stores the hash as mined', { n: next.index })
+        : t('the stored hash no longer matches')}</>;
     case 'signature-invalid':
-      return <>{starts} · <b className="chain-band-bad">a signature no longer matches</b></>;
+      return <>{starts} · <b className="chain-band-bad">{t('a signature no longer matches')}</b></>;
     case 'transaction-invalid':
-      return <>{starts} · <b className="chain-band-bad">a transaction breaks a rule</b></>;
+      return <>{starts} · <b className="chain-band-bad">{t('a transaction breaks a rule')}</b></>;
     case 'link-broken':
-      return <><b className="chain-band-bad">prev is not the hash of #{view.index - 1}</b></>;
+      return <b className="chain-band-bad">{t('prev is not the hash of #{n}', { n: view.index - 1 })}</b>;
     case 'built-on-broken':
-      return <>{starts} · built on #{brokenBefore(views, view.index)}, which is broken</>;
+      return <>{starts} · {t('built on #{n}, which is broken', { n: brokenBefore(views, view.index) })}</>;
     default:
-      return <>{starts} · prev = hash of #{view.index - 1}</>;
+      return <>{starts} · {t('prev = hash of #{n}', { n: view.index - 1 })}</>;
   }
 }
 
@@ -121,7 +130,7 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
     state === 'broken' && 'is-broken', state === 'dependent' && 'is-dependent'].filter(Boolean).join(' ');
-  const tag = view.isGenesis ? 'genesis' : state === 'broken' ? statusLabel(view.status) : newest ? 'newest' : null;
+  const tag = view.isGenesis ? t('genesis') : state === 'broken' ? statusLabel(view.status) : newest ? t('newest') : null;
   const time = view.isGenesis ? null : formatInterval(view.seconds);
   const shownHash = mismatch ? view.computedHash : view.storedHash;
   const miss = mismatch ? view.difficulty : 0;
@@ -139,26 +148,27 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
         <span className="chain-band-tile-top">
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
-            ? `Time since the previous block · target ${pace.target} s; the difficulty check averages ten blocks`
-            : 'Time since the previous block'}>{time}</span>}
+            ? t('Time since the previous block · target {target} s; the difficulty check averages ten blocks', { target: pace.target })
+            : t('Time since the previous block')}>{time}</span>}
         </span>
         <span className="chain-band-tile-by">
           <MinerMark view={view} />
           <span className="chain-band-who">{view.minerName}</span>
-          <span className="chain-band-btx">{view.txCount} tx</span>
+          <span className="chain-band-btx">{t('{n} tx', { n: view.txCount })}</span>
         </span>
         {view.isGenesis ? (
           <span className="chain-band-tile-prev">{view.anchor
-            ? <span title={view.anchor.hash}>Bitcoin #{view.anchor.height}</span>
-            : 'prev none · first block'}</span>
+            ? <span title={view.anchor.hash}>{t('Bitcoin #')}{view.anchor.height}</span>
+            : t('prev none · first block')}</span>
         ) : mismatch ? (
-          <span className="chain-band-tile-was">as mined <s>{shortHash(view.storedHash)}</s></span>
+          <span className="chain-band-tile-was">{t('as mined')} <s>{shortHash(view.storedHash)}</s></span>
         ) : state === 'dependent' ? (
           <span className="chain-band-tile-status">{statusLabel(view.status)}</span>
         ) : view.status === 'link-broken' ? (
-          <span className="chain-band-tile-was">prev <s>{shortHash(view.prevHash)}</s> · not #{view.index - 1}</span>
+          <span className="chain-band-tile-was">{t('prev {hash} · not #{n}',
+            { hash: <s>{shortHash(view.prevHash)}</s>, n: view.index - 1 })}</span>
         ) : (
-          <span className="chain-band-tile-prev">prev <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
+          <span className="chain-band-tile-prev">{t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
         )}
         <span className="chain-band-tile-foot">
           <span className="chain-band-tile-hash">
@@ -166,24 +176,27 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
             <br />{shownHash.slice(-19)}
           </span>
           {mismatch ? (
-            <span className="chain-band-meets is-bad">{Math.min(view.zerosNow, view.difficulty)}/{view.difficulty} zeros</span>
+            <span className="chain-band-meets is-bad">{zeroText(view)}</span>
           ) : <Age time={view.time} />}
         </span>
       </button>
       {state !== 'broken' && <PaceBar seconds={view.isGenesis ? null : view.seconds} pace={pace} />}
-      <div className={`chain-band-tip${tipEnd ? ' is-end' : ''}`} role="group" aria-label={`Full hash of block ${view.index}`} id={tipId}>
-        <div className="chain-band-tip-head">Block #{view.index} · full hash<CopyButton text={shownHash} label={`Copy full hash of block ${view.index}`} /></div>
+      <div className={`chain-band-tip${tipEnd ? ' is-end' : ''}`} role="group" aria-label={t('Full hash of block {n}', { n: view.index })} id={tipId}>
+        <div className="chain-band-tip-head">
+          {t('Block #{n} · full hash', { n: view.index })}
+          <CopyButton text={shownHash} label={t('Copy full hash of block {n}', { n: view.index })} />
+        </div>
         {mismatch ? (
           <>
-            <div className="chain-band-tip-row"><span>Now</span><FullHash hash={view.computedHash} miss={miss} /></div>
-            <div className="chain-band-tip-row"><span>As mined</span><s className="chain-band-tip-was"><FullHash hash={view.storedHash} /></s></div>
+            <div className="chain-band-tip-row"><span>{t('Now')}</span><FullHash hash={view.computedHash} miss={miss} /></div>
+            <div className="chain-band-tip-row"><span>{t('As mined')}</span><s className="chain-band-tip-was"><FullHash hash={view.storedHash} /></s></div>
           </>
         ) : (
           <FullHash hash={view.storedHash} />
         )}
         <div className="chain-band-tip-meta"><TipMeta view={view} views={views} /></div>
         {view.edited && (
-          <div className="chain-band-tip-meta">Your edit: {view.edits.map(edit => `tx ${edit.txIndex + 1}: ${edit.from} → ${edit.to}`).join(', ')}</div>
+          <div className="chain-band-tip-meta">{editText(view.edits)}</div>
         )}
       </div>
     </div>
@@ -212,11 +225,11 @@ function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shad
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
             ? <span className="chain-band-tag is-bad">{statusLabel(view.status)}</span>
-            : view.isGenesis ? <span className="chain-band-time">genesis</span> : time && <span className="chain-band-time">{time}</span>}
+            : view.isGenesis ? <span className="chain-band-time">{t('genesis')}</span> : time && <span className="chain-band-time">{time}</span>}
         </span>
         <span className="chain-band-tile-by">
           <MinerMark view={view} />
-          <span className="chain-band-who">{view.isGenesis ? 'Genesis' : view.minerName}</span>
+          <span className="chain-band-who">{view.isGenesis ? t('Genesis') : view.minerName}</span>
         </span>
         <span className="chain-band-tile-hash"><HashText hash={shownHash.slice(0, 10) + '…' + shownHash.slice(-2)} miss={mismatch ? Math.min(view.difficulty, 10) : 0} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
       </button>
@@ -234,7 +247,7 @@ function MiniCandidate({ candidate }) {
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
       </span>
-      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
+      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> {t('tries')}</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
       <span className="chain-band-time">{copy.action ?? copy.time}</span>
       <CandidateStart candidate={candidate} />
     </div>
@@ -266,7 +279,7 @@ function Candidate({ candidate, upcoming = [] }) {
         <span className="chain-band-tag">{copy.tag}</span><span className="chain-band-time">{copy.time}</span>
       </span>
       <span className="chain-band-tile-by">
-        {copy.tries ? <span>{copy.what} · <b>{copy.tries}</b> tries</span> : copy.what}
+        {copy.tries ? <span>{copy.what} · {triesText(candidate.attempts, <b>{copy.tries}</b>)}</span> : copy.what}
       </span>
       {ahead.length > 0 && (
         <span className="chain-band-ahead" aria-hidden="true">
@@ -274,7 +287,8 @@ function Candidate({ candidate, upcoming = [] }) {
         </span>
       )}
       <span className="chain-band-tile-prev">
-        {candidate.prevHash ? <>prev <span className="chain-band-mono">{shortHash(candidate.prevHash)}</span> · #{candidate.index - 1}</> : `on #${candidate.index - 1}`}
+        {candidate.prevHash ? <>{t('prev')} <span className="chain-band-mono">{shortHash(candidate.prevHash)}</span> · #{candidate.index - 1}</>
+          : t('on #{n}', { n: candidate.index - 1 })}
       </span>
       <span className="chain-band-tile-foot">
         <span className="chain-band-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
@@ -360,10 +374,10 @@ export function ChainBand({
   };
 
   return (
-    <section className={`chain-band${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}`} aria-label="Chain">
+    <section className={`chain-band${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}`} aria-label={t('Chain')}>
       <div className="chain-band-inner">
         <div className={`chain-band-header chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
-          {title ?? <h2 {...term('chain.title')}>Chain</h2>}
+          {title ?? <h2 {...term('chain.title')}>{t('Chain')}</h2>}
           <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact={compact} />
           {!(compact && healthOpen) && <KeyFigures keyFigures={keyFigures} className="chain-band-stats" short={compact} />}
           {viewSwitch}
@@ -393,7 +407,7 @@ export function ChainBand({
               </div>
             </div>
             {healthOpen && (
-              <div className={`chain-band-row chain-band-strip${invalid ? ' is-invalid' : ''}`} id={stripId} role="list" aria-label="Checks per block">
+              <div className={`chain-band-row chain-band-strip${invalid ? ' is-invalid' : ''}`} id={stripId} role="list" aria-label={t('Checks per block')}>
                 {views.map(view => {
                   const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
                   return (

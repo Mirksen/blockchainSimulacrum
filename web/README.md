@@ -4,6 +4,16 @@ See the [project README](../README.md) for local setup, simulation behavior, che
 
 From this directory: `npm ci`, then `npm run dev`. Run `npm run check` before release and `npm run deploy:check` to validate the production package without publishing it.
 
+## English and German
+
+The language button shows the language you can switch **to**. `?lang=de` or `?lang=en` before the hash overrides `proofofwork-language`, then the browser preference applies (German for `de` and `de-*`, otherwise English). Storage is optional. Standalone lessons use the language of their path, including when opened from a shared link. Their switch changes the URL and the exercise props without restarting the experiment.
+
+The simulator uses English source messages and a separate, on-demand German chunk. `src/i18n.js` publishes a new language only when the catalog is ready. `App` subscribes once; independently memoized components that render copy should also call `useLanguage()`. Do not key the app, a form, or a list item by its translated text. Keep IDs, submitted values, errors, mining results and mission progression language independent. Format them at render time. In particular, never translate the bytes of a transaction or hash input.
+
+- Write `t('Mine block #{height}', { height })` and add `"Mine block #{height}": "Block #{height} finden"` to the appropriate file in `src/i18n/de/`. Use complete sentences and named slots; a slot may contain a React element. A key belongs to one catalog only.
+- Resolve labels in render functions, getters or hint factories, not in top-level expressions or React state. For counts, translate the singular and plural separately. Use `locale()` for display numbers, not stored values.
+- `npm run check:languages` checks the source, catalogs, interpolation and lesson parity. `npm run build && npm run test:languages` checks rendered text, hints, accessible labels, language switching and layout in Chrome in both themes and viewport sizes, with pool and telemetry requests isolated. Both checks are part of the web workflow.
+
 ## Decision labs
 
 Run `npm run dev`, then open `/lessons/` or `/de/lessons/`. Static HTML and live exercises share `src/lessons/catalog.js`. `scripts/lesson-pages.mjs` handles both dev paths and production HTML, including reciprocal language links and a sitemap. The second Vite build (`vite.lessons.js`) adds these documents to the simulator build without changing its four-file release manifest. Run `npm run build` rather than `vite build` alone. `node scripts/quality.acceptance.mjs` checks both builds, all lesson routes, keyboard predictions, scoring, video metadata, responsive layouts, accessibility and isolation.

@@ -1,17 +1,42 @@
 // Words and forecasts of the key figures (web/DESIGN.md, "Key figures"), pure so the
 // components stay presentational: number formats, the difficulty check's forecast,
 // the marks for rule changes on the chain and the note that explains a change.
-import { formatSeconds } from './blockView';
+import { locale, t } from '../../i18n.js';
+import { formatSeconds, ordinal } from './blockView';
 import { CHECK_EVERY, FASTER_THAN, paceBand, SLOWER_THAN } from '../../lib/difficulty';
 
 /** A reward in a few significant digits: 3.125, 0.0488, 0.00122. */
 export function formatReward(value) {
   if (!Number.isFinite(value)) return null;
-  if (value >= 1) return String(Number(value.toFixed(3)));
-  return String(Number(value.toPrecision(3)));
+  const rounded = Number(value >= 1 ? value.toFixed(3) : value.toPrecision(3));
+  return decimal(rounded);
 }
 
-export const whole = seconds => formatSeconds(seconds)?.replace('.0 s', ' s');
+function decimal(value) {
+  return locale() === 'de' ? String(value).replace('.', ',') : String(value);
+}
+
+export const whole = seconds => formatSeconds(seconds)?.replace(/[.,]0 s$/, ' s');
+
+// Shared by the horizontal tiles and the vertical list.
+export function repairText(position) {
+  return t('re-mine {order}', { order: locale() === 'de' ? position : ordinal(position) });
+}
+
+export function zeroText(view) {
+  return t('{n}/{total} zeros', { n: Math.min(view.zerosNow, view.difficulty), total: view.difficulty });
+}
+
+export function editText(edits) {
+  const changes = edits.map(edit => t('tx {n}: {from} → {to}', {
+    n: edit.txIndex + 1, from: decimal(edit.from), to: decimal(edit.to)
+  }));
+  return t('Your edit: {changes}', { changes: changes.join(', ') });
+}
+
+export function triesText(count, tries) {
+  return count === 1 ? t('{one} try', { one: tries }) : t('{tries} tries', { tries });
+}
 
 /** What the next check does with the current pace: 'stays', 'up' or 'down'. */
 export function forecastOf(figures) {
@@ -31,8 +56,10 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'p
     if (event.to === null) return null;
     return {
       key: `halving-${event.index}`, kind: 'halving', icon: '½',
-      title: `The reward halved at block #${event.index}: ${formatReward(event.from)} → ${formatReward(event.to)} ${coinName}.`,
-      text: `The expected mining work stays the same; the miner receives half as many new coins. Here every ${halvingInterval} blocks, in Bitcoin every 210,000.`
+      title: t('The reward halved at block #{index}: {from} → {to} {coinName}.',
+        { index: event.index, from: formatReward(event.from), to: formatReward(event.to), coinName }),
+      text: t('The expected mining work stays the same; the miner receives half as many new coins. Here every {every} blocks, in Bitcoin every 210,000.',
+        { every: halvingInterval })
     };
   }
   if (event.source !== 'check') return null;
@@ -40,12 +67,12 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'p
   const { first, last, seconds } = event.window;
   const target = event.targetSeconds ?? targetSeconds;
   const { low, high } = paceBand(target);
-  const limit = up ? `faster than ${whole(low)} (${percent(FASTER_THAN)}` : `slower than ${whole(high)} (${percent(SLOWER_THAN)}`;
+  const limit = up ? t('faster than {p0} ({p1}', { p0: whole(low), p1: percent(FASTER_THAN) }) : t('slower than {p0} ({p1}', { p0: whole(high), p1: percent(SLOWER_THAN) });
   return {
     key: `difficulty-${event.index}`, kind: up ? 'up' : 'down', icon: up ? '↑' : '↓',
-    title: `Difficulty ${up ? 'rose' : 'fell'} from ${event.from} to ${event.to} after #${event.checked}.`,
-    lead: ` Blocks #${first}–#${last} took ${formatSeconds(seconds)} on average, ${limit} of the ${whole(target)} target).`,
-    text: `From #${event.index} a hash needs one leading zero ${up ? 'more: about 16 times the tries' : 'less: about 16 times fewer tries'}. Next check after #${event.checked + CHECK_EVERY}.`
+    title: t('Difficulty {p0} from {p1} to {p2} after #{p3}.', { p0: up ? t('rose') : t('fell'), p1: event.from, p2: event.to, p3: event.checked }),
+    lead: t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
+    text: t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
   };
 }
 
@@ -54,15 +81,19 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'p
 // changed with this block (chainEventsOf in workbenchModel.js).
 export function epochMark(event) {
   if (event.kind === 'halving') {
-    return { kind: 'halving', text: `½ reward ${formatReward(event.to) ?? ''}`.trim(),
-      title: `Halving: from #${event.index} a block pays ${formatReward(event.to)} instead of ${formatReward(event.from)}` };
+    const reward = formatReward(event.to);
+    return { kind: 'halving', text: t('½ reward {reward}', { reward: reward ?? '' }).trim(),
+      title: t('Halving: from #{index} a block pays {to} instead of {from}',
+        { index: event.index, to: String(reward), from: String(formatReward(event.from)) }) };
   }
   const up = event.to > event.from;
   const why = event.source === 'check'
-    ? `the check after #${event.checked} measured ${event.window.seconds.toFixed(1)} s per block`
-    : 'set by hand';
-  return { kind: up ? 'up' : 'down', text: `${up ? '↑' : '↓'} difficulty ${event.to}`,
-    title: `Difficulty ${event.from} → ${event.to} from #${event.index}: ${why}` };
+    ? t('the check after #{checked} measured {time} per block',
+      { checked: event.checked, time: formatSeconds(event.window.seconds) })
+    : t('set by hand');
+  return { kind: up ? 'up' : 'down', text: t('{arrow} difficulty {to}', { arrow: up ? '↑' : '↓', to: event.to }),
+    title: t('Difficulty {from} → {to} from #{index}: {why}',
+      { from: event.from, to: event.to, index: event.index, why }) };
 }
 
 // What the next blocks bring: the next halving and the next difficulty check, with the
@@ -75,13 +106,16 @@ export function upcomingOf(keyFigures, events = []) {
   if (changed) {
     marks.push({ ...epochMark(changed), key: 'difficulty' });
   } else {
-    const forecast = check.next === difficulty ? `stays ${difficulty}` : `${check.next > difficulty ? 'rises' : 'falls'} to ${check.next}`;
-    marks.push({ key: 'check', kind: 'check', text: check.in === 1 ? 'pace check' : `check in ${check.in}`,
+    const forecast = check.next === difficulty ? t('stays {difficulty}', { difficulty })
+      : check.next > difficulty ? t('rises to {next}', { next: check.next })
+        : t('falls to {next}', { next: check.next });
+    marks.push({ key: 'check', kind: 'check', text: check.in === 1 ? t('pace check') : t('check in {n}', { n: check.in }),
       title: pace.seconds === null
-        ? `Difficulty check after #${check.at}`
-        : `Difficulty check after #${check.at}: at ${pace.seconds.toFixed(1)} s per block the difficulty ${forecast}` });
+        ? t('Difficulty check after #{at}', { at: check.at })
+        : t('Difficulty check after #{at}: at {time} per block the difficulty {forecast}', { at: check.at, time: formatSeconds(pace.seconds), forecast }) });
   }
-  marks.push({ key: 'halving', kind: 'halving', text: halving.in === 1 ? '½ reward' : `½ in ${halving.in}`,
-    title: `Halving at #${halving.at}: the reward drops to ${formatReward(halving.reward)}` });
+  marks.push({ key: 'halving', kind: 'halving', text: halving.in === 1 ? t('½ reward') : t('½ in {n}', { n: halving.in }),
+    title: t('Halving at #{at}: the reward drops to {reward}',
+      { at: halving.at, reward: formatReward(halving.reward) }) });
   return marks;
 }

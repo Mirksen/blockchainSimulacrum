@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { CreateNameForm } from './CreateNameForm';
 import { RepeatToggle } from './RepeatToggle';
@@ -8,7 +9,7 @@ import './cardKit.css';
 import './NextBlockCard.css';
 import { formatAmount, issueText } from './blockView';
 import { Avatar as Initial } from './blockParts';
-import { minerColor } from './minerDetailsModel';
+import { fixed, minerColor } from './minerDetailsModel';
 import { SLOW_MS } from '../../lib/powSearch';
 import { useMiningShortcut } from '../../lib/miningShortcut';
 import { hint, term } from '../../lib/hints';
@@ -67,10 +68,13 @@ function useMineKey(action) {
   return enabled;
 }
 
-const count = value => Number(value ?? 0).toLocaleString('en-US');
+const count = value => Number(value ?? 0).toLocaleString(locale());
 // From three miners on the lanes get slimmer, so the cards below keep their lists.
 const lanesClass = miners => `next-block-lanes${miners.length > 2 ? ' is-compact' : ''}`;
-const seconds = ms => `${(Math.max(0, Number(ms) || 0) / 1000).toFixed(1)} s`;
+const seconds = ms => `${fixed(Math.max(0, Number(ms) || 0) / 1000)} s`;
+const zeroCount = (n, goal) => goal === 1
+  ? t('{n}/1 zero', { n })
+  : t('{n}/{goal} zeros', { n, goal });
 
 const BoltIcon = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1.5L3 9h4.5l-1 5.5L13 7H8.5z" fill="currentColor" /></svg>
@@ -112,10 +116,12 @@ function Track({ zeros, difficulty, label, hintProps = null }) {
 
 // Current hash with its first `difficulty` characters checked against the target.
 function CheckedHash({ hash, difficulty }) {
-  if (!hash) return <span className="next-block-hx card-kit-t3">no hash yet</span>;
+  if (!hash) return <span className="next-block-hx card-kit-t3">{t('no hash yet')}</span>;
   const head = hash.slice(0, difficulty).split('');
   const hits = head.filter(c => c === '0').length;
-  const label = `Current hash ${hash.slice(0, 8)}…, ${head.map(c => (c === '0' ? `${c} meets the target` : `${c} does not`)).join(', ')}`;
+  const label = t('Current hash {hash}…, {checks}', {
+    hash: hash.slice(0, 8), checks: head.map(c => c === '0' ? t('{c} meets the target', { c }) : t('{c} does not', { c })).join(', ')
+  });
   return (
     <span className="next-block-hx" aria-label={label} data-hits={hits}>
       {head.map((c, i) => <span key={i} className={`next-block-hx-c${c === '0' ? ' is-hit' : ''}`}>{c}</span>)}
@@ -126,9 +132,9 @@ function CheckedHash({ hash, difficulty }) {
 
 function zeroStatus(zeros, difficulty, isWinner) {
   const z = Math.max(0, Math.min(zeros ?? 0, difficulty));
-  if (isWinner || z >= difficulty) return { cls: 'is-ok', text: `${z}/${difficulty} zeros`, dot: true };
-  if (z > 0) return { cls: 'is-pending', text: `${z}/${difficulty} · close`, dot: true };
-  return { cls: 'is-none', text: `${z}/${difficulty} zeros`, dot: false };
+  if (isWinner || z >= difficulty) return { cls: 'is-ok', text: zeroCount(z, difficulty), dot: true };
+  if (z > 0) return { cls: 'is-pending', text: t('{z}/{difficulty} · close', { z, difficulty }), dot: true };
+  return { cls: 'is-none', text: zeroCount(z, difficulty), dot: false };
 }
 
 export function NextBlockCard({
@@ -146,32 +152,33 @@ export function NextBlockCard({
   const [liveOpen, setLiveOpen] = useState(null);
   const [wall, setWall] = useState(false);
 
-  const meta = isFresh ? '· Genesis only'
-    : `· ${txCount} tx${isMining ? '' : ' selected'}${reward != null ? ` · reward ${formatAmount(reward)}` : ''}`;
+  const meta = isFresh ? t('· Genesis only')
+    : (isMining ? t('· {txCount} tx', { txCount }) : t('· {txCount} tx selected', { txCount }))
+      + (reward != null ? t(' · reward {reward}', { reward: formatAmount(reward) }) : '');
   let headStatus = null;
   if (isMining) headStatus = slowMotion ? (
     <span className="next-block-slow" role="status">
-      <span className="card-kit-pill is-pending"><i aria-hidden="true" />Slow motion · {Math.round(1000 / SLOW_MS)} tries/s</span>
-      {onSlowMotion && <button type="button" className="card-kit-btn is-sm" {...hint('next.normal-speed')} onClick={() => onSlowMotion(false)}>Normal speed</button>}
+      <span className="card-kit-pill is-pending"><i aria-hidden="true" />{t('Slow motion · {rate} tries/s', { rate: Math.round(1000 / SLOW_MS) })}</span>
+      {onSlowMotion && <button type="button" className="card-kit-btn is-sm" {...hint('next.normal-speed')} onClick={() => onSlowMotion(false)}>{t('Normal speed')}</button>}
     </span>
-  ) : <span className="card-kit-pill is-live"><i aria-hidden="true" />Mining block #{index}…</span>;
-  if (isPaused) headStatus = <span className="card-kit-pill is-none"><PauseIcon />Paused</span>;
+  ) : <span className="card-kit-pill is-live"><i aria-hidden="true" />{t('Mining block #{index}…', { index })}</span>;
+  if (isPaused) headStatus = <span className="card-kit-pill is-none"><PauseIcon />{t('Paused')}</span>;
   const headAside = isRepair
-    ? <span className="next-block-paused" role="status"><PauseIcon />Paused while the chain is invalid</span>
+    ? <span className="next-block-paused" role="status"><PauseIcon />{t('Paused while the chain is invalid')}</span>
     : null;
 
   const repeatToggle = (
-    <RepeatToggle name="Auto-mine" pressed={autoMine} onToggle={onAutoMine} disabled={isRepair} hint={hint('next.auto-mine', autoMine)} />
+    <RepeatToggle name={t('Auto-mine')} pressed={autoMine} onToggle={onAutoMine} disabled={isRepair} hint={hint('next.auto-mine', autoMine)} />
   );
   const stepper = (
     <CoachMark target="workbench.difficulty" coach={coach} className="next-block-coach-inline">
       <span className={`next-block-stepper${settingsLocked ? ' is-locked' : ''}`}>
-        <span {...term('next.difficulty', isMining ? 'mining' : isRepair ? 'repair' : null)}>Difficulty</span>
+        <span {...term('next.difficulty', isMining ? 'mining' : isRepair ? 'repair' : null)}>{t('Difficulty')}</span>
         <span className="next-block-stepper-box">
-          <button type="button" aria-label="Lower difficulty" disabled={settingsLocked || difficulty <= MIN_DIFFICULTY}
+          <button type="button" aria-label={t('Lower difficulty')} disabled={settingsLocked || difficulty <= MIN_DIFFICULTY}
             {...hint('next.lower', loweringStartsNewChain)} onClick={() => onDifficulty?.(difficulty - 1)}><MinusIcon /></button>
-          <output aria-label="Difficulty">{difficulty}</output>
-          <button type="button" aria-label="Raise difficulty" disabled={settingsLocked || difficulty >= MAX_DIFFICULTY}
+          <output aria-label={t('Difficulty')}>{difficulty}</output>
+          <button type="button" aria-label={t('Raise difficulty')} disabled={settingsLocked || difficulty >= MAX_DIFFICULTY}
             {...hint('next.raise')} onClick={() => onDifficulty?.(difficulty + 1)}><PlusIcon /></button>
         </span>
       </span>
@@ -193,19 +200,21 @@ export function NextBlockCard({
         aria-keyshortcuts={shortcut && !running && !startsDemo && !isRepair ? 'M' : undefined}
         onClick={event => running ? onPause?.() : startsDemo ? onStartDemo?.(event.currentTarget) : onMine?.()}>
         {running ? <PauseIcon /> : <PlayIcon />}
-        {running ? 'Pause' : startsDemo ? 'Start demo' : 'Mine block'}
+        {running ? t('Pause') : startsDemo ? t('Start demo') : t('Mine block')}
       </button>
     </CoachMark>
   );
 
   return (
-    <section className={`next-block is-${mode}`} aria-label={`Next block ${index}${isMining ? ', being mined' : isRepair ? ', paused while the chain is invalid' : ''}`}
+    <section className={`next-block is-${mode}`} aria-label={isMining ? t('Next block {index}, being mined', { index })
+      : isRepair ? t('Next block {index}, paused while the chain is invalid', { index })
+        : t('Next block {index}', { index })}
       aria-busy={isMining ? 'true' : undefined}>
       <div className="next-block-head">
-        <h2 className="next-block-title" {...term('next.title')}>Next block #{index}</h2>
+        <h2 className="next-block-title" {...term('next.title')}>{t('Next block #{index}', { index })}</h2>
         <span className="next-block-meta">{meta}</span>
         {panorama && <details className="pan-target">
-          <summary>Target <b>{target}</b></summary>
+          <summary>{t('Target')} <b>{target}</b></summary>
           {stepper}
         </details>}
         {headStatus}
@@ -214,7 +223,7 @@ export function NextBlockCard({
       {signature}
       <div className="next-block-actions">
         {!panorama && stepper}
-        <div className="next-block-action" role="group" aria-label="Mining controls">
+        <div className="next-block-action" role="group" aria-label={t('Mining controls')}>
           {action}
           {repeatToggle}
         </div>
@@ -227,13 +236,28 @@ export function NextBlockCard({
           : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
             onCreateMiner={onCreateMiner} minersFull={minersFull} onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
-      {panorama && !isRepair && <div className="pan-reward">Next block reward · {formatAmount(reward)}</div>}
+      {panorama && !isRepair && <div className="pan-reward">{t('Next block reward ·')} {formatAmount(reward)}</div>}
       {suggestion && <div className="next-block-suggestion">
-        <span>Want a goal? Next mission: {suggestion.title}.</span>
-        <button type="button" className="card-kit-btn is-sm" {...hint('next.start-mission', suggestion.title)} onClick={suggestion.onOpen}>Start mission</button>
+        <span>{t('Want a goal? Next mission: {title}.', { title: suggestion.title })}</span>
+        <button type="button" className="card-kit-btn is-sm" {...hint('next.start-mission', suggestion.title)} onClick={suggestion.onOpen}>{t('Start mission')}</button>
       </div>}
     </section>
   );
+}
+
+// Translate session errors on render, not when a rename is refused.
+function renameError(message) {
+  const taken = /^A wallet named (.+) already exists\.$/.exec(message);
+  if (taken) return t('A wallet named {name} already exists.', { name: taken[1] });
+  const missing = /^(.+) does not exist\.$/.exec(message);
+  if (missing) return t('{name} does not exist.', { name: missing[1] });
+  switch (message) {
+    case 'This miner cannot be renamed.': return t('This miner cannot be renamed.');
+    case 'This name is not available.': return t('This name is not available.');
+    case 'Wait until the current block is found.': return t('Wait until the current block is found.');
+    case 'Use 2–16 letters or digits for the miner name.': return t('Use 2–16 letters or digits for the miner name.');
+    default: return message;
+  }
 }
 
 // The name field of a miner's popover between races: a display name for this session.
@@ -251,12 +275,12 @@ function MinerNameField({ miner, onRename, onDone }) {
   };
   return (
     <div className="next-block-editor-field">
-      <label htmlFor={`${id}-name`}>Name</label>
+      <label htmlFor={`${id}-name`}>{t('Name')}</label>
       <input id={`${id}-name`} className="card-kit-input" value={draft} maxLength={16} autoComplete="off" spellCheck={false}
         aria-invalid={error ? 'true' : 'false'} aria-describedby={error ? `${id}-error` : undefined}
         onChange={event => { setDraft(event.target.value); setError(''); }} onBlur={commit}
         onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (commit()) onDone(); } }} />
-      {error && <p className="card-kit-error next-block-editor-error" role="alert" id={`${id}-error`}>{error}</p>}
+      {error && <p className="card-kit-error next-block-editor-error" role="alert" id={`${id}-error`}>{renameError(error)}</p>}
     </div>
   );
 }
@@ -270,20 +294,29 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
   const coached = coach?.target === 'workbench.back-miner';
   let summary;
   if (race) {
-    summary = <>Paused after <b>{count(race.attempts)}</b> attempts · <b>{seconds(race.elapsedMs)}</b>. Mining again starts a fresh search.</>;
+    summary = race.attempts === 1 ? t('Paused after one attempt · {time}. Mining again starts a fresh search.', { time: <b>{seconds(race.elapsedMs)}</b> })
+      : t('Paused after {attempts} attempts · {time}. Mining again starts a fresh search.', {
+      attempts: <b>{count(race.attempts)}</b>, time: <b>{seconds(race.elapsedMs)}</b>
+    });
   } else if (lastRound) {
-    summary = <>Last round #{lastRound.index}: <span className="next-block-winner" style={{ color: minerColor(miners.find(m => m.name === lastRound.winner) ?? { name: lastRound.winner }) }}>{lastRound.winner}</span> won at nonce <b>{count(lastRound.nonce)}</b> · <b>{count(lastRound.attempts)}</b> tries · <b>{seconds(lastRound.elapsedMs)}</b></>;
+    summary = t('Last round #{index}: {winner} won at nonce {nonce} · {tries} · {time}', {
+      index: lastRound.index,
+      winner: <span className="next-block-winner" style={{ color: minerColor(miners.find(m => m.name === lastRound.winner) ?? { name: lastRound.winner }) }}>{lastRound.winner}</span>,
+      nonce: <b>{count(lastRound.nonce)}</b>, tries: lastRound.attempts === 1 ? t('1 try') : t('{n} tries', { n: <b>{count(lastRound.attempts)}</b> }), time: <b>{seconds(lastRound.elapsedMs)}</b>
+    });
   } else {
     summary = isFresh
-      ? <>Start demo mines block #1 and shares its reward with the other wallets; the transfers wait for #2.</>
-      : <>No round yet. Mine a block to watch the miners race.</>;
+      ? t('Start demo mines block #1 and shares its reward with the other wallets; the transfers wait for #2.')
+      : t('No round yet. Mine a block to watch the miners race.');
   }
   return (
     <div className="next-block-body" data-round="last">
       <div className="next-block-summary">{summary}</div>
       {payment && !race && <div className="next-block-payment" role="status">
-        <span>Your payment to {payment.to} {payment.blockIndex === null ? 'is still waiting in the mempool.' : `is in block #${payment.blockIndex}.`}</span>
-        {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>View transaction</button>}
+        <span>{payment.blockIndex === null
+          ? t('Your payment to {to} is still waiting in the mempool.', { to: payment.to })
+          : t('Your payment to {to} is in block #{index}.', { to: payment.to, index: payment.blockIndex })}</span>
+        {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>{t('View transaction')}</button>}
       </div>}
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
         <div className={lanesClass(miners)}>
@@ -294,25 +327,25 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
             const zeros = result ? Math.min(result.zeros ?? 0, d) : 0;
             const open = editing === index;
             const who = <><Avatar miner={miner} /><span className="next-block-nm"><b>{miner.name}</b>
-              <small>{result ? <>nonce {count(result.nonce)} · {isWinner ? <em className="is-win">{zeros}/{d} zeros</em> : `${zeros}/${d} zeros`}</> : 'no round yet'}
-                {backed && <> · <em className="is-backed">backed</em></>}</small></span></>;
+              <small>{result ? <>{t('nonce {nonce}', { nonce: count(result.nonce) })} · {isWinner ? <em className="is-win">{zeroCount(zeros, d)}</em> : zeroCount(zeros, d)}</> : t('no round yet')}
+                {backed && <> · <em className="is-backed">{t('backed')}</em></>}</small></span></>;
             return (
               <div key={index} className="next-block-lane-wrap">
               <div className={`next-block-lane${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-editing' : ''}`}
                 style={{ '--miner-color': minerColor(miner) }} data-miner={miner.name}>
                 {editable ? (
                   <button type="button" className="next-block-who is-button" aria-expanded={open} {...hint('next.miner', miner.name)}
-                    aria-label={`${miner.name}: hashpower, attempts and name`} onClick={() => setEditing(open ? null : index)}>{who}</button>
+                    aria-label={t('{name}: hashpower, attempts and name', { name: miner.name })} onClick={() => setEditing(open ? null : index)}>{who}</button>
                 ) : <div className="next-block-who">{who}</div>}
                 {panorama ? <div className="next-block-live">
                   <CheckedHash hash={result?.hash} difficulty={d} />
-                  <Track zeros={zeros} difficulty={d} label={`${miner.name} reached ${zeros} of ${d} leading zeros`} />
+                  <Track zeros={zeros} difficulty={d} label={t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d })} />
                 </div> : <Track zeros={zeros} difficulty={d} hintProps={hint('next.progress')}
-                  label={result ? `${miner.name} reached ${zeros} of ${d} leading zeros` : `${miner.name} has not raced yet`} />}
+                  label={result ? t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d }) : t('{p0} has not raced yet', { p0: miner.name })} />}
                 <div className="next-block-lane-end">
                   <button type="button" className={`card-kit-btn is-sm${backed ? ' is-pressed' : coached ? '' : ' is-ghost'}`}
                     aria-pressed={backed ? 'true' : 'false'} {...hint('next.back', miner.name, backed)} onClick={() => onBack?.(backed ? null : miner.name)}>
-                    {backed && <CheckIcon />}Back {miner.name}
+                    {backed && <CheckIcon />}{t('Back {name}', { name: miner.name })}
                   </button>
                 </div>
               </div>
@@ -329,8 +362,8 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
       </CoachMark>
       {creating && !minersFull && (
         <div className="next-block-create">
-          <CreateNameForm noun="miner" label="New miner name" placeholder="New miner, e.g. Hal"
-            hint="Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits."
+          <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
+            hint={t('Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits.')}
             onCreate={onCreateMiner} onCancel={() => setCreating(false)} />
         </div>
       )}
@@ -338,7 +371,7 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
         {onCreateMiner && (
           <span className="hint-wrap next-block-new-wrap" {...hint('next.create-miner', minersFull)}>
             <button type="button" className="next-block-new" aria-expanded={creating && !minersFull} disabled={minersFull}
-              onClick={() => setCreating(open => !open)}><PlusIcon />Create miner</button>
+              onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create miner')}</button>
           </span>
         )}
       </div>
@@ -351,17 +384,17 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
   const peak = usePeakHold(Math.min(p?.peakZeros ?? zeros, difficulty), p?.iterations ?? -1);
   const st = zeroStatus(zeros, difficulty, isWinner);
   const who = <><Avatar miner={miner} /><span className="next-block-nm"><b>{miner.name}</b>
-    <small>nonce {p ? count(p.nonce) : '–'}{backed && <> · <em className="is-backed">backed</em></>}</small></span></>;
+    <small>{t('nonce {nonce}', { nonce: p ? count(p.nonce) : '–' })}{backed && <> · <em className="is-backed">{t('backed')}</em></>}</small></span></>;
   return (
     <div className={`next-block-lane is-live${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-editing' : ''}`}
       style={{ '--miner-color': minerColor(miner) }} data-miner={miner.name}>
       {onOpen ? (
         <button type="button" className="next-block-who is-button" aria-expanded={open} {...hint('next.miner', miner.name)}
-          aria-label={`${miner.name}: hashpower and attempts`} onClick={onOpen}>{who}</button>
+          aria-label={t('{name}: hashpower and attempts', { name: miner.name })} onClick={onOpen}>{who}</button>
       ) : <div className="next-block-who">{who}</div>}
       <div className="next-block-live" {...hint('next.live-progress')}>
         <CheckedHash hash={p?.hash} difficulty={difficulty} />
-        <Track zeros={peak} difficulty={difficulty} label={`${miner.name} recent peak ${peak} of ${difficulty} leading zeros`} />
+        <Track zeros={peak} difficulty={difficulty} label={t('{name} recent peak {peak} of {difficulty} leading zeros', { name: miner.name, peak, difficulty })} />
       </div>
       <div className="next-block-lane-end"><span className={`card-kit-pill ${st.cls}`}>{st.dot && <i aria-hidden="true" />}{st.text}</span></div>
     </div>
@@ -373,10 +406,11 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
 function LiveRace({ miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, open, setOpen, wall, setWall }) {
   const targetSeconds = race?.targetSeconds;
   const elapsed = race?.elapsedMs ?? 0;
+  const goal = locale() === 'de' ? String(targetSeconds).replace('.', ',') : targetSeconds;
   const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
   return (
     <div className="next-block-body" data-round="live">
-      <div className="next-block-summary">Live round #{index}: the first hash that starts with <span className="next-block-tgt">{target}</span> wins · every try is a new nonce</div>
+      <div className="next-block-summary">{t('Live round #{index}: the first hash that starts with {target} wins · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>
       {/* While a race runs, the "watch the race" step points at the lanes, not at the disabled button. */}
       <CoachMark target="workbench.mine" coach={coach} className="next-block-coach-block">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
@@ -396,10 +430,11 @@ function LiveRace({ miners, race, index, difficulty, target, backedMiner, coach,
       </CoachMark>
       </CoachMark>
       <div className="next-block-foot">
-        <span><b>{count(race?.attempts)}</b> attempts · <b>{seconds(elapsed)}</b>{targetSeconds ? <> of the {targetSeconds} s target</> : null}</span>
-        {targetSeconds ? <span className="next-block-timebar" role="img" aria-label={`${(elapsed / 1000).toFixed(1)} of ${targetSeconds} seconds`}><i style={{ width: `${timePct}%` }} /></span> : null}
+        <span>{race?.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
+          : t('{attempts} attempts · {time}', { attempts: <b>{count(race?.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}{targetSeconds ? t(' of the {goal} s target', { goal }) : null}</span>
+        {targetSeconds ? <span className="next-block-timebar" role="img" aria-label={t('{elapsed} of {goal} seconds', { elapsed: fixed(elapsed / 1000), goal })}><i style={{ width: `${timePct}%` }} /></span> : null}
         <button type="button" className="next-block-new" aria-pressed={wall} onClick={() => setWall(on => !on)}
-          {...hint('next.all-streams', wall)}>{wall ? 'Hide streams' : 'All streams'}</button>
+          {...hint('next.all-streams', wall)}>{wall ? t('Hide streams') : t('All streams')}</button>
       </div>
       {wall && <Suspense fallback={null}><StreamWall miners={miners} perMiner={race?.perMiner} difficulty={difficulty} onShare={onShare} onOpenDetails={onOpenMiner} /></Suspense>}
     </div>
@@ -412,12 +447,12 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
   const next = repair?.next ?? order[0];
   const done = Math.max(0, order.indexOf(next));
   const rest = order.slice(done + 1);
-  const then = rest.length ? ` Then ${rest.map(i => `#${i}`).join(', then ')}.` : '';
+  const then = rest.length ? t(' Then {blocks}.', { blocks: rest.map(i => `#${i}`).join(t(', then ')) }) : '';
   return (
     <div className="next-block-body" data-round="repair">
-      <div className="next-block-repair-head"><span><b>Repair first</b> · {repair?.undoOnly ? 'undo the edit' : 're-mine in order'}</span>
+      <div className="next-block-repair-head"><span><b>{t('Repair first')}</b> · {repair?.undoOnly ? t('undo the edit') : t('re-mine in order')}</span>
         {order.length > 0 && (
-          <span className="next-block-order" aria-label={`Re-mine order, ${done} of ${order.length} done`} {...hint('next.repair-order')}>
+          <span className="next-block-order" aria-label={t('Re-mine order, {done} of {total} done', { done, total: order.length })} {...hint('next.repair-order')}>
             {order.map((blockIndex, i) => (
               <span key={blockIndex} className="next-block-order-item">
                 {i > 0 && <span className="next-block-order-ar" aria-hidden="true">→</span>}
@@ -426,27 +461,27 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
                 </span>
               </span>
             ))}
-            <span className="card-kit-t3">{done} of {order.length}</span>
+            <span className="card-kit-t3">{t('{done} of {total}', { done, total: order.length })}</span>
           </span>
         )}
       </div>
       {repair?.undoOnly
         // A broken transaction rule survives every re-mine; only undoing the edit repairs it.
         ? <div className="next-block-repair-row">
-          <button type="button" className="btn-primary" {...hint('next.undo-edit')} onClick={() => repair.onUndo?.(next)}><UndoIcon />Undo edit in block #{next}</button>
-          <small>{issueText(repair.reason ?? 'signature', repair.stuck ?? next)} Re-mining leaves transactions unchanged, so it cannot fix this.</small>
+          <button type="button" className="btn-primary" {...hint('next.undo-edit')} onClick={() => repair.onUndo?.(next)}><UndoIcon />{t('Undo edit in block #{next}', { next })}</button>
+          <small>{issueText(repair.reason ?? 'signature', repair.stuck ?? next)} {t('Re-mining leaves transactions unchanged, so it cannot fix this.')}</small>
           {repair.signatureTest != null && <CoachMark target="workbench.signature-test" coach={coach}>
-            <button type="button" className="card-kit-btn is-ghost" {...hint('next.signature-test')} onClick={() => onRemine?.(repair.signatureTest)}>Test proof of work anyway</button>
+            <button type="button" className="card-kit-btn is-ghost" {...hint('next.signature-test')} onClick={() => onRemine?.(repair.signatureTest)}>{t('Test proof of work anyway')}</button>
           </CoachMark>}
         </div>
         : <CoachMark target="workbench.remine" coach={coach} className="next-block-coach-block">
           <div className="next-block-repair-row">
-            <button type="button" className="btn-primary" aria-keyshortcuts={shortcut ? 'M' : undefined} {...hint('next.remine', next, target, shortcut)} onClick={() => onRemine?.(next)}><BoltIcon />Re-mine block #{next}</button>
-            <small>Finds a new nonce so the hash of #{next} starts with {target} again.{then}</small>
+            <button type="button" className="btn-primary" aria-keyshortcuts={shortcut ? 'M' : undefined} {...hint('next.remine', next, target, shortcut)} onClick={() => onRemine?.(next)}><BoltIcon />{t('Re-mine block #{next}', { next })}</button>
+            <small>{t('Finds a new nonce so the hash of #{next} starts with {target} again.', { next, target })}{then}</small>
           </div>
         </CoachMark>}
       <div className="next-block-foot">
-        <span>Each re-mine is a full race at difficulty {difficulty}.</span>
+        <span>{t('Each re-mine is a full race at difficulty {difficulty}.', { difficulty })}</span>
       </div>
     </div>
   );

@@ -9,14 +9,16 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run build && npm run check:bundle && npm run check:isolation",
+    "check": "npm run lint && npm run check:languages && npm test && npm run build && npm run check:bundle && npm run check:isolation",
+    "check:languages": "node scripts/check-languages.mjs",
+    "test:languages": "node scripts/languages.acceptance.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:isolation": "node scripts/check-isolation.mjs",
     "test:quality": "npm run build && node scripts/quality.acceptance.mjs",
     "deploy:check": "npm run build && wrangler deploy --env production --dry-run",
     "deploy": "npm run build && wrangler deploy --env \"\"",
     "deploy:production": "npm run build && wrangler deploy --env production",
-    "test:browser": "npm run build && node scripts/acceptance.mjs",
+    "test:browser": "npm run build && node scripts/acceptance.mjs && npm run test:languages",
     "test:webkit": "npm run build && node scripts/webkit-layout.mjs"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.11",
     "@eslint/js": "^9.39.1",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.2.5",

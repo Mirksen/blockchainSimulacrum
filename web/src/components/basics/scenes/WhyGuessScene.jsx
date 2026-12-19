@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { locale, t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
 import { hint, term } from '../../../lib/hints/basics';
 import { textHash } from '../../../lib/textHash';
@@ -23,12 +24,12 @@ function drawFor(page) {
   const sequence = [];
   for (let counter = 0; sequence.length < ROLL_LIMIT; counter++) {
     for (const writer of order) {
-      const hash = textHash(`Page ${page}: ${PAYMENT} · ${WRITERS[writer].name} · ${counter}`);
+      const hash = textHash(t('Page {p0}: {p1} · {p2} · {p3}', { p0: page, p1: PAYMENT, p2: WRITERS[writer].name, p3: counter }));
       sequence.push({ writer, hash });
       if (hash.startsWith(TARGET)) return { page, sequence, winner: writer };
     }
   }
-  throw new Error('No winning roll found.');
+  throw new Error(t('No winning roll found.'));
 }
 
 // Per writer: rolls so far and the latest fingerprint among the first `shown` rolls.
@@ -97,23 +98,28 @@ export function WhyGuessScene({ coach, onEvent, done = false }) {
   const shownDraw = running ?? state.last;
   const current = lanes(shownDraw, running ? state.shown : shownDraw?.sequence.length ?? 0);
   const last = state.last;
-  const status = running ? `Choosing a writer for page ${running.page}…`
-    : last ? `${WRITERS[last.winner].name} wins page ${last.page} after ${last.sequence.length} rolls in total and writes it. Reward: 1 coin.`
-    : 'Nobody has written the next page yet.';
+  const count = n => locale() === 'de' ? n.toLocaleString('de') : n;
+  const status = running ? t('Choosing a writer for page {page}…', { page: running.page })
+    : last ? t('{name} wins page {page} after {rolls} rolls in total and writes it. Reward: 1 coin.', {
+      name: WRITERS[last.winner].name, page: last.page, rolls: count(last.sequence.length)
+    })
+    : t('Nobody has written the next page yet.');
 
   return (
     <div className="basics-scene-body basics-draw">
-      <p className="basics-page-line">Page {running ? running.page : state.page}: {PAYMENT}</p>
-      <ul className="basics-writers" aria-label="Writers">
+      <p className="basics-page-line">{t('Page {page}: {payment}', { page: running ? running.page : state.page, payment: PAYMENT })}</p>
+      <ul className="basics-writers" aria-label={t('Writers')}>
         {WRITERS.map((writer, index) => {
           const won = !running && last?.winner === index;
           return (
             <li key={writer.name} className={`basics-writer${won ? ' is-winner' : ''}`} style={{ '--person': `var(--${writer.color})` }}>
               <span className="basics-person-avatar" aria-hidden="true">{writer.name[0]}</span>
-              <span className="basics-person-name">{writer.name}{won && <span className="basics-tag"> · Winner</span>}</span>
-              <span className="basics-writer-rolls">Rolls: {current[index].rolls}</span>
-              <span className="basics-writer-latest">Latest: <code>{current[index].latest ? `${current[index].latest.slice(0, 6)}…` : '–'}</code></span>
-              <span className="basics-writer-wins">Wins: {state.wins[index]}</span>
+              <span className="basics-person-name">{writer.name}{won && <span className="basics-tag"> · {t('Winner')}</span>}</span>
+              <span className="basics-writer-rolls">{t('Rolls: {n}', { n: count(current[index].rolls) })}</span>
+              <span className="basics-writer-latest">{t('Latest: {hash}', {
+                hash: <code>{current[index].latest ? `${current[index].latest.slice(0, 6)}…` : '–'}</code>
+              })}</span>
+              <span className="basics-writer-wins">{t('Wins: {n}', { n: count(state.wins[index]) })}</span>
             </li>
           );
         })}
@@ -122,13 +128,15 @@ export function WhyGuessScene({ coach, onEvent, done = false }) {
         <CoachMark target="basics.draw" coach={coach}>
           <span className="hint-wrap" {...hint('basics.draw.run')}>
             <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={Boolean(running)}
-              onClick={run}>Run the draw</button>
+              onClick={run}>{t('Run the draw')}</button>
           </span>
         </CoachMark>
       </div>
       <p className={`basics-status${last && !running ? ' is-positive' : ''}`} role="status">{status}</p>
-      <p className="basics-count"><span {...term('basics.draw.postage')}>Postage paid</span>: {state.postage} rolls in total</p>
-      <p className="basics-quiet">Hash the winning text once and check for the two leading zeros.</p>
+      <p className="basics-count">{t('{postage}: {n} rolls in total', {
+        postage: <span {...term('basics.draw.postage')}>{t('Postage paid')}</span>, n: count(state.postage)
+      })}</p>
+      <p className="basics-quiet">{t('Hash the winning text once and check for the two leading zeros.')}</p>
     </div>
   );
 }

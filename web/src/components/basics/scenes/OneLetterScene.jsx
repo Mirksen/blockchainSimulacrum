@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
 import { Fingerprint } from '../Fingerprint';
 import { HashGrid } from '../HashGrid';
@@ -46,30 +47,30 @@ export function OneLetterScene({ coach, onEvent, comparisons }) {
   return (
     <div className="basics-scene-body basics-compare">
       <div className="basics-compare-side">
-        <label htmlFor={leftId}>Original text</label>
+        <label htmlFor={leftId}>{t('Original text')}</label>
         <input id={leftId} type="text" value={ORIGINAL} readOnly {...hint('basics.compare.left')} />
         <Fingerprint hash={LEFT_HASH} size={150} className="basics-fingerprint-pair" />
-        <HashGrid hash={LEFT_HASH} label="Fingerprint of the original" marked={marked} small />
+        <HashGrid hash={LEFT_HASH} label={t('Fingerprint of the original')} marked={marked} small />
       </div>
       <div className="basics-compare-side">
-        <label htmlFor={rightId}>Your copy</label>
+        <label htmlFor={rightId}>{t('Your copy')}</label>
         <CoachMark target="basics.compare" coach={coach}>
           <input id={rightId} type="text" value={right} maxLength={200} {...hint('basics.compare.right')}
             onChange={event => edit(event.target.value)} />
         </CoachMark>
         {right !== ORIGINAL && !singleEdit(right) && <p className="basics-quiet" role="status">
-          Only one change counts. Start from the original and change one character.
+          {t('Only one change counts. Start from the original and change one character.')}
         </p>}
         <button type="button" className="btn btn-transparent" {...hint('basics.restore')} onClick={() => setRight(ORIGINAL)}>
-          Restore original
+          {t('Restore original')}
         </button>
         <Fingerprint hash={rightHash} size={150} className="basics-fingerprint-pair" />
-        <HashGrid hash={rightHash} label="Fingerprint of your copy" marked={marked} small />
+        <HashGrid hash={rightHash} label={t('Fingerprint of your copy')} marked={marked} small />
       </div>
       <div className="basics-compare-count" role="status">
-        <p className="basics-count"><strong>{changed}</strong> of 64 characters differ</p>
-        {comparisons > 0 && <p>{comparisons} of 4 different single edits tried</p>}
-        {lowest !== null && <p className="basics-quiet">Lowest so far: {lowest} of 64</p>}
+        <p className="basics-count"><strong>{changed}</strong> {t('of 64 characters differ')}</p>
+        {comparisons > 0 && <p>{comparisons} {t('of 4 different single edits tried')}</p>}
+        {lowest !== null && <p className="basics-quiet">{t('Lowest so far:')} {lowest} {t('of 64')}</p>}
       </div>
     </div>
   );

@@ -94,3 +94,12 @@
   .top-bar:not(.is-compact) { gap: var(--s-4); padding: 0 var(--s-4); }
   .top-bar-tabs a { padding: 6px var(--s-2); }
 }
+
+.language-switch { font: inherit; cursor: pointer; }
+.language-switch:not(.top-bar-more) { border: 0; background: transparent; padding: 0; color: var(--blue); }
+.language-switch:hover { text-decoration: underline; }
+.top-bar-more.language-switch { font-weight: 600; font-size: 12px; }
+@media (max-width: 359px) {
+  .top-bar.is-compact { padding-inline: 8px; gap: 4px; }
+  .top-bar.is-compact .top-bar-logo { display: none; }
+}

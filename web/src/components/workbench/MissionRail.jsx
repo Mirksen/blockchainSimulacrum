@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { t } from '../../i18n.js';
 import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, totalXp } from '../../lib/missions';
 import { hint } from '../../lib/hints';
 import './MissionRail.css';
@@ -32,11 +33,19 @@ const Icon = {
   close: <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
 };
 
-const STATUS_WORD = { done: 'done', skipped: 'skipped', active: 'in progress', locked: 'locked' };
+const STATUS_WORD = {
+  done: () => t('done'),
+  skipped: () => t('skipped'),
+  active: () => t('in progress'),
+  locked: () => t('locked')
+};
 
-function rewardText(reward) {
-  return `+${reward.xp} XP${reward.badge ? ` · ${reward.badge} badge` : ''}`;
+function rewardText({ xp, badge }, tone) {
+  return badge
+    ? t('+{xp} XP · {badge} badge', { xp, badge: textOf(badge, tone) })
+    : t('+{xp} XP', { xp });
 }
+
 
 // Everything the open form, the icon form and the bar need, derived once from progress.
 function summarize(progress, current, report) {
@@ -52,16 +61,18 @@ function summarize(progress, current, report) {
 }
 
 // The end of the track: every mission done, or the rest skipped.
-function finishedText(info) {
-  return info.skipped ? `${info.done} of ${TOTAL} missions done, ${info.skipped} skipped` : `All ${TOTAL} missions done`;
+function finishedText({ done, skipped }) {
+  return skipped
+    ? t('{done} of {total} missions done, {skipped} skipped', { done, total: TOTAL, skipped })
+    : t('All {total} missions done', { total: TOTAL });
 }
 
 function Stats({ info }) {
   return (
     <div className="mission-rail-xp">
       <span><b>{info.xp}</b> XP</span>
-      <span><b>{info.badges}</b> {info.badges === 1 ? 'badge' : 'badges'}</span>
-      <span><b>{info.done}</b> of {TOTAL} done</span>
+      <span><b>{info.badges}</b> {info.badges === 1 ? t('badge') : t('badges')}</span>
+      <span>{t('{done} of {total} done', { done: <b>{info.done}</b>, total: TOTAL })}</span>
     </div>
   );
 }
@@ -70,13 +81,14 @@ function ActiveBody({ info, tone, onShowMe }) {
   const { current, stepsDone, stepCount } = info;
   const mission = current.mission;
   const stepTextId = useId();
+  const progressLabel = t('{p0} of {p1} steps', { p0: stepsDone, p1: stepCount });
   return (
     <>
-      <div className="mission-rail-progress" role="progressbar" aria-label={`${stepsDone} of ${stepCount} steps`}
+      <div className="mission-rail-progress" role="progressbar" aria-label={progressLabel}
         aria-valuemin={0} aria-valuemax={stepCount} aria-valuenow={stepsDone}>
         <i style={{ width: `${info.fraction * 100}%` }} />
       </div>
-      <div className="mission-rail-n">{stepsDone} of {stepCount} steps</div>
+      <div className="mission-rail-n">{progressLabel}</div>
       <ol className="mission-rail-steps">
         {mission.steps.map((step, index) => {
           const state = index < stepsDone ? 'done' : index === stepsDone ? 'current' : 'next';
@@ -84,11 +96,11 @@ function ActiveBody({ info, tone, onShowMe }) {
             <li key={step.id} className={`mission-rail-step is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
               <span className="mission-rail-step-ck">{state === 'done' && Icon.check(10)}</span>
               <span className="mission-rail-step-txt">
-                <span id={state === 'current' ? stepTextId : undefined}>{state === 'current' && current.instruction ? current.instruction : textOf(step.text, tone)}</span>
-                {state === 'done' && <span className="mission-rail-sr"> (done)</span>}
+                <span id={state === 'current' ? stepTextId : undefined}>{textOf(state === 'current' && current.instruction ? current.instruction : step.text, tone)}</span>
+                {state === 'done' && <span className="mission-rail-sr"> {t('(done)')}</span>}
                 {state === 'current' && (
                   <button type="button" className="mission-rail-show" aria-describedby={stepTextId} {...hint('mission.show-me')} onClick={() => onShowMe?.(current)}>
-                    {Icon.arrow}Show me
+                    {Icon.arrow}{t('Show me')}
                   </button>
                 )}
               </span>
@@ -114,13 +126,13 @@ function MissionItem({ mission, index, progress, info, tone, onShowMe, onSelectM
         {status === 'done' ? Icon.check(12) : status === 'skipped' ? Icon.skip : status === 'locked' ? Icon.lock : index + 1}
       </span>
       <div className="mission-rail-body">
-        <div className="mission-rail-n">Mission {index + 1} · {STATUS_WORD[status]}</div>
+        <div className="mission-rail-n">{t('Mission {number} · {status}', { number: index + 1, status: STATUS_WORD[status]() })}</div>
         {title}
         {status === 'active' && <Thinking info={info} />}
         {status === 'active' && !progress.review && <ActiveBody info={info} tone={tone} onShowMe={onShowMe} />}
         {status === 'done' && <div className="mission-rail-earned">{rewardText(mission.reward)}</div>}
         {status === 'done' && <details>
-          <summary {...hint('mission.recap')}>What you learned</summary>
+          <summary {...hint('mission.recap')}>{t('What you learned')}</summary>
           <p>{textOf(mission.result, tone)}</p>
         </details>}
       </div>
@@ -166,8 +178,8 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
         const done = missions.filter(mission => progress.completed.includes(mission.id)).length;
         return (
           <div key={chapter.id} className="mission-rail-chapter">
-            <h3 className="mission-rail-chapter-title">{chapter.title}</h3>
-            <span className="mission-rail-count">{done} of {missions.length} done</span>
+            <h3 className="mission-rail-chapter-title">{textOf(chapter.title, tone)}</h3>
+            <span className="mission-rail-count">{done} {t('of')} {missions.length} {t('done')}</span>
             <ol className="mission-rail-list">
               {missions.map(mission => <MissionItem key={mission.id} mission={mission} index={MISSIONS.indexOf(mission)}
                 progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission} />)}
@@ -182,7 +194,7 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
 function Complete({ info }) {
   return (
     <div className="mission-rail-complete" role="status">
-      {Icon.check(12)}<span>{finishedText(info)}. Free play is open.</span>
+      {Icon.check(12)}<span>{t('{summary}. Free play is open.', { summary: finishedText(info) })}</span>
     </div>
   );
 }
@@ -191,8 +203,8 @@ function CollapsedAccess({ onToggle }) {
   return (
     <div className="mission-rail-mini">
       <button type="button" className="mission-rail-icon-btn mission-rail-access"
-        aria-label="Expand mission rail" aria-expanded="false" {...hint('mission.open')} onClick={() => onToggle?.()}>
-        {Icon.flag}<span>Missions</span>
+        aria-label={t('Expand mission rail')} aria-expanded="false" {...hint('mission.open')} onClick={() => onToggle?.()}>
+        {Icon.flag}<span>{t('Missions')}</span>
       </button>
     </div>
   );
@@ -213,13 +225,13 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
       <div className="mission-rail-full">
         <div className="mission-rail-head">
           <span className="mission-rail-flag">{Icon.flag}</span>
-          <h2 id={titleId}>Missions</h2>
-          <button type="button" className="mission-rail-icon-btn" aria-label="Close missions" onClick={onClose}>{Icon.close}</button>
+          <h2 id={titleId}>{t('Missions')}</h2>
+          <button type="button" className="mission-rail-icon-btn" aria-label={t('Close missions')} onClick={onClose}>{Icon.close}</button>
         </div>
         <Stats info={info} />
         <MissionList progress={progress} info={info} tone={tone} onSelectMission={onSelectMission}
           onShowMe={step => { onClose(); onShowMe?.(step); }} />
-        <div className="mission-rail-foot">You can explore freely at any time. Your mission progress stays in this browser.</div>
+        <div className="mission-rail-foot">{t('You can explore freely at any time. Your mission progress stays in this browser.')}</div>
       </div>
     </dialog>
   );
@@ -229,19 +241,19 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   const [open, setOpen] = useState(false);
   const { current, index, stepsDone, stepCount } = info;
   const title = current ? textOf(current.mission.title, tone) : '';
-  const label = collapsed ? 'Open missions' : progress.review ? `Mission ${index + 1}, ${title}, Apply the idea. Open missions` : current
-    ? `Mission ${index + 1}, ${title}, ${stepsDone} of ${stepCount} steps. Open missions`
-    : `${finishedText(info)}. Open missions`;
+  const label = collapsed ? t('Open missions') : progress.review ? t('Mission {p0}, {p1}, Apply the idea. Open missions', { p0: index + 1, p1: title }) : current
+    ? t('Mission {p0}, {p1}, {p2} of {p3} steps. Open missions', { p0: index + 1, p1: title, p2: stepsDone, p3: stepCount })
+    : t('{p0}. Open missions', { p0: finishedText(info) });
   return (<>
     <div className={`mission-rail is-bar${collapsed ? ' is-free-play' : ''}`}>
       <button type="button" className="mission-rail-bar" aria-haspopup="dialog" aria-expanded={open} aria-label={label}
         onClick={() => { if (collapsed) onToggle?.(); setOpen(true); }}>
         <span className={`mission-rail-bar-n${!collapsed && !current ? ' is-done' : ''}`}>{collapsed ? Icon.flag : current ? index + 1 : Icon.check(12)}</span>
-        {collapsed ? <span className="mission-rail-bar-txt"><b>Missions</b></span> : current ? (
+        {collapsed ? <span className="mission-rail-bar-txt"><b>{t('Missions')}</b></span> : current ? (
           <span className="mission-rail-bar-txt">
-            <b>Mission {index + 1}</b>
+            <b>{t('Mission {number}', { number: index + 1 })}</b>
             <span className="mission-rail-bar-title"> · {title}</span>
-            {' · '}{progress.review ? 'Review' : `${stepsDone} of ${stepCount} steps`}
+            {' · '}{progress.review ? t('Review') : t('{p0} of {p1} steps', { p0: stepsDone, p1: stepCount })}
           </span>
         ) : (
           <span className="mission-rail-bar-txt"><b>{finishedText(info)}</b> · {info.xp} XP</span>
@@ -249,7 +261,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
         {!collapsed && current && !progress.review && <span className="mission-rail-bar-prog" aria-hidden="true"><i style={{ width: `${info.fraction * 100}%` }} /></span>}
         <span className="mission-rail-bar-chev">{Icon.chevron}</span>
       </button>
-      {!collapsed && <button type="button" className="mission-rail-hide" {...hint('mission.collapse')} onClick={() => { setOpen(false); onToggle?.(); }}>Hide missions</button>}
+      {!collapsed && <button type="button" className="mission-rail-hide" {...hint('mission.collapse')} onClick={() => { setOpen(false); onToggle?.(); }}>{t('Hide missions')}</button>}
       {open && <MissionSheet progress={progress} info={info} tone={tone} onClose={() => setOpen(false)}
         onShowMe={onShowMe} onSelectMission={onSelectMission} />}
     </div>
@@ -264,20 +276,20 @@ export function MissionRail({ progress, report, guide = activeStep(progress), to
   if (variant === 'bar') return <Bar touring={touring} progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission}
     collapsed={collapsed} onToggle={onToggle} />;
   return (
-    <aside className={`mission-rail${collapsed ? ' is-collapsed' : ''}`} aria-label="Missions">
+    <aside className={`mission-rail${collapsed ? ' is-collapsed' : ''}`} aria-label={t('Missions')}>
       {collapsed ? (
         <CollapsedAccess onToggle={onToggle} />
       ) : (
         <div className="mission-rail-full">
           <div className="mission-rail-head">
             <span className="mission-rail-flag">{Icon.flag}</span>
-            <h2>Missions</h2>
-            <button type="button" className="mission-rail-icon-btn" aria-label="Collapse mission rail" aria-expanded="true"
+            <h2>{t('Missions')}</h2>
+            <button type="button" className="mission-rail-icon-btn" aria-label={t('Collapse mission rail')} aria-expanded="true"
               {...hint('mission.collapse')} onClick={() => onToggle?.()}>{Icon.collapse}</button>
           </div>
           <Stats info={info} />
           <MissionList progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission} />
-          <div className="mission-rail-foot">Hide missions to make more room. Your progress stays in this browser.</div>
+          <div className="mission-rail-foot">{t('Hide missions to make more room. Your progress stays in this browser.')}</div>
         </div>
       )}
     </aside>

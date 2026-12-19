@@ -1,5 +1,7 @@
 import { TxPath } from './TxPath';
 import { useState } from 'react';
+import { t } from '../../i18n.js';
+import { formatAmount, localDecimal } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './BlockTransactions.css';
@@ -10,18 +12,26 @@ import './BlockTransactions.css';
 // editedTx:      indices of transactions changed after mining
 // onOpenDetails(view) opens scripts, raw bytes and the explanation of one transaction
 
-const coins = value => (Number.isFinite(value) ? value.toFixed(8) : '');
-const trimmed = value => {
-  const [whole, fraction = ''] = value.toFixed(8).replace(/0+$/, '').split('.');
-  return `${whole}.${fraction.padEnd(2, '0')}`;
-};
-const coinCount = count => `${count} ${count === 1 ? 'coin' : 'coins'}`;
+const coins = value => (Number.isFinite(value) ? localDecimal(value.toFixed(8)) : '');
+const coinCount = count => count === 1 ? t('1 coin') : t('{count} coins', { count });
+
 
 function summary(tx) {
-  if (tx.coinbase) return tx.memo ?? 'new coins';
+  if (tx.coinbase) {
+    // Only the default tag is copy; a signed coinbase carries the miner’s name.
+    if (tx.memo === 'Mining Reward' && !tx.outputs?.some(output => output.kind === 'commitment')) return t('Mining Reward');
+    return tx.memo ?? t('new coins');
+  }
   const parts = [coinCount(tx.inputs.length)];
-  if (tx.change > 0) parts.push(`${trimmed(tx.change)} change`);
-  if (tx.fee != null) parts.push(`${trimmed(tx.fee)} fee`);
+  if (tx.change > 0) parts.push(t('{amount} change', { amount: formatAmount(tx.change) }));
+  if (tx.fee != null) parts.push(t('{amount} fee', { amount: formatAmount(tx.fee) }));
+  return parts.join(' · ');
+}
+
+function outputLabel(output) {
+  const parts = [output.kind === 'memo' ? t('Memo') : output.owner ?? t('Unknown')];
+  if (output.kind === 'change') parts.push(t('change'));
+  if (output.spent) parts.push(output.spentIn != null ? t('spent in #{n}', { n: output.spentIn }) : t('spent'));
   return parts.join(' · ');
 }
 
@@ -29,18 +39,21 @@ function Flow({ tx }) {
   return (
     <div className="block-tx-flow">
       <div className="block-tx-side">
-        <span className="block-tx-label" {...term('block.tx-in')}>In</span>
+        <span className="block-tx-label" {...term('block.tx-in')}>{t('In')}</span>
         {tx.coinbase
-          ? <span className="block-tx-coin"><span>Coinbase · new coins</span></span>
+          ? <span className="block-tx-coin"><span>{t('Coinbase · new coins')}</span></span>
           : tx.inputs.map((input, i) => (
-            <span key={i} className="block-tx-coin"><span>{input.owner ?? 'Unknown'}{input.blockIndex != null ? ` · from #${input.blockIndex}` : ''}</span><b>{input.value == null ? 'missing' : coins(input.value)}</b></span>
+            <span key={i} className="block-tx-coin">
+              <span>{input.owner ?? t('Unknown')}{input.blockIndex != null ? t(' · from #{n}', { n: input.blockIndex }) : ''}</span>
+              <b>{input.value == null ? t('missing') : coins(input.value)}</b>
+            </span>
           ))}
       </div>
       <div className="block-tx-side">
-        <span className="block-tx-label" {...term('block.tx-out')}>Out</span>
+        <span className="block-tx-label" {...term('block.tx-out')}>{t('Out')}</span>
         {tx.outputs.map(output => (
           <span key={output.index} className="block-tx-coin">
-            <span>{output.kind === 'memo' ? 'Memo' : output.owner ?? 'Unknown'}{output.kind === 'change' ? ' · change' : ''}{output.spent ? ` · spent${output.spentIn != null ? ` in #${output.spentIn}` : ''}` : ''}</span>
+            <span>{outputLabel(output)}</span>
             <b>{coins(output.value)}</b>
           </span>
         ))}
@@ -51,13 +64,14 @@ function Flow({ tx }) {
 
 export function BlockTransactions({ people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
   const [openId, setOpenId] = useState(null);
+  const title = t('Transactions');
   return (
-    <section className="block-tx" aria-label="Transactions">
+    <section className="block-tx" aria-label={title}>
       <div className="block-tx-head">
-        <h3 className="card-kit-title" {...term('block.transactions')}>Transactions</h3>
+        <h3 className="card-kit-title" {...term('block.transactions')}>{title}</h3>
         <span className="card-kit-pill is-none">{transactions.length}</span>
       </div>
-      <ul className="block-tx-list" aria-label="Transactions">
+      <ul className="block-tx-list" aria-label={title}>
         {transactions.map((tx, i) => {
           const open = openId === i;
           const edited = editedTx.includes(i);
@@ -68,15 +82,15 @@ export function BlockTransactions({ people, onInspect, transactions = [], onOpen
                 setOpenId(open ? null : i);
               }}>
                 <b><TxPath tx={tx} people={people} /></b>
-                <small>{edited ? 'edited after mining' : summary(tx)}</small>
-                <span className="block-tx-amt">{trimmed(tx.amount)}</span>
+                <small>{edited ? t('edited after mining') : summary(tx)}</small>
+                <span className="block-tx-amt">{formatAmount(tx.amount)}</span>
               </button>
               {open && (
                 <div className="block-tx-detail">
                   <Flow tx={tx} />
-                  <div className="block-tx-id"><span className="block-tx-label" {...term('block.txid')}>TXID</span><code>{tx.txid}</code></div>
-                  {onProve && <button type="button" className="block-tx-more" {...hint('block.tx-proof')} onClick={() => onProve(i)}>Prove inclusion in Chain lab</button>}
-                  <button type="button" className="block-tx-more" {...hint('block.tx-raw')} onClick={() => onOpenDetails?.(tx)}>Scripts, signature and raw bytes</button>
+                  <div className="block-tx-id"><span className="block-tx-label" {...term('block.txid')}>{t('TXID')}</span><code>{tx.txid}</code></div>
+                  {onProve && <button type="button" className="block-tx-more" {...hint('block.tx-proof')} onClick={() => onProve(i)}>{t('Prove inclusion in Chain lab')}</button>}
+                  <button type="button" className="block-tx-more" {...hint('block.tx-raw')} onClick={() => onOpenDetails?.(tx)}>{t('Scripts, signature and raw bytes')}</button>
                 </div>
               )}
             </li>

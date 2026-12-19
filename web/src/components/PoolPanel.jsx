@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { le } from '../../../shared/bitcoin-block.mjs';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
+import { locale, t } from '../i18n.js';
 import { MAX_NONCE } from '../lib/blockHeader';
-import { getChallenge, getLeaderboard, isValidPoolName, minerProfileHash, NAME_HINT, NAME_UNAVAILABLE_MESSAGE, POOL_UNAVAILABLE_MESSAGE,
-  submitProof } from '../lib/poolApi';
-import { formatDifficulty, GENESIS, leadingZeros, poolCandidate, proofScore, signatureOf, verifyRow } from '../lib/poolProof';
+import { getChallenge, getLeaderboard, isValidPoolName, minerProfileHash, submitProof } from '../lib/poolApi';
+import { GENESIS, leadingZeros, poolCandidate, proofScore, signatureOf, verifyRow } from '../lib/poolProof';
+import { formatFindDifficulty } from '../lib/shareFind';
 import { runSearch } from '../lib/powSearch';
 import { hint, term } from '../lib/hints/pool';
 import { MinerProfile } from './MinerProfile';
@@ -14,10 +15,9 @@ import './PoolPanel.css';
 
 // How long one search runs before the panel asks the pool again whether its round is still in the window.
 export const ROUND_CHECK_MS = 60_000;
-const UNAVAILABLE = POOL_UNAVAILABLE_MESSAGE;
 // The first hash this page looks for; each accepted one raises the goal by a zero.
 export const FIRST_GOAL_ZEROS = 5;
-const formatNumber = value => Number(value).toLocaleString('en-US');
+const formatNumber = value => Number(value).toLocaleString(locale() === 'de' ? 'de-DE' : 'en-US');
 const blockLink = height => `https://mempool.space/block/${height}`;
 
 const isAbort = error => error?.name === 'AbortError';
@@ -27,7 +27,18 @@ const isUnavailable = error => !error?.status || error.status >= 500 || error.st
 const randomStartNonce = () => Math.floor(Math.random() * 2 ** 32);
 const emptyStats = { attempts: 0, rate: 0, accepted: 0, bestHash: null };
 
-function zerosLabel(count) { return `${count} ${count === 1 ? 'zero' : 'zeros'}`; }
+function miningErrorMessage(error) {
+  if (locale() === 'en') return error.message;
+  if (error.code === 'unknown-name') return t('No blocks for this name yet.');
+  switch (error.status) {
+    case 400: return t('The leaderboard did not accept this request.');
+    case 409: return t('This block was already counted.');
+    case 410: return t('This round is over: its Bitcoin block left the window.');
+    case 413: return t('The block was too large to send.');
+    case 422: return t('The leaderboard did not accept this block.');
+    default: return t('The leaderboard answered with an unexpected error.');
+  }
+}
 
 function BoardHash({ hash, full = false }) {
   const zeros = leadingZeros(hash);
@@ -46,28 +57,30 @@ function BoardName({ name, onOpenProfile }) {
 function AllTimeRecord({ row, onOpenProfile }) {
   return <section className="pool-panel-record" aria-labelledby="pool-panel-record-title">
     <SealDisc hash={row.bestHash} className="pool-panel-record-seal" />
-    <h3 id="pool-panel-record-title" {...term('pool.rank-all-time')}>Rank #1 of all time</h3>
+    <h3 id="pool-panel-record-title" {...term('pool.rank-all-time')}>{t('Rank #1 of all time')}</h3>
     <p className="pool-panel-record-name"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></p>
     <p className="pool-panel-record-zeros" {...term('pool.zeros')}>
-      <strong>{row.bestZeros}</strong> leading {row.bestZeros === 1 ? 'zero' : 'zeros'}
+      {row.bestZeros === 1 ? t('{n} leading zero', { n: <strong>1</strong> })
+        : t('{n} leading zeros', { n: <strong>{row.bestZeros}</strong> })}
     </p>
     <BoardHash hash={row.bestHash} full />
   </section>;
 }
 
 // One row's proof, recomputed in this browser from the public fields.
+const zerosLabel = count => count === 1 ? t('1 zero') : t('{count} zeros', { count });
 function Verification({ row }) {
   const check = verifyRow(row);
   return <div className="pool-panel-verify" role="status">
     <p className={check.matches ? 'pool-panel-verify-ok' : 'pool-panel-error'}>
-      {check.matches ? `Matches the listed hash: ${zerosLabel(row.bestZeros)}, recorded for ${row.name} in round ${row.round.height}.`
-        : 'Verification failed. The hash or miner commitment does not match.'}</p>
+      {check.matches ? t('Matches the listed hash: {p0}, recorded for {p1} in round {p2}.', { p0: zerosLabel(row.bestZeros), p1: row.name, p2: row.round.height })
+        : t('Verification failed. The hash or miner commitment does not match.')}</p>
     <details>
-      <summary {...hint('pool.inspect')}>Inspect proof data</summary>
-      <p {...term('pool.header-check')}>80-byte block header</p>
+      <summary {...hint('pool.inspect')}>{t('Inspect proof data')}</summary>
+      <p {...term('pool.header-check')}>{t('80-byte block header')}</p>
       <code className="pool-panel-preimage">{check.header}</code>
-      <p>Recomputed hash <code className="pool-panel-preimage">{check.hash}</code></p>
-      <p {...term('pool.commitment')}>Commitment in the coinbase transaction <code className="pool-panel-preimage">{check.commitment}</code></p>
+      <p>{t('Recomputed hash')} <code className="pool-panel-preimage">{check.hash}</code></p>
+      <p {...term('pool.commitment')}>{t('Commitment in the coinbase transaction')} <code className="pool-panel-preimage">{check.commitment}</code></p>
     </details>
   </div>;
 }
@@ -83,13 +96,13 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
   return <div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-labelledby={id}>
     <table role="table">
       <thead role="rowgroup"><tr role="row">
-        <th role="columnheader" scope="col" {...term('pool.rank')}>Rank</th>
-        <th role="columnheader" scope="col" {...term('pool.miner-name')}>Name</th>
-        <th role="columnheader" scope="col" {...term('pool.best-hash')}>Best hash</th>
-        <th role="columnheader" scope="col" {...term('pool.zeros')}>Zeros</th>
-        <th role="columnheader" scope="col" {...term('pool.difficulty')}>Difficulty</th>
-        <th role="columnheader" scope="col" {...term('pool.blocks')}>Blocks</th>
-        <th role="columnheader" scope="col"><span className="pool-panel-sr">Check</span></th>
+        <th role="columnheader" scope="col" {...term('pool.rank')}>{t('Rank')}</th>
+        <th role="columnheader" scope="col" {...term('pool.miner-name')}>{t('Name')}</th>
+        <th role="columnheader" scope="col" {...term('pool.best-hash')}>{t('Best hash')}</th>
+        <th role="columnheader" scope="col" {...term('pool.zeros')}>{t('Zeros')}</th>
+        <th role="columnheader" scope="col" {...term('pool.difficulty')}>{t('Difficulty')}</th>
+        <th role="columnheader" scope="col" {...term('pool.blocks')}>{t('Blocks')}</th>
+        <th role="columnheader" scope="col"><span className="pool-panel-sr">{t('Check')}</span></th>
       </tr></thead>
       <tbody role="rowgroup">{rows.map((row, index) => {
         const key = `${id}:${row.name}-${row.bestHash}`;
@@ -98,12 +111,12 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
           <tr className="pool-panel-entry" role="row">
             <td className="pool-panel-cell-rank" role="cell">{index + 1}</td>
             <td className="pool-panel-cell-name" role="cell"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></td>
-            <BoardMetric className="pool-panel-cell-hash" label="Best hash" hintKey="pool.best-hash"><BoardHash hash={row.bestHash} /></BoardMetric>
-            <BoardMetric className="pool-panel-cell-zeros" label="Zeros" hintKey="pool.zeros">{row.bestZeros}</BoardMetric>
-            <BoardMetric className="pool-panel-cell-difficulty" label="Difficulty" hintKey="pool.difficulty">{formatDifficulty(row.difficulty)}</BoardMetric>
-            <BoardMetric className="pool-panel-cell-blocks" label="Blocks" hintKey="pool.blocks">{formatNumber(row.proofs)}</BoardMetric>
+            <BoardMetric className="pool-panel-cell-hash" label={t('Best hash')} hintKey="pool.best-hash"><BoardHash hash={row.bestHash} /></BoardMetric>
+            <BoardMetric className="pool-panel-cell-zeros" label={t('Zeros')} hintKey="pool.zeros">{row.bestZeros}</BoardMetric>
+            <BoardMetric className="pool-panel-cell-difficulty" label={t('Difficulty')} hintKey="pool.difficulty">{formatFindDifficulty(row.difficulty)}</BoardMetric>
+            <BoardMetric className="pool-panel-cell-blocks" label={t('Blocks')} hintKey="pool.blocks">{formatNumber(row.proofs)}</BoardMetric>
             <td className="pool-panel-cell-check" role="cell"><button type="button" className="btn btn-transparent pool-panel-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
-              aria-label={`Verify the proof of ${row.name}`} onClick={() => onToggle(isOpen ? null : key)}>Verify</button></td>
+              aria-label={t('Verify the proof of {p0}', { p0: row.name })} onClick={() => onToggle(isOpen ? null : key)}>{t('Verify')}</button></td>
           </tr>
           {isOpen && <tr className="pool-panel-verify-row" role="row">
             <td role="cell" colSpan={7}><Verification row={row} /></td>
@@ -121,7 +134,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
   const [triedJoin, setTriedJoin] = useState(false);
   const [phase, setPhase] = useState('idle');
   const [round, setRound] = useState(null);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [miningError, setMiningError] = useState(null);
   // The last name the server refused; its message stays until the name changes.
   const [refusedName, setRefusedName] = useState('');
   const [stats, setStats] = useState(emptyStats);
@@ -251,7 +264,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     run.current?.abort();
     const controller = new AbortController();
     run.current = controller;
-    setErrorMessage('');
+    setMiningError(null);
     mine(name, controller).catch(error => {
       if (run.current !== controller || isAbort(error)) return;
       if (error?.code === 'name-unavailable') {
@@ -263,7 +276,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
       }
       if (isUnavailable(error)) return markUnavailable();
       run.current = null;
-      setErrorMessage(error.message);
+      setMiningError(error);
       setPhase('error');
     });
   }
@@ -274,20 +287,22 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     setPhase('stopped');
   }
 
-  let status = 'Choose the public name for your blocks, then start mining.';
-  if (phase === 'connecting') status = 'Loading the current mining round…';
-  if (phase === 'searching') status = `Trying new nonces in round ${round?.height}.`;
-  if (phase === 'submitting') status = 'Hash found. Sending the block for verification…';
-  if (phase === 'stopped') status = 'Stopped. Accepted blocks stay on the leaderboard.';
-  if (phase === 'unavailable') status = UNAVAILABLE;
-  if (phase === 'error') status = `${errorMessage} Mining stopped. Start mining to try again.`;
+  const unavailable = t('The leaderboard server is unavailable right now. The simulator keeps working.');
+  const nameHint = t('Use 3–20 characters: letters, digits or hyphens.');
+  let status = t('Choose the public name for your blocks, then start mining.');
+  if (phase === 'connecting') status = t('Loading the current mining round…');
+  if (phase === 'searching') status = t('Trying new nonces in round {round}.', { round: round?.height });
+  if (phase === 'submitting') status = t('Hash found. Sending the block for verification…');
+  if (phase === 'stopped') status = t('Stopped. Accepted blocks stay on the leaderboard.');
+  if (phase === 'unavailable') status = unavailable;
+  if (phase === 'error' && miningError) status = t('{error} Mining stopped. Start mining to try again.', { error: miningErrorMessage(miningError) });
 
   const recent = board.recent;
   return <section className="pool-panel" aria-labelledby="pool-panel-title">
     <header className="pool-panel-header">
-      <div><h2 id="pool-panel-title">Leaderboard</h2>
-        <p>The smallest hash takes first place. Pick a block and select Verify to check the result in your browser.</p></div>
-      <button className="btn btn-transparent" {...hint('pool.back')} onClick={() => { if (run.current) stop(); onClose(); }}>Back to Panorama</button>
+      <div><h2 id="pool-panel-title">{t('Leaderboard')}</h2>
+        <p>{t('The smallest hash takes first place. Pick a block and select Verify to check the result in your browser.')}</p></div>
+      <button className="btn btn-transparent" {...hint('pool.back')} onClick={() => { if (run.current) stop(); onClose(); }}>{t('Back to Panorama')}</button>
     </header>
 
     {profile !== null && <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey} onBack={onCloseProfile} />}
@@ -295,66 +310,69 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     {nameValid && <p className="pool-panel-personal"><a href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
       if (!onOpenProfile || !plainClick(event)) return;
       event.preventDefault(); onOpenProfile(name);
-    }}>Your personal bests · {name}</a></p>}
+    }}>{t('Your personal bests · {name}', { name })}</a></p>}
     {board.state === 'ready' && board.allTime.length > 0 &&
       <AllTimeRecord row={board.allTime[0]} onOpenProfile={onOpenProfile} />}
     <section className="pool-panel-board" aria-labelledby="pool-panel-round-title">
-      <h3 id="pool-panel-round-title" {...term('pool.recent')}>{`Last ${ROUND_WINDOW} blocks`}{recent ? <> · Bitcoin #{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
+      <h3 id="pool-panel-round-title" {...term('pool.recent')}>{t('Last {n} blocks', { n: ROUND_WINDOW })}{recent ? <> {t('· Bitcoin #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
         {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>
-      {board.state === 'loading' && <p className="pool-panel-help">Loading the leaderboard…</p>}
-      {board.state === 'unavailable' && <p className="pool-panel-board-note">{UNAVAILABLE}</p>}
+      {board.state === 'loading' && <p className="pool-panel-help">{t('Loading the leaderboard…')}</p>}
+      {board.state === 'unavailable' && <p className="pool-panel-board-note">{unavailable}</p>}
       {board.state === 'ready' && (!recent || recent.rows.length === 0) &&
-        <p className="pool-panel-help">No entries in this window yet. Mine a block to take first place.</p>}
+        <p className="pool-panel-help">{t('No entries in this window yet. Mine a block to take first place.')}</p>}
       {board.state === 'ready' && recent?.rows.length > 0 &&
         <BoardTable id="pool-panel-round-title" rows={recent.rows} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
     </section>
 
     <section className="pool-panel-board" aria-labelledby="pool-panel-board-title">
-      <h3 id="pool-panel-board-title" {...term('pool.all-time')}>All time · top 20</h3>
-      {board.state === 'ready' && board.allTime.length === 0 && <p className="pool-panel-help">No blocks yet.</p>}
+      <h3 id="pool-panel-board-title" {...term('pool.all-time')}>{t('All time · top 20')}</h3>
+      {board.state === 'ready' && board.allTime.length === 0 && <p className="pool-panel-help">{t('No blocks yet.')}</p>}
       {board.state === 'ready' && board.allTime.length > 0 &&
         <BoardTable id="pool-panel-board-title" rows={board.allTime} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
-      <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>Genesis <code>{GENESIS.hash.slice(0, 16)}…</code>, built on Bitcoin block {GENESIS.anchor.height}.
-        {GENESIS.status === 'bridge' && ' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.'}</p>
+      <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
+        {t('Genesis {hash}, built on Bitcoin block {height}.',
+          { hash: <code>{GENESIS.hash.slice(0, 16)}…</code>, height: GENESIS.anchor.height })}
+        {GENESIS.status === 'bridge' && t(' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.')}</p>
     </section>
     <RoundHistory refreshKey={refreshKey + stats.accepted} />
     </>}
 
-    <h3 className="pool-panel-mine-title" {...term('pool.mine-title')}>Keep mining for a better hash</h3>
-    <p className="pool-panel-help">Your browser keeps mining until you stop. After each accepted block, it looks for a hash with one more leading zero.</p>
+    <h3 className="pool-panel-mine-title" {...term('pool.mine-title')}>{t('Keep mining for a better hash')}</h3>
+    <p className="pool-panel-help">{t('Your browser keeps mining until you stop. After each accepted block, it looks for a hash with one more leading zero.')}</p>
 
     <div className="pool-panel-join">
       <div className="pool-panel-name" {...hint('pool.name')}>
-        <label htmlFor="pool-panel-name">Name on the leaderboard</label>
+        <label htmlFor="pool-panel-name">{t('Name on the leaderboard')}</label>
         <input id="pool-panel-name" value={name} maxLength={20} autoComplete="nickname" spellCheck={false} disabled={joined}
           onChange={event => onNameChange(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') join(); }}
           aria-invalid={showNameError || nameRefused}
           aria-describedby={showNameError || nameRefused ? 'pool-panel-name-error' : 'pool-panel-name-help'} />
         {showNameError || nameRefused
-          ? <p id="pool-panel-name-error" className="pool-panel-error" role="alert">{nameRefused ? NAME_UNAVAILABLE_MESSAGE : NAME_HINT}</p>
-          : <p id="pool-panel-name-help" className="pool-panel-help">{NAME_HINT} Your name appears on every block you submit. Anyone using the same name shares your ranking.</p>}
+          ? <p id="pool-panel-name-error" className="pool-panel-error" role="alert">{nameRefused ? t('This name is not available. Please choose another.') : nameHint}</p>
+          : <p id="pool-panel-name-help" className="pool-panel-help">{nameHint} {t('Your name appears on every block you submit. Anyone using the same name shares your ranking.')}</p>}
       </div>
-      {joined ? <button className="btn btn-negative" {...hint('pool.stop')} onClick={stop}>Stop</button>
-        : <button className="btn btn-emphasized" {...hint('pool.join')} onClick={join}>Start mining</button>}
+      {joined ? <button className="btn btn-negative" {...hint('pool.stop')} onClick={stop}>{t('Stop')}</button>
+        : <button className="btn btn-emphasized" {...hint('pool.join')} onClick={join}>{t('Start mining')}</button>}
     </div>
 
     <p className={`pool-panel-status${phase === 'unavailable' || phase === 'error' ? ' pool-panel-status-problem' : ''}`} role="status">{status}</p>
 
     <dl className="pool-panel-stats">
-      <div><dt {...term('pool.round')}>Round</dt><dd>{round ? <a href={blockLink(round.height)} target="_blank" rel="noreferrer"
+      <div><dt {...term('pool.round')}>{t('Round')}</dt><dd>{round ? <a href={blockLink(round.height)} target="_blank" rel="noreferrer"
         {...hint('pool.bitcoin-block', round.height)}>#{round.height}</a> : '—'}</dd></div>
-      <div><dt {...term('pool.attempts')}>Attempts this round</dt><dd>{formatNumber(stats.attempts)}</dd></div>
-      <div><dt {...term('pool.rate')}>Hashes per second</dt><dd>{formatNumber(stats.rate)}</dd></div>
-      <div><dt {...term('pool.accepted')}>Accepted blocks</dt><dd>{formatNumber(stats.accepted)}</dd></div>
-      <div><dt {...term('pool.best')}>Your best this round</dt><dd>{stats.bestHash
-        ? `${leadingZeros(stats.bestHash)} · ${formatDifficulty(proofScore(stats.bestHash))}` : '—'}</dd></div>
+      <div><dt {...term('pool.attempts')}>{t('Attempts this round')}</dt><dd>{formatNumber(stats.attempts)}</dd></div>
+      <div><dt {...term('pool.rate')}>{t('Hashes per second')}</dt><dd>{formatNumber(stats.rate)}</dd></div>
+      <div><dt {...term('pool.accepted')}>{t('Accepted blocks')}</dt><dd>{formatNumber(stats.accepted)}</dd></div>
+      <div><dt {...term('pool.best')}>{t('Your best this round')}</dt><dd>{stats.bestHash
+        ? `${leadingZeros(stats.bestHash)} · ${formatFindDifficulty(proofScore(stats.bestHash))}` : '—'}</dd></div>
     </dl>
 
     <ul className="pool-panel-explainer">
-      <li>Your name goes into the coinbase of every block you mine, and the coinbase commits to <code>genesis | round | your name</code>. Whichever miner wins, your browser did the work.</li>
-      <li>{`The genesis hash ties the work to this chain. The round is a recent Bitcoin block: a block counts while its Bitcoin block is one of the last ${ROUND_WINDOW} (about a day), so nobody can mine further ahead.`}</li>
-      <li>Most leading zeros wins. Among equal zeros, the higher difficulty (the smaller hash) is ahead.</li>
-      <li>The server re-checks every block with its 80-byte header, and Verify recomputes it in your browser. Only the name you choose is stored; there is no account.</li>
+      <li>{t('Your name goes into the coinbase of every block you mine, and the coinbase commits to {fields}. Whichever miner wins, your browser did the work.',
+        { fields: <code>{t('genesis | round | your name')}</code> })}</li>
+      <li>{t('The genesis hash ties the work to this chain. The round is a recent Bitcoin block: a block counts while its Bitcoin block is one of the last {n} (about a day), so nobody can mine further ahead.', { n: ROUND_WINDOW })}</li>
+      <li>{t('Most leading zeros wins. Among equal zeros, the higher difficulty (the smaller hash) is ahead.')}</li>
+      <li>{t('The server re-checks every block with its 80-byte header, and Verify recomputes it in your browser. Only the name you choose is stored; there is no account.')}</li>
     </ul>
   </section>;
 }

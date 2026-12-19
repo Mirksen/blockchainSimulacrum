@@ -9,12 +9,12 @@ export function CopyLink({ path, de }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setStatus(de ? 'Link kopiert' : 'Link copied');
-    } catch { setStatus(link); }
+      setStatus('copied');
+    } catch { setStatus('manual'); }
   }
   return <div className="actions"><button className="btn" onClick={copy}>
     {de ? 'Link zur Aufgabe kopieren' : 'Copy exercise link'}
-  </button><span role="status">{status}</span></div>;
+  </button><span role="status">{status === 'copied' ? (de ? 'Link kopiert' : 'Link copied') : status ? link : ''}</span></div>;
 }
 
 export function Challenge({ lang }) {

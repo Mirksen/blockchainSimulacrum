@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { useId, useState } from 'react';
 import { hint } from '../lib/hints/labs';
 import { runBatch } from '../lib/doubleSpendLab';
@@ -23,41 +24,39 @@ export function ShippingQuestion({ random, guided }) {
   }
 
   return <details className="shipping-question" open={!guided}>
-    <summary {...hint('shipping.question')}>Would you ship the order now?</summary>
-    <p>The buyer has 25% of the mining power. You can see the payment, but no block includes it yet.</p>
+    <summary {...hint('shipping.question')}>{t('Would you ship the order now?')}</summary>
+    <p>{t('The buyer has 25% of the mining power. You can see the payment, but no block includes it yet.')}</p>
     <fieldset disabled={Boolean(results)}>
-      <legend>When would you ship?</legend>
-      {['Ship now', 'Wait for six confirmations'].map((option, index) =>
-        <label key={option} {...hint('shipping.choice', index)}><input type="radio" name={name} checked={choice === option}
-          onChange={() => setChoice(option)} /> {option}</label>)}
+      <legend>{t('When would you ship?')}</legend>
+      {[t('Ship now'), t('Wait for six confirmations')].map((option, index) =>
+        <label key={index} {...hint('shipping.choice', index)}><input type="radio" name={name} checked={choice === index}
+          onChange={() => setChoice(index)} /> {option}</label>)}
     </fieldset>
-    <label htmlFor={name}>Why? Write your reason here or say it aloud.</label>
+    <label htmlFor={name}>{t('Why? Write your reason here or say it aloud.')}</label>
     <textarea {...hint('shipping.reason')} id={name} value={reason} rows={2} maxLength={500} readOnly={Boolean(results)}
-      placeholder="Your reason stays on this page." onChange={event => setReason(event.target.value)} />
+      placeholder={t('Your reason stays on this page.')} onChange={event => setReason(event.target.value)} />
     <div className="double-spend-options">
-      <span className="hint-wrap" {...hint('shipping.compare', choice)}>
-        <button type="button" className="btn btn-default" disabled={!choice} {...hint('shipping.compare', choice)} onClick={compare}>
-          {results ? 'Run the comparison again' : 'Compare 100 orders each'}
+      <span className="hint-wrap" {...hint('shipping.compare', choice !== null)}>
+        <button type="button" className="btn btn-default" disabled={choice === null} {...hint('shipping.compare', choice !== null)} onClick={compare}>
+          {results ? t('Run the comparison again') : t('Compare 100 orders each')}
         </button>
       </span>
       {results && <button type="button" className="btn btn-transparent" {...hint('shipping.reset')} onClick={() => {
         setResults(null);
         setReason('');
         setChoice(null);
-      }}>Start over</button>}
+      }}>{t('Start over')}</button>}
     </div>
-    {results && <section aria-label="Shipping comparison" aria-live="polite">
-      <h3>Payments reversed in this simulation</h3>
+    {results && <section aria-label={t('Shipping comparison')} aria-live="polite">
+      <h3>{t('Payments reversed in this simulation')}</h3>
       {results.map((count, i) => <div key={i} className="shipping-result">
-        <span>{i === 0 ? 'Ship now' : 'Wait for six confirmations'}</span>
-        <strong>{count} of {COUNT}</strong>
-        <meter aria-label={i === 0 ? 'Reversed when shipping now' : 'Reversed after six confirmations'}
+        <span>{i === 0 ? t('Ship now') : t('Wait for six confirmations')}</span>
+        <strong>{count} {t('of')} {COUNT}</strong>
+        <meter aria-label={i === 0 ? t('Reversed when shipping now') : t('Reversed after six confirmations')}
           min={0} max={COUNT} value={count} />
       </div>)}
-      <p>Each confirmation adds work to the chain containing your payment. With a quarter of the mining power,
-        the buyer usually falls further behind as you wait. A reversal is still possible, even if you saw zero this time.</p>
-      <p><strong>You chose to {choice.toLowerCase()}.</strong> Would you make the same choice for a more expensive order?
-        Explain what the buyer would have to do to undo that payment.</p>
+      <p>{t('Each confirmation adds work to the chain containing your payment. With a quarter of the mining power, the buyer usually falls further behind as you wait. A reversal is still possible, even if you saw zero this time.')}</p>
+      <p><strong>{choice === 0 ? t('You chose to ship now.') : t('You chose to wait for six confirmations.')}</strong> {t('Would you make the same choice for a more expensive order? Explain what the buyer would have to do to undo that payment.')}</p>
     </section>}
   </details>;
 }

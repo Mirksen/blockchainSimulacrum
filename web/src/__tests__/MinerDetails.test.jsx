@@ -100,7 +100,7 @@ describe('ZeroHistogram', () => {
   it('compares the counts with what chance predicts, the last bucket holding the rest', () => {
     render(<ZeroHistogram counts={[1500, 90, 8, 1, 1, 0, 0, 0, 0]} difficulty={3} />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
-      'Attempts by leading zeros: 0 zeros 1,500, expected 1,500; 1 zeros 90, expected 94; 2 zeros 8, expected 6; 3+ zeros 2, expected 0');
+      'Attempts by leading zeros: 0 zeros 1,500, expected 1,500; 1 zero 90, expected 94; 2 zeros 8, expected 6; 3+ zeros 2, expected 0');
   });
 });
 

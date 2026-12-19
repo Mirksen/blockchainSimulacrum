@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '../../i18n.js';
 import { Modal } from '../Modal';
 
 // Keep the housing and its facts together. The origin may have scrolled away
@@ -29,7 +30,7 @@ export function BlockInspector({ label, origin, model, onClose, children }) {
   }
   return <Modal label={label} onClose={close}>
     <div className="pan-inspector" ref={box}>
-      <button className="pan-x" aria-label="Close block" onClick={close}>×</button>
+      <button className="pan-x" aria-label={t('Close block')} onClick={close}>×</button>
       {model}
       <div className="wb-selected">{children}</div>
     </div>

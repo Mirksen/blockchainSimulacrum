@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { telemetry } from '../lib/telemetry';
+import { locale, t } from '../i18n.js';
 import { textHash, textTargetMet, searchText } from '../lib/textHash';
 import { changedPositions } from '../lib/hashLab';
 import { hint, term } from '../lib/hints/labs';
@@ -94,60 +95,67 @@ export function TextHashLab({ onHeaders, onClose }) {
       setStatus('error');
     }
   }
-  const feedback = searching ? `Trying numbers… ${attempts.toLocaleString()} hashes checked.`
-    : status === 'found' ? `The computer found a match in ${attempts.toLocaleString()} ${attempts === 1 ? 'attempt' : 'attempts'}. Check the text and its hash above.`
-    : status === 'stopped' ? `Stopped after ${attempts.toLocaleString()} attempts. The last text stays above.`
-    : status === 'exhausted' ? 'No match in 50,000 attempts. Change the text and try again.'
-    : status === 'error' ? 'The search could not finish. Your text is safe. Try again or keep editing by hand.'
-    : met && text.length ? `Match: this hash starts with ${'0'.repeat(zeros)}.`
-    : `Change the text until its hash starts with ${'0'.repeat(zeros)}. Try your name, then your name 1, your name 2…`;
+  const n = attempts.toLocaleString(locale());
+  const target = '0'.repeat(zeros);
+  const feedback = searching ? t('Trying numbers… {n} hashes checked.', { n })
+    : status === 'found' ? (attempts === 1
+      ? t('The computer found a match in {n} attempt. Check the text and its hash above.', { n })
+      : t('The computer found a match in {n} attempts. Check the text and its hash above.', { n }))
+    : status === 'stopped' ? (attempts === 1 ? t('Stopped after one attempt. The last text stays above.')
+      : t('Stopped after {n} attempts. The last text stays above.', { n }))
+    : status === 'exhausted' ? t('No match in 50,000 attempts. Change the text and try again.')
+    : status === 'error' ? t('The search could not finish. Your text is safe. Try again or keep editing by hand.')
+    : met && text.length ? t('Match: this hash starts with {target}.', { target })
+    : t('Change the text until its hash starts with {target}. Try your name, then your name 1, your name 2…', { target });
 
   return <section className="hash-lab text-hash-lab" aria-labelledby="text-hash-title">
     <header className="hash-lab-header">
-      <div><h2 id="text-hash-title">Mine by hand</h2>
-        <p>Type some text to see its SHA-256 fingerprint.</p></div>
-      <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose?.(); }}>Back to Panorama</button>
+      <div><h2 id="text-hash-title">{t('Mine by hand')}</h2>
+        <p>{t('Type some text to see its SHA-256 fingerprint.')}</p></div>
+      <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose?.(); }}>{t('Back to Panorama')}</button>
     </header>
     <div className="hash-lab-workbench">
       <div className="hash-lab-inputs">
-        <label htmlFor="text-hash-input">Your text</label>
-        <textarea id="text-hash-input" value={text} maxLength={1000} rows={3} placeholder="Type your name"
+        <label htmlFor="text-hash-input">{t('Your text')}</label>
+        <textarea id="text-hash-input" value={text} maxLength={1000} rows={3} placeholder={t('Type your name')}
           aria-describedby="text-hash-help" {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
-        <p id="text-hash-help" className="hash-lab-help">Change one letter, then change it back. The original hash returns. Even spaces count.</p>
-        <p className="text-hash-rule">Your challenge: make the hash start with <strong>{'0'.repeat(zeros)}</strong>.</p>
-        <p className="hash-lab-help">Try adding a number: your name 1, your name 2, your name 3… There is no known shortcut to picking a matching input.</p>
+        <p id="text-hash-help" className="hash-lab-help">{t('Change one letter, then change it back. The original hash returns. Even spaces count.')}</p>
+        <p className="text-hash-rule">{t('Your challenge: make the hash start with {target}.', { target: <strong>{target}</strong> })}</p>
+        <p className="hash-lab-help">{t('Try adding a number: your name 1, your name 2, your name 3… There is no known shortcut to picking a matching input.')}</p>
       </div>
       <div className="hash-lab-output">
-        <HashReadout hash={hash} label="SHA-256 hash" changed={changed} zeros={zeros}>
-          <h3 {...term('lab.text.hash')}>SHA-256 hash</h3>
-          <span className={met ? 'hash-lab-target-met' : ''}>{met ? 'Target met' : 'Looking for ' + '0'.repeat(zeros)}</span>
+        <HashReadout hash={hash} label={t('SHA-256 hash')} changed={changed} zeros={zeros}>
+          <h3 {...term('lab.text.hash')}>{t('SHA-256 hash')}</h3>
+          <span className={met ? 'hash-lab-target-met' : ''}>{met ? t('Target met') : 'Looking for ' + '0'.repeat(zeros)}</span>
         </HashReadout>
-        <p className="hash-lab-comparison">Always 64 hex characters. The same text always gives the same hash.</p>
-        <p className="hash-lab-help">Exactly the text above, hashed once with SHA-256. You can check it in any SHA-256 text tool.</p>
+        <p className="hash-lab-comparison">{t('Always 64 hex characters. The same text always gives the same hash.')}</p>
+        <p className="hash-lab-help">{t('Exactly the text above, hashed once with SHA-256. You can check it in any SHA-256 text tool.')}</p>
       </div>
     </div>
     <p className="hash-lab-feedback" role="status">{feedback}</p>
-    {proof && <section className="text-hash-proof" aria-label="Your first proof of work">
-      <h3>You mined by hand</h3>
-      <p>You found text whose hash starts with <strong>0</strong>. Finding it takes trial and error; checking it takes one hash.</p>
-      <p>Found on try {proof.tries.toLocaleString()}.{proof.tries <= LUCKY_TRIES && ` That was a lucky roll: on average it takes ${AVERAGE_TRIES} tries.`}</p>
-      <details><summary {...hint('lab.text.proof')}>Your first proof</summary><pre>{proof.text}</pre><code>{proof.hash}</code></details>
-      <p>A number changed for each attempt is called a <span {...term('lab.text.nonce')}>nonce</span>. A miner automates these attempts.
-        The required zeros set the <span {...term('lab.text.difficulty')}>difficulty</span>.</p>
+    {proof && <section className="text-hash-proof" aria-label={t('Your first proof of work')}>
+      <h3>{t('You mined by hand')}</h3>
+      <p>{t('You found text whose hash starts with {zero}. Finding it takes trial and error; checking it takes one hash.', { zero: <strong>0</strong> })}</p>
+      <p>{t('Found on try {n}.', { n: proof.tries.toLocaleString(locale()) })}{proof.tries <= LUCKY_TRIES && <> {t('That was a lucky roll: on average it takes {n} tries.', { n: AVERAGE_TRIES })}</>}</p>
+      <details><summary {...hint('lab.text.proof')}>{t('Your first proof')}</summary><pre>{proof.text}</pre><code>{proof.hash}</code></details>
+      <p>{t('A number changed for each attempt is called a {nonce}. A miner automates these attempts. The required zeros set the {difficulty}.', {
+        nonce: <span {...term('lab.text.nonce')}>{t('nonce')}</span>,
+        difficulty: <span {...term('lab.text.difficulty')}>{t('difficulty')}</span>
+      })}</p>
       <div className="text-hash-actions">
         <button className="btn btn-emphasized" disabled={!text.length}
           {...hint(searching ? 'lab.text.stop' : 'lab.text.automate')}
-          onClick={searching ? stopSearch : automate}>{searching ? 'Stop trying' : 'Try automatically'}</button>
+          onClick={searching ? stopSearch : automate}>{searching ? t('Stop trying') : t('Try automatically')}</button>
         <button className="btn btn-default" {...hint('lab.text.harder')} disabled={zeros === 2}
-          onClick={() => { cancel(); setZeros(2); setStatus('idle'); setAttempts(0); }}>Try two zeros</button>
+          onClick={() => { cancel(); setZeros(2); setStatus('idle'); setAttempts(0); }}>{t('Try two zeros')}</button>
         <button className="btn btn-default" {...hint('lab.text.headers')}
-          onClick={() => { cancel(); onHeaders?.(); }}>Continue to block mining</button>
+          onClick={() => { cancel(); onHeaders?.(); }}>{t('Continue to block mining')}</button>
       </div>
-      {zeros === 2 && <p className="hash-lab-help">Two zeros are about 16 times rarer per try than one. This is an average, not a promise about this search. Changing the target leaves the text and hash unchanged.</p>}
+      {zeros === 2 && <p className="hash-lab-help">{t('Two zeros are about 16 times rarer per try than one. This is an average, not a promise about this search. Changing the target leaves the text and hash unchanged.')}</p>}
     </section>}
     <footer className="text-hash-actions text-hash-footer">
-      <button className="btn btn-transparent" {...hint('lab.text.reset')} onClick={reset}>Reset text experiment</button>
-      {!proof && <button className="btn btn-transparent" {...hint('lab.text.headers')} onClick={() => onHeaders?.()}>Explore block headers</button>}
+      <button className="btn btn-transparent" {...hint('lab.text.reset')} onClick={reset}>{t('Reset text experiment')}</button>
+      {!proof && <button className="btn btn-transparent" {...hint('lab.text.headers')} onClick={() => onHeaders?.()}>{t('Explore block headers')}</button>}
     </footer>
   </section>;
 }

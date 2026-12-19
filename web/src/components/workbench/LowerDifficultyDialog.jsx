@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react';
+import { t } from '../../i18n.js';
 import './SettingsDialog.css';
 import './LowerDifficultyDialog.css';
 
@@ -17,24 +18,24 @@ export function LowerDifficultyDialog({ from, to, blockCount, onConfirm, onCance
     keep.current.focus(); // after showModal: React's autoFocus would run before the dialog opens
     return () => dialog.close();
   }, []);
-  const blocks = blockCount === 1 ? '1 mined block' : `${blockCount} mined blocks`;
+  const blocks = blockCount === 1
+    ? t('1 mined block')
+    : t('{blockCount} mined blocks', { blockCount });
   return (
     <dialog ref={ref} className="settings-dialog lower-difficulty" aria-labelledby={titleId} aria-describedby={textId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel?.(); }}
       onClick={event => { if (event.target === event.currentTarget) onCancel?.(); }}>
       <div className="settings-dialog-panel">
         <div className="settings-dialog-head">
-          <h2 id={titleId}>Lowering the difficulty starts a new chain</h2>
+          <h2 id={titleId}>{t('Lowering the difficulty starts a new chain')}</h2>
         </div>
         <div id={textId} className="lower-difficulty-text">
-          <p>Going from {from} to {to} leading zeros removes the {blocks}, their transactions and any wallets or miners
-            you added. The simulator starts again from the genesis block at difficulty {to}; your other settings stay.</p>
-          <p>Why: blocks at a lower difficulty take less work. Without a new chain, easy blocks could make a chain longer
-            than one that took more work, and the longest chain would no longer be the one with the most work.</p>
+          <p>{t('Going from {from} to {to} leading zeros removes the {blocks}, their transactions and any wallets or miners you added. The simulator starts again from the genesis block at difficulty {to}; your other settings stay.', { from, to, blocks })}</p>
+          <p>{t('Why: blocks at a lower difficulty take less work. Without a new chain, easy blocks could make a chain longer than one that took more work, and the longest chain would no longer be the one with the most work.')}</p>
         </div>
         <div className="settings-dialog-foot lower-difficulty-foot">
-          <button type="button" className="settings-dialog-done" ref={keep} onClick={() => onCancel?.()}>Keep chain</button>
-          <button type="button" className="lower-difficulty-confirm" onClick={() => onConfirm?.()}>Start new chain at {to}</button>
+          <button type="button" className="settings-dialog-done" ref={keep} onClick={() => onCancel?.()}>{t('Keep chain')}</button>
+          <button type="button" className="lower-difficulty-confirm" onClick={() => onConfirm?.()}>{t('Start new chain at {to}', { to })}</button>
         </div>
       </div>
     </dialog>

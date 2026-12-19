@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { t } from '../../i18n.js';
 import { fingerprintOf, OUTLINE } from '../../lib/fingerprintArt';
 
 // The drawn fingerprint of a SHA-256 hash (lib/fingerprintArt.js). The ring color takes
@@ -9,7 +10,7 @@ export function Fingerprint({ hash, size = 120, className = '' }) {
   const art = fingerprintOf(hash);
   const box = `${-OUTLINE.rx - 4} ${-OUTLINE.ry - 4} ${OUTLINE.rx * 2 + 8} ${OUTLINE.ry * 2 + 8}`;
   return (
-    <svg className={`basics-fingerprint ${className}`.trim()} role="img" aria-label={`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`}
+    <svg className={`basics-fingerprint ${className}`.trim()} role="img" aria-label={t('Drawn fingerprint of the hash starting {prefix}', { prefix: hash.slice(0, 8) })}
       viewBox={box} width={size} height={Math.round(size * (OUTLINE.ry + 4) / (OUTLINE.rx + 4))} style={{ '--fp-hue': art.hue }}>
       <defs>
         <clipPath id={clip}><ellipse cx="0" cy="0" rx={OUTLINE.rx} ry={OUTLINE.ry} /></clipPath>

@@ -1,8 +1,9 @@
+import { locale, t } from '../i18n.js';
 import { useId, useState } from 'react';
 import { CONFIRMATIONS, GIVE_UP_BEHIND, SHARES, reversalChance, runAttempt, runBatch } from '../lib/doubleSpendLab';
 import { createHints } from '../lib/hints';
-import { ShippingQuestion } from './ShippingQuestion';
 import { LabBlock } from './LabBlock';
+import { ShippingQuestion } from './ShippingQuestion';
 import { CoachMark } from './workbench/CoachMark';
 import './DoubleSpendExperiment.css';
 
@@ -12,27 +13,27 @@ const ROW_LIMIT = 16;
 const ROW_HEAD = 6; // Covers the ship marker, which comes after at most 6 honest blocks.
 const ROW_TAIL = 8;
 
-const blocksText = count => `${count} ${count === 1 ? 'block' : 'blocks'}`;
-const confirmationsText = count => `${count} ${count === 1 ? 'confirmation' : 'confirmations'}`;
-const percent = value => `${(value * 100).toFixed(2)} %`;
+const blocksText = count => `${count} ${count === 1 ? t('block') : t('blocks')}`;
+const confirmationsText = count => `${count} ${count === 1 ? t('confirmation') : t('confirmations')}`;
+const percent = value => `${(value * 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 
 const { hint, term } = createHints({
-  share: { title: 'Attacker hash share', text: 'The attacker’s part of all hash power. Each new block goes to the attacker with this chance, otherwise to the honest network.' },
-  'share-option': share => ({ text: `Give the attacker ${share} % of the hash power. The next runs use this share; results for each setting are kept apart in the table.` }),
-  confirmations: { title: 'Confirmations', text: 'The number of honest blocks that hold or build on the payment. The merchant ships the goods once the honest chain has this many.' },
+  share: { get title() { return t('Attacker hash share'); }, get text() { return t('The attacker’s part of all hash power. Each new block goes to the attacker with this chance, otherwise to the honest network.'); } },
+  'share-option': share => ({ text: t('Give the attacker {p0} % of the hash power. The next runs use this share; results for each setting are kept apart in the table.', { p0: share }) }),
+  confirmations: { get title() { return t('Confirmations'); }, get text() { return t('The number of honest blocks that hold or build on the payment. The merchant ships the goods once the honest chain has this many.'); } },
   'confirmations-option': count => ({ text: count === 0
-    ? 'The merchant ships as soon as the payment is broadcast, before any block holds it.'
-    : `The merchant ships once ${count === 1 ? 'the block holding the payment is' : `${count} honest blocks are`} on the honest chain.` }),
-  run: { text: `Draw blocks one by one until the attacker wins or gives up ${GIVE_UP_BEHIND} blocks behind. The attempt is drawn below and added to the table.` },
-  batch: { text: `Run ${BATCH} attempts with these settings and add them to the table. The drawing keeps your last single attempt.` },
-  clear: { text: 'Remove every row from the results table. Your settings and the last attempt stay.' },
-  honest: { title: 'Honest chain', text: 'The chain the merchant sees. Its first block holds the payment to the merchant.' },
-  attacker: { title: 'Attacker’s secret chain', text: 'Blocks the attacker mines without showing them. Its first block pays the same coin back to the attacker, so only one of the two chains can count.' },
-  ship: { title: 'Merchant ships', text: 'The moment the merchant hands over the goods. From here on, a secret chain with more work would undo the payment.' },
-  hidden: { text: 'Blocks in the middle of a long row are not drawn. The row’s count includes them.' },
-  reversed: { title: 'Reversed', text: 'Attempts in which the secret chain got more work than the honest chain after the merchant shipped. The payment was then undone.' },
-  observed: { title: 'Observed', text: 'Reversed attempts divided by all attempts at this setting. It wobbles with luck and settles as attempts add up.' },
-  model: { title: 'Model estimate', text: `The calculated chance for an attacker who never gives up. Here the attacker stops ${GIVE_UP_BEHIND} blocks behind, so observed values can be a little lower.` }
+    ? t('The merchant ships as soon as the payment is broadcast, before any block holds it.')
+    : t('The merchant ships once {p0} on the honest chain.', { p0: count === 1 ? t('the block holding the payment is') : t('{p0} honest blocks are', { p0: count }) }) }),
+  run: { get text() { return t('Draw blocks one by one until the attacker wins or gives up {p0} blocks behind. The attempt is drawn below and added to the table.', { p0: GIVE_UP_BEHIND }); } },
+  batch: { get text() { return t('Run {p0} attempts with these settings and add them to the table. The drawing keeps your last single attempt.', { p0: BATCH }); } },
+  clear: { get text() { return t('Remove every row from the results table. Your settings and the last attempt stay.'); } },
+  honest: { get title() { return t('Honest chain'); }, get text() { return t('The chain the merchant sees. Its first block holds the payment to the merchant.'); } },
+  attacker: { get title() { return t('Attacker’s secret chain'); }, get text() { return t('Blocks the attacker mines without showing them. Its first block pays the same coin back to the attacker, so only one of the two chains can count.'); } },
+  ship: { get title() { return t('Merchant ships'); }, get text() { return t('The moment the merchant hands over the goods. From here on, a secret chain with more work would undo the payment.'); } },
+  hidden: { get text() { return t('Blocks in the middle of a long row are not drawn. The row’s count includes them.'); } },
+  reversed: { get title() { return t('Reversed'); }, get text() { return t('Attempts in which the secret chain got more work than the honest chain after the merchant shipped. The payment was then undone.'); } },
+  observed: { get title() { return t('Observed'); }, get text() { return t('Reversed attempts divided by all attempts at this setting. It wobbles with luck and settles as attempts add up.'); } },
+  model: { get title() { return t('Model estimate'); }, get text() { return t('The calculated chance for an attacker who never gives up. Here the attacker stops {p0} blocks behind, so observed values can be a little lower.', { p0: GIVE_UP_BEHIND }); } }
 });
 
 function defaultRandom() {
@@ -60,17 +61,18 @@ function rowItems(count, kind, shipAt) {
 function ChainRow({ id, kind, label, count, shipAt }) {
   return <div className={`double-spend-row is-${kind}`}>
     <h4><span id={id} {...term(kind)}>{label}</span> <span className="double-spend-count">{blocksText(count)}</span></h4>
-    {count === 0 && shipAt === null ? <p className="double-spend-empty">No blocks</p>
+    {count === 0 && shipAt === null ? <p className="double-spend-empty">{t('No blocks')}</p>
       : <ol className="double-spend-chips" aria-labelledby={id}>
         {rowItems(count, kind, shipAt).map(item => item.ship
-          ? <li key={item.key} className="double-spend-ship"><span {...term('ship')}>Merchant ships</span></li>
+          ? <li key={item.key} className="double-spend-ship"><span {...term('ship')}>{t('Merchant ships')}</span></li>
           : item.hidden !== undefined
-            ? <li key={item.key} className="double-spend-gap"><span {...term('hidden')}>{item.hidden} more</span></li>
+            ? <li key={item.key} className="double-spend-gap"><span {...term('hidden')}>{item.hidden} {t('more')}</span></li>
             : <li key={item.key} className={`double-spend-chip${item.number === 1 ? ' is-payment' : ''}`}
-              aria-label={item.number === 1 ? `Block 1, ${kind === 'honest' ? 'pays the merchant' : 'pays the coin back'}` : `Block ${item.number}`}>
+              aria-label={item.number === 1 ? t('Block 1, {p0}', { p0: kind === 'honest' ? t('pays the merchant') : t('pays the coin back') }) : t('Block {p0}', { p0: item.number })}>
               <LabBlock context={label} position={item.number}>
-                <p>{kind === 'honest' ? 'Block 1 pays the merchant.' : 'Block 1 pays the coin back to the attacker.'}</p>
-                <p>{count - item.number + 1} of {count} blocks from here to the tip, including this one.</p>
+                <p>{kind === 'honest' ? t('Block 1 pays the merchant.') : t('Block 1 pays the coin back to the attacker.')}</p>
+                <p>{count === 1 ? t('This is the only block on this branch.')
+                  : t('{remaining} of {count} blocks from here to the tip, including this one.', { remaining: count - item.number + 1, count })}</p>
               </LabBlock>
             </li>)}
       </ol>}
@@ -83,7 +85,7 @@ export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = de
   const [confirmations, setConfirmations] = useState(0);
   const [last, setLast] = useState(null);
   const [results, setResults] = useState([]);
-  const [status, setStatus] = useState('Choose the settings, then run one attempt.');
+  const [status, setStatus] = useState(() => () => t('Choose the settings, then run one attempt.'));
 
   function record(attempts, reversed) {
     setResults(rows => {
@@ -100,15 +102,15 @@ export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = de
   function runOne() {
     const attempt = runAttempt({ share, confirmations, random });
     setLast({ ...attempt, share, confirmations });
-    setStatus(attempt.reversed
-      ? 'Payment reversed: the secret chain had more work after the merchant shipped.'
-      : `The attacker gave up ${GIVE_UP_BEHIND} blocks behind. The payment stays.`);
+    setStatus(() => () => attempt.reversed
+      ? t('Payment reversed: the secret chain had more work after the merchant shipped.')
+      : t('The attacker gave up {p0} blocks behind. The payment stays.', { p0: GIVE_UP_BEHIND }));
     record(1, attempt.reversed ? 1 : 0);
   }
 
   function runMany() {
     const batch = runBatch({ share, confirmations, count: BATCH, random });
-    setStatus(`${BATCH} attempts at ${share} % and ${confirmationsText(confirmations)}: ${batch.reversed} reversed.`);
+    setStatus(() => () => t('{p0} attempts at {p1} % and {p2}: {p3} reversed.', { p0: BATCH, p1: share, p2: confirmationsText(confirmations), p3: batch.reversed }));
     record(batch.attempts, batch.reversed);
   }
 
@@ -116,69 +118,69 @@ export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = de
 
   return <div className="double-spend">
     <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
-    <h3>Try your own settings</h3>
+    <h3>{t('Try your own settings')}</h3>
     <div className="double-spend-settings">
       <fieldset className="double-spend-group">
-        <legend><span {...term('share')}>Attacker hash share</span></legend>
+        <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>
         <div className="double-spend-options">
           {SHARES.map(value => <button key={value} type="button" className="btn btn-default" aria-pressed={share === value}
             {...hint('share-option', value)} onClick={() => setShare(value)}>{value} %</button>)}
         </div>
       </fieldset>
       <fieldset className="double-spend-group">
-        <legend><span {...term('confirmations')}>Merchant waits for</span></legend>
+        <legend><span {...term('confirmations')}>{t('Merchant waits for')}</span></legend>
         <div className="double-spend-options">
           {CONFIRMATIONS.map(value => <button key={value} type="button" className="btn btn-default" aria-pressed={confirmations === value}
             aria-label={confirmationsText(value)} {...hint('confirmations-option', value)} onClick={() => setConfirmations(value)}>{value}</button>)}
-          <span className="double-spend-unit" aria-hidden="true">confirmations</span>
+          <span className="double-spend-unit" aria-hidden="true">{t('confirmations')}</span>
         </div>
       </fieldset>
     </div>
 
     <div className="double-spend-actions">
       <CoachMark target="chain-lab.confirmations-run" coach={coach}>
-        <button type="button" className="btn btn-emphasized" {...hint('run')} onClick={runOne}>Run one attempt</button>
+        <button type="button" className="btn btn-emphasized" {...hint('run')} onClick={runOne}>{t('Run one attempt')}</button>
       </CoachMark>
       <CoachMark target="chain-lab.confirmations-batch" coach={coach}>
-        <button type="button" className="btn btn-default" {...hint('batch')} onClick={runMany}>Run {BATCH} attempts</button>
+        <button type="button" className="btn btn-default" {...hint('batch')} onClick={runMany}>{t('Run')} {BATCH} {t('attempts')}</button>
       </CoachMark>
     </div>
-    <p className="double-spend-status" role="status">{status}</p>
+    <p className="double-spend-status" role="status">{status()}</p>
 
     <section className="double-spend-last" aria-labelledby={`${id}-last`}>
-      <h3 id={`${id}-last`}>Last attempt</h3>
+      <h3 id={`${id}-last`}>{t('Last attempt')}</h3>
       {last ? <>
-        <p className="double-spend-summary">{last.share} % attacker · merchant waits for {confirmationsText(last.confirmations)} ·{' '}
-          <strong className={last.reversed ? 'is-reversed' : 'is-kept'}>{last.reversed ? 'Payment reversed' : 'Payment stays'}</strong></p>
-        <ChainRow id={`${id}-honest`} kind="honest" label="Honest chain · pays the merchant" count={last.honest} shipAt={last.confirmations} />
-        <ChainRow id={`${id}-attacker`} kind="attacker" label="Attacker’s secret chain · pays the coin back" count={last.attacker} shipAt={null} />
-        <p className="double-spend-summary">When the merchant shipped, the secret chain had {blocksText(atShip)}.</p>
-      </> : <p className="double-spend-empty">No attempt yet.</p>}
+        <p className="double-spend-summary">{last.share} {t('% attacker · merchant waits for')} {confirmationsText(last.confirmations)} ·{' '}
+          <strong className={last.reversed ? 'is-reversed' : 'is-kept'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</strong></p>
+        <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last.honest} shipAt={last.confirmations} />
+        <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last.attacker} shipAt={null} />
+        <p className="double-spend-summary">{t('When the merchant shipped, the secret chain had')} {blocksText(atShip)}.</p>
+      </> : <p className="double-spend-empty">{t('No attempt yet.')}</p>}
     </section>
 
     {results.length > 0 && <div className="double-spend-results">
       <table>
-        <caption>Results this visit</caption>
+        <caption>{t('Results this visit')}</caption>
         <thead><tr>
-          <th scope="col"><span {...term('share')}>Attacker hash share</span></th>
-          <th scope="col"><span {...term('confirmations')}>Confirmations</span></th>
-          <th scope="col">Attempts</th>
-          <th scope="col"><span {...term('reversed')}>Reversed</span></th>
-          <th scope="col"><span {...term('observed')}>Observed</span></th>
-          <th scope="col"><span {...term('model')}>Model estimate</span></th>
+          <th scope="col"><span {...term('share')}>{t('Attacker hash share')}</span></th>
+          <th scope="col"><span {...term('confirmations')}>{t('Confirmations')}</span></th>
+          <th scope="col">{t('Attempts')}</th>
+          <th scope="col"><span {...term('reversed')}>{t('Reversed')}</span></th>
+          <th scope="col"><span {...term('observed')}>{t('Observed')}</span></th>
+          <th scope="col"><span {...term('model')}>{t('Model estimate')}</span></th>
         </tr></thead>
         <tbody>{results.map(row => <tr key={`${row.share}-${row.confirmations}`}>
           <th scope="row">{row.share} %</th>
           <td>{row.confirmations}</td>
-          <td>{row.attempts.toLocaleString('en')}</td>
-          <td>{row.reversed.toLocaleString('en')}</td>
+          <td>{row.attempts.toLocaleString(locale())}</td>
+          <td>{row.reversed.toLocaleString(locale())}</td>
           <td>{percent(row.reversed / row.attempts)}</td>
           <td>{percent(reversalChance(row.share, row.confirmations))}</td>
         </tr>)}</tbody>
       </table>
-      <button type="button" className="btn btn-transparent" {...hint('clear')} onClick={() => { setResults([]); onLessonEvent?.({ type: 'lesson_reset' }); }}>Clear results</button>
+      <button type="button" className="btn btn-transparent" {...hint('clear')} onClick={() => { setResults([]); onLessonEvent?.({ type: 'lesson_reset' }); }}>{t('Clear results')}</button>
     </div>}
 
-    <p className="chain-lab-note">Blocks are drawn by hash share: each new block goes to the attacker with the chance of its share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here the attacker gives up {GIVE_UP_BEHIND} blocks behind.</p>
+    <p className="chain-lab-note">{t('Blocks are drawn by hash share: each new block goes to the attacker with the chance of its share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here the attacker gives up')} {GIVE_UP_BEHIND} {t('blocks behind.')}</p>
   </div>;
 }

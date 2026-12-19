@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
+import { locale, t } from '../i18n.js';
+import { MAX_NONCE } from '../lib/blockHeader';
 import { inspectChain, remineBlock, sampleChain } from '../lib/chainLab';
 import { SEARCH_LIMIT } from '../lib/hashLab';
 import { LessonLink } from './LessonLink';
@@ -16,26 +18,45 @@ import { hint, term } from '../lib/hints/labs';
 import { experimentOf } from '../lib/missions';
 import './ChainLab.css';
 
-const TITLES = { repair: 'Change the past. Follow the links.', fork: 'Competing branches', nodes: 'Two nodes',
-  confirmations: 'Double spend and confirmations', merkle: 'Prove a payment', keys: 'Keys and signatures' };
+const TITLES = { get repair() { return t('Change the past. Follow the links.'); }, get fork() { return t('Competing branches'); }, get nodes() { return t('Two nodes'); },
+  get confirmations() { return t('Double spend and confirmations'); }, get merkle() { return t('Prove a payment'); }, get keys() { return t('Keys and signatures'); } };
 const INTROS = {
-  nodes: 'How do two computers agree on a chain? Deliver the same valid blocks in a different order and compare the two local histories.',
-  repair: 'Can you change an old block without anyone noticing? Each block stores the previous block’s hash.',
-  fork: 'Explore which valid history this local network model follows, and why.',
-  confirmations: 'A buyer pays you, then secretly builds another chain that pays the same coin back to them. If their chain gets ahead after you ship, you lose the payment.',
-  merkle: 'Use a block header and a few sibling hashes to check that a payment is in the block.',
-  keys: 'A private key signs a payment; anyone can check the signature with the matching public key.'
+  get nodes() { return t('How do two computers agree on a chain? Deliver the same valid blocks in a different order and compare the two local histories.'); },
+  get repair() { return t('Can you change an old block without anyone noticing? Each block stores the previous block’s hash.'); },
+  get fork() { return t('Explore which valid history this local network model follows, and why.'); },
+  get confirmations() { return t('A buyer pays you, then secretly builds another chain that pays the same coin back to them. If their chain gets ahead after you ship, you lose the payment.'); },
+  get merkle() { return t('Use a block header and a few sibling hashes to check that a payment is in the block.'); },
+  get keys() { return t('A private key signs a payment; anyone can check the signature with the matching public key.'); }
 };
 
 // A stale link breaks this block, not its stored seal. A descendant can
 // still have both an intact seal and a matching link.
 function repairDisplay(check) {
-  if (check.valid) return { tone: 'intact', caption: 'Sealed' };
-  if (check.error) return { tone: 'broken', caption: 'Invalid nonce' };
-  if (!check.hashMatches) return { tone: 'broken', caption: 'Hash mismatch', lifted: true };
-  if (!check.linkMatches) return { tone: 'broken', caption: 'Broken link' };
-  if (!check.workValid) return { tone: 'broken', caption: 'Target missed' };
-  return { tone: 'dependent', caption: 'Built on a broken block' };
+  if (check.valid) return { tone: 'intact', caption: t('Sealed') };
+  if (check.error) return { tone: 'broken', caption: t('Invalid nonce') };
+  if (!check.hashMatches) return { tone: 'broken', caption: t('Hash mismatch'), lifted: true };
+  if (!check.linkMatches) return { tone: 'broken', caption: t('Broken link') };
+  if (!check.workValid) return { tone: 'broken', caption: t('Target missed') };
+  return { tone: 'dependent', caption: t('Built on a broken block') };
+}
+
+function feedbackText({ type, block, attempts }) {
+  const n = attempts?.toLocaleString(locale());
+  switch (type) {
+    case 'edit': return t('Input changed. Re-mine the block to update its stored hash and link.');
+    case 'reset': return t('Example restored. Change the first block to start again.');
+    case 'search': return t('Re-mining Block {block}… {n} candidates checked.', { block, n });
+    case 'found': return attempts === 1
+      ? t('Block {block} re-mined in 1 attempt. Other blocks are unchanged; check the next link.', { block })
+      : t('Block {block} re-mined in {n} attempts. Other blocks are unchanged; check the next link.', { block, n });
+    case 'stopped': return attempts === 1
+      ? t('Stopped after 1 attempt. No stored block was changed.')
+      : t('Stopped after {n} attempts. No stored block was changed.', { n });
+    case 'miss': return attempts === 1
+      ? t('No match after 1 attempt. No stored block was changed.')
+      : t('No match after {n} attempts. No stored block was changed.', { n });
+    default: return t('Change Block 1’s data, then re-mine the blocks in order.');
+  }
 }
 
 export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = null, experiment, onExperimentChange, proofSource = null, onUseExample }) {
@@ -57,7 +78,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
   const [searching, setSearching] = useState(null);
   if (shownExperiment !== 'repair' && searching !== null) setSearching(null);
   const initialData = useRef(blocks[0].data);
-  const [feedback, setFeedback] = useState('Change Block 1’s data, then re-mine the blocks in order.');
+  const [feedback, setFeedback] = useState({ type: 'initial' });
   const active = useRef(null);
   // History navigation can also switch the experiment during a repair.
   useEffect(() => () => { active.current?.abort(); active.current = null; }, [shownExperiment]);
@@ -77,22 +98,22 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
     setBlocks(next);
     lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
       changedFirstBlock: next[0].data !== initialData.current });
-    setFeedback('Input changed. Re-mine the block to update its stored hash and link.');
+    setFeedback({ type: 'edit' });
   }
   function reset() {
     cancel();
     setBlocks(sampleChain());
     lessonEvent?.({ type: 'lesson_reset' });
-    setFeedback('Example restored. Change the first block to start again.');
+    setFeedback({ type: 'reset' });
   }
   async function mine(index) {
     cancel();
     const controller = new AbortController();
     active.current = controller;
     setSearching(index);
-    setFeedback(`Re-mining Block ${index + 1}… 0 candidates checked.`);
+    setFeedback({ type: 'search', block: index + 1, attempts: 0 });
     const result = await remineBlock(blocks, index, { signal: controller.signal, onProgress: attempts => {
-      if (active.current === controller) setFeedback(`Re-mining Block ${index + 1}… ${attempts.toLocaleString()} candidates checked.`);
+      if (active.current === controller) setFeedback({ type: 'search', block: index + 1, attempts });
     } });
     if (active.current !== controller) return;
     active.current = null;
@@ -104,9 +125,9 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
         attempt_count: result.attempts });
       lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
         changedFirstBlock: next[0].data !== initialData.current });
-      setFeedback(`Block ${index + 1} re-mined in ${result.attempts.toLocaleString()} ${result.attempts === 1 ? 'attempt' : 'attempts'}. Other blocks are unchanged; check the next link.`);
+      setFeedback({ type: 'found', block: index + 1, attempts: result.attempts });
     } else {
-      setFeedback(`${result.status === 'stopped' || controller.signal.aborted ? 'Stopped' : 'No match'} after ${result.attempts.toLocaleString()} attempts. No stored block was changed.`);
+      setFeedback({ type: result.status === 'stopped' || controller.signal.aborted ? 'stopped' : 'miss', attempts: result.attempts });
     }
   }
 
@@ -121,25 +142,25 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
   return <section className="chain-lab" aria-labelledby="chain-lab-title">
     <header className="chain-lab-header">
       <div><h2 id="chain-lab-title">{TITLES[shownExperiment] ?? TITLES.repair}</h2>
-        <p>{shownExperiment === 'merkle' && proofSource ? `Trace a transaction from your Panorama block #${proofSource.blockIndex} to its mined header.` : INTROS[shownExperiment] ?? INTROS.repair}</p></div>
+        <p>{shownExperiment === 'merkle' && proofSource ? t('Trace a transaction from your Panorama block #{p0} to its mined header.', { p0: proofSource.blockIndex }) : INTROS[shownExperiment] ?? INTROS.repair}</p></div>
       {!embedded && !(proofSource && shownExperiment === 'merkle') && <div className="chain-lab-links">
         <LessonLink key={shownExperiment} view="chain-lab" id={shownExperiment} />
-        <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose(); }}>Back to Panorama</button>
+        <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { cancel(); onClose(); }}>{t('Back to Panorama')}</button>
       </div>}
     </header>
-    <nav className="chain-lab-experiments" aria-label="Chain lab experiment">
+    <nav className="chain-lab-experiments" aria-label={t('Chain lab experiment')}>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'repair'} {...hint('lab.chain.repair')}
-        onClick={() => switchExperiment('repair')}>Repair a chain</button>
+        onClick={() => switchExperiment('repair')}>{t('Repair a chain')}</button>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'fork'} {...hint('lab.chain.fork')}
-        onClick={() => switchExperiment('fork')}>Competing branches</button>
+        onClick={() => switchExperiment('fork')}>{TITLES.fork}</button>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'merkle'} {...hint('lab.chain.merkle')}
-        onClick={() => switchExperiment('merkle')}>Prove a payment</button>
+        onClick={() => switchExperiment('merkle')}>{TITLES.merkle}</button>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'nodes'} {...hint('lab.chain.nodes')}
-        onClick={() => switchExperiment('nodes')}>Two nodes</button>
+        onClick={() => switchExperiment('nodes')}>{TITLES.nodes}</button>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'confirmations'} {...hint('lab.chain.confirmations')}
-        onClick={() => switchExperiment('confirmations')}>Double spend</button>
+        onClick={() => switchExperiment('confirmations')}>{t('Double spend')}</button>
       <button type="button" className="btn btn-default" aria-pressed={shownExperiment === 'keys'} {...hint('lab.chain.keys')}
-        onClick={() => switchExperiment('keys')}>Sign a payment</button>
+        onClick={() => switchExperiment('keys')}>{t('Sign a payment')}</button>
     </nav>
     {shownExperiment === 'nodes' ? <NodeViews onLessonEvent={observe} coach={coach} />
       : shownExperiment === 'confirmations' ? <DoubleSpendExperiment onLessonEvent={observe} coach={coach} />
@@ -149,11 +170,11 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
         source={proofSource} onUseExample={onUseExample} onBack={onClose}
         onLessonEvent={proofSource ? undefined : lessonEvent} coach={proofSource ? null : coach} /> : <>
     <div className="chain-lab-summary">
-      <p className={consistent ? 'chain-lab-positive' : 'chain-lab-negative'}><strong {...term('lab.chain.status', consistent)}>{consistent ? 'Toy chain consistent' : 'Toy chain inconsistent'}</strong></p>
-      <p className="chain-lab-feedback" role="status">{feedback}</p>
-      <button className="btn btn-default" {...hint('lab.chain.reset')} onClick={reset}>Reset chain lab</button>
+      <p className={consistent ? 'chain-lab-positive' : 'chain-lab-negative'}><strong {...term('lab.chain.status', consistent)}>{consistent ? t('Toy chain consistent') : t('Toy chain inconsistent')}</strong></p>
+      <p className="chain-lab-feedback" role="status">{feedbackText(feedback)}</p>
+      <button className="btn btn-default" {...hint('lab.chain.reset')} onClick={reset}>{t('Reset chain lab')}</button>
     </div>
-    <ol className="chain-lab-trace" aria-label="Stored seals and links">
+    <ol className="chain-lab-trace" aria-label={t('Stored seals and links')}>
       {blocks.map((block, index) => {
         const { tone, caption, lifted } = displays[index];
         return <li key={block.number} data-state={tone}>
@@ -173,50 +194,50 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
         const check = checks[index];
         return <li key={block.number}>
           <article aria-labelledby={`chain-block-${index}-title`} className="chain-lab-block" data-state={displays[index].tone}>
-            <header><h3 id={`chain-block-${index}-title`}>Block {block.number}</h3>
-              <span {...term('lab.chain.valid', check.valid)}>{check.valid ? 'Valid through here' : 'Invalid through here'}</span></header>
-            <label htmlFor={`chain-data-${index}`}>Block {block.number} data</label>
+            <header><h3 id={`chain-block-${index}-title`}>{t('Block')} {block.number}</h3>
+              <span {...term('lab.chain.valid', check.valid)}>{check.valid ? t('Valid through here') : t('Invalid through here')}</span></header>
+            <label htmlFor={`chain-data-${index}`}>{t('Block')} {block.number} {t('data')}</label>
             <CoachMark target={index === 0 ? 'chain-lab.block-1' : undefined} coach={index === 0 ? coach : null}>
               <textarea id={`chain-data-${index}`} rows={2} maxLength={300} value={block.data} {...hint('lab.chain.data', block.number)}
                 onChange={event => edit(index, { data: event.target.value })} />
             </CoachMark>
             <div className="chain-lab-nonce">
-              <label htmlFor={`chain-nonce-${index}`} {...term('lab.chain.nonce')}>Block {block.number} nonce</label>
+              <label htmlFor={`chain-nonce-${index}`} {...term('lab.chain.nonce')}>{t('Block')} {block.number} {t('nonce')}</label>
               <input id={`chain-nonce-${index}`} inputMode="numeric" value={block.nonce}
                 aria-invalid={!!check.error} aria-describedby={check.error ? `chain-error-${index}` : undefined} {...hint('lab.chain.nonce')}
                 onChange={event => edit(index, { nonce: event.target.value })} />
             </div>
-            {check.error && <p id={`chain-error-${index}`} className="chain-lab-negative" role="alert">{check.error}</p>}
+            {check.error && <p id={`chain-error-${index}`} className="chain-lab-negative" role="alert">{t('Enter a whole number from 0 to {max}.', { max: MAX_NONCE })}</p>}
             <CoachMark target={index === firstBroken ? 'chain-lab.remine' : undefined} coach={index === firstBroken ? coach : null}>
               {/* One wrapper in both states, so the button stays the same node and keeps its focus. */}
               <span className="hint-wrap" {...(searching === index ? hint('lab.chain.stop') : hint('lab.chain.remine', block.number))}>
-                {searching === index ? <button className="btn btn-negative" onClick={() => active.current?.abort()}>Stop search</button>
+                {searching === index ? <button className="btn btn-negative" onClick={() => active.current?.abort()}>{t('Stop search')}</button>
                   : <button className={`btn ${searching === null && index === (consistent ? 0 : firstBroken) ? 'btn-emphasized' : 'btn-default'}`}
-                    disabled={!!check.error || searching !== null} onClick={() => mine(index)}>Re-mine Block {block.number}</button>}
+                    disabled={!!check.error || searching !== null} onClick={() => mine(index)}>{t('Re-mine Block')} {block.number}</button>}
               </span>
             </CoachMark>
             <dl className="chain-lab-hashes">
-              <dt {...term('lab.chain.previous', index === 0)}>Previous stored hash{index === 0 ? ' (starting anchor)' : ''}</dt><dd><code>{block.previousHash}</code></dd>
-              <dt {...term('lab.chain.stored')}>Stored hash</dt><dd><code>{block.hash}</code></dd>
+              <dt {...term('lab.chain.previous', index === 0)}>{index === 0 ? t('Previous stored hash (starting anchor)') : t('Previous stored hash')}</dt><dd><code>{block.previousHash}</code></dd>
+              <dt {...term('lab.chain.stored')}>{t('Stored hash')}</dt><dd><code>{block.hash}</code></dd>
             </dl>
-            <ul className="chain-lab-checks" aria-label={`Block ${block.number} checks`}>
-              <li className={check.hashMatches ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-hash', check.hashMatches)}>{check.hashMatches ? 'Hash matches input' : 'Hash does not match input'}</li>
-              <li className={check.workValid ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-target', check.workValid)}>{check.workValid ? 'Stored hash meets target' : 'Stored hash misses target'}</li>
-              <li className={check.linkMatches ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-link', check.linkMatches)}>{check.linkMatches ? 'Previous link matches' : 'Previous link does not match'}</li>
-              {index > 0 && <li className={check.ancestorsValid ? 'chain-lab-positive' : 'chain-lab-dependent'} {...term('lab.chain.check-ancestors', check.ancestorsValid)}>{check.ancestorsValid ? 'Earlier blocks valid' : 'Earlier block invalid'}</li>}
+            <ul className="chain-lab-checks" aria-label={t('Block {p0} checks', { p0: block.number })}>
+              <li className={check.hashMatches ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-hash', check.hashMatches)}>{check.hashMatches ? t('Hash matches input') : t('Hash does not match input')}</li>
+              <li className={check.workValid ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-target', check.workValid)}>{check.workValid ? t('Stored hash meets target') : t('Stored hash misses target')}</li>
+              <li className={check.linkMatches ? 'chain-lab-positive' : 'chain-lab-negative'} {...term('lab.chain.check-link', check.linkMatches)}>{check.linkMatches ? t('Previous link matches') : t('Previous link does not match')}</li>
+              {index > 0 && <li className={check.ancestorsValid ? 'chain-lab-positive' : 'chain-lab-dependent'} {...term('lab.chain.check-ancestors', check.ancestorsValid)}>{check.ancestorsValid ? t('Earlier blocks valid') : t('Earlier block invalid')}</li>}
             </ul>
-            <details className="chain-lab-input"><summary {...hint('lab.chain.inspect', block.number)}>Inspect Block {block.number} input</summary>
-              <p>These 80 header bytes are hashed twice with SHA-256. The block’s data represents its transactions; its double SHA-256 becomes the Merkle root.</p>
-              {check.trial ? <HeaderBytes header={check.trial.header} hash={check.trial.hash} /> : <code>Enter a valid nonce to inspect the input.</code>}
-              <p>Re-mining uses the preceding stored hash and searches nonces from zero. A successful result replaces only this block.</p>
+            <details className="chain-lab-input"><summary {...hint('lab.chain.inspect', block.number)}>{t('Inspect Block {number} input', { number: block.number })}</summary>
+              <p>{t('These 80 header bytes are hashed twice with SHA-256. The block’s data represents its transactions; its double SHA-256 becomes the Merkle root.')}</p>
+              {check.trial ? <HeaderBytes header={check.trial.header} hash={check.trial.hash} /> : <code>{t('Enter a valid nonce to inspect the input.')}</code>}
+              <p>{t('Re-mining uses the preceding stored hash and searches nonces from zero. A successful result replaces only this block.')}</p>
             </details>
           </article>
         </li>;
       })}
     </ol>
-    <p className="chain-lab-help">Change Block 1’s data, then re-mine blocks 1, 2 and 3. Each hash must start with a hex zero. Editing data leaves stored hashes and links unchanged.</p>
-    <p className="chain-lab-help">Search checks up to {SEARCH_LIMIT.toLocaleString()} candidates and can be stopped. Editing, resetting or closing cancels pending work.</p>
-    <p className="chain-lab-note">This toy chain checks hashes, links and proof of work. Passing these checks does not validate signatures, balances or network agreement. Your simulator stays unchanged.</p>
+    <p className="chain-lab-help">{t('Change Block 1’s data, then re-mine blocks 1, 2 and 3. Each hash must start with a hex zero. Editing data leaves stored hashes and links unchanged.')}</p>
+    <p className="chain-lab-help">{t('Search checks up to')} {SEARCH_LIMIT.toLocaleString(locale())} {t('candidates and can be stopped. Editing, resetting or closing cancels pending work.')}</p>
+    <p className="chain-lab-note">{t('This toy chain checks hashes, links and proof of work. Passing these checks does not validate signatures, balances or network agreement. Your simulator stays unchanged.')}</p>
     </>}
   </section>;
 }

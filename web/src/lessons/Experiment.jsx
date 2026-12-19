@@ -11,7 +11,7 @@ export function Prediction({ lesson, de, submit }) {
     if (picked !== null) submit(picked);
   }}>
     <fieldset aria-label={lesson.question}>
-      {lesson.options.map((option, i) => <label key={option}>
+      {lesson.options.map((option, i) => <label key={i}>
         <input type="radio" name="choice" checked={picked === i} onChange={() => setPicked(i)} />
         {option}
       </label>)}
