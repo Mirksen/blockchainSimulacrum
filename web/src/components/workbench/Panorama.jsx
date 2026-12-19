@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { Modal } from '../Modal';
 import { Workbench } from './Workbench';
+import { BlockInspector } from './BlockInspector';
 import { PanelBlock } from './PanelBlock';
 import { MinerName } from './MinerName';
 import { MempoolCard } from './MempoolCard';
@@ -18,35 +19,11 @@ function subscribe(notify) {
 }
 
 function Inspector({ block, onClose, children }) {
-  const box = useRef(null);
-  const leaving = useRef(false);
-  function zoom(reverse) {
-    const source = document.querySelector(`.chain-band-item[data-index="${block.index}"] .block-assembly`);
-    const model = box.current.querySelector('.pan-model');
-    if (!source || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const a = source.getBoundingClientRect();
-    const b = model.getBoundingClientRect();
-    const x = a.left - b.left + (a.width - b.width) / 2;
-    const y = a.top - b.top + (a.height - b.height) / 2;
-    const timing = { duration: reverse ? 390 : 580, easing: 'cubic-bezier(.25,.78,.26,1)', direction: reverse ? 'reverse' : 'normal', fill: 'both' };
-    box.current.querySelector('.wb-selected').animate([{ opacity: 0 }, { opacity: 1 }], timing);
-    return model.animate([{ transform: `translate(${x}px, ${y}px) scale(${a.width / b.width})` }, { transform: 'none' }], timing);
-  }
-  useEffect(() => { zoom(false); }, [block.index]); // eslint-disable-line react-hooks/exhaustive-deps
-  function close() {
-    if (leaving.current) return;
-    leaving.current = true;
-    const animation = zoom(true);
-    if (animation) animation.finished.then(onClose, onClose);
-    else onClose();
-  }
-  return <Modal label={`Block #${block.index}`} onClose={close}>
-    <div className="pan-inspector" ref={box}>
-      <button className="pan-x" aria-label="Close block" onClick={close}>×</button>
-      <PanelBlock index={block.index} hash={block.hash} miner={block.miner} count={block.transactions.length} />
-      <div className="wb-selected">{children}</div>
-    </div>
-  </Modal>;
+  return <BlockInspector label={`Block #${block.index}`} onClose={onClose}
+    origin={`.chain-band-item[data-index="${block.index}"] .block-assembly`}
+    model={<PanelBlock index={block.index} hash={block.hash} miner={block.miner} count={block.transactions.length} />}>
+    {children}
+  </BlockInspector>;
 }
 
 // Retain the mined transactions as a short receipt. The ledger, including

@@ -477,7 +477,7 @@ describe('PoolPanel', () => {
     const { signal } = vi.mocked(getChallenge).mock.calls[0][1];
     expect(signal.aborted).toBe(false);
     if (action === 'close') {
-      fireEvent.click(screen.getByRole('button', { name: 'Back to simulator' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' }));
       expect(onClose).toHaveBeenCalledTimes(1);
     } else view.unmount();
     expect(signal.aborted).toBe(true);

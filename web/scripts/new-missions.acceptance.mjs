@@ -139,7 +139,7 @@ export async function verifyMerkleMission(browser, baseURL, output, screenshots 
     assert.equal((await progress(page)).step, 0, 'Navigation cannot complete the proof step');
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     await coach(page, 'chain-lab.merkle-sibling').waitFor();
-    await page.getByRole('button', { name: 'Back to simulator', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to Panorama', exact: true }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).step === 0);
     assert.equal((await progress(page)).step, 0, 'Leaving discards the unmounted proof evidence');
     await rail.getByRole('button', { name: 'Show me' }).click();

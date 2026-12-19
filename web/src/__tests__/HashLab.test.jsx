@@ -80,7 +80,7 @@ describe('HashLab independent interaction', () => {
     const onClose = vi.fn();
     const view = render(<HashLab onClose={onClose} />);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Back to simulator' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     view.unmount();
     await act(async () => { await vi.runAllTimersAsync(); });

@@ -89,7 +89,7 @@ export async function verifyChainLab(page, output, before) {
   await openTab(page, 'Panorama');
   await openTab(page, 'Chain lab');
   assert.deepEqual(await hashes(), original, 'Reopening restores the deterministic sample');
-  await lab.getByRole('button', { name: 'Back to simulator' }).click();
+  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
   await lab.waitFor({ state: 'hidden' });
   assert.deepEqual(await snapshot(page), before, 'The chain lab leaves the simulator chain and wallets untouched');
   return ['Chain lab: edit, real recomputed double SHA-256 over 80 bytes and sequential repair verified',

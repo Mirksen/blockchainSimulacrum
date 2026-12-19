@@ -30,6 +30,22 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
   await page.route(TELEMETRY_ROUTE, route => route.abort());
   await page.route(POOL_ROUTE, mock);
   try {
+    await page.goto(`${baseURL}/`);
+    const digits = page.locator('.leaderboard-ticker-zero').first();
+    await digits.waitFor();
+    assert.equal(await digits.textContent(), '000000');
+    for (const theme of ['dark', 'light']) {
+      const [ticker, proof, status] = await digits.evaluate((node, theme) => {
+        document.documentElement.dataset.theme = theme;
+        const sample = document.body.appendChild(document.createElement('span'));
+        const color = token => { sample.style.color = `var(${token})`; return getComputedStyle(sample).color; };
+        const colors = [getComputedStyle(node).color, color('--proof-color'), color('--green')];
+        sample.remove();
+        return colors;
+      }, theme);
+      assert.equal(ticker, proof, `Ticker proof digits in ${theme}`);
+      assert.notEqual(ticker, status);
+    }
     await page.goto(`${baseURL}/#/pool`);
     await page.getByRole('region', { name: 'Finished rounds' }).waitFor();
     await page.getByRole('region', { name: 'Finished rounds' }).getByRole('link', { name }).click();

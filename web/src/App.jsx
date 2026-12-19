@@ -421,7 +421,7 @@ function App() {
         steps={stepByStep} onToggleSteps={atDesk && railCollapsed && !touring ? toggleSteps : null}
         onWelcome={atDesk && !stepByStep ? () => { actions.pause(); setWelcome(true); } : null} onOpenSettings={() => setShowSettings(true)}
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
-      {!showWelcome && <UsageConsent />}
+      {!showWelcome && <UsageConsent theme={theme} />}
       {!QUIET_VIEWS.includes(view) && <LeaderboardTicker onOpenPool={() => navigate('pool')} onBoard={onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">

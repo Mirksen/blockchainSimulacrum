@@ -10,9 +10,18 @@ const lang = document.documentElement.lang;
 const de = lang === 'de';
 const page = document.querySelector('#lesson').dataset.page;
 const theme = matchMedia('(prefers-color-scheme: light)');
-function followTheme() { document.documentElement.dataset.theme = theme.matches ? 'light' : 'dark'; }
+function followTheme() {
+  let light = theme.matches;
+  try {
+    const choice = localStorage.getItem('proofofwork-light');
+    if (choice === '1' || choice === '0') light = choice === '1';
+  } catch { /* Standalone exercises also work with storage blocked. */ }
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+}
 followTheme();
 theme.addEventListener('change', followTheme);
+window.addEventListener('storage', followTheme);
+window.addEventListener('pageshow', followTheme);
 
 function exercise() {
   if (page === 'challenge') return <Challenge lang={lang} />;

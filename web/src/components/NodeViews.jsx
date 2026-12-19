@@ -3,6 +3,7 @@ import { blockTrial } from '../lib/chainLab';
 import { BLOCK_WORK, createForkExperiment, inspectFork } from '../lib/forkLab';
 import { createHints } from '../lib/hints';
 import { CoachMark } from './workbench/CoachMark';
+import { LabBlock } from './LabBlock';
 import './NodeViews.css';
 
 const { hint, term } = createHints({
@@ -68,15 +69,22 @@ function nodeView(number, step) {
     }
   }
   const tip = histories[check.selected].at(-1);
-  return { tip: tip.label ?? tip.number, histories, arrivals, work: check.branches };
+  return { tip, histories, arrivals, work: check.branches };
 }
 
 function NodeCard({ number, step, id }) {
   const { tip, histories, arrivals, work } = nodeView(number, step);
   return <article className="node-views-card" aria-labelledby={id}>
-    <h3 id={id}>Node {number}</h3>
-    <p><span {...term('tip')}>Selected tip</span> <strong>Block {tip}</strong></p>
-    <p>Delivery order <strong>{arrivals.length ? arrivals.join(', then ') : 'Waiting for blocks'}</strong></p>
+    <div className="node-views-tip">
+      <div key={tip.hash} className={tip.label ? 'lab-arrival' : ''}>
+        <LabBlock context={`Node ${number} · Selected tip`} block={tip} />
+      </div>
+      <div>
+        <h3 id={id}>Node {number}</h3>
+        <p><span {...term('tip')}>Selected tip</span> <strong>Block {tip.label ?? tip.number}</strong></p>
+        <p>Delivery order <strong>{arrivals.length ? arrivals.join(', then ') : 'Waiting for blocks'}</strong></p>
+      </div>
+    </div>
     <dl className="node-views-work">
       {[['original', 'A'], ['alternative', 'B']].map(([branch, label]) => <div key={branch}>
         <dt>Branch {label}</dt>
@@ -120,7 +128,7 @@ export function NodeViews({ onLessonEvent, coach = null }) {
 
   function deliver(event) {
     const next = step + 1;
-    const actual = String(nodeView(question.node, next).tip);
+    const actual = nodeView(question.node, next).tip.label;
     const correct = prediction === actual;
     focusQuestion.current = next < STEPS.length - 1 && event.currentTarget === document.activeElement;
     setStep(next);

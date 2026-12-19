@@ -12,6 +12,36 @@ not yet built. Origin and trade-offs of a rule live in the PR, not here; the
 workshop behind the current design is in PRs #14 and #15. The product is the
 reference.
 
+## Panorama is the product reference
+
+Panorama is home and defines how the whole product looks and behaves, including
+Basics, the labs, leaderboard, lesson links and future views. Matching tokens
+alone is not enough. Compare the same object on both sides of a transition.
+
+- **Same object, same construction.** Reuse `BlockModel` (Polar housing, inset
+  display, lid, light, upright stored fingerprint). In tight diagrams shorten
+  the caption, not the material. Real blocks carry their own stored hash,
+  including on competing branches and at each node. A simulated position in
+  Double spend has a number but **no** invented hash, seal or proof lights.
+  A signature, a transaction or a tree path need not look like a block.
+- **Same interaction.** A compact block opens from its position into
+  `BlockInspector`; show only the facts of that experiment. Return to the same
+  block on close. Support tap, keyboard, Escape and focus return. With reduced
+  motion keep all information and skip travel and arrival animation. A status
+  or selection must also be identifiable without movement or color.
+- **Proof is not status.** Use `--proof-color` for leading hash zeros, target
+  digits and proof emphasis, including the winner ticker, Basics, Hash lab and
+  fork histories. On the always-dark inset display use the fixed bright
+  `--bitcoin` orange in both themes for contrast. Keep the remaining hash neutral. A successful validation
+  may be green; its hash does not turn green. Red can identify a missed digit.
+- **One home.** The bridge mark and wordmark link back to Panorama. Use the same
+  brand treatment and one **Back to Panorama** action per view, preserving the
+  chain. Keep direct, bilingual lesson URLs usable without a simulator session.
+- **Verify the transition.** Compare a populated ticker with the chain; open
+  and close a fork block; follow a lesson link with the OS set to the opposite
+  theme. Check dark and light, desktop and narrow phones, including 320 px.
+  Use local fixtures, never a live leaderboard submission for design review.
+
 ## Core feeling
 
 proofofwork.fyi is a calm lab partner that lets you touch how proof of work
@@ -470,7 +500,7 @@ decision, 2026-10-27):
   **miner drawer** at the right edge, beside the workbench (not modal; on wide screens the
   workbench makes room): the share slider with the share bar of all miners, attempts per second,
   chance, time alone and attempts this round; the **live attempts** (nonce, hash with the zeros
-  that meet the target green and the first character that does not red, zero count; newest first;
+  that meet the target in `--proof-color` and the first character that does not in red, zero count; newest first;
   the honest note that the list shows the newest of each update), **Freeze** to read them and
   **Slow motion** (one attempt every quarter second for the whole race, drawn by weight, each
   explained step by step, with what a block takes at that pace). Slow motion is one look at one
@@ -733,7 +763,7 @@ No transaction bytes or proof inputs are stored or sent by this experiment.
 
 The starting question and the overflow menu link to independent, shareable experiments (`StartChoice.jsx`, `TopBar.jsx`). Keep these links quieter than the selected entry path. The experiments, four-prediction challenge and teacher view are available in English and German; the simulator remains in English. A language link opens the same question from the beginning. Keep the two versions' option order identical.
 
-`src/lessons/` uses the common tokens and lab buttons, follows the system light/dark setting, and puts the prediction before the result. Outside the simulator shell, use visible instructions and native disclosures rather than requiring hover or explain mode. In `NetworkLab.jsx` keep each computer's chain and waiting list together, with its local tip highlighted. Show all three side by side or stack them on a phone. Keep a step caption next to the controls; video is optional and never autoplays. Classroom answers stay behind a disclosure. Keyboard, layouts, route parity and axe: `scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
+`src/lessons/` uses the common tokens and lab buttons, reads Panorama’s saved `proofofwork-light` choice (`1` light, `0` dark) without writing storage, and puts the prediction before the result. Follow the system only when the choice is missing, invalid or inaccessible. Keep the script-free privacy page in the current theme via a local `#light` or `#dark` fragment; a direct link without one follows the system. Outside the simulator shell, use visible instructions and native disclosures rather than requiring hover or explain mode. In `NetworkLab.jsx` keep each computer's chain and waiting list together, with its local tip highlighted. Show all three side by side or stack them on a phone. Keep a step caption next to the controls; video is optional and never autoplays. Classroom answers stay behind a disclosure. Keyboard, layouts, route parity and axe: `scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
 
 ### Network replay
 
@@ -832,17 +862,18 @@ and validity states are semantic tokens.
 | Status | `--green`, `--amber`, `--red` with `-bg` tints | always paired with text |
 | Miners and wallets | `--hal` (amber), `--dorian` (violet), `--laszlo` (pink), `--spare` (teal, a created miner), `--alice`, `--bob`, `--chris` | fixed per participant at creation, kept through a rename |
 | Coach | `--coach`, `--coach-ring`, `--coach-glow` | same accent as the action it points to |
-| Block tiles | `--blk-0` … `--blk-4`, `--blk-top`, `--blk-side`, `--blk-hash-bg` | blue-violet gradients, only on tiles |
-| Candidate | `--pend-*` | dashed, muted |
+| Block housing | `--polar-*`, `--seal-*`, `--lamp-*` | shared Polar layers, porcelain on dark and graphite on light |
+| Proof digits | `--proof-color` | leading zeros, distinct from green validation |
+| Candidate | shared housing, `--pend-*` for pending labels | unsealed until a real hash exists |
 | Links | `--link-line`, `--link-dot` | `#33415f`, `#55668d`, neutral |
 
 - **Type:** system UI font; monospace (`ui-monospace`, SF Mono) for hashes
   and amounts; tabular figures. Scale 11 label · 12 meta · 13 body · 14 title
   · 16 heading.
 - **Spacing:** 4/8 grid (`--s-1` 4 px … `--s-7` 28 px).
-- **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. Tiles are 3D blocks with a 7 px depth.
+- **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. The rendered housing supplies block depth; do not add a second CSS bevel.
 - **Contrast:** body text ≥ 4.5:1 in both themes, including text on block
-  tiles and on the dashed candidate.
+  blocks and on the candidate.
 - **Icons:** inline SVG; no emoji.
 
 ## Components
@@ -851,7 +882,7 @@ and validity states are semantic tokens.
 |---|---|
 | Top bar | Brand, five navigation links, overflow menu (with the coin label); below 768 px the links fold into the menu |
 | Block tile | Number above, age ("2 min ago"), time to mine, miner chip, tx count, stored previous hash, short hash with highlighted zeros; states `is-selected` (held), `is-current` (followed), `is-newest`, `is-broken`, `is-dependent`; full-hash tooltip with Copy on hover and keyboard focus |
-| Candidate tile | Dashed; idle "next", mining "mining · 3.4 s", paused while invalid |
+| Candidate tile | Unsealed Polar housing; idle "next", mining "mining · 3.4 s", paused while invalid |
 | Link | 1 px hairline with a neutral 6 px dot; `is-broken` red, `is-dependent` amber; explaining tooltip |
 | Chain health | One line, collapsible strip of per-block checks on the tile column grid |
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |

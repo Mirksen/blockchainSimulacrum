@@ -223,11 +223,12 @@
 .basics-guess-hash { flex: 1 1 200px; min-width: 0; }
 .basics-die { margin: 0; display: grid; justify-items: center; gap: var(--s-1); font-size: 12px; }
 .basics-die polygon { fill: var(--panel-2); stroke: var(--line-3); stroke-width: 2; }
-.basics-die polygon.is-zero { fill: var(--green-bg); stroke: var(--green); }
+.basics-die polygon.is-zero { fill: var(--amber-bg); stroke: var(--proof-color); }
+.basics-die polygon.is-zero + text { fill: var(--proof-color); }
 .basics-die text { fill: var(--text); font: 700 36px var(--mono); }
 .basics-hash-line { display: block; margin-bottom: var(--s-2); overflow-wrap: anywhere; font-size: 14px; color: var(--text-2); }
 .basics-hash-line .basics-first-char { color: var(--text); font-weight: 700; }
-.basics-hash-line .basics-zero { color: var(--green); font-weight: 700; text-decoration: underline; }
+.basics-hash-line .basics-zero { color: var(--proof-color); font-weight: 700; text-decoration: underline; }
 .basics-proof { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .basics-proof p { margin: 0; }
 .basics-proof pre { margin: var(--s-2) 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -58,7 +58,7 @@
 }
 .hash-lab-fingerprint span { text-align: center; border-bottom: 2px solid transparent; }
 .hash-lab-fingerprint .hash-lab-changed { background: var(--blue-bg); border-bottom-color: var(--blue); }
-.hash-lab-fingerprint .text-hash-zero { color: var(--green); font-weight: 700; border-bottom-color: var(--green); }
+.hash-lab-fingerprint .text-hash-zero { color: var(--proof-color); font-weight: 700; border-bottom-color: currentColor; }
 .hash-lab-comparison { font-size: 13px; }
 .hash-lab-comparison strong { font: 600 16px var(--mono); }
 .hash-lab-previous { margin-top: var(--s-2); font-size: 13px; }

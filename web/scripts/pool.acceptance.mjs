@@ -66,7 +66,7 @@ export async function verifyPool(page, output, before) {
       }
     }
     assert.ok(requests.every(path => path === '/api/leaderboard' || path === '/api/challenge' || path === '/api/rounds'), JSON.stringify(requests));
-    await pool.getByRole('button', { name: 'Back to simulator' }).click();
+    await pool.getByRole('button', { name: 'Back to Panorama' }).click();
     await pool.waitFor({ state: 'hidden' });
     assert.deepEqual(await snapshot(page), before, 'The pool leaves the simulator chain and wallets untouched');
     assert.deepEqual(errors, []);

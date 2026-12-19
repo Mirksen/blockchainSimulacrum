@@ -31,7 +31,7 @@ export const LAB_HINTS = {
     ? 'Run two new samples of 100 orders with the same 25% share. Your manual results stay separate.'
     : 'Choose a shipping time first. Both simulations use the same 25% share.' }),
   'shipping.reset': { text: 'Clear the shipping decision, explanation and comparison so you can try again.' },
-  'lab.back': { title: 'Back to simulator', text: 'Leave the lab and return to the simulator. A running search stops. Nothing you did in the lab changed the simulator’s chain or wallets.' },
+  'lab.back': { title: 'Back to Panorama', text: 'Leave the lab and return to Panorama. A running search stops. Nothing you did in the lab changed the simulator’s chain or wallets.' },
 
   'lab.fork.compare': { text: 'Test block count against work in a separate example. The race above keeps its fixed target.' },
   'lab.fork.weight': { text: 'Try a harder required target for B. Work is the expected cost of meeting that target, not a count of actual guesses.' },

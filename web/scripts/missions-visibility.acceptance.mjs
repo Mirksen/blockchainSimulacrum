@@ -258,7 +258,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await blocked.getByRole('button', { name: 'Close missions', exact: true }).click();
     await hide(blocked).click();
     await navigate(blocked, 'Hash lab');
-    await blocked.getByRole('button', { name: 'Back to simulator', exact: true }).waitFor();
+    await blocked.getByRole('button', { name: 'Back to Panorama', exact: true }).waitFor();
     await expectCollapsed(blocked);
     assert.equal(await question(blocked).count(), 0);
     for (const id of courseChoices) {

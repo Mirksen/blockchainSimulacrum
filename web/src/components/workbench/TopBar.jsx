@@ -186,7 +186,7 @@ export function TopBar({
                 {nextTheme === 'light' ? Icon.sun : Icon.moon}
                 <span>{nextTheme === 'light' ? 'Light theme' : 'Dark theme'}</span>
               </button>
-              <div className="top-bar-usage"><AnalyticsControl /></div>
+              <div className="top-bar-usage"><AnalyticsControl theme={theme} /></div>
             </div>
             <div className="top-bar-menu-section top-bar-session">
               <div>

@@ -19,7 +19,7 @@ import './Basics.css';
 // Bridge, whose Continue leaves the course (onContinue).
 //
 // Props: progress (mission progress), tone ('plain' | 'technical'), coach (for CoachMark),
-// onLessonEvent(event) (optional), onContinue(), onClose() ("Back to simulator").
+// onLessonEvent(event) (optional), onContinue(), onClose() ("Back to Panorama").
 
 const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 const BRIDGE = 'bridge';
@@ -192,7 +192,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
         <div className="basics-header-actions">
           <LessonLink key={shown} view="basics" id={shown} />
           {mission && <button type="button" className="btn btn-transparent" {...hint('basics.reset')} onClick={reset}>Reset scene</button>}
-          <button type="button" className="btn btn-transparent" {...hint('basics.back')} onClick={() => onClose?.()}>Back to simulator</button>
+          <button type="button" className="btn btn-transparent" {...hint('basics.back')} onClick={() => onClose?.()}>Back to Panorama</button>
         </div>
       </header>
 

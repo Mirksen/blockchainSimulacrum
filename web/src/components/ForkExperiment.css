@@ -20,28 +20,43 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--panel-2);
+  border-radius: 20px; container-type: inline-size;
+  background: radial-gradient(ellipse at 50% 115%, var(--lamp-floor), transparent 68%), var(--bg-2);
 }
-.fork-picture svg { display: block; margin-inline: auto; height: auto; }
-@media (min-width: 768px) {
-  .fork-picture svg { width: auto; min-width: 420px; height: 184px; }
+.fork-picture-paths {
+  --lab-size: clamp(60px, 12cqi, 100px); --gap: clamp(8px, 3cqi, 24px);
+  display: grid; width: max-content; margin: auto; padding: 14px; align-items: center;
+  grid-template-columns: auto auto; column-gap: calc(var(--gap) * 2); row-gap: 12px;
 }
-.fork-picture text { font-size: 12px; font-variant-numeric: tabular-nums; }
-.fork-picture-link { fill: none; stroke: var(--link-line); }
-.fork-picture-tile path, .fork-picture-root circle { stroke: var(--line-3); stroke-linejoin: round; }
-.fork-picture-tile text { fill: var(--blk-text); font-weight: 600; }
-.fork-picture-top { fill: var(--fork-top); }
-.fork-picture-left { fill: var(--fork-left); }
-.fork-picture-right { fill: var(--blk-0-side); }
-.fork-picture-root circle { fill: var(--panel); }
-.fork-picture-root text, .fork-picture-label { fill: var(--text-2); }
-.fork-picture-branch.is-selected .fork-picture-link,
-.fork-picture-check { stroke: var(--blue); }
-.fork-picture-check { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.fork-picture-branch.is-selected .fork-picture-top { fill: var(--fork-selected); }
-.fork-picture-branch.is-selected .fork-picture-tile path { stroke: var(--blue-line); }
-.fork-picture-branch.is-selected .fork-picture-label { fill: var(--text); font-weight: 600; }
+.fork-picture-paths > :first-child { grid-row: span 2; margin-top: 24px; }
+.fork-picture-root { position: relative; padding: 8px; border: 1px solid var(--line-3); border-radius: 20px; }
+.fork-picture-branch { position: relative; --wire: var(--link-dot); }
+.fork-picture-branch.is-selected { --wire: var(--proof-color); }
+.fork-picture-label { display: flex; align-items: center; gap: 6px; height: 24px; color: var(--text-2); font-weight: 600; white-space: nowrap; }
+.fork-picture-label svg { color: var(--proof-color); }
+.fork-picture-branch.is-selected .fork-picture-label { color: var(--text); }
+.fork-picture-track { position: relative; display: flex; gap: var(--gap); }
+.fork-picture-track > div { position: relative; }
+.fork-picture-track > div + div::before, .fork-picture-paths > .fork-picture-track::after,
+.fork-picture-root::after { content: ''; position: absolute; top: 50%; width: var(--gap); border-top: 1px solid var(--wire, var(--link-dot)); }
+.fork-picture-track > div + div::before { right: 100%; }
+.fork-picture-paths > .fork-picture-track::after, .fork-picture-root::after { left: 100%; }
+/* Distance from one track centre to the fork: half a block, half a label and half the row gap. */
+.fork-picture-branch .fork-picture-track::before {
+  content: ''; position: absolute; right: 100%; top: 50%; width: var(--gap); height: calc(50% + 18px);
+  border: solid var(--wire); border-width: 1px 0 0 1px; border-radius: var(--gap) 0 0;
+}
+.fork-picture-branch:last-child .fork-picture-track::before { transform-origin: top; transform: scaleY(-1); }
+@container (max-width: 440px) {
+  .fork-picture-paths { --lab-size: 54px; --gap: 8px; padding: 9px; }
+  .fork-picture-label { font-size: 12px; }
+}
+@container (max-width: 310px) {
+  .fork-picture-paths { --lab-size: 48px; --gap: 6px; padding: 6px; }
+  .fork-picture-label { height: 36px; width: 120px; white-space: normal; }
+  .fork-picture-paths > :first-child { margin-top: 36px; }
+  .fork-picture-branch .fork-picture-track::before { height: calc(50% + 24px); }
+}
 .fork-experiment-ancestor { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
 .fork-experiment .fork-experiment-diagram h3 { margin: 0; font-size: 14px; }
 .fork-experiment-ancestor > p { margin: 6px 0 0; color: var(--text-2); }
@@ -58,7 +73,7 @@
 .fork-experiment-block > p { margin: 4px 0 8px; color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
 .fork-experiment code { font: 11px/1.5 var(--mono); overflow-wrap: anywhere; white-space: normal; }
 .fork-experiment .fork-experiment-short-hash { display: block; color: var(--text-2); }
-.fork-experiment-short-hash strong { color: var(--green); }
+.fork-experiment-short-hash b { color: var(--proof-color); }
 .fork-experiment-block details { margin-top: 8px; font-size: 11px; }
 .fork-experiment summary { cursor: pointer; }
 .fork-work-example { margin: 12px 0; padding: 12px; border-radius: var(--r-md); background: var(--panel-2); }
@@ -83,12 +98,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fork-experiment *, .fork-experiment *::before, .fork-experiment *::after { animation: none; transition: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .fork-picture-tile.is-added { animation: fork-arrival .42s ease-out; }
-  @keyframes fork-arrival {
-    from { translate: 0 -12px; opacity: 0; }
-    75% { translate: 0 2px; }
-    to { translate: 0 0; opacity: 1; }
-  }
 }

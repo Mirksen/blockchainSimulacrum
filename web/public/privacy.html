@@ -8,8 +8,14 @@
   <title>Privacy policy — Proof of Work</title>
   <style>
     /* Standalone, script-free counterpart of the Panorama palette in styles/tokens.css. */
-    :root { color-scheme: light dark; --bg: #101113; --panel: #17181a; --text: #faf8f5; --muted: #cbc9c6; --line: #323336; --link: #ffac50; }
-    @media (prefers-color-scheme: light) { :root { --bg: #f3f4f6; --panel: #fff; --text: #141518; --muted: #393b41; --line: #d3d5d9; --link: #bf4900; } }
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f3f4f6, #101113); --panel: light-dark(#fff, #17181a);
+      --text: light-dark(#141518, #faf8f5); --muted: light-dark(#393b41, #cbc9c6);
+      --line: light-dark(#d3d5d9, #323336); --link: light-dark(#bf4900, #ffab4a);
+    }
+    :root:has(#light:target) { color-scheme: light; }
+    :root:has(#dark:target) { color-scheme: dark; }
     body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, sans-serif; overflow-wrap: anywhere; }
     main { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: clamp(16px, 5vw, 44px); border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
     h1, h2 { font-weight: 600; letter-spacing: -.035em; line-height: 1.25; }
@@ -22,9 +28,9 @@
     code { font-size: 13px; }
   </style>
 </head>
-<body>
-<main>
-  <p class="muted"><a class="back" href="/">← Back to the experiment</a></p>
+<body id="dark">
+<main id="light">
+  <p class="muted"><a class="back" href="/">← Back to Panorama</a></p>
   <h1>Privacy policy</h1>
   <p class="muted">proofofwork.fyi · last updated 15 December 2026</p>
 

@@ -218,15 +218,15 @@ html[data-theme="light"] {
     linear-gradient(0deg, #234d8b27, transparent 58%);
   --polar-caption: #b4c6de;
   --polar-glow: #b9dfff30;
-  --fork-top: #394b91;
-  --fork-left: #4741ac;
-  --fork-selected: #505dd0;
   --seal-error: #ff9a9a;
   --seal-face: var(--polar-ink);
   --seal-ink: var(--polar-print);
 }
 
-:root { --proof-color: #ffab4a; }
+:root {
+  --brand-filter: brightness(0) saturate(100%) invert(72%) sepia(65%) saturate(1950%) hue-rotate(326deg);
+  --proof-color: #ffab4a;
+}
 html[data-theme="light"] { --proof-color: #bf4900; }
 :root {
   --lamp-label: #ffb047;

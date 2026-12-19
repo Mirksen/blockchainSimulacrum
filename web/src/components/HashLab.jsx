@@ -123,7 +123,7 @@ export function BlockHeaderLab({ onClose, lesson, onLessonEvent, coach = null, w
     <header className="hash-lab-header">
       <div><h2 id="hash-lab-title">{lesson === 'work' ? 'Same message. A stricter target.' : 'Small change. New fingerprint.'}</h2>
         <p>{lesson === 'work' ? 'Compare two searches, each beginning at nonce 0.' : 'A hash is repeatable. Finding one that starts with zeros takes trial and error.'}</p></div>
-      {!lesson && <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { invalidateSearch(); onClose(); }}>Back to simulator</button>}
+      {!lesson && <button className="btn btn-transparent" {...hint('lab.back')} onClick={() => { invalidateSearch(); onClose(); }}>Back to Panorama</button>}
     </header>
 
     <div className="hash-lab-workbench">

@@ -66,7 +66,7 @@ describe('ForkExperiment', () => {
   it('draws shared blocks once and follows the selected branch even when an incumbent ties', async () => {
     mineForkRound.mockImplementation(state => Promise.resolve(found(state, state.rounds === 0 ? 'alternative' : 'original')));
     render(<ForkExperiment />);
-    const picture = () => within(screen.getByRole('region', { name: 'Fork picture' })).getByRole('img');
+    const picture = () => within(screen.getByRole('region', { name: 'Fork picture' })).getByRole('group');
     expect(picture().getAttribute('aria-label')).toBe('Shared blocks 1, 2. Original, 3 blocks, 48 work units, valid, selected. Alternative, 3 blocks, 48 work units, valid. Work is tied.');
     expect(within(picture()).getAllByText('#1')).toHaveLength(1);
     expect(within(picture()).getAllByText('#2')).toHaveLength(1);
@@ -113,7 +113,7 @@ describe('ForkExperiment', () => {
     expect(mineForkRound).toHaveBeenCalledTimes(ROUND_LIMIT);
     expect(onLessonEvent).toHaveBeenCalledTimes(ROUND_LIMIT);
     expect(screen.getByText('12 / 12 new blocks')).toBeTruthy();
-    const picture = screen.getByRole('img', { name: /Alternative, 15 blocks, 240 work units, valid, selected/ });
+    const picture = screen.getByRole('group', { name: /Alternative, 15 blocks, 240 work units, valid, selected/ });
     expect(within(picture).getByText('#15')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toContain('Experiment complete');
     expect(screen.getByRole('button', { name: 'Run experiment' }).disabled).toBe(true);
@@ -129,7 +129,7 @@ describe('ForkExperiment', () => {
     render(<ForkExperiment onLessonEvent={onLessonEvent} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Rewrite history' }));
     expect(screen.getByText('Shared starting anchor')).toBeTruthy();
-    const picture = screen.getByRole('img', { name: /^Shared starting anchor/ });
+    const picture = screen.getByRole('group', { name: /^Shared starting anchor/ });
     expect(within(picture).getByText('Root')).toBeTruthy();
     expect(within(picture).getAllByText('#1')).toHaveLength(2);
     expect(within(branch('Alternative')).getByText('16 work units')).toBeTruthy();

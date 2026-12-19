@@ -121,7 +121,7 @@ describe('BasicsCourse host', () => {
     expect(events.at(-1)).toEqual({ type: 'lesson_reset' });
     expect(state.progress.step).toBe(0);
     expect(screen.getByRole('button', { name: 'Send photo to Bob' }).disabled).toBe(false);
-    click('Back to simulator');
+    click('Back to Panorama');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

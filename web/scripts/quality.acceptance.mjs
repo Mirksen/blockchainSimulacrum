@@ -79,7 +79,7 @@ try {
       assert.equal(optOut.y, ok.y, 'Both choices are available in the same row');
       assert.equal(optOut.width, ok.width, 'Both choices have the same width');
       assert.ok(optOut.height === ok.height && ok.height >= 44, 'Both choices have the same touch target height');
-      assert.equal(await notice.getByRole('link', { name: 'Privacy policy', exact: true }).getAttribute('href'), '/privacy.html');
+      assert.equal(await notice.getByRole('link', { name: 'Privacy policy', exact: true }).getAttribute('href'), '/privacy.html#dark');
       await page.getByRole('button', { name: 'Send photo to Bob', exact: true }).click();
       assert.equal(await page.getByText('Bob got a copy. Alice still has hers.', { exact: true }).isVisible(), true);
       assert.equal(await notice.isVisible(), true, 'Basics works while the notice awaits an answer');
@@ -134,7 +134,7 @@ try {
     for (const route of ['', '#/hash-lab', '#/chain-lab']) {
       await page.goto(`${base}/${route}`);
       await page.getByRole('main').waitFor();
-      if (route) await page.getByRole('button', { name: 'Back to simulator', exact: true }).waitFor();
+      if (route) await page.getByRole('button', { name: 'Back to Panorama', exact: true }).waitFor();
       const view = await page.getByRole('main').getAttribute('aria-label');
       await page.getByRole('link', { name: 'Skip to content', exact: true }).focus();
       await page.keyboard.press('Enter');

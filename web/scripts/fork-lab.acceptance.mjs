@@ -17,6 +17,15 @@ export async function verifyForkLab(page, output, before) {
     await lab.getByRole('button', { name: 'Run experiment', exact: true }).waitFor();
   };
   await lab.getByText(/Work is tied/).waitFor();
+  const block = lab.getByRole('button', { name: 'Alternative · Block 3', exact: true });
+  await block.locator('.block-stamp').waitFor();
+  await block.press('Enter');
+  const inspector = page.getByRole('dialog', { name: 'Alternative · Block 3' });
+  await inspector.locator('.block-stamp').waitFor();
+  assert.match(await inspector.innerText(), /A different later record confirms the order/);
+  await page.keyboard.press('Escape');
+  await inspector.waitFor({ state: 'detached' });
+  assert.ok(await block.evaluate(element => element === document.activeElement));
   await lab.getByRole('radio', { name: 'Rewrite history', exact: true }).check();
   const power = lab.getByRole('slider', { name: 'Alternative hash power', exact: true });
   await power.focus();
@@ -89,7 +98,7 @@ export async function verifyForkLab(page, output, before) {
   await page.clock.runFor(1000);
   assert.equal(await lab.locator('.fork-experiment-rounds').innerText(), stoppedAt);
   await lab.getByRole('status').filter({ hasText: 'Experiment stopped' }).waitFor();
-  await page.locator('section.chain-lab').getByRole('button', { name: 'Back to simulator' }).click();
+  await page.locator('section.chain-lab').getByRole('button', { name: 'Back to Panorama' }).click();
   assert.deepEqual(await snapshot(page), before, 'Fork lab never changes the simulator');
   return ['Fork lab: real double SHA-256 proofs, strict-work switches in both directions and incumbent preserved on ties',
     'Fork lab: twelve-block cap, Stop, simulator isolation, both themes and four viewport widths'];

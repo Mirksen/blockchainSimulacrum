@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { CONFIRMATIONS, GIVE_UP_BEHIND, SHARES, reversalChance, runAttempt, runBatch } from '../lib/doubleSpendLab';
 import { createHints } from '../lib/hints';
 import { ShippingQuestion } from './ShippingQuestion';
+import { LabBlock } from './LabBlock';
 import { CoachMark } from './workbench/CoachMark';
 import './DoubleSpendExperiment.css';
 
@@ -67,7 +68,11 @@ function ChainRow({ id, kind, label, count, shipAt }) {
             ? <li key={item.key} className="double-spend-gap"><span {...term('hidden')}>{item.hidden} more</span></li>
             : <li key={item.key} className={`double-spend-chip${item.number === 1 ? ' is-payment' : ''}`}
               aria-label={item.number === 1 ? `Block 1, ${kind === 'honest' ? 'pays the merchant' : 'pays the coin back'}` : `Block ${item.number}`}>
-              {item.number}</li>)}
+              <LabBlock context={label} position={item.number}>
+                <p>{kind === 'honest' ? 'Block 1 pays the merchant.' : 'Block 1 pays the coin back to the attacker.'}</p>
+                <p>{count - item.number + 1} of {count} blocks from here to the tip, including this one.</p>
+              </LabBlock>
+            </li>)}
       </ol>}
   </div>;
 }

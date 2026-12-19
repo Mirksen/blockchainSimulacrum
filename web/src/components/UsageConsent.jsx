@@ -9,7 +9,7 @@ import './UsageConsent.css';
 // out stays one click. Both answers are saved, so the notice does not return. It
 // stays away when the build has no token or the browser sends a privacy signal,
 // because then nothing is shared.
-export function UsageConsent({ client = telemetry }) {
+export function UsageConsent({ client = telemetry, theme }) {
     const { configured, privacyBlocked, decided } = useSyncExternalStore(client.subscribe, client.getSnapshot);
     const notice = useRef(null);
     const [atTop, setAtTop] = useState(false);
@@ -47,7 +47,7 @@ export function UsageConsent({ client = telemetry }) {
         <h2 id="usage-consent-title">This site counts usage</h2>
         <div className="usage-consent-copy">
         <p>We send usage counts, mining times and technical error reports to PostHog EU. These reports exclude wallet keys, seed words, names and transaction text. We use no cookies, profiles or session replay.</p>
-        <p className="usage-consent-later">You can opt out now or turn off Usage sharing in the menu later. <a href="/privacy.html">Privacy policy</a></p>
+        <p className="usage-consent-later">You can opt out now or turn off Usage sharing in the menu later. <a href={theme ? `/privacy.html#${theme}` : '/privacy.html'}>Privacy policy</a></p>
         </div>
         <div className="usage-consent-actions">
             <button type="button" className="card-kit-btn is-lg" onClick={() => client.setEnabled(false)}>Opt out</button>
