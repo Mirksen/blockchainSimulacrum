@@ -11,9 +11,9 @@ const cases = {
   },
   fork: {
     en: ['X was in A1. A switches to a branch without X. Is X still confirmed for A?', 'Yes', 'No',
-      'Find A1 on the old branch. A no longer counts that block.', 'The new branch contains no X. A may still keep X in its waiting list.'],
+      'A1 is on the old branch. Choose Play network and compare who finds the third block. Watch X when the nodes reconnect.', 'The new branch contains no X. A may still keep X in its waiting list.'],
     de: ['X stand in A1. A wechselt auf einen Zweig ohne X. Ist X für A noch bestätigt?', 'Ja', 'Nein',
-      'Suche A1 auf dem alten Zweig. Für A zählt dieser Block nicht mehr.', 'Im neuen Zweig fehlt X. A kann X trotzdem in der Warteliste behalten.'],
+      'A1 steht auf dem alten Zweig. Wähle „Netzwerk abspielen“ und ändere, wer den dritten Block findet. Beobachte X beim Wiederverbinden.', 'Im neuen Zweig fehlt X. A kann X trotzdem in der Warteliste behalten.'],
     correct: 1
   },
   power: {
