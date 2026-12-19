@@ -7,7 +7,8 @@ async function observeAudio(page) {
   await page.addInitScript(() => {
     const NativeContext = globalThis.AudioContext;
     const connect = AudioNode.prototype.connect;
-    const start = OscillatorNode.prototype.start;
+    // Count the mining buffer, not the independent oscillator-based record fanfare.
+    const start = AudioBufferSourceNode.prototype.start;
     const meters = [];
     const audio = globalThis.__miningAudio = { contexts: [], starts: 0, peak: 0 };
     globalThis.AudioContext = class extends NativeContext {
@@ -25,7 +26,7 @@ async function observeAudio(page) {
       }
       return result;
     };
-    OscillatorNode.prototype.start = function (...args) { audio.starts++; return start.apply(this, args); };
+    AudioBufferSourceNode.prototype.start = function (...args) { audio.starts++; return start.apply(this, args); };
     setInterval(() => {
       for (const meter of meters) {
         const samples = new Float32Array(meter.fftSize);
@@ -115,7 +116,8 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     const audible = await audioSnapshot(page);
     assert.equal(audible.contexts, 1);
     assert.deepEqual(audible.states, ['running']);
-    assert.ok(audible.starts > 0 && audible.peak > 0.001, JSON.stringify(audible));
+    assert.equal(audible.starts, 1, 'The first accepted block plays one mining cue');
+    assert.ok(audible.peak > 0.001, JSON.stringify(audible));
     assert.ok(audible.peak < 0.5, 'The cue retains output headroom');
     await page.screenshot({ path: join(output, 'automine-finish-current.png') });
 
@@ -145,7 +147,7 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     assert.equal(await wb.tiles().count(), 4, 'One Mining click mines exactly one block');
     const enabled = await audioSnapshot(page);
     assert.equal(enabled.contexts, 1, 'Later results reuse the gesture-unlocked context');
-    assert.ok(enabled.starts > audible.starts, 'Re-enabling during a search sounds its result');
+    assert.equal(enabled.starts, audible.starts + 1, 'Re-enabling during a search sounds its result once');
     const transact = page.getByRole('button', { name: 'Auto-transact', exact: true });
     assert.equal(await transact.getAttribute('aria-pressed'), 'false');
     assert.match(await transact.getAttribute('data-hint'), /empty mempool/);

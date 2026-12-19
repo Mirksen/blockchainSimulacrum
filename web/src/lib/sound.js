@@ -1,4 +1,7 @@
+import { createPolarnacht } from './polarnacht.js';
+
 let miningAudioContext;
+let miningBuffer;
 
 // Call directly from a trusted user gesture, before mining yields to async work.
 export const unlockMiningAudio = async () => {
@@ -19,20 +22,33 @@ export const unlockMiningAudio = async () => {
     }
 };
 
-const disconnectVoice = ({ oscillator, gain }) => {
-    oscillator.onended = null;
-    for (const node of [oscillator, gain]) {
+const disconnectVoice = (source, gain) => {
+    source.onended = null;
+    for (const node of [source, gain]) {
         try { node?.disconnect(); } catch { /* Cleanup must never interrupt mining. */ }
     }
 };
 
-// A soft impact followed by a bright C-major reward; summed peaks < 0.4.
-const MINING_SUCCESS = [
-    { frequency: 180, endFrequency: 70, delay: 0, duration: 0.18, peak: 0.10, type: 'triangle' },
-    { frequency: 523.25, delay: 0, duration: 0.40, peak: 0.10, type: 'sine' },
-    { frequency: 659.25, delay: 0.09, duration: 0.45, peak: 0.085, type: 'sine' },
-    { frequency: 783.99, delay: 0.18, duration: 0.50, peak: 0.075, type: 'sine' },
-];
+// The PCM is reusable across devices and contexts; each playback needs its own source.
+export function playMiningSuccessSound(enabled = true) {
+    const context = miningAudioContext;
+    if (!enabled || !context || context.state !== 'running') return false;
+
+    let source;
+    try {
+        miningBuffer ??= createPolarnacht(context);
+        source = context.createBufferSource();
+        source.buffer = miningBuffer;
+        source.onended = () => disconnectVoice(source);
+        source.connect(context.destination);
+        source.start();
+        return true;
+    } catch {
+        if (source) disconnectVoice(source);
+        return false;
+    }
+}
+
 // A record: a rising C-major fanfare that lands on a held octave with a sparkle on top;
 // at most three voices sound together, summed peaks < 0.4.
 const RECORD_FANFARE = [
@@ -44,17 +60,14 @@ const RECORD_FANFARE = [
     { frequency: 2093, delay: 0.52, duration: 0.45, peak: 0.035, type: 'sine' },
 ];
 
-export const playMiningSuccessSound = (enabled = true) => playTones(MINING_SUCCESS, enabled);
-export const playRecordSound = (enabled = true) => playTones(RECORD_FANFARE, enabled);
-
-function playTones(tones, enabled) {
+export function playRecordSound(enabled = true) {
     const context = miningAudioContext;
     if (!enabled || !context || context.state !== 'running') return false;
 
     const voices = [];
     try {
         const now = context.currentTime;
-        for (const tone of tones) {
+        for (const tone of RECORD_FANFARE) {
             const oscillator = context.createOscillator();
             const voice = { oscillator, gain: null };
             voices.push(voice);
@@ -64,14 +77,11 @@ function playTones(tones, enabled) {
             const end = start + tone.duration;
             oscillator.type = tone.type;
             oscillator.frequency.setValueAtTime(tone.frequency, start);
-            if (tone.endFrequency) {
-                oscillator.frequency.exponentialRampToValueAtTime(tone.endFrequency, end);
-            }
             gain.gain.setValueAtTime(0, start);
             gain.gain.linearRampToValueAtTime(tone.peak, start + 0.012);
             gain.gain.exponentialRampToValueAtTime(0.0001, end - 0.01);
             gain.gain.linearRampToValueAtTime(0, end);
-            oscillator.onended = () => disconnectVoice(voice);
+            oscillator.onended = () => disconnectVoice(oscillator, gain);
             oscillator.connect(gain);
             gain.connect(context.destination);
             oscillator.start(start);
@@ -81,7 +91,7 @@ function playTones(tones, enabled) {
     } catch {
         for (const voice of voices) {
             try { voice.oscillator.stop(); } catch { /* A source may not have started. */ }
-            disconnectVoice(voice);
+            disconnectVoice(voice.oscillator, voice.gain);
         }
         return false;
     }
