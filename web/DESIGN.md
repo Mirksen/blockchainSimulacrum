@@ -991,10 +991,12 @@ The theme switch changes the whole desk. Don’t show again
 persists locally; the menu can reopen it. Nothing mines on arrival. Check
 `AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
 At desktop widths the chain spans the race, mempool and wallets, in that order.
-Opening a sealed block places the inspector over the desk. The seal lands with
-the lid, but its print never rotates during a find, slide, cleanup or inspection.
-On phones the inspector gives the
-box up to 282 px and keeps the display text at least 11 px, even if the data below
+On a find, the seal turns once from 180° to its resting angle as it lands.
+Neither the slide nor the end of the highlight turns it again (`BlockAssembly.css`).
+Opening the inspector turns its copy half a turn with the zoom; closing reverses
+that motion without touching the block in the chain (`BlockInspector.jsx`).
+On phones the inspector gives the box up to 282 px and keeps the display text
+at least 11 px, even if the data below
 needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
