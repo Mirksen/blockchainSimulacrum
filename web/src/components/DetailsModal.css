@@ -1,7 +1,7 @@
 /*
  * Detail dialogs (block, transaction, participant) on the shared Modal shell.
- * Workbench look (web/DESIGN.md, Foundation): panel surface, 1px lines, radius
- * tokens, mono for hashes and amounts, status color only for valid/invalid.
+ * Carry the desk's material and identifying marks into the inspector.
+ * The heading stays in view as the technical fields scroll.
  * Tokens only, no hex values.
  */
 
@@ -10,56 +10,64 @@ dialog.modal-overlay {
   position: fixed; inset: 0; z-index: 1000; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
   margin: 0; padding: var(--s-4); border: 0; width: 100%; height: 100%; max-width: none; max-height: none;
-  background: color-mix(in srgb, var(--overlay) 70%, transparent); color: var(--text);
+  background: color-mix(in srgb, var(--bg) 76%, transparent); color: var(--text);
 }
 dialog.modal-overlay::backdrop { background: transparent; }
 dialog.modal-overlay:not([open]) { display: none; }
 
 /* ---------- panel ---------- */
 .details-modal {
-  width: min(560px, 100%); max-width: 100%; max-height: calc(100vh - 32px); box-sizing: border-box;
+  width: min(660px, 100%); max-width: 100%; max-height: 100%; box-sizing: border-box;
   display: flex; flex-direction: column; overflow: hidden;
-  background: var(--panel); border: 1px solid var(--line-3); border-radius: var(--r-lg);
-  box-shadow: 0 18px 40px -10px var(--shadow);
+  --r-sm: 10px; --r-md: 14px;
+  background: linear-gradient(155deg, var(--panel), var(--bg-2)); border: 1px solid var(--line-3); border-radius: 24px;
+  box-shadow: 0 28px 70px var(--lamp-shadow);
   color: var(--text); font: 13px/18px var(--ui); font-variant-numeric: tabular-nums;
 }
 .details-modal *, .details-modal *::before, .details-modal *::after { box-sizing: border-box; }
 
 .details-modal-head {
   flex: none; display: flex; align-items: center; gap: var(--s-2); min-height: 52px; min-width: 0;
-  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-5); border-bottom: 1px solid var(--line-2);
+  padding: var(--s-4) var(--s-5) var(--s-4) var(--s-6); border-bottom: 1px solid var(--line);
 }
 .details-modal-title {
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); min-width: 0;
-  margin: 0; font-size: 16px; line-height: 22px; font-weight: 600;
+  margin: 0; font: 600 22px/1.2 var(--ui); letter-spacing: -.04em; overflow-wrap: anywhere;
 }
 .details-modal-close {
-  margin-left: auto; flex: none; width: 32px; height: 32px; display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--text-2); cursor: pointer;
+  margin-left: auto; flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line-3); border-radius: 50%; background: transparent; color: var(--text-2); cursor: pointer;
 }
 .details-modal-close:hover { background: var(--panel-2); color: var(--text); }
 
-.details-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--s-4) var(--s-5) var(--s-5); }
+.details-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-5) var(--s-6); }
 
 /* ---------- avatar and pills ---------- */
 .details-modal-av {
-  width: 22px; height: 22px; border-radius: var(--r-sm); flex: none; display: grid; place-items: center;
-  font-size: 11px; font-weight: 700; color: var(--on-light); background: var(--av-color, var(--panel-3));
+  width: 32px; height: 32px; border-radius: var(--r-sm); flex: none; display: grid; place-items: center;
+  font-size: 15px; font-weight: 700; color: var(--on-light); background: var(--av-color, var(--panel-3));
 }
 .details-modal-av.is-plain { color: var(--text); }
 .details-modal-pill {
-  display: inline-flex; align-items: center; gap: 6px; flex: none; height: 20px; padding: 0 var(--s-2);
-  border-radius: 10px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 2px var(--s-2); letter-spacing: normal;
+  border-radius: 10px; font-size: 12px; line-height: 16px; font-weight: 500; overflow-wrap: anywhere;
   color: var(--text-2); background: var(--panel-2);
 }
 .details-modal-pill > i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot, currentColor); flex: none; }
 .details-modal-pill.is-ok { color: var(--green); background: var(--green-bg); }
 .details-modal-pill.is-err { color: var(--red); background: var(--red-bg); font-weight: 600; }
-.details-modal-status { display: flex; margin-bottom: var(--s-4); }
+.details-modal-proof {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 6px 16px; align-items: center;
+  padding: 14px; margin-bottom: 18px; border-radius: 16px; background: var(--bg);
+}
+.details-modal-proof .seal-disc { grid-row: span 2; --seal-face: var(--polar-ink); --seal-ink: var(--polar-print); }
+.details-modal-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.details-modal-proof .details-modal-hash { border: 0; padding: 0; background: none; font-size: 14px; }
 
 /* ---------- sections, labels, hashes ---------- */
 .details-modal-section { margin-bottom: var(--s-4); }
-.details-modal-label { margin-bottom: 6px; font-size: 12px; line-height: 16px; color: var(--text-3); }
+.details-modal-label { margin-bottom: 8px; font: 600 14px/20px var(--ui); }
+.details-modal .card-kit-copy { margin-left: 6px; border-radius: 16px; height: 30px; }
 .details-modal-hash {
   min-width: 0; padding: var(--s-2) 10px; border: 1px solid var(--line); border-radius: var(--r-sm);
   background: var(--bg-2); color: var(--text); font: 12px/18px var(--mono);
@@ -67,17 +75,18 @@ dialog.modal-overlay:not([open]) { display: none; }
 }
 .details-modal-hash.is-small { font-size: 11px; color: var(--text-2); }
 .details-modal-hash code { font: inherit; color: inherit; }
-.details-modal-zeros { font-weight: 700; color: var(--text); }
+.details-modal-zeros { font-weight: 700; color: var(--proof-color); }
 .details-modal-note { margin: var(--s-2) 0; font-size: 12px; line-height: 17px; color: var(--text-2); }
 .details-modal-note code { font-family: var(--mono); color: var(--text); }
 .details-modal-text { padding: var(--s-2) 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-2); color: var(--text); }
 
 /* ---------- key figures ---------- */
 .details-modal-stats {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--s-2); margin-bottom: var(--s-4);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(114px, 1fr)); gap: 12px;
+  padding: 14px 0; border-block: 1px solid var(--line); margin-bottom: var(--s-5);
 }
-.details-modal-stat { min-width: 0; padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); }
-.details-modal-stat-value { font: 600 13px/18px var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.details-modal-stat { min-width: 0; }
+.details-modal-stat-value { font: 600 14px/20px var(--mono); color: var(--text); overflow-wrap: anywhere; }
 .details-modal-stat-value.is-ui { font-family: var(--ui); }
 .details-modal-stat-value.is-small { font-size: 11px; font-weight: 500; }
 .details-modal-stat-value.is-ok { color: var(--green); }
@@ -98,17 +107,18 @@ dialog.modal-overlay:not([open]) { display: none; }
   max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2);
 }
 .details-modal-row {
-  display: flex; align-items: center; gap: 10px; min-width: 0; padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--line-2); cursor: pointer;
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: var(--s-2) var(--s-3);
+  width: 100%; color: inherit; background: transparent; text-align: left; font: inherit;
+  border: 0; border-bottom: 1px solid var(--line); cursor: pointer;
 }
 .details-modal-row:last-child { border-bottom: 0; }
 .details-modal-row:hover { background: var(--panel-2); }
 .details-modal-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .details-modal-row-icon { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--panel-2); color: var(--text-2); }
 .details-modal-row-main { flex: 1 1 auto; min-width: 0; }
-.details-modal-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.details-modal-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; flex-wrap: wrap; }
 .details-modal-row-title > svg { flex: none; color: var(--text-3); }
-.details-modal-row-meta { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--text-3); overflow-wrap: anywhere; }
+.details-modal-row-meta { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--text-3); overflow-wrap: anywhere; }
 .details-modal-row-amount { flex: none; font: 600 12px/16px var(--mono); color: var(--text); white-space: nowrap; }
 .details-modal-row-chevron { flex: none; color: var(--text-3); }
 .details-modal-row:hover .details-modal-row-chevron { color: var(--text); }
@@ -116,13 +126,12 @@ dialog.modal-overlay:not([open]) { display: none; }
 .details-modal-empty { padding: var(--s-4); text-align: center; color: var(--text-2); }
 
 /* ---------- transaction dialog ---------- */
-.details-modal-amount {
-  margin-bottom: var(--s-4); padding: var(--s-4); text-align: center;
-  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2);
+.details-modal-amount, .details-modal-balance {
+  display: grid; justify-items: center; gap: 6px; padding: 6px 0; margin-bottom: var(--s-4);
+  text-align: center; overflow-wrap: anywhere; color: var(--text-2);
 }
-.details-modal-amount-value { font: 600 24px/30px var(--mono); color: var(--text); overflow-wrap: anywhere; }
-.details-modal-amount-label { margin-top: 2px; font-size: 12px; color: var(--text-3); }
-.details-modal-amount-fee { margin-top: 4px; font: 12px/16px var(--mono); color: var(--text-2); }
+.details-modal-balance .details-modal-balance-label { justify-self: center; }
+.details-modal-amount-value, .details-modal .balance-amount { font: 600 clamp(21px, 6vw, 30px)/1.2 var(--mono); letter-spacing: -.045em; color: var(--text); }
 
 .details-modal-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-3); }
 .details-modal-flow-side { min-width: 0; }
@@ -141,10 +150,11 @@ dialog.modal-overlay:not([open]) { display: none; }
   margin-bottom: var(--s-4); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2);
   font-size: 12px; color: var(--text-2);
 }
-.details-modal-fee .details-modal-row-amount { white-space: normal; overflow-wrap: anywhere; }
+.details-modal-fee .details-modal-row-amount { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .details-modal-empty.is-small { padding: var(--s-3); font-size: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); }
 .details-modal-more { margin-bottom: var(--s-3); }
-.details-modal-more > summary { margin-bottom: var(--s-2); font-size: 12px; line-height: 20px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.details-modal-more > summary { margin-bottom: var(--s-2); padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; cursor: pointer; }
+.details-modal-more > summary::marker { color: var(--blue); }
 .details-modal-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .details-modal-script { margin-bottom: var(--s-2); }
 
@@ -159,17 +169,14 @@ dialog.modal-overlay:not([open]) { display: none; }
 .details-modal-info strong { color: var(--text); font-weight: 600; }
 
 /* ---------- participant dialog ---------- */
-.details-modal-balance {
-  margin-bottom: var(--s-4); padding: var(--s-4); text-align: center;
-  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2);
-}
-.details-modal .balance-amount { font: 600 24px/30px var(--mono); color: var(--text); overflow-wrap: anywhere; }
-.details-modal-balance-label { margin-top: 2px; font-size: 12px; color: var(--text-3); }
+.wallet-parts { display: flex; gap: 2px; margin: 12px 0; height: 10px; border-radius: 6px; overflow: hidden; }
+.wallet-parts i { background: var(--proof-color); }
+.wallet-parts i:nth-child(even) { background: var(--text-3); }
 
 .details-modal-miner { margin-bottom: var(--s-4); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); }
 .details-modal-miner-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: 10px; }
 .details-modal-miner-title { font-weight: 600; }
-.details-modal-hashpower { display: flex; align-items: center; gap: 10px; }
+.details-modal-hashpower { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .details-modal-hashpower-label { font-size: 12px; color: var(--text-3); }
 .details-modal-hashpower input { flex: 1 1 auto; min-width: 0; accent-color: var(--blue); cursor: pointer; }
 .details-modal-hashpower input:disabled { opacity: .55; cursor: not-allowed; }
@@ -190,8 +197,8 @@ dialog.modal-overlay:not([open]) { display: none; }
 
 /* ---------- buttons ---------- */
 .details-modal-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 10px;
-  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-2); color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px;
+  border: 1px solid var(--line-3); border-radius: 20px; background: var(--panel-2); color: var(--text);
   font: 500 12px/1 var(--ui); cursor: pointer; white-space: nowrap;
 }
 .details-modal-btn:hover:not(:disabled) { border-color: var(--line-3); background: var(--panel-3); }
@@ -203,7 +210,16 @@ dialog.modal-overlay:not([open]) { display: none; }
 
 @media (max-width: 600px) {
   dialog.modal-overlay { padding: var(--s-2); }
-  .details-modal-head { padding-left: var(--s-4); }
+  .details-modal-head { padding: 12px 16px; }
+  .details-modal-coin:not(.is-flow) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .details-modal-coin-ref { grid-column: 1/-1; }
+  .details-modal-title { font-size: 19px; }
+  .details-modal-proof { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; }
+  .details-modal-proof .seal-disc { grid-row: auto; }
+  .details-modal-proof .details-modal-hash { grid-column: 1/-1; }
+  .block-details-modal .details-modal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .block-details-modal .details-modal-row-chevron { grid-area: 1 / 2 / span 2; }
+  .block-details-modal .details-modal-row-amount { white-space: normal; overflow-wrap: anywhere; }
   .details-modal-body { padding: var(--s-3) var(--s-4) var(--s-4); }
   .details-modal-stats, .details-modal-seed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .details-modal-flow { grid-template-columns: minmax(0, 1fr); }

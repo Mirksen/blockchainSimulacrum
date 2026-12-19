@@ -2,6 +2,7 @@ import { Modal } from './Modal';
 import { useState } from 'react';
 import { TransactionDetailsModal } from './TransactionDetailsModal';
 import { HeaderBytes } from './HeaderBytes';
+import SealDisc from './SealDisc';
 import { transactionRoot } from '../lib/blockchain';
 import { headerHex } from '../../../shared/bitcoin-block.mjs';
 import { colorOf } from './workbench/minerColors';
@@ -70,23 +71,18 @@ export function BlockDetailsModal({
                 </div>
 
                 <div className="details-modal-body">
-                    <div className="details-modal-status">
-                        {isInvalid ? (
-                            <span className="details-modal-pill is-err" {...term('details.validity', true)}><i aria-hidden="true" />Hash or link mismatch</span>
-                        ) : (
-                            <span className="details-modal-pill is-ok" {...term('details.validity', false)}><i aria-hidden="true" />Hash and link match</span>
-                        )}
-                    </div>
-
-                    <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.block-hash')}>Block hash</div>
+                    <div className="details-modal-proof">
+                        <SealDisc hash={block.hash} />
+                        <div className="details-modal-status">
+                            <strong {...term('details.block-hash')}>Block hash</strong>
+                            {isInvalid ? (
+                                <span className="details-modal-pill is-err" {...term('details.validity', true)}><i aria-hidden="true" />Hash or link mismatch</span>
+                            ) : (
+                                <span className="details-modal-pill is-ok" {...term('details.validity', false)}><i aria-hidden="true" />Hash and link match</span>
+                            )}
+                        </div>
                         <div className="details-modal-hash">
-                            <span className="details-modal-zeros">
-                                {block.hash?.match(/^0*/)?.[0]}
-                            </span>
-                            <span>
-                                {block.hash?.replace(/^0*/, '')}
-                            </span>
+                            <span className="details-modal-zeros">{block.hash.match(/^0*/)[0]}</span>{block.hash.replace(/^0*/, '')}
                         </div>
                     </div>
 
@@ -213,6 +209,7 @@ export function BlockDetailsModal({
             {/* Transaction Details Modal (nested) */}
             {selectedTx && (
                 <TransactionDetailsModal
+                    height={blocks.length - 1}
                     transaction={selectedTx}
                     blockIndex={blockIndex}
                     coinName={coinName}

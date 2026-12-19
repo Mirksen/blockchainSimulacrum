@@ -50,7 +50,7 @@ export function ShareSlider({ miner, miners, onShare, compact = false, note = tr
 }
 
 // One hash with its first `difficulty` characters checked: zeros that meet the target
-// are green, the first character that does not is red.
+// carry the proof color, the first character that does not is red.
 export function MarkedHash({ hash, difficulty }) {
   const zeros = Math.min(zerosOf(hash), difficulty > 0 ? difficulty : 0);
   return (
@@ -65,8 +65,8 @@ export function MarkedHash({ hash, difficulty }) {
 export function AttemptStream({ miner, stream, difficulty, rows = 24, winnerNonce = null }) {
   const list = (stream ?? []).slice(-rows).reverse();
   return (
-    <div className="miner-stream" role="table" aria-label={`Newest attempts of ${miner.name}`} style={{ '--rows': rows }}>
-      <div role="rowgroup" className="card-kit-sr"><div role="row"><span role="columnheader">Nonce</span><span role="columnheader">Hash</span><span role="columnheader">Leading zeros</span></div></div>
+    <div className="miner-stream" role="table" aria-label={`Newest attempts of ${miner.name}`}>
+      <div role="rowgroup"><div role="row" className="miner-stream-row miner-stream-head"><span role="columnheader">Nonce</span><span role="columnheader">Hash</span><span role="columnheader" aria-label="Leading zeros">Zeros</span></div></div>
       <div role="rowgroup">
         {list.length === 0 && <div role="row" className="miner-stream-row is-empty"><span role="cell">No attempts yet. Mine a block to watch {miner.name} guess.</span></div>}
         {list.map(attempt => {
@@ -216,11 +216,11 @@ export function MinerDrawer({ miner, miners, progress, difficulty, isMining, win
                 title="One attempt every quarter second for the whole race, until this view closes or the block is found">Slow motion</button>
             </span>
           </div>
-          <p className="miner-note">A block needs a hash that starts with <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>. Green: zeros that meet the target; red: the first character that does not.</p>
+          <p className="miner-note">A block needs a hash that starts with <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>. The first character that misses the target is red.</p>
           <AttemptStream miner={miner} stream={frozen ?? stream} difficulty={difficulty} rows={20} winnerNonce={winnerNonce} />
           <p className="miner-note">{slowMotion
             ? `Slow motion: every attempt, one at a time. At ${Math.round(1000 / SLOW_MS)} tries per second a block takes about ${duration(attempts / (1000 / SLOW_MS))}. It speeds up again when you close this view or the block is found.`
-            : rate ? `About ${count(rate)} attempts per second; the list shows up to ${stream.length} recent attempts.` : 'The newest attempts appear here while it mines.'}</p>
+            : rate ? `About ${count(rate)} attempts per second; the list shows up to 20 recent attempts.` : 'The newest attempts appear here while it mines.'}</p>
           {slowMotion && isMining && <SlowStep attempt={stream.at(-1)} difficulty={difficulty} />}
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-best">

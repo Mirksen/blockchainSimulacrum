@@ -105,13 +105,18 @@ describe('overflow menu', () => {
     expect(more().getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(more());
     expect(more().getAttribute('aria-expanded')).toBe('true');
-    const reset = screen.getByRole('button', { name: 'Reset' });
-    expect(document.activeElement).toBe(reset);
+    const panorama = screen.getByRole('link', { name: 'Panorama' });
+    expect(document.activeElement).toBe(panorama);
+    expect(panorama.getAttribute('href')).toBe('#/panorama');
 
     fireEvent.keyDown(document.activeElement, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Settings' }));
     fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(reset);
+    expect(document.activeElement).toBe(panorama);
+    fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(screen.getByText(/^Usage sharing:/));
 
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();

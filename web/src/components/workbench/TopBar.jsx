@@ -20,7 +20,7 @@ const VIEWS = [
   { id: 'pool', label: 'Leaderboard', href: '#/pool' },
 ];
 
-const FOCUSABLE = 'a[href], button:not([disabled]), summary, input:not([disabled])';
+const FOCUSABLE = 'a[href]:not(details:not([open]) *), button:not([disabled]), summary, details[open] input:not([disabled])';
 
 function Logo() {
   return (
@@ -155,9 +155,12 @@ export function TopBar({
               </nav>
             )}
             <div className="top-bar-menu-section">
-              <button type="button" className="top-bar-item" {...hint('menu.reset')} onClick={() => { close(); onReset?.(); }}>
-                {Icon.reset}<span>Reset</span>
-              </button>
+              <a className="top-bar-item top-bar-panorama" href="#/panorama" {...hint('menu.panorama')}
+                aria-current={view === 'panorama' ? 'page' : undefined} onClick={() => close()}>
+                <Logo />Panorama
+              </a>
+            </div>
+            <div className="top-bar-menu-section">
               <button type="button" className="top-bar-item" {...hint('menu.settings')} onClick={() => { close(); onOpenSettings?.(); }}>
                 {Icon.settings}<span>Settings</span>
               </button>
@@ -167,6 +170,8 @@ export function TopBar({
               <button type="button" className="top-bar-item" {...hint('menu.tour')} onClick={() => { close(); onOpenTour?.(); }}>
                 {Icon.tour}<span>Tour of the simulator</span>
               </button>
+            </div>
+            <div className="top-bar-menu-section">
               <button type="button" className="top-bar-item" aria-pressed={!muted} {...hint('menu.sound', muted)} onClick={() => onMuted?.(!muted)}>
                 {muted ? Icon.soundOff : Icon.soundOn}<span>Sound</span>
                 <span className="top-bar-item-state">{muted ? 'off' : 'on'}</span>
@@ -175,13 +180,17 @@ export function TopBar({
                 {nextTheme === 'light' ? Icon.sun : Icon.moon}
                 <span>{nextTheme === 'light' ? 'Light theme' : 'Dark theme'}</span>
               </button>
-              <a className="top-bar-item" href="#/panorama" onClick={() => close()}>Panorama</a>
+              <div className="top-bar-usage"><AnalyticsControl /></div>
             </div>
-            <div className="top-bar-menu-section top-bar-usage">
-              <AnalyticsControl />
+            <div className="top-bar-menu-section top-bar-session">
+              <div>
+                <p className="top-bar-menu-coin">{coinLabel}</p>
+                {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]}</p>}
+              </div>
+              <button type="button" className="top-bar-item" {...hint('menu.reset')} onClick={() => { close(); onReset?.(); }}>
+                {Icon.reset}<span>Reset</span>
+              </button>
             </div>
-            <p className="top-bar-menu-coin">{coinLabel}</p>
-            {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]}</p>}
           </div>
         )}
       </div>

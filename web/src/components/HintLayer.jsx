@@ -210,11 +210,15 @@ export function HintLayer() {
         left = menu.left - GAP - width;
         top = Math.max(EDGE, Math.min(rect.top, viewH - EDGE - height));
         side = 'left';
-      } else {
-        const underMenu = menu.bottom + GAP + height <= viewH - EDGE;
-        top = underMenu ? menu.bottom + GAP : Math.max(EDGE, menu.top - GAP - height);
-        side = underMenu ? 'below' : 'above';
+      } else if (menu.bottom + GAP + height <= viewH - EDGE) {
+        top = menu.bottom + GAP;
+        side = 'below';
+      } else if (menu.top - GAP - height >= EDGE) {
+        top = menu.top - GAP - height;
+        side = 'above';
       }
+      // When neither fits, keep the position relative to the focused item.
+      // Pinning the hint to the viewport top would cover the first links.
     }
     bubble.style.top = `${Math.round(top)}px`;
     bubble.style.left = `${Math.round(left)}px`;

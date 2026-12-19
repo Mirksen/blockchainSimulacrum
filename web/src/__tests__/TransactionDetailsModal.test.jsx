@@ -31,6 +31,8 @@ describe('TransactionDetailsModal', () => {
 
   it('shows the coins going in, the outputs coming out and the fee between them', () => {
     render(<TransactionDetailsModal transaction={chain.describer()(transfer)} blockIndex={null} onClose={() => {}} />);
+    expect(screen.getByText('Unconfirmed')).toBeTruthy();
+    expect(screen.getByRole('figure').textContent).toContain('2 inputs');
     expect(screen.getByText('Inputs (2)')).toBeTruthy();
     expect(list('Inputs').getAllByRole('listitem')).toHaveLength(2);
     expect(list('Inputs').getAllByText('3.12500000')).toHaveLength(2);
@@ -78,6 +80,8 @@ describe('ParticipantDetailsModal', () => {
     const balances = chain.getAllBalances();
     const miner = chain.getParticipantByName('Miner');
     render(<ParticipantDetailsModal participant={miner} balance={balances[0]} blocks={chain.blockArray} describeTx={chain.describer()} onClose={() => {}} />);
+    const latest = screen.getAllByRole('button', { name: /Transaction in block/ })[0];
+    expect(latest.compareDocumentPosition(screen.getByText(miner.address)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Coins (2 unspent outputs)')).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'Unspent outputs' })).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByText(miner.address)).toBeTruthy();
