@@ -225,7 +225,7 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
   );
 }
 
-function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onToggle }) {
+function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onToggle, touring }) {
   const [open, setOpen] = useState(false);
   const { current, index, stepsDone, stepCount } = info;
   const title = current ? textOf(current.mission.title, tone) : '';
@@ -253,13 +253,15 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
       {open && <MissionSheet progress={progress} info={info} tone={tone} onClose={() => setOpen(false)}
         onShowMe={onShowMe} onSelectMission={onSelectMission} />}
     </div>
-    {!collapsed && !open && <Thinking info={info} />}
+    {/* A late question above the workbench would move the tour target without
+        resizing it. Keep the inline prompt for after the tour, not over it. */}
+    {!collapsed && !open && !touring && <Thinking info={info} />}
   </>);
 }
 
-export function MissionRail({ progress, report, guide = activeStep(progress), tone = 'technical', collapsed = false, onToggle, onShowMe, onSelectMission, variant = 'rail' }) {
+export function MissionRail({ progress, report, guide = activeStep(progress), tone = 'technical', collapsed = false, onToggle, onShowMe, onSelectMission, variant = 'rail', touring = false }) {
   const info = summarize(progress, guide, report);
-  if (variant === 'bar') return <Bar progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission}
+  if (variant === 'bar') return <Bar touring={touring} progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission}
     collapsed={collapsed} onToggle={onToggle} />;
   return (
     <aside className={`mission-rail${collapsed ? ' is-collapsed' : ''}`} aria-label="Missions">

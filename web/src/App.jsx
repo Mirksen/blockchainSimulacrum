@@ -432,7 +432,7 @@ function App() {
           <MissionRail progress={progress} report={report} guide={guide} tone={tone} collapsed={railCollapsed} onToggle={toggleRail} onShowMe={showMe} />
         </div>
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
-          <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" collapsed={railCollapsed}
+          <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" touring={touring} collapsed={railCollapsed}
             onToggle={toggleRail} onShowMe={showMe} /></div>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
             resume={resume ? missions.textOf(activeMission.title, tone) : null} onResume={showMe} /></div>}

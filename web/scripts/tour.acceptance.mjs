@@ -194,6 +194,10 @@ export async function verifyTour(browser, baseURL, output) {
     for (const width of [390, 320]) {
       const page = await visit({ width, choice: 'hash' });
       await page.getByRole('dialog', { name: TECHNICAL[0].title, exact: true }).waitFor();
+      // Let the lazy question arrive, even on a cold load. It must not move
+      // the chain out of the tour ring on a narrow screen.
+      await page.locator('.wb-rail .mission-question').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('.wb-mbar .mission-question:visible').count(), 0);
       if (width === 390) {
         // Close via the menu button. Escape may belong to the tour when WebKit leaves focus there.
         const toggle = page.getByRole('button', { name: 'Menu', exact: true });
@@ -213,6 +217,7 @@ export async function verifyTour(browser, baseURL, output) {
         await press(page, number < 5 ? 'Next' : 'Done');
       }
       await card(page).waitFor({ state: 'detached' });
+      await page.locator('.wb-mbar .mission-question').waitFor();
       if (width === 390) await firstPayment(page, 'phone');
       await page.context().close();
     }
