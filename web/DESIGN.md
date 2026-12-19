@@ -737,6 +737,27 @@ The starting question and the overflow menu link to independent, shareable exper
 
 `src/lessons/` uses the common tokens and lab buttons, follows the system light/dark setting, and puts the prediction before the result. Outside the simulator shell, use visible instructions and native disclosures rather than requiring hover or explain mode. In `NetworkLab.jsx` keep each computer's chain and waiting list together, with its local tip highlighted. Show all three side by side or stack them on a phone. Keep a step caption next to the controls; video is optional and never autoplays. Classroom answers stay behind a disclosure. Keyboard, layouts, route parity and axe: `scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
 
+### Network replay
+
+After a fee or fork prediction, keep the fixed steps and their transcript intact.
+**Play network** starts a separate split and reunion. **Try free play** starts
+paused, with the question's initial local knowledge (`NetworkLab.jsx`). Both use
+`NetworkReplay.jsx`, never the workbench ledger. There is one clock, not a timer
+per message. Show a caption for each event, a seek bar and previous/next event
+buttons. Only the learner starts playback. Editing the past keeps the original
+available for comparison; advancing time never changes a classroom answer.
+
+Use three fixed, selectable positions (`NetworkMap.jsx`, `NetworkReplay.css`).
+A round payment and a rectangular block carry an ID and direction. A crossed,
+dashed link holds traffic. With reduced motion, show the label in place. Keep
+all three tips and pools on the map even at 320 px; the selected node shows its
+chain, known side blocks and pending payments. The payment strip distinguishes
+unknown, waiting and included. In comparison, read both tips and pools at the
+same instant; mark differences with ≠ as well as color. Test clock and local
+state in `networkTime.test.js`, controls in `NetworkReplay.test.jsx` and keyboard,
+themes and layouts in `scripts/lessons.acceptance.mjs`. Review packet paths,
+spacing and reduced motion visually.
+
 ## Interaction patterns
 
 **Opening a detail keeps the desk in view.** The overflow menu, settings,
