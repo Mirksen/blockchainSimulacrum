@@ -131,7 +131,8 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.goto(new URL('/#/panorama', baseURL).href);
     await page.reload();
     await theme('light');
-    await sealed.waitFor();
+    // A restored tile mounts before its lazy BlockAssembly has loaded.
+    await sealed.locator('.block-lid').waitFor();
     assert.deepEqual(await passes(), light);
     await menu(page, 'Dark theme');
     await page.getByRole('link', { name: 'proofofwork.fyi home' }).click();
