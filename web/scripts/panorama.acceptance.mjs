@@ -2,6 +2,45 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { isolateNetwork, menu } from './workbench.helpers.mjs';
 
+async function verifyNetworkDesk(page) {
+  const open = page.getByRole('button', { name: 'Network', exact: true });
+  const lab = page.getByRole('dialog', { name: 'Network', exact: true });
+  const slider = lab.getByRole('slider');
+  const saved = () => page.evaluate(() => ['proofofwork-chain', 'proofofwork-missions'].map(key => localStorage.getItem(key)));
+  const before = await saved();
+  assert.ok(before[0]);
+  await open.press('Enter');
+  await lab.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  await slider.press('End');
+  await lab.locator('.net-node-A .block-lid').waitFor();
+  assert.equal(await lab.locator('.net-map .block-assembly').count(), 3);
+  assert.equal(await lab.locator('.block-stamp, .filament').count(), 0, 'No invented proof in the model');
+  const tile = lab.getByRole('button', { name: 'Block A1, payment X' });
+  await tile.press('Enter');
+  const detail = page.getByRole('dialog', { name: 'Block A1 · Node A' });
+  await detail.getByText('side block', { exact: true }).first().waitFor();
+  assert.equal(await detail.getByText('side block', { exact: true }).count(), 3);
+  assert.ok(await detail.locator('.net-detail').evaluate(panel => {
+    const model = panel.querySelector('.net-display');
+    const facts = panel.querySelector('.net-facts');
+    return model.offsetLeft + model.offsetWidth <= facts.offsetLeft && panel.scrollHeight <= panel.clientHeight;
+  }), 'The desktop block and local knowledge sit side by side');
+  await page.keyboard.press('Escape');
+  await detail.waitFor({ state: 'detached' });
+  assert.ok(await tile.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Escape');
+  await lab.waitFor({ state: 'hidden' });
+  assert.ok(await open.evaluate(el => el === document.activeElement));
+  await open.click();
+  assert.equal(await slider.inputValue(), '204');
+  await lab.getByRole('button', { name: 'Free play' }).click();
+  await lab.getByRole('button', { name: 'Send X', exact: false }).click();
+  await lab.getByRole('button', { name: 'Mine at A' }).click();
+  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
+  await lab.waitFor({ state: 'hidden' });
+  assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched');
+}
+
 export async function verifyPanorama(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await isolateNetwork(page);
@@ -102,6 +141,8 @@ export async function verifyPanorama(browser, baseURL, output) {
     await theme('dark');
     assert.deepEqual(await passes(), dark);
     assert.deepEqual(await hashes(), chain);
+    await verifyNetworkDesk(page);
+    assert.deepEqual(await hashes(), chain);
     await sealed.locator('.chain-band-tile-face').click();
     const inspector = page.locator('.pan-inspector');
     const sealRatio = root => root.locator('.block-stamp').evaluate(stamp =>
@@ -131,6 +172,12 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
       if (width < 768) {
+        await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
+        const listHeader = page.locator('.chain-timeline-head');
+        await listHeader.locator('.wb-network').waitFor();
+        assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
+          `Row switch and Network both fit in the list at ${width}px`);
+        await page.getByRole('button', { name: 'Show the blocks as a row' }).click();
         await sealed.locator('.chain-band-tile-face').click();
         const screen = inspector.locator('.pan-screen');
         const readable = await screen.evaluate(el => [...el.children].every(line =>

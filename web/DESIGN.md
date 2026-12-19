@@ -767,6 +767,22 @@ The starting question and the overflow menu link to independent, shareable exper
 
 ### Network replay
 
+**Network** in Panorama's chain header opens the same `NetworkReplay.jsx` as the
+lessons, initially paused. `Workbench.jsx` pauses an active search and keeps the
+network state in memory while its dialog is closed. Returning never starts mining
+or copies model payments, finds or mission progress into the workbench. Keep the
+entry in both the row and list; load the experiment on demand. Check keyboard
+return, local state and chain isolation in `scripts/panorama.acceptance.mjs`.
+
+Use Panorama's `BlockModel` for node tips, moving blocks and local chains in both
+fixed and interactive exercises (`NetworkBlocks.jsx`, `NetworkBlocks.css`). The
+lid echoes the map and marks the miner, not a fictional hash or target. Opening
+an active or side block pauses playback; the inspector distinguishes active,
+known but inactive, and unknown at each node. Zoom from the selected housing and
+back; skip motion, not information, for reduced motion. Check local knowledge in
+`NetworkReplay.test.jsx` and review legibility, packet clearance and transitions
+in both themes at phone and desktop sizes.
+
 After a fee or fork prediction, keep the fixed steps and their transcript intact.
 **Play network** starts a separate split and reunion. **Try free play** starts
 paused, with the question's initial local knowledge (`NetworkLab.jsx`). Both use

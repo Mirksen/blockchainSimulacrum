@@ -1,6 +1,6 @@
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { SelectedBlockCard } from './SelectedBlockCard';
@@ -20,6 +20,7 @@ import { colorOf } from './minerColors';
 import './Workbench.css';
 import './WalletFeedback.css';
 
+const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
 const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
 // The secondary activity panel is only visible on tall desktop screens.
 const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ default: module.ActivityCard })));
@@ -151,6 +152,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   const compact = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
   const [chainView, setChainView] = useState(readChainView);
   const showList = compact && chainView === 'list';
+  const [network, setNetwork] = useState(null);
   // Switching representation is no new block (returning to the workbench mounts without one).
   const [momentCompact, setMomentCompact] = useState(compact);
   if (momentCompact !== compact) {
@@ -288,6 +290,19 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   const selectedTransactions = selectedBlock ? (blocks[selected]?.transactions ?? []).map(describeTx) : [];
   const repairOrder = repair && !repair.undoOnly ? repair.order : [];
 
+  // Keep the experiment outside the responsive band so rotating a phone or
+  // returning to the desk never remounts it. No ledger data enters the model.
+  const bandTools = <>
+    {compact && <ChainViewSwitch view={chainView} onChange={switchView} />}
+    <button className="wb-network" aria-haspopup="dialog" title="Explore a local network · pauses mining" onClick={() => {
+      if (busy || repeating) actions.pause();
+      setNetwork('visible');
+    }}>
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <path d="M6 4h8M5 6l4 8M15 6l-4 8" /><circle cx="4" cy="4" r="2.5" /><circle cx="16" cy="4" r="2.5" /><circle cx="10" cy="16" r="2.5" />
+      </svg>Network
+    </button>
+  </>;
   const Inspector = panorama?.Inspector;
   const Pool = panorama?.Pool ?? MempoolCard;
   const selection = (
@@ -302,17 +317,22 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   return (
     <>
     {error && <div role="alert" className="wb-error">{error}</div>}
+    {network && <Activity mode={network}>
+      <Suspense fallback={<p role="status">Loading network…</p>}>
+        <NetworkReplay panorama demo close={() => setNetwork('hidden')} />
+      </Suspense>
+    </Activity>}
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
         <Suspense fallback={<p role="status">Loading blocks…</p>}><ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
-          coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={<ChainViewSwitch view="list" onChange={switchView} />} /></Suspense>
+          coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={bandTools} /></Suspense>
       ) : (
         <ChainBand title={title} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           keyFigures={keyFigures} events={fresh ? {} : events} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} compact={compact}
-          viewSwitch={compact ? <ChainViewSwitch view="row" onChange={switchView} /> : null} />
+          viewSwitch={bandTools} />
       )}
     </div>
     <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>

@@ -3,10 +3,13 @@ import { blockLimit, nodes, pending, rates, replay } from './network.js';
 import { branch, decisionTime, delays, demonstration, end, frameAt, links, payload, seconds, start } from './networkTime.js';
 import { caption, summary } from './networkCaption.js';
 import { NetworkMap } from './NetworkMap.jsx';
+import { NodeBlocks } from './NetworkBlocks.jsx';
+import { Modal } from '../components/Modal.jsx';
 import './NetworkReplay.css';
 
-function initial({ topic, demo }) {
-  return { frames: demo ? demonstration() : start(replay(topic, 0)), time: 0, playing: demo, demo };
+function initial({ topic, demo, panorama }) {
+  const frames = demo ? demonstration() : start(topic ? replay(topic, 0) : undefined);
+  return { frames, time: 0, playing: demo && !panorama, demo };
 }
 
 function duration(run) {
@@ -17,6 +20,7 @@ function update(run, action) {
   const { frames, time, original } = run;
   switch (action.type) {
     case 'reset': return initial(action);
+    case 'pause': return { ...run, playing: false };
     case 'play': return { ...run, time: time >= duration(run) ? 0 : time, playing: !run.playing };
     case 'seek': return { ...run, time: action.time, playing: false };
     case 'tick': {
@@ -106,15 +110,11 @@ const PaymentWatch = memo(function PaymentWatch({ state, de }) {
 const Inspector = memo(function Inspector({ state, selected, de, dispatch }) {
   const peer = state.peers[selected];
   const waiting = pending(peer).sort((a, b) => rates[b] - rates[a]);
-  const other = peer.blocks.filter(block => !peer.chain.includes(block));
   const unsent = Object.keys(rates).filter(tx => !nodes.some(id => state.peers[id].pool.includes(tx)));
   const mine = state.count < blockLimit;
   return <div className="net-inspector">
     <div className="net-row"><h3>{de ? 'Rechner' : 'Node'} {selected}</h3><span>{de ? 'Arbeit' : 'Work'} · {peer.chain.length}</span></div>
-    <div className="chain" role="group" aria-label={de ? 'Lokale Kette' : 'Local chain'}>
-      <span>G</span>{peer.chain.map(b => <span key={b.id}>{b.id}<small>{b.tx ?? '–'}</small></span>)}
-    </div>
-    <div>{de ? 'Nebenblöcke' : 'Side blocks'} · {other.map(b => `${b.parent}→${b.id} (${b.tx ?? '–'})`).join(', ') || '–'}</div>
+    <NodeBlocks state={state} selected={selected} de={de} pause={() => dispatch({ type: 'pause' })} />
     <div><strong>Mempool</strong> · {waiting.map(tx => `${tx} · ${rates[tx]} sat/B`).join(', ') || (de ? 'leer' : 'empty')}</div>
     <div>{de ? 'Unbekannt' : 'Unknown'} · {Object.keys(rates).filter(tx => !peer.pool.includes(tx)).join(', ') || '–'}</div>
     <div className="net-tools">
@@ -197,20 +197,31 @@ function focusLab(heading) {
   heading.scrollIntoView?.({ block: 'start' });
 }
 
-export function NetworkReplay({ topic, demo, de, close }) {
-  const [run, dispatch] = useReducer(update, { topic, demo }, initial);
+export function NetworkReplay({ topic, demo, de = false, close, panorama = false }) {
+  const [run, dispatch] = useReducer(update, { topic, demo, panorama }, initial);
   const [selected, select] = useState('A');
   const frame = frameAt(run.frames, run.time);
   const { state } = frame;
   const compare = <Compare original={run.original && frameAt(run.original, run.time)} split={run.split} example={run.example}
     demo={run.demo} frame={frame} dispatch={dispatch} de={de} />;
-  return <section className="experiment net-lab">
-    <div className="net-row"><h2 ref={focusLab} tabIndex={-1}>{run.original ? (de ? 'Variante' : 'Variant') : (de ? 'Netzwerk' : 'Network')}</h2>
-      <button className="btn" onClick={() => { select('A'); dispatch({ type: 'reset', demo, topic }); }}>{de ? 'Neu starten' : 'Restart'}</button>
-      <button className="btn" onClick={close}>{de ? 'Zurück zum Ablauf' : 'Back to steps'}</button>
+  function leave() {
+    dispatch({ type: 'pause' });
+    close();
+  }
+  function reset(example) {
+    select('A');
+    dispatch({ type: 'reset', demo: example, topic, panorama });
+  }
+  const lab = <section className={`net-lab ${panorama ? 'net-desk' : 'experiment'}`}>
+    <div className="net-row"><h2 ref={panorama ? null : focusLab} tabIndex={-1}>{run.original ? (de ? 'Variante' : 'Variant') : (de ? 'Netzwerk' : 'Network')}</h2>
+      {panorama && <button className="btn" onClick={() => reset(false)}>Free play</button>}
+      <button className="btn" onClick={() => reset(demo)}>{panorama ? 'Demo' : de ? 'Neu starten' : 'Restart'}</button>
+      {panorama ? <button className="net-dismiss" aria-label="Back to Panorama" title="Back to Panorama" onClick={leave}>×</button>
+        : <button className="btn" onClick={leave}>{de ? 'Zurück zum Ablauf' : 'Back to steps'}</button>}
     </div>
-    <p>{de ? 'Wähle A, B oder C. Spiele die Nachrichten ab oder greif selbst ein.'
-      : 'Select A, B or C. Play the messages or step in yourself.'}</p>
+    <p>{panorama ? 'Local model · Your chain is paused. Select a node or open a block.'
+      : de ? 'Wähle einen Rechner oder öffne einen Block. Du kannst jederzeit eingreifen.'
+        : 'Select a node or open a block. You can step in at any time.'}</p>
     <Transport run={run} dispatch={dispatch} de={de} />
     <div className="net-caption" role="status">{caption(frame, de)}</div>
     <div className="net-stage">
@@ -225,10 +236,11 @@ export function NetworkReplay({ topic, demo, de, close }) {
     <details><summary>{de ? 'Was vereinfacht das Modell?' : 'What does the model simplify?'}</summary>
       <p>{de ? 'Alle drei Rechner sind auch Miner. G ist der Startblock. Die Nummer zählt Funde, nicht die Höhe. Jeder gültige Block bringt eine Einheit Arbeit. Nur mehr Gesamtarbeit verdrängt die lokale Kette. Bei einer Reorganisation können Zahlungen wieder warten.'
         : 'All three nodes also mine. G is the starting block. Numbers count finds, not height. Each valid block adds one unit of work. Only greater total work replaces the local chain. A reorg can return payments to the mempool.'}</p>
-      <p>{de ? 'Unter dem Block steht seine Zahlung oder ein Strich. Von drei gleich großen, unabhängigen Zahlungen passt eine pro Block. Die höchste lokale Gebühr pro Byte gewinnt. Auch aus Nebenblöcken lernen die Rechner Zahlungen. Bitcoin prüft Gültigkeit und lokale Aufnahmeregeln separat.'
-        : 'Under a block is its payment or a dash. One of three independent, equal-size payments fits per block. The highest local fee rate wins. Nodes learn payments even from side blocks. Bitcoin separately checks validity and local mempool policy.'}</p>
+      <p>{de ? 'Der orange Punkt auf dem Deckel markiert den Finder auf der Karte. Unter dem Block steht seine Zahlung oder ein Strich. Von drei gleich großen, unabhängigen Zahlungen passt eine pro Block. Die höchste lokale Gebühr pro Byte gewinnt. Auch aus Nebenblöcken lernen die Rechner Zahlungen. Bitcoin prüft Gültigkeit und lokale Aufnahmeregeln separat.'
+        : 'The orange dot on the lid marks the miner’s position on the map. Under a block is its payment or a dash. One of three independent, equal-size payments fits per block. The highest local fee rate wins. Nodes learn payments even from side blocks. Bitcoin separately checks validity and local mempool policy.'}</p>
       <p>{de ? 'Jeder sendet direkt an beide Nachbarn, ein Paket pro Strecke gleichzeitig. Blöcke tragen ihre ganze Vorgeschichte. Nach Trennung oder Zeitänderung starten betroffene Übertragungen neu. Modellsekunden sind keine Messwerte. Keine echten Hashes, Signaturen oder Verbindungen zu Bitcoin. Alles bleibt in diesem Tab.'
         : 'Each node sends directly to both neighbours, one packet at a time per link. Blocks carry their full history. Affected transfers restart after reconnection or a delay change. Model seconds are not measurements. No real hashes, signatures or Bitcoin connections. Everything stays in this tab.'}</p>
     </details>
   </section>;
+  return panorama ? <Modal label="Network" onClose={leave}>{lab}</Modal> : lab;
 }

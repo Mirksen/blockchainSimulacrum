@@ -2,15 +2,13 @@ import { useState } from 'react';
 import { nodes, pending, rates, replay, traces } from './network.js';
 import { catalog } from './catalog.js';
 import { NetworkReplay } from './NetworkReplay.jsx';
+import { NodeBlocks } from './NetworkBlocks.jsx';
 
-function Peer({ id, peer, de }) {
-  const waiting = pending(peer);
+function Peer({ id, state, de }) {
+  const waiting = pending(state.peers[id]);
   return <section className="peer">
     <h3>{de ? 'Rechner' : 'Node'} {id}</h3>
-    <div className="chain" aria-label={de ? 'Lokale Kette' : 'Local chain'} role="group">
-      <span>G</span>
-      {peer.chain.map(block => <span key={block.id}>{block.id}<small>{block.tx ?? '–'}</small></span>)}
-    </div>
+    <NodeBlocks state={state} selected={id} de={de} />
     <div>{de ? 'Warteliste' : 'Mempool'} · <strong>{waiting.length}</strong></div>
     <div className="waiting">{waiting.map(tx => <code key={tx}>{tx} · {rates[tx]} sat/B</code>)}</div>
   </section>;
@@ -43,7 +41,7 @@ export function NetworkLab({ lang, topic }) {
         <button className="btn" onClick={() => setMode('free')}>{de ? 'Frei ausprobieren' : 'Try free play'}</button>
       </div>
       <p role="status">{steps[step - 1] ?? (de ? 'Alle beginnen bei G.' : 'Everyone starts at G.')}</p>
-      <div className="peers">{nodes.map(id => <Peer key={id} id={id} peer={state.peers[id]} de={de} />)}</div>
+      <div className="peers">{nodes.map(id => <Peer key={id} id={id} state={state} de={de} />)}</div>
       <details><summary>{de ? 'So liest du das Modell' : 'How to read this model'}</summary>
         <p>{de ? 'G ist der gemeinsame Startblock. Unter jeder Blocknummer steht die Zahlung oder ein Strich für einen leeren Block. Die lokale Warteliste heißt Mempool. Ein Miner nimmt höchstens eine Zahlung, die mit der höchsten Gebühr pro Byte. Bei gleich viel Arbeit bleibt die bisherige Kette. Hier sind alle Blöcke gültig und gleich schwer. Das Modell berechnet keine Hashes und sendet nichts an Bitcoin.' : 'G is the common starting block. Below each block ID is its payment or a dash for an empty block. The mempool is a local waiting list. A miner takes at most one payment, the one with the highest fee per byte. Equal work keeps the current chain. All blocks here are valid and add equal work. This model does not hash or send anything to Bitcoin.'}</p>
       </details>
