@@ -33,7 +33,7 @@
 .net-controls .btn-emphasized { min-width: 122px; }
 .net-controls .btn:not(.btn-emphasized) { min-width: 44px; font-size: 18px; }
 .net-controls span { font: 600 14px var(--mono); margin-left: auto; }
-.net-track { position: relative; }
+.net-track { position: relative; margin-top: 6px; }
 .net-track input { display: block; width: 100%; height: 40px; cursor: pointer; }
 .net-track div { position: absolute; inset: auto 8px 2px; pointer-events: none; }
 .net-track i { position: absolute; bottom: 0; width: 2px; height: 5px; background: var(--text-3); }

@@ -172,6 +172,12 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
       if (width < 768) {
+        await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
+        const listHeader = page.locator('.chain-timeline-head');
+        await listHeader.locator('.wb-network').waitFor();
+        assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
+          `Row switch and Network both fit in the list at ${width}px`);
+        await page.getByRole('button', { name: 'Show the blocks as a row' }).click();
         await sealed.locator('.chain-band-tile-face').click();
         const screen = inspector.locator('.pan-screen');
         const readable = await screen.evaluate(el => [...el.children].every(line =>
