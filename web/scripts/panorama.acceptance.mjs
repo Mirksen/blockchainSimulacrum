@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { isolateNetwork } from './workbench.helpers.mjs';
+import { isolateNetwork, menu } from './workbench.helpers.mjs';
 
 export async function verifyPanorama(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -38,6 +38,28 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await intro.count(), 0);
     const zeros = await sealed.locator('.chain-band-tile-hash').innerText();
     assert.equal(await sealed.locator('.filament i').count(), zeros.match(/^0*/)[0].length);
+    // The light theme swaps only the housing base and lid, live and without touching the chain.
+    const passes = async () => Object.fromEntries(await sealed.locator('.block-base, .block-body, .block-lid')
+      .evaluateAll(layers => Promise.all(layers.map(async layer => {
+        const image = new Image();
+        image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
+        await image.decode();
+        return [layer.className, image.src];
+      }))));
+    const theme = name => page.waitForFunction(value => document.documentElement.dataset.theme === value, name);
+    const hashes = () => page.locator('.chain-band-tile-hash').allInnerTexts();
+    await theme('dark');
+    const dark = await passes(), chain = await hashes();
+    await menu(page, 'Light theme');
+    await theme('light');
+    const light = await passes();
+    assert.notEqual(light['block-base'], dark['block-base']);
+    assert.notEqual(light['block-lid'], dark['block-lid']);
+    assert.equal(light['block-body'], dark['block-body']);
+    await menu(page, 'Dark theme');
+    await theme('dark');
+    assert.deepEqual(await passes(), dark);
+    assert.deepEqual(await hashes(), chain);
     await sealed.locator('.chain-band-tile-face').click();
     await page.getByRole('button', { name: 'Close block', exact: true }).click();
     await page.locator('.pan-inspector').waitFor({ state: 'detached' });
@@ -49,7 +71,7 @@ export async function verifyPanorama(browser, baseURL, output) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
     }
     assert.deepEqual(errors, []);
-    return ['Panorama starts at Genesis, retains proofs and only flies confirmed payments from the mempool'];
+    return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];
   } finally {
     await page.close();
   }

@@ -22,6 +22,9 @@
 .block-base { background-image: url('./base.webp'); filter: drop-shadow(0 3px 3px var(--shadow)); }
 .block-body { background-image: url('./body.webp'); }
 .block-lid { background-image: url('./lid.webp'); }
+/* Light theme: matte graphite base and lid, precomposed on the same passes; one image per layer. */
+html[data-theme="light"] .block-base { background-image: url('./base-graphite.webp'); }
+html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp'); }
 .block-stamp {
   position: absolute; width: 43.7%; left: 50%; top: var(--ring); aspect-ratio: 1;
   translate: -50% -50%; transform: scaleY(.55); display: grid;
