@@ -250,7 +250,7 @@ decision, 2026-10-27):
   block time) move into a "Settings" dialog in the overflow menu; difficulty
   also stays in the Next block card.
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
-  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open, otherwise at the bottom left on desktop and in the page flow on narrow screens: "This site counts usage", what is and is not sent, a link to the
+  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
   (Mirko, 2026-11-04: OK is the suggested answer, opting out stays one click and
   needs no extra menu). Both answers are saved and the notice does not return. It is nonmodal. On desktop, if it covers an outside keyboard target, it switches to the opposite

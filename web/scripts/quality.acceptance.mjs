@@ -144,6 +144,9 @@ try {
         await audit(`${route || 'workbench'} ${theme}`);
       }
       if (!route) {
+        const notice = page.locator('.app-shell > .usage-consent');
+        if (await notice.count()) assert.ok(await notice.evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('.wb-shell').getBoundingClientRect().top),
+          'The notice must not cover simulator controls, even before a visitor answers it');
         const newTransaction = page.getByRole('button', { name: 'New transaction', exact: true });
         await newTransaction.click();
         await page.getByRole('button', { name: 'Cancel', exact: true }).focus();

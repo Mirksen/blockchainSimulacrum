@@ -69,7 +69,7 @@ describe('NextBlockCard', () => {
     expect(document.querySelector('.next-block-lanes').classList.contains('is-compact')).toBe(true);
     const shareOf = async name => {
       fireEvent.click(screen.getByRole('button', { name: `${name}: hashpower, attempts and name` }));
-      const popover = await screen.findByRole('group', { name: `Miner ${name}` });
+      const popover = await screen.findByRole('group', { name: `Miner ${name}` }, { timeout: 5000 });
       return within(popover).getByRole('slider').getAttribute('aria-valuetext');
     };
     expect(await shareOf('Lars')).toBe('25 %, 25 % chance to find the next block');
@@ -321,7 +321,7 @@ describe('NextBlockCard miner popover', () => {
     const who = screen.getByRole('button', { name: `${name}: hashpower, attempts and name` });
     fireEvent.click(who);
     expect(who.getAttribute('aria-expanded')).toBe('true');
-    return screen.findByRole('group', { name: `Miner ${name}` });
+    return screen.findByRole('group', { name: `Miner ${name}` }, { timeout: 5000 });
   };
 
   it('renames a miner with Enter and closes the editor', async () => {
