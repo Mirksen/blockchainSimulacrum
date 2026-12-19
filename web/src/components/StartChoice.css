@@ -57,6 +57,7 @@
 }
 .start-questions summary { padding-block: var(--s-3); cursor: pointer; font-weight: 600; }
 .start-questions a { display: block; padding-block: var(--s-2); color: var(--blue); }
+.start-lessons a { display: inline-block; padding-block: var(--s-3); color: var(--blue); text-underline-offset: 3px; }
 .start-choice-foot { font-size: 12px; color: var(--text-3); }
 
 @container main (min-width: 760px) {

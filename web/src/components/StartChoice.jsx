@@ -66,6 +66,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
           {QUESTIONS.map(([view, lesson, title]) => <a key={lesson} href={`#/${view}/${lesson}`}
             onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title}</a>)}
         </details>
+        <span className="start-lessons"><a href="/lessons/" {...hint('lesson.labs')}>Bitcoin experiments</a> · <a href="/de/lessons/" lang="de">Deutsch</a></span>
         <p className="start-choice-foot">To choose again, open Starting point in the menu.</p>
       </div>
     </section>

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { verifyLessons } from './lessons.acceptance.mjs';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
@@ -28,6 +29,7 @@ try {
   const auditPage = async page => (await page.evaluate(async () => (await globalThis.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }
   })).violations.map(v => ({ id: v.id, targets: v.nodes.map(node => node.target) }))));
+  await verifyLessons(browser, base, auditPage);
   // A first visit: the start question, then the first Basics scene with its coach mark after
   // "I know what a hash is" (the live site is never answered with "Hashes are new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {

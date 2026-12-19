@@ -4,6 +4,12 @@ See the [project README](../README.md) for local setup, simulation behavior, che
 
 From this directory: `npm ci`, then `npm run dev`. Run `npm run check` before release and `npm run deploy:check` to validate the production package without publishing it.
 
+## Decision labs
+
+Run `npm run dev`, then open `/lessons/` or `/de/lessons/`. Static HTML and live exercises share `src/lessons/catalog.js`. `scripts/lesson-pages.mjs` handles both dev paths and production HTML, including reciprocal language links and a sitemap. The second Vite build (`vite.lessons.js`) adds these documents to the simulator build without changing its four-file release manifest. Run `npm run build` rather than `vite build` alone. `node scripts/quality.acceptance.mjs` checks both builds, all lesson routes, keyboard predictions, scoring, video metadata, responsive layouts, accessibility and isolation.
+
+After changing a network trace or its visible text, regenerate the silent walk-throughs from a local build with `node scripts/lesson-clips.mjs <empty-output-directory>` (Chrome and ffmpeg with libx264 required). Review the clips and replace the four files under `public/clips/` together. The written steps beside each video are the same captions used by the interactive trace.
+
 ## Optional missions and storage
 
 A first visit opens one question, "Where do you want to start?". "Hashes are new to

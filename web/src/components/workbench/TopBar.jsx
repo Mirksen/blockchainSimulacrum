@@ -170,6 +170,9 @@ export function TopBar({
               <button type="button" className="top-bar-item" {...hint('menu.tour')} onClick={() => { close(); onOpenTour?.(); }}>
                 {Icon.tour}<span>Tour of the simulator</span>
               </button>
+              <a className="top-bar-item" href="/lessons/" {...hint('lesson.labs')}>
+                {Icon.start}<span>Experiments · EN / DE</span>
+              </a>
             </div>
             <div className="top-bar-menu-section">
               <button type="button" className="top-bar-item" aria-pressed={!muted} {...hint('menu.sound', muted)} onClick={() => onMuted?.(!muted)}>

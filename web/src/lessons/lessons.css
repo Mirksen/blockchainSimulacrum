@@ -1,0 +1,68 @@
+#lesson {
+  width: min(100% - 32px, 920px); margin: 0 auto; padding-bottom: 48px;
+  font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+#lesson :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+#lesson header, #lesson .actions, #lesson label, .prediction, .measure {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+}
+#lesson header { justify-content: space-between; padding: 20px 0; }
+#lesson header a:first-child { padding-left: 32px; background: url('/pixel-bridge.svg') no-repeat left center / 22px; color: var(--text); font-weight: 600; }
+#lesson a:not(.btn) { color: var(--blue); text-underline-offset: 4px; }
+#lesson main { padding: clamp(16px, 4vw, 40px); border-radius: 20px; border: 1px solid var(--line); background: var(--panel); }
+#lesson h1 { font-size: 32px; letter-spacing: -.04em; max-width: 34ch; text-wrap: balance; }
+#lesson h2 { font-size: 21px; letter-spacing: -.025em; }
+#lesson h3 { font-size: 17px; }
+#lesson p { max-width: 72ch; color: var(--text-2); }
+#lesson main > * + *, #exercise > * + *, #exercise section > * + *, #exercise details > * + * { margin-top: var(--s-4); }
+#lesson .btn { min-height: 42px; border-radius: 24px; font-weight: 600; }
+#lesson video { width: 100%; height: auto; border-radius: var(--r-lg); }
+#lesson ol { padding-left: 24px; }
+#lesson li + li { margin-top: 6px; }
+#lesson input, #lesson select, #lesson meter { accent-color: var(--blue); }
+#lesson select, #lesson input[name=code] {
+  border: 1px solid var(--text-3); background: var(--panel-2); color: var(--text);
+  font: inherit; border-radius: var(--r-md); padding: 8px; max-width: 100%;
+}
+#lesson label, #lesson summary { cursor: pointer; }
+#lesson summary { padding: 10px 0; font-weight: 600; }
+#lesson .actions h2 { margin-right: auto; }
+#lesson code, .measure strong { font: 600 15px var(--mono); }
+#lesson table { width: 100%; text-align: left; }
+#lesson th, #lesson td { padding: var(--s-2); border-top: 1px solid var(--line); }
+#lesson td { text-align: right; }
+#lesson caption { text-align: left; padding-bottom: var(--s-3); color: var(--text-2); }
+.prediction fieldset { display: flex; flex: 1 1 360px; flex-wrap: wrap; gap: 12px; min-width: 0; border: none; }
+.prediction label { flex: 1 1 140px; padding: 14px; border: 1px solid var(--text-3); border-radius: var(--r-lg); }
+.prediction label:has(:checked) { background: var(--blue-bg); border-color: var(--blue); }
+#exercise .verdict { background: var(--blue-bg); padding: 16px; border-radius: var(--r-lg); }
+#exercise .verdict strong { color: var(--blue); }
+#exercise .transfer { font-weight: 600; color: var(--text); }
+.experiment { border-block: 1px solid var(--line); padding-block: 20px; }
+.peers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#exercise .peer { display: flex; flex-direction: column; min-width: 0; background: var(--bg-2); border: 1px solid var(--line); padding: 16px; border-radius: 16px; font-size: 14px; }
+.chain, .waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chain span { display: grid; place-items: center; min-width: 44px; padding: 6px; border-radius: var(--r-md); font: 600 15px var(--mono); background: var(--panel-3); }
+.chain span:last-child { background: var(--blk-0); box-shadow: 0 4px var(--blk-0-side); color: var(--blk-text); }
+.chain small { font-size: 12px; }
+.waiting { flex: 1; align-content: start; }
+.waiting code { padding: 4px 8px; border: 1px dashed var(--text-3); border-radius: var(--r-sm); }
+.measure { justify-content: space-between; }
+.measure meter { width: 100%; height: 24px; }
+#lesson nav { display: grid; border-top: 1px solid var(--line); padding-top: var(--s-2); }
+#lesson nav a { display: flex; justify-content: space-between; gap: 12px; text-decoration: none; padding: var(--s-3) 0; }
+#lesson nav a::after { content: '→'; }
+#lesson nav a:hover { text-decoration: underline; }
+#lesson[data-page=''] nav a { border-bottom: 1px solid var(--line); padding-block: var(--s-4); font-weight: 600; }
+@media (max-width: 680px) {
+  #lesson { width: calc(100% - 16px); }
+  #lesson h1 { font-size: 26px; }
+  .peers { grid-template-columns: 1fr; }
+  #exercise .peer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: center; }
+  #exercise .peer > * { margin: 0; }
+  #exercise .peer button { grid-column: span 2; }
+}
+@media print {
+  #lesson header, #lesson nav, #lesson button, #lesson form { display: none; }
+  #lesson, #lesson main { width: 100%; padding: 0; border: none; }
+}

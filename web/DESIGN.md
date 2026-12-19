@@ -734,6 +734,12 @@ Imported exploration has no mission coaching or progress effects. A matching pat
 proves inclusion only, not signatures, balances, block validity or network consensus.
 No transaction bytes or proof inputs are stored or sent by this experiment.
 
+## Decision labs
+
+The starting question and the overflow menu link to independent, shareable experiments (`StartChoice.jsx`, `TopBar.jsx`). Keep these links quieter than the selected entry path. The experiments, four-prediction challenge and teacher view are available in English and German; the simulator remains in English. A language link opens the same question from the beginning. Keep the two versions' option order identical.
+
+`src/lessons/` uses the common tokens and lab buttons, follows the system light/dark setting, and puts the prediction before the result. Outside the simulator shell, use visible instructions and native disclosures rather than requiring hover or explain mode. In `NetworkLab.jsx` keep each computer's chain and waiting list together, with its local tip highlighted. Show all three side by side or stack them on a phone. Keep a step caption next to the controls; video is optional and never autoplays. Classroom answers stay behind a disclosure. Keyboard, layouts, route parity and axe: `scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
+
 ## Interaction patterns
 
 **Opening a detail keeps the desk in view.** The overflow menu, settings,
