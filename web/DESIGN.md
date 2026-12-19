@@ -186,7 +186,7 @@ decision, 2026-10-27):
 - **Miner name** (Mirko, 2026-11-01): the strip at the top of the Next block
   card holds the visitor's name, in every mode. A visitor starts with a
   generated name from Bitcoin's history (`Not-Satoshi-4`); until they choose
-  their own the strip invites them: label "Enter your name", larger, blue, the
+  their own the strip invites them: label "Enter your name", larger, accented, the
   field glows. Once a name is chosen the strip steps back to a quiet line
   ("Your name") (Mirko, 2026-11-03). An emptied field returns to the generated
   name. It locks
@@ -302,7 +302,7 @@ decision, 2026-10-27):
   **Repeat toggle form** (Mirko, 2026-11-03, workshop round 1, variant 1): a slim add-on
   joined to the right of its action, an icon and the visible label "Auto" (the accessible
   name stays "Auto-mine" or "Auto-transact"). On takes the look of the action it joins
-  (Mirko, 2026-11-03): beside Mine block it lights up filled blue like Mine block, and the joined
+  (Mirko, 2026-11-03): beside Mine block it uses the same filled accent as Mine block, and the joined
   pair glows; beside the tinted New transaction it is tinted. An inset seam separates the two.
 - **Auto-transact** starts off. Its Repeat toggle is joined to the right of "New
   transaction" in the Mempool header, in the same form as Auto-mine beside Mine block, and
@@ -387,7 +387,7 @@ decision, 2026-10-27):
     countdown: "reward 0.0488 → 0.0244 in 3 blocks".
   - **On the chain:** each tile ends in a thin pace bar (its time against the target,
     tick at the target, amber outside the band). Where a rule changed, the block
-    number carries a mark ("↑ difficulty 6" blue, "½ reward 0.0488" amber) and the link
+    number carries a mark ("↑ difficulty 6" in the action color, "½ reward 0.0488" amber) and the link
     into it becomes a dashed divider; hover names the cause ("the check after #20
     measured 6.1 s per block" or "set by hand"). The candidate names what comes:
     "check in 5" and "½ in 3" (hover: the forecast), or the difficulty already
@@ -758,13 +758,13 @@ and validity states are semantic tokens.
 
 | Group | Tokens | Dark (default) |
 |---|---|---|
-| Surfaces | `--bg`, `--bg-2`, `--panel`, `--panel-2`, `--panel-3`, `--overlay` | navy `#0b1220` → panels `#111a2e`–`#1b2744` |
-| Lines | `--line`, `--line-2`, `--line-3`, `--active-line` | `#1f2b45` family |
-| Text | `--text`, `--text-2`, `--text-3`, `--on-accent` | `#e7edf8`, `#a3b2cf`, `#6c7d9e` |
-| Action | `--blue`, `--blue-bg`, `--blue-line`, `--glow-action`, `--focus` | `#4d8dff`; one shared glow for Mine block and New transaction |
+| Surfaces | `--bg`, `--bg-2`, `--panel`, `--panel-2`, `--panel-3`, `--overlay` | graphite `#101113` → panels `#17181a`–`#26272a` |
+| Lines | `--line`, `--line-2`, `--line-3`, `--active-line` | `#323336` family |
+| Text | `--text`, `--text-2`, `--text-3`, `--on-accent` | `#faf8f5`, `#cbc9c6`, `#aaa9ac` |
+| Action | `--blue`, `--blue-bg`, `--blue-line`, `--glow-action`, `--focus` | `#ffac50`; one shared glow for Mine block and New transaction |
 | Status | `--green`, `--amber`, `--red` with `-bg` tints | always paired with text |
 | Miners and wallets | `--hal` (amber), `--dorian` (violet), `--laszlo` (pink), `--spare` (teal, a created miner), `--alice`, `--bob`, `--chris` | fixed per participant at creation, kept through a rename |
-| Coach | `--coach`, `--coach-ring`, `--coach-glow` | light blue |
+| Coach | `--coach`, `--coach-ring`, `--coach-glow` | same accent as the action it points to |
 | Block tiles | `--blk-0` … `--blk-4`, `--blk-top`, `--blk-side`, `--blk-hash-bg` | blue-violet gradients, only on tiles |
 | Candidate | `--pend-*` | dashed, muted |
 | Links | `--link-line`, `--link-dot` | `#33415f`, `#55668d`, neutral |
@@ -773,7 +773,7 @@ and validity states are semantic tokens.
   and amounts; tabular figures. Scale 11 label · 12 meta · 13 body · 14 title
   · 16 heading.
 - **Spacing:** 4/8 grid (`--s-1` 4 px … `--s-7` 28 px).
-- **Radius:** 6 / 8 / 10 px. Tiles are 3D blocks with a 7 px depth.
+- **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. Tiles are 3D blocks with a 7 px depth.
 - **Contrast:** body text ≥ 4.5:1 in both themes, including text on block
   tiles and on the dashed candidate.
 - **Icons:** inline SVG; no emoji.
@@ -828,8 +828,9 @@ Rules for every workbench component (`src/components/workbench/`):
   plus the skip link, dialog focus return and shortcut preference. The skip link
   focuses the current view without changing experiments. Explaining bubbles remain
   hoverable; Escape dismisses chain explanations while preserving keyboard position.
-- Accent labels use dark ink on the brighter dark-theme blue; muted text remains
-  readable on all panel surfaces. The light theme uses white labels on darker blue.
+- Accent labels use dark ink on orange in dark mode and white on graphite in
+  light mode. Workbench keeps its denser layout, but switching from Panorama
+  to Workbench or its tour must not change the palette.
 
 - `src/__tests__/designTokens.test.js` fails on any color literal (hex,
   `rgb()`, `hsl()`) outside `src/styles/tokens.css`.

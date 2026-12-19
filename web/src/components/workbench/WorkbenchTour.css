@@ -11,8 +11,8 @@
   position: fixed; z-index: 55; top: var(--s-2); left: var(--s-2); box-sizing: border-box;
   width: min(320px, calc(100vw - 2 * var(--s-2))); max-height: calc(100dvh - 2 * var(--s-2)); overflow-y: auto;
   display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4);
-  border: 1px solid var(--coach); border-radius: var(--r-lg); background: var(--overlay); color: var(--text-2);
-  box-shadow: 0 18px 40px -10px var(--shadow);
+  border: 1px solid var(--line-3); border-radius: 20px; color: var(--text-2);
+  background: linear-gradient(155deg, var(--panel), var(--bg-2)); box-shadow: 0 18px 48px var(--lamp-shadow);
   font: 13px/19px var(--ui); text-align: left;
 }
 .workbench-tour:focus { outline: none; }
@@ -22,8 +22,9 @@
   top: auto; left: var(--s-2); right: var(--s-2); bottom: max(var(--s-2), env(safe-area-inset-bottom));
   width: auto; max-height: 50dvh;
 }
-.workbench-tour-count { margin: 0; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
-.workbench-tour-title { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.workbench-tour-count { margin: 0; color: var(--proof-color); font: 600 12px/1.5 var(--mono); }
+.workbench-tour-title { margin: 0; color: var(--text); font-size: 20px; letter-spacing: -.035em; font-weight: 600; line-height: 1.2; }
+.workbench-tour-actions button { min-height: 38px; border-radius: 24px; }
 .workbench-tour-text { margin: 0; }
 .workbench-tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-1); }
 @media (prefers-reduced-motion: no-preference) {
