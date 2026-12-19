@@ -84,15 +84,18 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await page.locator('.chain-band-tile').count(), 1, 'releasing outside cancels');
     // Sample the same seal from the find through the slide and removal of is-found.
     await page.evaluate(() => {
-      const states = new Set();
+      const prints = new Set(), angles = [];
       function sample() {
         const tile = document.querySelector('.chain-band-item[data-index="1"]');
         const disc = tile?.querySelector('.seal-disc');
         if (disc) {
           const style = getComputedStyle(disc);
-          states.add(`${style.rotate} ${style.transform} ${disc.querySelector('svg').outerHTML}`);
-          if (tile.classList.contains('is-found')) globalThis.sawFind = true;
-          else { globalThis.settledSealStates = states.size; return; }
+          prints.add(disc.querySelector('svg').outerHTML);
+          angles.push(style.rotate === 'none' ? 0 : parseFloat(style.rotate));
+          if (!tile.classList.contains('is-found')) {
+            globalThis.sealTrace = { prints: prints.size, angles };
+            return;
+          }
         }
         requestAnimationFrame(sample);
       }
@@ -100,9 +103,13 @@ export async function verifyPanorama(browser, baseURL, output) {
     });
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
-    await page.waitForFunction(() => globalThis.settledSealStates);
-    assert.ok(await page.evaluate(() => globalThis.sawFind));
-    assert.equal(await page.evaluate(() => globalThis.settledSealStates), 1, 'Sealing and sliding never rotate or replace the print');
+    const trace = await page.waitForFunction(() => globalThis.sealTrace);
+    const { prints, angles } = await trace.jsonValue();
+    assert.equal(prints, 1, 'The same fingerprint lands and slides');
+    assert.equal(angles[0], 180);
+    assert.ok(angles.some(angle => angle > 0 && angle < 180), 'The disc turns as it lands');
+    assert.ok(angles.every((angle, i) => !i || angle <= angles[i - 1]), 'No second turn');
+    assert.deepEqual(angles.slice(-2), [0, 0], 'The angle is already final before the highlight clears');
     assert.equal(await page.locator('.pending-flights').count(), 0);
     await mine.waitFor();
     await page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space');
@@ -150,7 +157,12 @@ export async function verifyPanorama(browser, baseURL, output) {
     const ratio = await sealRatio(sealed);
     assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
     assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
-    assert.equal(await inspector.locator('.pan-model .seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
+    const disc = inspector.locator('.pan-model .seal-disc');
+    await disc.evaluate(async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+    });
+    assert.equal(await disc.evaluate(el => getComputedStyle(el).rotate), '180deg');
+    assert.equal(await sealed.locator('.seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
     const details = inspector.getByRole('button', { name: 'Details', exact: true });
     await details.click();
     const proof = page.locator('.details-modal-proof');
@@ -163,8 +175,17 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.keyboard.press('Escape');
     await proof.waitFor({ state: 'detached' });
     assert.ok(await details.evaluate(button => button === document.activeElement));
+    await disc.evaluate(el => {
+      function sample() {
+        if (!el.isConnected) return;
+        globalThis.returnAngle = parseFloat(getComputedStyle(el).rotate);
+        requestAnimationFrame(sample);
+      }
+      sample();
+    });
     await page.getByRole('button', { name: 'Close block', exact: true }).click();
-    await page.locator('.pan-inspector').waitFor({ state: 'detached' });
+    await inspector.waitFor({ state: 'detached' });
+    assert.ok(await page.evaluate(() => globalThis.returnAngle < 180), 'The inspector reverses the turn on the way back');
     for (const width of [320, 390, 920, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();
