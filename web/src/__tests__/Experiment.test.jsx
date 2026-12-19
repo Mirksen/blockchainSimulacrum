@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { Experiment } from '../lessons/Experiment';
+import { Challenge, Classroom, CopyLink } from '../lessons/Classroom';
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+const button = name => screen.getByRole('button', { name });
+
+it('requires a prediction, explains the tie and supports manual reordering independently', () => {
+  render(<Experiment lang="en" topic="fork" />);
+  expect(button('Submit prediction').disabled).toBe(true);
+  fireEvent.click(screen.getByRole('radio', { name: 'A1' }));
+  fireEvent.click(button('Submit prediction'));
+  expect(screen.getByText('Not quite · B2')).toBeTruthy();
+  fireEvent.click(button('Next step'));
+  fireEvent.click(button('Try free play'));
+  fireEvent.click(button('Mine at A'));
+  fireEvent.click(button('Mine at B'));
+  fireEvent.click(button('A → C · A1'));
+  fireEvent.click(button('B → C · B2'));
+  const c = screen.getByText('Node C').parentElement;
+  expect(within(c).getByRole('group').textContent).toBe('GA1X');
+  fireEvent.click(button('Back to steps'));
+  expect(screen.getByText('Step 5 / 8')).toBeTruthy();
+  fireEvent.click(button('Predict again'));
+  expect(button('Submit prediction').disabled).toBe(true);
+});
+
+it('waits for all four answers and starts a clean round', () => {
+  render(<Challenge lang="de" />);
+  for (const index of [1, 0, 1, 0]) {
+    expect(screen.queryByText(/richtig/)).toBeNull();
+    fireEvent.click(screen.getAllByRole('radio')[index]);
+    fireEvent.click(button('Vorhersage abgeben'));
+  }
+  expect(screen.getByText('BABA')).toBeTruthy();
+  expect(screen.getByText('4 / 4 richtig')).toBeTruthy();
+  fireEvent.click(button('Neue Runde'));
+  expect(screen.queryByText('BABA')).toBeNull();
+  expect(button('Vorhersage abgeben').disabled).toBe(true);
+});
+
+it('tallies identical anonymous codes separately and can undo the last one', () => {
+  render(<Classroom lang="en" />);
+  const input = screen.getByRole('textbox');
+  for (const value of ['BA', 'BABA', 'baba']) {
+    fireEvent.change(input, { target: { value } });
+    fireEvent.click(button('Add pair'));
+  }
+  expect(screen.getAllByText('2 / 2')).toHaveLength(4);
+  fireEvent.click(button('Undo last'));
+  expect(screen.getAllByText('1 / 1')).toHaveLength(4);
+  expect(localStorage.length).toBe(0);
+});
+
+it('only shares the exercise path and offers a copyable URL on clipboard refusal', async () => {
+  vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) } });
+  render(<CopyLink de path="/de/lessons/fees/" />);
+  fireEvent.click(button('Link zur Aufgabe kopieren'));
+  expect(await screen.findByText(`${location.origin}/de/lessons/fees/`)).toBeTruthy();
+});

@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
+import { lessonPages } from './scripts/lesson-pages.mjs'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
 
 // https://vite.dev/config/
@@ -18,6 +19,7 @@ export default defineConfig(({ mode }) => {
     },
   plugins: [
     react(),
+    { ...lessonPages(), apply: 'serve' },
     nodePolyfills({
       // Enable Buffer polyfill for elliptic.js
       include: ['buffer'],

@@ -41,18 +41,26 @@ export async function verifyChainLab(page, output, before) {
   await lab.getByRole('button', { name: 'Reset chain lab' }).click();
   assert.deepEqual(await hashes(), original);
 
-  // Freeze the initial yield so the one-zero search can be stopped deterministically.
-  // Read the running virtual clock after installation; pause ahead of it.
-  const pauseTime = await page.evaluate(() => Date.now() + 60_000);
-  await page.clock.pauseAt(pauseTime);
-  try {
-    await block(1).getByRole('button', { name: 'Re-mine Block 1' }).press('Enter');
-    await block(1).getByRole('button', { name: 'Stop search', exact: true }).press('Enter');
-    await page.clock.runFor(1);
-  } finally { await page.clock.resume(); }
-  // Stop was pressed while the inline search's first yield was frozen. Resume
-  // before awaiting React's result paint; its scheduling must be allowed to settle.
+  // Stop in the microtask that observes the rendered control. The inline search
+  // yields to a timer before nonce 0; neither a second browser round trip nor a
+  // virtual clock jump may intervene. Use an edit so a stray commit is visible.
+  await lab.getByLabel('Block 1 data', { exact: true }).fill('Cancel this change.');
+  const start = block(1).getByRole('button', { name: 'Re-mine Block 1', exact: true });
+  await start.evaluate(button => {
+    const observer = new MutationObserver(() => {
+      if (button.textContent !== 'Stop search') return;
+      observer.disconnect();
+      // Enter is still activating this button. A recursive HTMLElement.click()
+      // is suppressed while that activation is in progress.
+      if (button === document.activeElement && button.getClientRects().length && !button.disabled) {
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      }
+    });
+    observer.observe(button, { childList: true, characterData: true, subtree: true });
+  });
+  await start.press('Enter');
   await lab.getByRole('status').filter({ hasText: 'Stopped after 0 attempts' }).waitFor();
+  await block(1).getByText('Hash does not match input', { exact: true }).waitFor();
   assert.deepEqual(await hashes(), original);
   await lab.getByRole('button', { name: 'Reset chain lab' }).click();
 

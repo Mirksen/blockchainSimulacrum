@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { catalog, languages, pages, url } from '../src/lessons/catalog.js';
+import { topics } from '../src/lessons/models.js';
+import { isolateNetwork } from './workbench.helpers.mjs';
+
+const require = createRequire(import.meta.url);
+export async function verifyLessons(browser, base, audit) {
+  const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
+  for (const lang of languages) {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    await isolateNetwork(context);
+    const page = await context.newPage();
+    await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => {
+      if (request.method() !== 'GET' || new URL(request.url()).origin !== new URL(base).origin) errors.push(request.url());
+    });
+    const submit = async index => {
+      await page.getByRole('radio').nth(index).press('Space');
+      await page.locator('.prediction button').press('Enter');
+    };
+    const check = async label => {
+      for (const [width, height] of [[320, 680], [390, 844], [1366, 657], [1512, 860], [2560, 1310]]) {
+        await page.setViewportSize({ width, height });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: overflow at ${width}`);
+        if (width !== 390 && width !== 1512) continue;
+        for (const colorScheme of ['light', 'dark']) {
+          await page.emulateMedia({ colorScheme });
+          await page.locator(`html[data-theme=${colorScheme}]`).waitFor();
+          assert.deepEqual(await audit(page), [], `${label}: ${width} ${colorScheme}`);
+        }
+      }
+    };
+    for (const id of pages) {
+      const path = url(lang, id);
+      const canonical = `https://proofofwork.fyi${path}`;
+      assert.ok(sitemap.includes(`<loc>${canonical}</loc>`));
+      const response = await page.goto(`${base}${path}`);
+      assert.equal(response.status(), 200);
+      const source = await response.text();
+      assert.ok(source.includes(`<h1>${catalog[lang][id].title}</h1>`));
+      assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), canonical);
+      assert.equal(await page.locator('html').getAttribute('lang'), lang);
+      await page.locator('#exercise .btn').first().waitFor();
+      await check(`${lang}:${id}`);
+      if (topics.includes(id)) {
+        await submit(0);
+        await page.getByText(catalog[lang][id].why, { exact: true }).waitFor();
+        if (id === 'fork' || id === 'fees') {
+          assert.equal(await page.locator('.peer').count(), 3);
+          const clip = page.locator('video');
+          assert.equal(await clip.getAttribute('src'), `/clips/${id}-${lang}.mp4`);
+          await clip.evaluate(video => { video.preload = 'metadata'; video.load(); });
+          await page.waitForFunction(() => document.querySelector('video').readyState >= 1);
+          assert.equal(await clip.evaluate(video => video.duration), 3 * (catalog[lang][id].steps.length + 1));
+          await page.locator('.experiment .btn-emphasized').click();
+          await page.locator('.experiment .actions button').nth(2).click();
+          await page.locator('.peer button').first().click();
+          assert.match(await page.locator('.peer').first().innerText(), /A1/);
+          await page.locator('.experiment .actions').last().getByRole('button').first().click();
+        } else if (id === 'power') {
+          await page.getByRole('checkbox').check();
+          assert.equal(await page.locator('meter').last().getAttribute('value'), '10');
+        } else {
+          await page.getByRole('slider').press('Home');
+          assert.equal(await page.locator('meter').last().getAttribute('value'), '4');
+        }
+        await check(`${lang}:${id}:result`);
+      } else if (id === 'challenge') {
+        for (const i of [1, 0, 1, 0]) await submit(i);
+        assert.equal(await page.locator('code').innerText(), 'BABA');
+        assert.match(await page.locator('h2').innerText(), /4 \/ 4/);
+        await check(`${lang}:score`);
+      } else if (id === 'classroom') {
+        const input = page.getByRole('textbox');
+        await input.fill('XXXX');
+        assert.ok(await page.locator('form button').first().isDisabled());
+        for (const code of ['baba', 'AAAA']) { await input.fill(code); await input.press('Enter'); }
+        assert.deepEqual(await page.locator('td').allTextContents(), ['1 / 2', '2 / 2', '1 / 2', '2 / 2']);
+        await page.locator('form button').last().click();
+        assert.equal(await page.locator('td').first().textContent(), '1 / 1');
+        await check(`${lang}:tally`);
+        await page.reload();
+        await page.getByRole('textbox').waitFor();
+        assert.equal(await page.locator('table').count(), 0);
+      }
+      assert.equal(await page.evaluate(() => localStorage.length), 0);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+}

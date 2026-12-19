@@ -1,4 +1,28 @@
-# A five-minute transfer exercise
+# Classroom experiments
+
+## Four predictions in twenty minutes
+
+Give each pair the [English challenge](https://proofofwork.fyi/lessons/challenge/) or [German challenge](https://proofofwork.fyi/de/lessons/challenge/). Keep the [teacher view](https://proofofwork.fyi/lessons/classroom/) or [Unterricht](https://proofofwork.fyi/de/lessons/classroom/) on a separate device. Begin with the solution disclosure closed. Four decisions cover fees, competing blocks, hash rate and halving. Students can compare their own scores after the final answer.
+
+1. **5 min:** Each pair predicts independently, then agrees on one answer per question. Everyone sees the same choices in the same order, in either language.
+2. **5 min:** Enter each pair's four-letter answer once. These are choices, not IDs. Two groups can legitimately report the same code. Undo removes the last row. Refresh clears the tally. Print the result before leaving if needed. No shared server, identity, timed race or permanent ranking is involved.
+3. **10 min:** Ask two groups with different answers to explain the most divided question. Try the linked experiment. For a fork, give C the other block first. For fees, mine at A first. For hash rate, double the rate. For halving, remove fees. Ask why the result did or did not change.
+
+## First-visit study: can a learner explain the waiting payment?
+
+Run five separate sessions with first-time learners who agree to take part. Give each a fresh browser at [the home page](https://proofofwork.fyi/), not the answer key. Ask: *Your payment is still waiting. Find out why a different one might go first.* Stay silent until they ask for help. Record whether they reach the explanation unaided, then ask what would happen if A mined before hearing about Z. A correct answer names both the node's local information and the fee rule. Count correct guesses without reasons separately. Let them change the order in free play and explain again.
+
+| Visit | Language | Reached feedback unaided | First prediction | Local knowledge + fee rule | Help needed | Explained changed order |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
+| 4 | | | | | | |
+| 5 | | | | | | |
+
+Use a private working copy. Do not collect names, recordings or identifying notes. Report counts and contrary observations, not a population rate. See [evaluation criteria](lesson-evidence.md). Ask a teacher whether they could run the same activity in class and what they would change. Ask a Bitcoin study group to identify where the simplified model could lead to a wrong inference. Separate observations from requested features.
+
+## A five-minute transfer exercise
 
 Open [Which seals need replacing?](https://proofofwork.fyi/#/page-challenge) to give everyone the same three sealed pages. The link works in a fresh browser and preserves existing simulator progress. Responses stay on the open page. Reloading starts a fresh attempt.
 

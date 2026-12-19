@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { answer, mark, topics } from './models.js';
+import { catalog, url } from './catalog.js';
+import { Prediction } from './Experiment.jsx';
+
+export function CopyLink({ path, de }) {
+  const [status, setStatus] = useState('');
+  const link = new URL(path, window.location.origin).href;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus(de ? 'Link kopiert' : 'Link copied');
+    } catch { setStatus(link); }
+  }
+  return <div className="actions"><button className="btn" onClick={copy}>
+    {de ? 'Link zur Aufgabe kopieren' : 'Copy exercise link'}
+  </button><span role="status">{status}</span></div>;
+}
+
+export function Challenge({ lang }) {
+  const [code, setCode] = useState('');
+  const de = lang === 'de';
+  const topic = topics[code.length];
+  const lesson = catalog[lang][topic];
+  const result = mark(code);
+  return <>
+    {lesson ? <section key={topic}>
+      <h2 tabIndex={-1} ref={node => { if (code) node?.focus(); }}>{code.length + 1} / {topics.length} · {lesson.name}</h2>
+      <p>{lesson.intro}</p><h3>{lesson.question}</h3>
+      <Prediction lesson={lesson} de={de} submit={i => setCode(code + 'AB'[i])} />
+    </section> : <section>
+      <h2 tabIndex={-1} ref={node => { node?.focus(); }}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
+      <p>{de ? 'Euer Antwortcode' : 'Your answer code'}: <code>{code}</code></p>
+      <p>{de ? 'Lies den Code vor oder zeige ihn der Lehrkraft. Er enthält nur deine vier Antworten. Er ist kein geprüfter Punktestand.' : 'Read the code aloud or show your teacher. It contains only your four choices. This is not a verified score.'}</p>
+      {topics.map((id, i) => <details key={id}><summary>{catalog[lang][id].name} · {result[i] ? (de ? 'richtig' : 'correct') : (de ? 'noch einmal ansehen' : 'review')}</summary>
+        <p>{catalog[lang][id].why}</p><a href={url(lang, id)}>{catalog[lang][id].title}</a>
+      </details>)}
+      <button className="btn btn-emphasized" onClick={() => setCode('')}>{de ? 'Neue Runde' : 'Play again'}</button>
+    </section>}
+    <CopyLink path={url(lang, 'challenge')} de={de} />
+  </>;
+}
+
+export function Classroom({ lang }) {
+  const de = lang === 'de';
+  const [code, setCode] = useState('');
+  const [rows, setRows] = useState([]);
+  const challenge = url(lang, 'challenge');
+  const parsed = mark(code);
+  return <>
+    <h2>{de ? '1 · Vorhersagen (5 Minuten)' : '1 · Predict (5 minutes)'}</h2>
+    <p>{de ? 'Jede Gruppe öffnet denselben Link. Erst einzeln überlegen, dann pro Frage eine gemeinsame Antwort abgeben.' : 'Each pair opens the same link. Think separately first, then agree on one answer per question.'}</p>
+    <a href={challenge}>{new URL(challenge, window.location.origin).href}</a>
+    <CopyLink path={challenge} de={de} />
+    <h2>{de ? '2 · Vergleichen (5 Minuten)' : '2 · Compare (5 minutes)'}</h2>
+    <p>{de ? 'Pro Gruppe genau einmal eingeben. Gleiche Antworten zählen mehrfach. Die Auswertung bleibt in diesem Tab und verschwindet beim Neuladen.' : 'Enter each pair once. Identical answers count separately. Results stay in this tab and disappear on reload.'}</p>
+    <form className="actions" onSubmit={event => {
+      event.preventDefault();
+      if (!parsed) return;
+      setRows([...rows, parsed]); setCode(''); event.currentTarget.elements.code.focus();
+    }}>
+      <label>{de ? 'Vier Buchstaben (A oder B)' : 'Four letters (A or B)'}
+        <input name="code" autoComplete="off" value={code} size={6} onChange={event => setCode(event.target.value.trim().toUpperCase())} />
+      </label>
+      <button className="btn btn-emphasized" disabled={!parsed}>{de ? 'Gruppe zählen' : 'Add pair'}</button>
+      <button className="btn" type="button" disabled={!rows.length} onClick={() => setRows(rows.slice(0, -1))}>{de ? 'Letzte entfernen' : 'Undo last'}</button>
+    </form>
+    <p role="status">{code && !parsed ? (de ? 'Genau viermal A oder B eingeben.' : 'Enter exactly four As or Bs.') : `${de ? 'Gruppen' : 'Pairs'}: ${rows.length}`}</p>
+    {rows.length > 0 && <table><caption>{de ? 'Richtige Vorhersagen' : 'Correct predictions'}</caption>
+      <tbody>{topics.map((topic, i) => <tr key={topic}><th scope="row">{catalog[lang][topic].name}</th>
+        <td>{rows.filter(row => row[i]).length} / {rows.length}</td></tr>)}</tbody>
+    </table>}
+    <h2>{de ? '3 · Begründen (10 Minuten)' : '3 · Explain (10 minutes)'}</h2>
+    <p>{de ? 'Wählt die Frage mit den meisten unterschiedlichen Antworten. Zwei Gruppen begründen ihre Wahl. Öffnet den Versuch und verändert eine Bedingung.' : 'Pick the most divided question. Hear two teams explain their choices. Open that lab and change one condition.'}</p>
+    <details><summary>{de ? 'Lösungen und Transferfragen' : 'Answers and follow-up questions'}</summary>
+      {topics.map(topic => {
+        const lesson = catalog[lang][topic];
+        return <section key={topic}><h3><a href={url(lang, topic)}>{lesson.name}</a> · {lesson.options[answer(topic)]}</h3>
+          <p>{lesson.why}</p><p>{lesson.transfer}</p></section>;
+      })}
+    </details>
+    <button className="btn" onClick={() => window.print()}>{de ? 'Einheit drucken' : 'Print lesson'}</button>
+  </>;
+}

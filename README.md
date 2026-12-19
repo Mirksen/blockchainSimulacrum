@@ -4,6 +4,14 @@ An interactive blockchain learning experiment, originally built for CS50 in 2021
 
 Transactions are real legacy Bitcoin transactions with inputs, outputs, scripts and signatures, spent from a UTXO set, but this is a teaching model, not a Bitcoin wallet or network client. Coins have no monetary value. Each participant's BIP39 recovery phrase deterministically derives its demo key through BIP32; the phrase restores the key, not the simulated ledger. Never use these demo keys or phrases for real funds. The simulator chain is saved in this browser (`localStorage`, key `proofofwork-chain`): blocks, mempool, participants with their demo recovery phrases, open edits and the chain settings. A reload continues where you were, after checking the saved chain by the same rules as a live one; a save from another genesis, a damaged one or an unedited chain that no longer validates is dropped. **Reset** starts a new chain and replaces the save. Nothing leaves the browser. See [demo wallet recovery](web/README.md#demo-wallet-recovery) for the recovery API and derivation details.
 
+## Predict, try, explain
+
+[Bitcoin experiments](https://proofofwork.fyi/lessons/) · [Bitcoin-Experimente auf Deutsch](https://proofofwork.fyi/de/lessons/)
+
+Try [fees](https://proofofwork.fyi/lessons/fees/), [competing blocks](https://proofofwork.fyi/lessons/fork/), [mining power](https://proofofwork.fyi/lessons/power/) or [halving](https://proofofwork.fyi/lessons/halving/). Change which of three computers mines or receives a message next. The network is a local model with symbolic blocks of equal work, not a live network. The simulator and its twenty missions remain in English.
+
+The [challenge](https://proofofwork.fyi/lessons/challenge/) gives everyone the same four predictions. A [classroom view](https://proofofwork.fyi/lessons/classroom/) tallies reported answers without accounts. These independent pages do not load analytics, publish proofs, or persist work. Reloading or switching language restarts the exercise. See the [teacher guide](docs/classroom.md).
+
 ## Run locally
 
 Use Node.js 22.22.2+, 24.15+ or 26+ and npm. The web app is React and Vite.
