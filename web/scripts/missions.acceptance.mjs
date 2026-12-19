@@ -49,7 +49,8 @@ export async function verifyMissions(page, output) {
   await button('Send coin to Bob').click();
   await button('Send same coin to Carol').click();
   await status.filter({ hasText: 'Rejected: the list says Alice already paid this coin to Bob.' }).waitFor();
-  await rail.getByText('Reconsider: Both get paid.').waitFor();
+  await rail.getByText('You predicted: Both get paid.').waitFor();
+  await rail.getByText(/Instead: Only the first/).waitFor();
   await page.screenshot({ path: join(output, 'copy-transfer.png') });
   await finishScene(1, 'The copy problem');
 
@@ -365,6 +366,7 @@ export async function verifyForgeMission(browser, baseURL, output) {
       await editor.getByLabel('New amount').fill(amount);
       await editor.getByRole('button', { name: 'Change amount' }).click();
     };
+    for (let n = 0; n < 3; n++) await page.getByRole('button', { name: 'Lower difficulty', exact: true }).click();
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).click();
     await wb.mine(3).waitFor();

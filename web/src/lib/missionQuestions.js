@@ -6,7 +6,7 @@ export const questions = {
     predict: 'With the shared list on, can Alice pay Bob and Carol with the same coin?',
     options: ['Both get paid', 'Only the first'], expected: 1,
     reason: 'The list marks the coin spent. Copying a message cannot restore it.',
-    ask: 'Now Carol gets paid first. Why does Alice’s payment to Bob fail?',
+    ask: 'Imagine Carol got paid first instead. Why would Alice’s payment to Bob fail?',
     choices: [
       ['Bob already has the photo', 'A photo can be copied freely. Check the coin entry instead.'],
       ['The coin is already spent', 'The order matters, not the names. The second payment spends a coin Alice no longer owns.'],
@@ -27,7 +27,7 @@ export const questions = {
   'change-one-letter': {
     predict: 'If you change one letter, how much of the fingerprint will change?',
     options: ['One digit', 'Usually most digits'], expected: 1,
-    reason: 'One changed bit is enough to change a whole hex digit. Each digit represents four bits.',
+    reason: 'Each hex digit represents four bits. If the new digest behaves like a fresh draw, only about 1 in 16 digits will match.',
     observed: count => `Last edit: ${count} of 64 digits changed.`,
     ask: 'Two edits change 58 and 62 digits. Which edit changed more text?',
     choices: [
@@ -74,7 +74,7 @@ export const questions = {
     predict: 'Go from 0 to 00. Must this search take exactly 16 times as many tries?',
     options: ['Exactly 16×', 'Only on average'], expected: 1,
     reason: 'One more hex zero admits about one in sixteen as many hashes. One pair of searches is not an average.',
-    observed: n => `Two zeros: ${n} attempts.`,
+    observed: ([one, two]) => `Tries for 0: ${one}. For 00: ${two}. ${two <= one ? 'The harder target took no longer this time.' : 'Would a different message give the same ratio?'}`,
     ask: 'Repeat the two-zero search with the identical header and starting nonce. What changes?',
     choices: [
       ['A different winning nonce', 'Fresh odds require fresh inputs. This search visits the same headers in the same order.'],
@@ -175,7 +175,7 @@ export const questions = {
     predict: 'Can a smaller miner still reverse a payment after six confirmations in this model?',
     options: ['Still possible', 'Impossible'], expected: 0,
     reason: 'Waiting reduces the risk at these shares. It does not rule out a lucky run.',
-    observed: n => `Six confirmations: ${n} reversals in the last batch.`,
+    observed: ([share, zero, six]) => `At ${share}%: ${zero} reversals without waiting, ${six} after six confirmations, per 100 trials. ${six >= zero ? 'Your samples did not show a drop. Compare the model estimates.' : ''}`,
     ask: 'A shop sees no reversals in 100 tries. What can it conclude?',
     choices: [
       ['The risk is zero', 'A rare event can be absent from a small sample. Compare the model estimate.'],
@@ -186,7 +186,7 @@ export const questions = {
   'get-payment-in': {
     predict: 'Can spending a waiting payment help that payment get into a block?',
     options: ['Never', 'Sometimes'], expected: 1,
-    reason: 'A child needs its parent. A high fee on the child can make the pair attractive together.',
+    reason: 'A child spends its parent’s output, so it needs the parent first. Compare their combined fees per byte (sat/B).',
     ask: 'A 100-byte parent pays 100 sat. A 300-byte child pays 1,500 sat. What rate does the pair offer?',
     choices: [
       ['3 sat/B', 'Averaging 1 and 5 gives equal weight to unequal sizes. Add the bytes first.'],

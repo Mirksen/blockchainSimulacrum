@@ -89,7 +89,7 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
     setPhoto(true);
     // A learner can try coins before the photo. Re-open the comparison so
     // both branches can still be observed in order without resetting the scene.
-    if (list || copies.bob) {
+    if (coach?.target === 'basics.copy-photo' && (list || copies.bob)) {
       toggleList(false);
       setNote({ text: 'Bob got a copy. Alice kept hers. The coin example is ready again: try paying both people without the list.' });
     } else setNote({ text: 'Bob got a copy. Alice still has hers.' });

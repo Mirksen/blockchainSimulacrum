@@ -29,7 +29,8 @@ export default function MissionQuestion({ id, progress, report }) {
       <div aria-live="polite">
         <b>Apply the idea</b>
         {observation != null && observed && <p>{observed(observation)}</p>}
-        <p>{prediction != null && <strong>{prediction === expected ? 'As predicted' : 'Reconsider'}: {options[prediction]}. </strong>}{reason}</p>
+        <p>{prediction != null && <strong>{prediction === expected ? 'As predicted' : 'You predicted'}: {options[prediction]}. </strong>}
+          {prediction != null && prediction !== expected && <>Instead: {options[expected]}. </>}{reason}</p>
       </div>
       <fieldset><legend>{ask}</legend>
         {choices.map(([label], choice) => <button key={label} type="button" {...hint('explain')}

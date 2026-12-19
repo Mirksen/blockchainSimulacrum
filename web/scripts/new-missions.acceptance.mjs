@@ -39,6 +39,15 @@ export async function verifyMiningLessons(browser, baseURL, output) {
     await wb.mine(2).click();
     await wb.mine(3).click();
     await applyIdea(page, 'win-mining-race');
+    // Stay on the same ledger. A change to the newest unspent payout
+    // requires just one repair, unlike the separate two-block forge case.
+    await wb.select(3);
+    await page.getByRole('button', { name: 'Tamper with this block', exact: true }).click();
+    const edit = page.getByRole('form', { name: 'Change a transaction amount in block 3' });
+    await edit.getByLabel('New amount').fill('1');
+    await edit.getByRole('button', { name: 'Change amount' }).click();
+    await page.getByRole('button', { name: 'Re-mine block #3', exact: true }).click();
+    await applyIdea(page, 'forge-a-block');
     await menu(page, 'Settings');
     const settings = page.getByRole('dialog', { name: 'Settings' });
     await settings.getByLabel('Halving interval', { exact: true }).fill('2');

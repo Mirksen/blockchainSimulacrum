@@ -584,8 +584,9 @@ const RULES = {
       if (event.type !== 'double_spend_run' || !CONFIRMATION_SHARES.includes(event.share) ||
         !CONFIRMATION_COUNTS.includes(event.confirmations) || !isCount(event.attempts) ||
         !Number.isSafeInteger(event.reversed) || event.reversed < 0 || event.reversed > event.attempts) return null;
-      if (step === 0) return event.confirmations === 0 && event.attempts === 100 ? { step: 1, data: { share: event.share } } : null;
-      return event.confirmations === 6 && event.share === data.share && event.attempts >= 100 ? { step: 2, data } : null;
+      if (event.attempts !== 100) return null;
+      if (event.confirmations === 0) return { step: 1, data: { share: event.share, reversed: event.reversed } };
+      return step === 1 && event.confirmations === 6 && event.share === data.share ? { step: 2, data } : null;
     }
   },
   'sign-a-payment': {
@@ -756,7 +757,7 @@ export function reduce(progress, event, mode = 'practice') {
   if (!next) return progress;
   if (next.step >= mission.steps.length) {
     return mode === 'guided'
-      ? { ...restart, review: id, prediction: progress.prediction, observation: observationOf(event) }
+      ? { ...restart, review: id, prediction: progress.prediction, observation: observationOf(event, progress.data) }
       : finish();
   }
   if (next.step === progress.step && next.data === progress.data) return progress;
@@ -774,11 +775,11 @@ export const SOLUTIONS = Object.freeze({
 });
 
 // Local figures only, never the learner's input, wallet, hash or signed data.
-function observationOf(event) {
+function observationOf(event, data) {
   switch (event.type) {
-    case 'work_found': return event.attempts;
+    case 'work_found': return [data.attempts[1], event.attempts];
     case 'fingerprints_compared': return event.changed;
-    case 'double_spend_run': return event.reversed;
+    case 'double_spend_run': return [data.share, data.reversed, event.reversed];
     case 'merkle_checked': return event.failedAt;
     case 'difficulty_changed': return event.direction;
     case 'seals_repaired': return event.hashes;
@@ -806,7 +807,8 @@ function normalize(stored) {
   const passed = MISSIONS.filter((mission, index) => mission.chapter === 'basics' && index < last &&
     !completed.includes(mission.id)).map(mission => mission.id);
   // Reload creates fresh labs and a fresh simulator. Backing, edited blocks and
-  // observed halving epochs no longer exist, so only completed and skipped missions survive.
+  // observed halving epochs no longer exist. A pending transfer case is independent
+  // of those prerequisites. Restore it, but never invent readings for the new lab.
   const progress = { ...fresh, completed, skipped: inTrackOrder([...skipped, ...passed]) };
   if (stored.version === 2 && stored.review && stored.review === activeMission(progress)?.id) {
     progress.review = stored.review;

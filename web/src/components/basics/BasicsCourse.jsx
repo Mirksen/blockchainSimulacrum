@@ -93,7 +93,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
   const [initial, setInitial] = useState(() => firstShown(current));
   const shown = scene ?? initial;
   const step = activeStep(current);
-  const visible = step?.mission.id === shown ? step : null;
+  const visible = !current.review && step?.mission.id === shown ? step : null;
   const visibleMission = visible?.mission;
   const visibleStep = visible?.step;
   useEffect(() => {

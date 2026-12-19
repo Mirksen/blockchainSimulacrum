@@ -187,7 +187,7 @@ describe('Basics scenes complete their missions', () => {
   });
 
   it('recovers when the learner pays both people and flips the list before sending the photo', () => {
-    const { state } = renderCourse({ progress: progressAt('copy-problem') });
+    const { state } = renderCourse({ progress: progressAt('copy-problem'), coach: { target: 'basics.copy-photo' } });
     click('Send coin to Bob');
     click('Send same coin to Carol');
     fireEvent.click(screen.getByRole('switch', { name: 'Shared list' }));
