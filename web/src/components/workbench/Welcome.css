@@ -1,0 +1,94 @@
+/* The welcome is a spread: the story and controls face the actual last block. */
+dialog.modal-overlay:has(.pan-welcome) {
+  background: color-mix(in srgb, var(--polar-ink) 42%, transparent);
+  backdrop-filter: blur(10px);
+}
+.modal-overlay .pan-welcome {
+  display: grid; grid-template-columns: 52% 48%; width: min(1100px, 94vw); max-height: 100%;
+  padding: clamp(40px, 4.4vw, 68px); background: var(--panel-2); border-color: var(--line);
+}
+html[data-theme="light"] .pan-welcome { background: var(--bg-2); }
+.pan-welcome .pan-x { top: 18px; right: 18px; }
+.welcome-theme, .welcome-copy button {
+  background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
+}
+.welcome-theme { position: absolute; right: 66px; top: 18px; min-height: 34px; color: var(--text-2); font-size: 13px; }
+.welcome-theme:hover, .welcome-copy button:not(.welcome-mine):hover { text-decoration: underline; }
+.welcome-kicker { color: var(--text-3); font: 600 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+.welcome-copy h2 { margin: 22px 0 18px; font: normal clamp(46px, 4.6vw, 72px)/1.01 Georgia, serif; letter-spacing: -.064em; }
+.welcome-copy em { color: var(--blue); }
+html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--line) 3px; text-underline-offset: .1em; }
+.welcome-story {
+  margin: 0; max-width: 39ch; font: clamp(16px, 1.32vw, 20px)/1.5 var(--ui); letter-spacing: -.015em;
+  color: var(--text-2); overflow-wrap: anywhere;
+}
+.welcome-story b { color: var(--blue); font-family: var(--mono); }
+.welcome-copy .miner-name {
+  grid-template-columns: minmax(0, 1fr); margin: 22px 0; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.welcome-copy .miner-name .miner-name-label { font: 600 14px var(--ui); color: var(--text); }
+.welcome-copy .miner-name .miner-name-input {
+  height: 50px; border-radius: 12px; padding: 0 14px; background: var(--bg); font: 500 16px var(--ui);
+  border-color: var(--blue); box-shadow: 0 0 16px var(--blue-bg); animation: none;
+}
+.welcome-copy .miner-name-input[aria-invalid="true"] { outline: 2px solid var(--red); }
+.welcome-actions, .welcome-options, .welcome-options label { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.welcome-actions { font-size: 15px; }
+.welcome-actions button { min-height: 44px; }
+.welcome-actions .welcome-mine {
+  background: var(--blue); color: var(--on-accent); padding: 0 24px; min-height: 52px; border-radius: 32px; font: 600 17px var(--ui);
+}
+.welcome-mine span { margin-right: 5px; font-size: .83em; }
+.welcome-actions .welcome-mine:hover { background: var(--blue-2); }
+.welcome-mine:disabled { opacity: .6; cursor: not-allowed; }
+.welcome-options { margin-top: 14px; font-size: 14px; color: var(--text-2); gap: 4px 24px; }
+.welcome-options label { gap: 9px; cursor: pointer; }
+.welcome-options > * { min-height: 28px; }
+.welcome-options input { margin: 0; width: 17px; height: 17px; accent-color: var(--blue); }
+.welcome-art { position: relative; margin: 0; display: grid; place-items: center; isolation: isolate; }
+.welcome-art::before {
+  content: ''; position: absolute; width: 95%; aspect-ratio: 1; border-radius: 50%; z-index: -1;
+  background: repeating-linear-gradient(130deg, transparent 0 4px, var(--line-3) 4px 5px), radial-gradient(var(--lamp-floor), transparent);
+  mask-image: linear-gradient(black, transparent 110%);
+}
+.welcome-art > code {
+  position: absolute; left: 8%; bottom: 6%; padding: 10px 20px; transform: rotate(-5deg);
+  font: clamp(17px, 1.8vw, 27px) var(--mono); background: var(--panel); border: 1px solid var(--line-3); box-shadow: 4px 5px var(--line-3);
+}
+.welcome-art mark { background: var(--blue); color: var(--on-accent); }
+.welcome-art figcaption { position: absolute; bottom: 0; right: 5%; color: var(--text-2); font: italic 16px Georgia, serif; }
+.pan-welcome .usage-consent {
+  position: static; grid-column: 1 / -1; width: auto; margin: 24px 0 0; padding: 16px 0 0; max-height: none;
+  border: 0; border-top: 1px solid var(--line-3); border-radius: 0; background: none; box-shadow: none;
+}
+.pan-welcome:has(.usage-consent) { padding-bottom: 22px; }
+@media (min-width: 900px) {
+  .pan-welcome .usage-consent { display: grid; grid-template-columns: 1fr 186px; column-gap: 22px; }
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .modal-overlay .pan-welcome { padding-block: 34px 22px; }
+  .welcome-copy h2 { font-size: min(4.6vw, 58px); margin-block: 14px; }
+  .welcome-story { font-size: 17px; }
+  .welcome-copy .miner-name { margin-block: 14px; }
+  .welcome-art .pan-model { width: min(100%, 400px); }
+}
+@media (max-width: 760px) {
+  .modal-overlay .pan-welcome { display: flex; flex-direction: column; width: min(100%, 520px); padding: 22px; }
+  .pan-welcome .pan-x { top: 10px; right: 10px; }
+  .welcome-theme { top: 10px; right: 58px; font-size: 12px; }
+  .welcome-copy { display: contents; }
+  .welcome-kicker { font-size: 10px; max-width: calc(100% - 122px); }
+  .welcome-copy h2 { margin: 15px 0 10px; font-size: clamp(34px, 10.6vw, 49px); }
+  .welcome-art { height: clamp(145px, 24dvh, 214px); flex: none; margin-bottom: 14px; }
+  .welcome-art::before, .welcome-art .pan-model { width: clamp(145px, 24dvh, 214px); }
+  .welcome-art .pan-screen { font-size: 4.4cqi; }
+  .welcome-art > code { left: 4%; bottom: -3px; font-size: 14px; padding: 4px 9px; }
+  .welcome-art figcaption { display: none; }
+  .welcome-story, .welcome-copy .miner-name, .welcome-actions, .welcome-options, .pan-welcome .usage-consent { order: 1; }
+  .welcome-story { font-size: 15px; line-height: 1.42; }
+  .welcome-copy .miner-name { margin-block: 14px; }
+  .welcome-copy .miner-name .miner-name-input { height: 44px; }
+  .welcome-actions { font-size: 14px; gap: 12px; }
+  .welcome-actions .welcome-mine { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .welcome-options { margin-top: 10px; font-size: 13px; gap: 0 12px; }
+}

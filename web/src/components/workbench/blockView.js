@@ -70,10 +70,8 @@ export function listBlocks(indices) {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-function minerOf(block, miners) {
-  const script = (block.transactions ?? []).find(tx => tx?.isCoinbase)?.outputs[0]?.scriptPubKey;
-  if (!script) return null;
-  return miners.get(script) ?? null;
+export function minerScript(block) {
+  return (block.transactions ?? []).find(tx => tx?.isCoinbase)?.outputs[0]?.scriptPubKey;
 }
 
 // One view model per block, oldest first.
@@ -92,7 +90,8 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
   return blocks.map((block, index) => {
     const check = blockStatus[index] ?? {};
     const isGenesis = index === 0;
-    const miner = isGenesis ? null : minerOf(block, miners);
+    const script = !isGenesis && minerScript(block);
+    const miner = script ? miners.get(script) : null;
     const minerName = isGenesis ? 'Genesis' : (miner?.name ?? 'Unknown miner');
     // The color key stays with a miner through a rename; a miner without a color is 'other'.
     const minerKey = isGenesis ? 'genesis' : (colorKeyOf(miner?.colorKey ?? minerName) ?? 'other');

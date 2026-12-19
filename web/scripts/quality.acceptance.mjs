@@ -41,7 +41,9 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}/`);
     const welcome = page.getByRole('dialog', { name: 'Welcome to Panorama' });
-    await welcome.waitFor();
+    await welcome.getByRole('heading', { name: 'Who will mine the next block?' }).waitFor();
+    await welcome.locator('.block-assembly').waitFor();
+    assert.ok(await welcome.locator('.pan-welcome').evaluate(el => el.scrollWidth <= el.clientWidth), `Welcome fits at ${width}px`);
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
       assert.deepEqual(await auditPage(page), [], `Welcome ${theme} ${width}px`);

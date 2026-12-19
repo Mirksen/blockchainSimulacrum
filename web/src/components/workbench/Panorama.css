@@ -77,9 +77,9 @@
 .pan-target { margin-left: auto; position: relative; }
 .pan-target summary { list-style: none; }
 .pan-target summary::-webkit-details-marker { display: none; }
-.pan-target summary b, .pan-dialog b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
+.pan-target summary b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
 .pan-target > :last-child { position: absolute; right: 0; top: 100%; z-index: 4; background: var(--panel-2); padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
-.pan-dialog, .pan-inspector {
+.pan-welcome, .pan-dialog, .pan-inspector {
   position: relative; width: min(520px,100%); background: var(--panel); border-radius: 24px; padding: clamp(18px,3vw,36px);
   max-height: 94dvh; overflow: auto; border: 1px solid var(--line-3); box-shadow: 0 28px 70px var(--lamp-shadow);
 }
@@ -89,13 +89,7 @@
 .pan-dialog .miner-name { margin-block: 16px; }
 .pan-dialog .miner-name-status, .wb-next .miner-name-status { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .pan-dialog .miner-name-input, .wb-next .miner-name-input { min-width: 0; width: 100%; }
-.pan-learn { border: 0; background: none; padding: 4px 0; color: var(--blue); cursor: pointer; font: inherit; }
-.pan-learn:hover { text-decoration: underline; }
-.pan-dialog .usage-consent { position: static; width: auto; margin: 18px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; max-height: none; }
-.pan-dialog .usage-consent h2 { font-size: 15px; }
-.pan-dialog .usage-consent p { margin: 4px 0 8px; }
 .pan-dialog .miner-name-input { box-shadow: 0 0 14px var(--blue-bg); border-color: var(--blue); }
-.pan-intro { width: 140px; aspect-ratio: 1; position: relative; margin: auto; }
 .pan-buttons { justify-content: space-between; margin-top: 18px; }
 .pan-buttons button { min-height: 42px; padding: 0 20px; }
 .pan-buttons button:last-child { background: var(--blue); color: var(--on-accent); font-weight: 600; margin-left: auto; }
