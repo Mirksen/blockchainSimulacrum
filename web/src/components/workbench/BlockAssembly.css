@@ -43,7 +43,27 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
 
 .chain-band-cand .block-body { transform: translateY(-3%); }
 .chain-band-cand .block-lid { transform: translateY(-7%); }
-.chain-band-cand:not(.is-mining) .block-assembly { filter: saturate(.55) brightness(.85); }
+.chain-band-cand:not(.is-mining, :has(.candidate-start)) .block-assembly { filter: saturate(.55) brightness(.85); }
+
+/* Paint the play mark on the moving lid in the same projection as the seal. */
+.chain-band-cand:has(.candidate-start) {
+  .chain-band-down, &.is-mini > .chain-band-time { color: var(--lamp-label); }
+  .block-lid::after {
+    content: ''; position: absolute; top: var(--ring); translate: 0 -50%; aspect-ratio: 1;
+    border: 2px solid var(--bitcoin); border-radius: 50%;
+    box-shadow: 0 0 10px var(--lamp-halo), inset 0 0 10px var(--lamp-halo);
+  }
+  .block-light::before {
+    content: ''; position: absolute; left: 48%; top: var(--ring); translate: 0 -50%;
+    width: 5%; aspect-ratio: 1.15; background: var(--bitcoin); clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  &:has(:hover, :focus-visible) .block-lid::after { box-shadow: 0 0 16px var(--bitcoin), inset 0 0 12px var(--bitcoin); }
+  &:has(.candidate-start:active) {
+    .block-lid::after { background: var(--bitcoin); }
+    .block-light::before { z-index: 1; background: var(--polar-ink); }
+    @media (prefers-reduced-motion: no-preference) { .block-lid { transform: translateY(-3.5%); } }
+  }
+}
 
 /* Light reflected by the porcelain, the moving filament and the seam.
    Unlit blocks never request a light pass or allocate particle elements. */

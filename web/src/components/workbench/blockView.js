@@ -296,10 +296,12 @@ export function candidateCopy(candidate, { short = false } = {}) {
         label: `Candidate block ${index}, paused while the chain is invalid, ${txCount} transactions waiting` };
     case 'fresh':
       // Block #1 of a fresh chain holds only its reward; Start demo mines it.
-      return { tag: 'next', time: 'not mined', what: 'reward only', down: 'Start demo below',
+      return { tag: 'next', time: 'not mined', what: 'reward only', action: candidate.start ? 'Start demo' : null, down: 'Start demo below',
         label: `Candidate block ${index}, not mined yet, it holds only the mining reward` };
     default:
-      return { tag: 'next', time: 'not mined', what: `${tx} waiting`, down: short ? 'Mine below' : 'Mine it below',
+      return { tag: 'next', time: 'not mined', what: `${tx} waiting`,
+        action: candidate.start ? (short ? 'Mine' : 'Press to mine') : null,
+        down: candidate.repeating ? 'Auto-mine on' : short ? 'Mine below' : 'Mine it below',
         label: `Candidate block ${index}, not mined yet, ${txCount} transactions waiting` };
   }
 }

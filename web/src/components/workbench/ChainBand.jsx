@@ -7,7 +7,7 @@ import {
   brokenBefore, candidateCopy, formatAge, formatInterval, healthSummary, linkInto, ordinal, pendingLink,
   shortHash, stateOf, statusLabel, targetZeros
 } from './blockView';
-import { CandidateCell, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
+import { CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
 import './ChainBand.css';
 
@@ -235,7 +235,8 @@ function MiniCandidate({ candidate }) {
         <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
       </span>
       <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> tries</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
-      <span className="chain-band-time">{copy.time}</span>
+      <span className="chain-band-time">{copy.action ?? copy.time}</span>
+      <CandidateStart candidate={candidate} />
     </div>
   );
 }
@@ -276,8 +277,9 @@ function Candidate({ candidate, upcoming = [] }) {
         {candidate.prevHash ? <>prev <span className="chain-band-mono">{shortHash(candidate.prevHash)}</span> · #{candidate.index - 1}</> : `on #${candidate.index - 1}`}
       </span>
       <span className="chain-band-tile-foot">
-        <span className="chain-band-down">{copy.down}<DownIcon /></span>
+        <span className="chain-band-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
       </span>
+      <CandidateStart candidate={candidate} />
     </div>
   );
 }

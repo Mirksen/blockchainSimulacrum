@@ -17,6 +17,17 @@ function CopyIcon() {
 export function ChevronIcon({ className }) {
   return <svg className={className} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
+// A separate hit area keeps the forecast hints outside the button. Native click
+// also lets a horizontal swipe or a cancelled press leave the race untouched.
+export function CandidateStart({ candidate }) {
+  if (!candidate.start) return null;
+  const demo = candidate.state === 'fresh';
+  return <button type="button" className="candidate-start"
+    aria-label={`${demo ? 'Start demo' : 'Press to mine'} · block #${candidate.index}`}
+    {...hint(demo ? 'next.start-demo' : 'next.mine', false)}
+    onClick={event => candidate.start(event.currentTarget)} />;
+}
+
 export function DownIcon() {
   return <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }

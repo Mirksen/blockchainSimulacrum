@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { CoachMark } from './CoachMark';
 import {
-  CandidateCell, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
+  CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
 } from './blockParts';
 import { KeyFigures } from './KeyFigures';
 import {
@@ -162,10 +162,11 @@ export function ChainTimeline({
               <span className="chain-timeline-ctxt">{copy.tries ? <>{copy.what} · <b>{copy.tries}</b> tries</> : copy.what}</span>
               <span className="chain-timeline-cend">
                 <span className="chain-timeline-ctime">{copy.time}</span>
-                <span className="chain-timeline-down">{copy.down}<DownIcon /></span>
+                <span className="chain-timeline-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
               </span>
               {state === 'mining' && <span className="chain-timeline-mine-line" aria-hidden="true" />}
             </div>
+            <CandidateStart candidate={candidate} />
           </li>
           {newestFirst.map(view => {
             const position = repairOrder.indexOf(view.index) + 1;
