@@ -324,7 +324,11 @@ decision, 2026-10-27):
   stamps the block. The orange ring, sparks, link and short hash briefly light up
   in sequence. Polar fills the tile at a 15° angle, with miner and hash on the dark
   front panel. The fixed display and seal colors use the same tokens in both
-  themes. The orange pulse on a record badge follows the leaderboard result. The top-right
+  themes. The dark theme shows the porcelain housing. The light theme swaps only the
+  base and lid for matte graphite: each is one precomposed image on the same camera
+  (src/components/workbench/BlockAssembly.css).
+  The body, display, seal, strip, light pass and motion stay identical. Check the
+  live theme switch with scripts/panorama.acceptance.mjs. The orange pulse on a record badge follows the leaderboard result. The top-right
   notice (240 ms entrance) shows the same print even when the row is off screen.
   Editing a block lifts its stored seal on a hash mismatch. The current hash and
   struck original remain visible below. Check the motion and home navigation
