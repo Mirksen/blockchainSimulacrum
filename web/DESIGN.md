@@ -334,10 +334,13 @@ decision, 2026-10-27):
   in sequence. Polar fills the tile at a 15° angle, with miner and hash on the dark
   front panel. The fixed display and seal colors use the same tokens in both
   themes. The dark theme shows the porcelain housing. The light theme swaps only the
-  base and lid for matte graphite: each is one precomposed image on the same camera
-  (src/components/workbench/BlockAssembly.css).
-  The body, display, seal, strip, light pass and motion stay identical. Check the
-  live theme switch with scripts/panorama.acceptance.mjs. The orange pulse on a record badge follows the leaderboard result. The top-right
+  base and lid for satin graphite. All six 1280 × 1280 WebP passes use the same
+  camera. The glass reflection follows the body; labels sit directly on the glass.
+  The seal fits inside the metal bezel at the same relative width in the chain and
+  inspector (`src/components/workbench/BlockAssembly.css`, `ChainBand.css`).
+  The body, display, seal, strip, light pass and motion stay identical across themes.
+  Check theme switching and seal proportions with `scripts/panorama.acceptance.mjs`;
+  review the reflections, bezel and moving layers visually. The orange pulse on a record badge follows the leaderboard result. The top-right
   notice (240 ms entrance) shows the same print even when the row is off screen.
   Editing a block lifts its stored seal on a hash mismatch. The current hash and
   struck original remain visible below. Check the motion and home navigation
@@ -922,7 +925,10 @@ Open Panorama from Starting point or the menu. The route `#/panorama` shares
 the workbench session, saved chain, miner identity and verified leaderboard.
 At desktop widths the chain spans the race, mempool and wallets, in that order.
 Opening a sealed block places the inspector over the desk. The disc makes a
-half turn on entry and reverses on dismissal. Reduced motion keeps the same
+half turn on entry and reverses on dismissal. On phones the inspector gives the
+box up to 282 px and keeps the display text at least 11 px, even if the data below
+needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
+390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
 
 Both Auto settings start selected for an idle visit. The first search needs a

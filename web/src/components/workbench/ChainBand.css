@@ -105,10 +105,13 @@
   padding: 0 4px; background: var(--bg); border-radius: 6px; overflow: hidden; text-overflow: ellipsis;
 }
 .chain-band-time { margin-left: auto; }
+/* Keep a dark backing until the lazy model supplies the display glass. */
+:is(.chain-band-tile-face, .chain-band-cand):has(> .block-assembly) { --screen-bg: transparent; }
 .chain-band-tile-by, .chain-band-tile-hash, .chain-band-down, .chain-band-cand.is-mini > .chain-band-time {
   position: absolute; left: var(--screen-x); width: var(--screen-w); top: var(--screen-top);
   transform: translateX(-50%) skewY(var(--slant));
-  font: 600 12px/var(--screen-line) var(--mono); white-space: nowrap; color: var(--blk-text); background: var(--polar-ink);
+  font: 600 12px/var(--screen-line) var(--mono); white-space: nowrap; color: var(--blk-text);
+  background: var(--screen-bg, var(--polar-ink));
 }
 .chain-band-tile-by { display: flex; align-items: center; gap: 5px; }
 .chain-band-tile-by .chain-band-av { width: 13px; height: 13px; font-size: 9px; border-radius: 3px; }
@@ -368,7 +371,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band-mini-num { font-size: 12px; font-weight: 700; }
 .chain-band .is-mini .chain-band-tile-by, .chain-band .is-mini .chain-band-tile-hash,
 .chain-band-cand.is-mini > .chain-band-time { font-size: 11px; }
-.chain-band-cand.is-mini > .chain-band-time { padding: 0; color: var(--polar-print); background: var(--polar-ink); }
+.chain-band-cand.is-mini > .chain-band-time { padding: 0; color: var(--polar-print); }
 .chain-band .is-mini .chain-band-tag { margin-left: auto; font-size: 10px; }
 .chain-band .is-mini .chain-band-av { width: 11px; height: 11px; font-size: 8px; }
 .chain-band.is-compact .chain-band-order { --chain-band-order-size: 18px; font-size: 10px; }
