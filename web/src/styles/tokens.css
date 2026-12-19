@@ -212,6 +212,12 @@ html[data-theme="light"] {
   --nova-shadow: #0004;
   --polar-print: #ffebcd;
   --polar-ink: #15131d;
+  --polar-seal: linear-gradient(112deg, #354051, #151f31 22%, #09101f 48%, #101727 95%);
+  --polar-inset: inset 0 0 0 1px #050913, inset 0 3px 6px #0008, inset 0 -2px 2px #b1ccf72b;
+  --polar-glass: linear-gradient(117deg, #a4caff18, #bedcff0e 31%, #bedcff03 31.7%, transparent 56%),
+    linear-gradient(0deg, #234d8b27, transparent 58%);
+  --polar-caption: #b4c6de;
+  --polar-glow: #b9dfff30;
   --fork-top: #394b91;
   --fork-left: #4741ac;
   --fork-selected: #505dd0;

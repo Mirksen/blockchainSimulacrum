@@ -110,7 +110,7 @@
   .is-panorama .wb-main .wb-grid { display: flex; flex-direction: column; }
   .is-panorama .wb-grid > .wb-wallets { order: 3; }
   .pan-inspector { display: block; padding: 16px; }
-  .pan-model { width: min(50%,200px); margin: auto; }
+  .pan-model { width: min(100%, 282px); margin: auto; }
   .pan-tools { gap: 5px; }
   .pan-tools button { font-size: 12px; padding: 6px 9px; }
   .is-panorama .chain-band-header .chain-band-stats { display: none; }
@@ -147,11 +147,18 @@
 .is-panorama .next-block-lane-end .card-kit-btn { text-overflow: ellipsis; overflow: hidden; }
 .is-panorama .pan-model { container-type: inline-size; }
 .pan-screen {
-  position: absolute; top: 71%; left: 41.45%; width: 52%; transform: translate(-50%,-50%) skewY(7.54deg);
-  display: grid; color: var(--polar-print); font: 500 4cqi/1.26 var(--mono); white-space: nowrap;
+  position: absolute; top: 70.3%; left: 41.15%; width: 50.5%; transform: translate(-50%, -50%) skewY(7.857deg);
+  display: grid; color: var(--polar-print); font: 500 4cqi/1.32 var(--mono); white-space: nowrap;
+  letter-spacing: .01em; text-shadow: 0 0 4px var(--polar-glow);
 }
 .pan-screen > * { overflow: hidden; text-overflow: ellipsis; }
+.pan-screen b { font-weight: 650; }
 .pan-screen strong { color: var(--bitcoin); }
+.pan-screen span { color: var(--polar-caption); font-size: .92em; }
+@media (max-width: 740px) {
+  .pan-screen { font-size: max(11px, 4.35cqi); }
+  .pan-screen span { font-size: inherit; }
+}
 .is-panorama .mempool-card-what .mempool-card-spend, .is-panorama .mempool-card-what .tx-reference { display: none; }
 .is-panorama .mempool-card-list .mempool-card-what { display: block; }
 .is-panorama .mempool-card-list .mempool-card-what > button { max-width: 100%; }

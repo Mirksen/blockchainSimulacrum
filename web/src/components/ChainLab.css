@@ -76,6 +76,7 @@
   position: absolute; top: 70%; left: 41.45%; transform: translate(-50%, -50%) skewY(7.54deg);
   font: 600 11px/1.15 var(--mono); white-space: nowrap; color: var(--polar-print); background: var(--polar-ink);
 }
+.chain-lab-model .block-assembly + .chain-lab-screen { background: transparent; }
 .chain-lab-screen span { color: var(--bitcoin); }
 .chain-lab-caption { display: block; color: var(--condition); font: 600 12px/1.4 var(--ui); text-wrap: balance; }
 
