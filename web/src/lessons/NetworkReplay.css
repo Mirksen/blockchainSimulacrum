@@ -1,0 +1,124 @@
+.net-invite, .net-row, .net-tools, .net-controls, .net-legend, .net-delays {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2);
+}
+.net-invite { border-top: 1px solid var(--line); padding-top: var(--s-4); gap: var(--s-3); }
+.net-invite p { flex: 1 1 240px; font-size: 15px; }
+.net-invite .btn { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-line); }
+.net-row > :first-child, .net-delays strong { margin-right: auto; }
+#lesson .net-lab .btn, #lesson .net-lab select { padding-inline: var(--s-3); min-height: 44px; }
+#lesson .net-lab .btn:not(.btn-emphasized):hover:not(:disabled), .net-node:hover, .net-log button:hover { border-color: var(--blue); }
+.net-controls .btn-emphasized { min-width: 122px; }
+.net-controls .btn:not(.btn-emphasized) { min-width: 44px; font-size: 18px; }
+.net-controls span { font: 600 14px var(--mono); margin-left: auto; }
+.net-track { position: relative; }
+.net-track input { display: block; width: 100%; height: 40px; cursor: pointer; }
+.net-track div { position: absolute; inset: auto 8px 2px; pointer-events: none; }
+.net-track i { position: absolute; bottom: 0; width: 2px; height: 5px; background: var(--text-3); }
+.net-caption { padding-left: 12px; border-left: 3px solid var(--blue); min-height: 48px; display: flex; align-items: center; font-weight: 500; }
+.net-stage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--s-3); }
+.net-figure, .net-inspector, .net-compare { border: 1px solid var(--line); border-radius: 16px; background: var(--bg-2); }
+.net-figure { display: flex; flex-direction: column; container-type: inline-size; align-self: start; }
+.net-compare { align-self: start; }
+.net-stage:has(.net-compare) .net-inspector { grid-column: 1 / -1; }
+.net-watch { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.net-watch label { font-weight: 600; }
+.net-watch > span { flex: 1; background: var(--panel-2); border-radius: var(--r-md); padding: 8px; text-align: center; white-space: nowrap; }
+.net-watch b { margin-right: 6px; }
+.net-watch [data-status='confirmed'] { color: var(--green); background: var(--green-bg); }
+.net-watch [data-status='waiting'] { color: var(--proof-color); }
+.net-watch [data-status='unknown'] { color: var(--text-3); }
+.net-map {
+  --inset: clamp(54px, 17cqw, 88px); --vertical: 58px; --half: clamp(44px, 14cqw, 60px);
+  position: relative; flex: 1; min-height: 298px;
+  background: radial-gradient(circle, var(--line) 0.9px, transparent 1px) center / 16px 16px;
+  border-radius: inherit;
+}
+.net-routes { position: absolute; inset: var(--vertical) var(--inset); }
+.net-path, .net-path svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.net-path { --signal: var(--dorian); }
+.net-path[data-kind='payment'] { --signal: var(--proof-color); }
+.net-path line { stroke: var(--link-dot); stroke-width: 2; }
+.net-path .net-trail { stroke: var(--signal); stroke-width: 4; stroke-linecap: round; }
+.net-path[data-cut='true'] line { stroke: var(--red); stroke-dasharray: 4 7; }
+.net-packet, .net-cut {
+  position: absolute; transform: translate(-50%, -50%); top: 50%; left: 50%;
+  font: 600 13px var(--mono); white-space: nowrap; border-radius: var(--r-sm); padding: 5px;
+}
+.net-AB .net-cut { top: 0; }
+.net-AC .net-cut { left: 25%; }
+.net-BC .net-cut { left: 75%; }
+.net-cut { font-size: 22px; background: var(--bg-2); color: var(--red); }
+.net-packet {
+  left: var(--x); top: var(--y);
+  background: var(--blk-0); color: var(--blk-text); box-shadow: 0 3px var(--blk-0-side), 0 0 16px var(--blk-glow);
+}
+.net-AB { --position: calc(var(--x) + (1 - 2 * var(--part)) * (var(--half) + 23px)); }
+.net-AB .net-packet { left: var(--position); }
+.net-AB .net-trail { display: none; }
+.net-AB:has(.net-packet)::after { content: ''; position: absolute; top: -2px; left: 0; width: var(--position); height: 4px; background: var(--signal); }
+.net-AB[data-reverse='true']::after { left: var(--position); width: calc(100% - var(--position)); }
+.net-packet { z-index: 1; }
+.net-path[data-kind='payment'] .net-packet { background: var(--nova-gold); color: var(--polar-ink); border-radius: 20px; box-shadow: 0 0 16px var(--lamp-wash); }
+.net-node {
+  position: absolute; transform: translate(-50%, -50%); top: var(--vertical); left: var(--inset);
+  width: calc(2 * var(--half)); height: 80px; background: var(--panel); color: var(--text);
+  border: 1px solid var(--line-3); border-radius: 14px; cursor: pointer; padding: 8px 4px;
+  display: grid; grid-template-columns: auto auto; justify-content: space-evenly; align-items: center; gap: 4px;
+  font: 600 18px var(--ui);
+}
+.net-node-B { left: calc(100% - var(--inset)); }
+.net-node-C { left: 50%; top: calc(100% - var(--vertical)); }
+.net-node[aria-pressed='true'] { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-line); }
+.net-node[data-offline='true'] { border-style: dashed; }
+@keyframes net-receive { from { transform: translateY(-4px); } to { transform: none; } }
+.net-node b, .net-node small { animation: net-receive 240ms ease-out; }
+.net-node b { color: var(--blk-text); background: var(--blk-0); box-shadow: 0 3px var(--blk-0-side); font: 600 14px var(--mono); padding: 6px; border-radius: var(--r-sm); min-width: 32px; }
+.net-node small { grid-column: span 2; color: var(--text-2); font: 500 13px var(--ui); white-space: nowrap; }
+.net-legend { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--line); color: var(--text-2); }
+.net-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.net-legend span::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--dorian); }
+.net-legend .net-payment::before { border-radius: 50%; background: var(--proof-color); }
+.net-legend strong { margin-left: auto; color: var(--text); }
+.net-inspector, .net-compare { padding: var(--s-4); display: grid; gap: 12px; align-content: start; font-size: 14px; color: var(--text-2); }
+.net-inspector .chain { min-height: 50px; margin-bottom: 4px; }
+.net-inspector .net-tools { margin-top: 4px; }
+.net-inspector strong, .net-compare strong { color: var(--text); }
+.net-compare { background: var(--blue-bg); }
+#exercise .net-compare table { border-collapse: collapse; table-layout: fixed; }
+#exercise .net-compare :is(td, th) { text-align: left; padding: 6px 4px; }
+.net-compare td { font: 600 14px var(--mono); }
+.net-compare td:has(strong) { color: var(--proof-color); }
+.net-delays { border-top: 1px solid var(--line); padding-top: var(--s-4); font-size: 14px; gap: var(--s-3); }
+#lesson .net-delays label { gap: 6px; }
+.net-log { display: grid; gap: 6px; }
+.net-log button { display: flex; gap: 12px; align-items: center; padding: 10px; min-height: 44px; text-align: left; font: 14px/1.5 var(--ui); background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.net-log b { white-space: nowrap; font-family: var(--mono); }
+.net-log [aria-current] { border-color: var(--blue); background: var(--blue-bg); }
+@media (max-width: 760px) {
+  .net-stage { grid-template-columns: minmax(0, 1fr); }
+  .net-map { min-height: 270px; }
+  .net-watch { grid-row: 2; gap: 4px; font-size: 13px; }
+  .net-stage:has(.net-compare) .net-watch { grid-row: 3; }
+  .net-watch label { width: 100%; }
+  .net-watch b { display: block; margin: 0; }
+  .net-watch > span { padding: 6px 2px; }
+  .net-compare { grid-row: 1; }
+  .net-stage:has(.net-compare) .net-figure { grid-row: 2; }
+  .net-delays strong { width: 100%; }
+  #lesson .net-delays label { flex-direction: column; }
+  .net-controls span { font-size: 13px; }
+  .net-controls { gap: 6px; }
+  .net-caption { min-height: 72px; font-size: 15px; }
+}
+@media (max-width: 379px) {
+  .net-row h2 { width: 100%; }
+  #lesson .net-lab :is(.btn, select) { padding-inline: 8px; }
+  .net-controls .btn-emphasized { min-width: 0; }
+  .net-delays { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .net-path .net-trail, .net-AB::after { display: none; }
+  .net-path .net-packet { left: 50%; top: 0; }
+  .net-AC .net-packet { left: 25%; top: 50%; }
+  .net-BC .net-packet { left: 75%; top: 50%; }
+}

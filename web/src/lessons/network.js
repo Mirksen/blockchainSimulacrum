@@ -3,7 +3,7 @@
 // Blocks have equal work. Only this model creates messages; no external ledger input.
 export const nodes = ['A', 'B', 'C'];
 export const rates = { X: 1, Y: 5, Z: 20 };
-const emptyNode = () => ({ chain: [], pool: [] });
+const emptyNode = () => ({ chain: [], pool: [], blocks: [] });
 export function network() {
   return { peers: Object.fromEntries(nodes.map(id => [id, emptyNode()])), queue: [], count: 0 };
 }
@@ -32,8 +32,9 @@ export function advance(state, action) {
     if (!nodes.includes(at) || count >= blockLimit) return state;
     const peer = peers[at];
     const tx = pending(peer).sort((a, b) => rates[b] - rates[a])[0];
-    const chain = [...peer.chain, { id: `${at}${count + 1}`, tx }];
-    return { count: count + 1, peers: { ...peers, [at]: { ...peer, chain } },
+    const block = { id: `${at}${count + 1}`, parent: tip(peer), tx };
+    const chain = [...peer.chain, block];
+    return { ...state, count: count + 1, peers: { ...peers, [at]: { ...peer, chain, blocks: [...peer.blocks, block] } },
       queue: broadcast(state, at, { chain }) };
   }
   const { index } = action;
@@ -42,7 +43,8 @@ export function advance(state, action) {
   const peer = peers[to];
   // Remember known payments even when confirmed. A reorg can return one to the pool.
   const learned = tx ? [tx] : chain.map(block => block.tx).filter(Boolean);
-  const next = { pool: [...new Set([...peer.pool, ...learned])],
+  const unseen = chain?.filter(block => !peer.blocks.some(known => known.id === block.id)) ?? [];
+  const next = { blocks: [...peer.blocks, ...unseen], pool: [...new Set([...peer.pool, ...learned])],
     chain: chain?.length > peer.chain.length ? chain : peer.chain };
   return { ...state, peers: { ...peers, [to]: next }, queue: state.queue.filter((_, i) => i !== index) };
 }
