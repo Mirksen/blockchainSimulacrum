@@ -19,6 +19,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   const titleId = useId();
   const helpId = useId();
   const busyId = useId();
+  const difficultyId = useId();
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -37,7 +38,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           </button>
         </div>
-        <p className="settings-dialog-intro">Choose a coin name and the rules for mining new blocks.</p>
+        <p className="settings-dialog-intro" id={helpId}>Changes apply as you make them.</p>
 
         <div className="settings-dialog-fields">
           <label className="settings-dialog-field">
@@ -49,10 +50,14 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
           </label>
           <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.difficulty')}>Mining difficulty</span>
-            <span className="settings-dialog-control">
-              <input aria-label="Mining difficulty" type="range" min={MIN_DIFFICULTY} max={MAX_DIFFICULTY} step="1" value={difficulty} disabled={busy}
-                aria-describedby={lockedBy} onChange={event => onDifficulty?.(Number(event.target.value))} />
-              <span className="settings-dialog-unit">{difficulty} leading zeros</span>
+            <span className="settings-dialog-target">
+              <b aria-hidden="true">{'0'.repeat(difficulty)}</b>
+              {difficulty} leading {difficulty === 1 ? 'zero' : 'zeros'}
+            </span>
+            <input aria-label="Mining difficulty" type="range" min={MIN_DIFFICULTY} max={MAX_DIFFICULTY} step="1" value={difficulty} disabled={busy}
+              aria-describedby={busy ? `${difficultyId} ${busyId}` : difficultyId} onChange={event => onDifficulty?.(Number(event.target.value))} />
+            <span className="settings-dialog-help" id={difficultyId}>
+              Each extra zero takes about 16× as many attempts on average. Select Pause to stop mining. Lowering the difficulty by hand starts a new chain.
             </span>
           </label>
           <label className="settings-dialog-field">
@@ -62,6 +67,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
                 aria-describedby={lockedBy} onChange={event => onHalvingInterval?.(Number(event.target.value))} />
               <span className="settings-dialog-unit">blocks</span>
             </span>
+            <span className="settings-dialog-help">Halving reduces future rewards only.</span>
           </label>
           <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.block-time')}>Target block time</span>
@@ -73,6 +79,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
                 }} />
               <span className="settings-dialog-unit">seconds</span>
             </span>
+            <span className="settings-dialog-help">Difficulty adapts every 10 mined blocks to aim for this pace.</span>
           </label>
         </div>
 
@@ -82,7 +89,6 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
         </label>
         <p className="settings-dialog-intro">Turn this off if single-letter shortcuts interfere with speech input or assistive technology.</p>
         {busy && <p className="settings-dialog-busy" id={busyId} role="status">Mining is running. You can change difficulty, halving interval and target block time when it stops.</p>}
-        <p className="settings-dialog-help" id={helpId}>Each extra leading zero takes about 16× more attempts on average. High settings can take a long time. Select Pause to stop mining. Lowering the difficulty by hand starts a new chain, so a longer chain always took more work. Difficulty adapts every 10 mined blocks. Halving reduces the reward for future blocks; it does not rewrite earlier rewards.</p>
 
         <div className="settings-dialog-foot">
           <button type="button" className="settings-dialog-done" onClick={() => onClose?.()}>Done</button>

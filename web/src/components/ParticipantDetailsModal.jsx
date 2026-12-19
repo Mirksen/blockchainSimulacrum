@@ -112,18 +112,6 @@ export function ParticipantDetailsModal({
                         <div className="details-modal-balance-label" {...term('details.balance')}>{coinName}</div>
                     </div>
 
-                    <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.address')}>Wallet address <CopyButton look="card" text={participant.address} label="Copy address" /></div>
-                        <div className="details-modal-hash">{participant.address}</div>
-                    </div>
-
-                    <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.public-key')}>Demo public key <CopyButton look="card" text={participant.publicKey} label="Copy public key" /></div>
-                        <div className="details-modal-hash">
-                            {participant.publicKey}
-                        </div>
-                    </div>
-
                     <div className="details-modal-stats">
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
@@ -148,6 +136,38 @@ export function ParticipantDetailsModal({
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">{txHistory.length}</div>
                             <div className="details-modal-stat-label" {...term('details.tx-total')}>Transactions</div>
+                        </div>
+                    </div>
+
+                    <div className="details-modal-section">
+                        <div className="details-modal-label" {...term('details.history')}>
+                            Transaction history ({txHistory.length})
+                        </div>
+                        <div className="details-modal-list">
+                            {txHistory.length === 0 && <div className="details-modal-empty">No transactions yet</div>}
+                            {txHistory.map(item => (
+                                <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
+                                    className="details-modal-row" onClick={() => setSelectedTransaction(item)}
+                                    aria-label={`Transaction in block ${item.blockIndex}: ${item.amount}`}
+                                    {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}>
+                                    <span className="details-modal-row-icon">
+                                        {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
+                                    </span>
+                                    <span className="details-modal-row-main">
+                                        <span className="details-modal-row-title">
+                                            {item.isMiningReward ? `Mining reward (block #${item.blockIndex})`
+                                                : item.isIncoming ? `From: ${item.view.from}` : `To: ${item.view.to}`}
+                                        </span>
+                                        {item.view.memo && !item.isMiningReward && (
+                                            <span className="details-modal-row-meta">Ref: {item.view.memo}</span>
+                                        )}
+                                    </span>
+                                    <span className="details-modal-row-amount">
+                                        {item.isIncoming ? '+' : '-'}{item.amount.toFixed(4)}
+                                    </span>
+                                    <ChevronIcon />
+                                </button>
+                            ))}
                         </div>
                     </div>
 
@@ -204,6 +224,16 @@ export function ParticipantDetailsModal({
                     </div>
 
                     <div className="details-modal-section">
+                        <div className="details-modal-label" {...term('details.address')}>Wallet address <CopyButton look="card" text={participant.address} label="Copy address" /></div>
+                        <div className="details-modal-hash">{participant.address}</div>
+                    </div>
+
+                    <div className="details-modal-section">
+                        <div className="details-modal-label" {...term('details.public-key')}>Demo public key <CopyButton look="card" text={participant.publicKey} label="Copy public key" /></div>
+                        <div className="details-modal-hash">{participant.publicKey}</div>
+                    </div>
+
+                    <div className="details-modal-section">
                         <div className="details-modal-label" {...term('details.recovery-phrase')}>Demo recovery phrase (BIP39)</div>
                         <p className="details-modal-note">These words recover this demo key. Resetting still clears the simulated ledger. Never use this simulation for real funds.</p>
                         <div className="details-modal-seed">
@@ -227,50 +257,6 @@ export function ParticipantDetailsModal({
                                     : 'Recovery could not be verified.'}
                             </p>
                         )}
-                    </div>
-
-                    <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.history')}>
-                            Transaction history ({txHistory.length})
-                        </div>
-                        <div className="details-modal-list">
-                            {txHistory.length === 0 ? (
-                                <div className="details-modal-empty">
-                                    No transactions yet
-                                </div>
-                            ) : (
-                                txHistory.map((item, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="details-modal-row"
-                                        onClick={() => setSelectedTransaction(item)} role="button" tabIndex={0} aria-label={`Transaction in block ${item.blockIndex}: ${item.amount}`} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); event.currentTarget.click(); } }}
-                                        {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}
-                                    >
-                                        <div className="details-modal-row-icon">
-                                            {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
-                                        </div>
-                                        <div className="details-modal-row-main">
-                                            <div className="details-modal-row-title">
-                                                {item.isMiningReward ? (
-                                                    <span>Mining reward (block #{item.blockIndex})</span>
-                                                ) : item.isIncoming ? (
-                                                    <span>From: {item.view.from}</span>
-                                                ) : (
-                                                    <span>To: {item.view.to}</span>
-                                                )}
-                                            </div>
-                                            {item.view.memo && !item.isMiningReward && (
-                                                <div className="details-modal-row-meta">Ref: {item.view.memo}</div>
-                                            )}
-                                        </div>
-                                        <div className="details-modal-row-amount">
-                                            {item.isIncoming ? '+' : '-'}{item.amount.toFixed(4)}
-                                        </div>
-                                        <ChevronIcon />
-                                    </div>
-                                ))
-                            )}
-                        </div>
                     </div>
                 </div>
             </div>

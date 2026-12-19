@@ -3,7 +3,7 @@
 .hint-layer {
   position: fixed; inset: auto; top: 0; left: 0; margin: 0; z-index: 1000;
   max-width: min(320px, calc(100vw - 16px)); padding: 10px 12px; box-sizing: border-box;
-  border-radius: var(--r-md); border: 1px solid var(--line-3); background: var(--overlay); color: var(--text-2);
+  border-radius: 14px; border: 1px solid var(--line-3); background: var(--panel); color: var(--text-2);
   box-shadow: 0 18px 40px -10px var(--shadow);
   font: 13px/19px var(--ui); text-align: left; white-space: normal; overflow: visible;
   pointer-events: auto;
@@ -18,7 +18,7 @@
 .hint-layer[data-side="left"]::after { top: 0; left: auto; right: -10px; width: 10px; height: 100%; }
 .hint-layer::before {
   content: ""; position: absolute; left: calc(var(--hint-arrow, 50%) - 5px); width: 10px; height: 10px;
-  transform: rotate(45deg); background: var(--overlay);
+  transform: rotate(45deg); background: var(--panel);
 }
 .hint-layer[data-side="below"]::before { top: -6px; border-left: 1px solid var(--line-3); border-top: 1px solid var(--line-3); }
 .hint-layer[data-side="above"]::before { bottom: -6px; border-right: 1px solid var(--line-3); border-bottom: 1px solid var(--line-3); }
@@ -34,7 +34,7 @@
   position: fixed; z-index: 910; left: 50%; bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box;
   display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px;
-  border-radius: var(--r-lg); border: 1px solid var(--focus); background: var(--overlay); color: var(--text-2);
+  border-radius: 16px; border: 1px solid var(--focus); background: var(--panel); color: var(--text-2);
   box-shadow: 0 18px 40px -10px var(--shadow); font: 13px/19px var(--ui);
 }
 .hint-help-banner b { color: var(--text); font-weight: 600; }

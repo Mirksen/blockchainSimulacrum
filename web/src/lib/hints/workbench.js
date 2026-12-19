@@ -19,7 +19,8 @@ export const WORKBENCH_HINTS = {
   'menu.explain': on => ({ title: 'Explain mode', text: on
     ? 'Explain mode is on: tap any button, number or word to see what it means. Tap here or Done to use the simulator again.'
     : 'For touch screens. Turn it on, then tap any button, number or word to see what it means. Nothing you tap acts until you tap Done.' }),
-  'menu.more': { title: 'More', text: 'Reset the simulation, open the settings, choose your starting point again, turn sound on or off, and switch between light and dark themes.' },
+  'menu.more': { title: 'More', text: 'Open Panorama, change settings, choose a starting point or restart the simulation.' },
+  'menu.panorama': { title: 'Panorama', text: 'Watch miners race and follow payments into wallets. Panorama uses the same chain as the workbench.' },
   'menu.reset': { title: 'Reset', text: 'Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; any active workbench mission restarts.' },
   'menu.start': { title: 'Starting point', text: 'Answer the first question again: start with the Basics course, skip its fingerprint scenes, or just play with the simulator. Completed missions stay completed.' },
   'menu.tour': { title: 'Tour of the simulator', text: 'A five-stop tour of the workbench: the chain, the selected block, the next block, the mempool and the wallets. Nothing is changed or paused.' },

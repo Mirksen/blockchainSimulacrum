@@ -25,13 +25,13 @@ import { StartChoice } from './components/StartChoice';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { MinerDrawer } from './components/workbench/MinerDetails';
 import { colorOf } from './components/workbench/minerColors';
-import { TransactionDetailsModal } from './components/TransactionDetailsModal';
 import { HintLayer } from './components/HintLayer';
 import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
 const Panorama = lazy(() => import('./components/workbench/Panorama'));
 const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
+const TransactionDetailsModal = lazy(() => import('./components/TransactionDetailsModal').then(module => ({ default: module.TransactionDetailsModal })));
 const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
 const ParticipantDetailsModal = lazy(() => import('./components/ParticipantDetailsModal').then(module => ({ default: module.ParticipantDetailsModal })));
 const loadHashLab = () => import('./components/HashLab');
@@ -476,10 +476,12 @@ function App() {
             onClose={() => setDetails(null)} participants={participants} describeTx={describeTx} coinName={coinName} />
         </Suspense>
       )}
-      {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={panorama} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
-        onClose={() => setPendingTx(null)} coinName={coinName} />}
-      {blockTx && <TransactionDetailsModal expanded={panorama} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
-        onClose={() => setBlockTx(null)} coinName={coinName} />}
+      <Suspense fallback={<p role="status">Loading transaction…</p>}>
+        {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={panorama} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
+          onClose={() => setPendingTx(null)} coinName={coinName} />}
+        {blockTx && <TransactionDetailsModal expanded={panorama} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
+          onClose={() => setBlockTx(null)} coinName={coinName} />}
+      </Suspense>
       {wallet && <Suspense fallback={<p role="status">Loading wallet details…</p>}><ParticipantDetailsModal participant={wallet}
         balance={balances.find(b => b.name === wallet.name)} blocks={blocks} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}

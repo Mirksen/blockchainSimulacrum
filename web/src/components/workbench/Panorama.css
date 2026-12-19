@@ -26,7 +26,7 @@
 }
 .pan-name span { font-size: 15px; color: var(--text-3); }
 .pan-name:hover { color: var(--blue); }
-.pan-tools, .pan-buttons, .pan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pan-tools, .pan-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pan-tools { justify-content: flex-end; padding: 10px var(--page-x); }
 .pan-tools button, .pan-buttons button, .pan-x, .pan-target summary {
   font: 500 13px var(--ui); padding: 8px 13px; border-radius: 30px; border: 1px solid var(--line-3);
@@ -88,12 +88,10 @@
 .pan-buttons button:last-child { background: var(--blue); color: var(--on-accent); font-weight: 600; margin-left: auto; }
 .pan-buttons button:disabled { opacity: .6; }
 .pan-x { position: absolute; top: 12px; right: 12px; z-index: 2; font-size: 20px; }
-.pan-x, .is-panorama .details-modal-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; line-height: 1; }
+.pan-x { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; line-height: 1; }
 .pan-inspector { width: min(1120px,100%); display: grid; grid-template-columns: 35% minmax(0,1fr); align-items: center; padding-top: 52px; }
 .pan-inspector .wb-selected { grid-area: auto; min-width: 0; height: auto; }
 .pan-model { position: relative; width: 100%; aspect-ratio: 1; }
-.pan-summary { justify-content: space-evenly; margin: 14px 0; color: var(--text-2); }
-.is-panorama .details-modal-flow { position: relative; }
 .is-panorama .leaderboard-ticker-button { position: relative; }
 .pan-success {
   display: flex; gap: 10px; padding: 4px 12px; border-radius: 8px; font: 500 13px var(--ui);
@@ -163,6 +161,21 @@
 .is-panorama .mempool-card-tx.is-waiting .mempool-card-state { grid-row: 2; grid-column: 1/-1; }
 .is-panorama .wb-grid .mempool-card-tx.is-waiting .mempool-card-amt { grid-area: 1 / 2; }
 .is-panorama .wb-grid .mempool-card-tx.is-coinbase { margin-top: auto; }
+/* Keep the inline editors part of the desk, including in narrow columns. */
+.is-panorama :is(.create-name-form, .mempool-card-form) { padding-block: 14px; gap: 12px; }
+.is-panorama :is(.card-kit-input, .card-kit-select) { height: 38px; border-radius: 10px; }
+.is-panorama form .card-kit-btn { height: 38px; border-radius: 22px; }
+.is-panorama form .card-kit-btn[type=submit] { color: var(--text); background: var(--blue-bg); border-color: var(--blue-line); }
+.is-panorama .mempool-card-fields { gap: 12px; }
+.is-panorama .mempool-card-form-hint { white-space: normal; }
+@container mempool-card (max-width: 520px) {
+  .is-panorama .mempool-card-fields .card-kit-field:has([inputmode=decimal]),
+  .is-panorama .mempool-card-rate { grid-column: 1/-1; }
+}
+@media (max-width: 740px) {
+  .is-panorama .create-name-form-line .card-kit-input { flex-basis: 100%; }
+  .is-panorama :is(.card-kit-input, .card-kit-select) { font-size: 16px; }
+}
 .is-panorama .mempool-card-action { border-radius: 24px; }
 .is-panorama .mempool-card-action .btn-tinted { border-radius: 24px 0 0 24px; }
 .is-panorama .mempool-card-action .repeat-toggle { border-radius: 0 24px 24px 0; }
@@ -198,9 +211,6 @@
 
 .is-panorama #pan-controls { margin-left: auto; }
 
-.is-panorama .wallet-parts { display: flex; gap: 2px; margin: 12px 0; height: 10px; border-radius: 6px; overflow: hidden; }
-.wallet-parts i { background: var(--proof-color); }
-.wallet-parts i:nth-child(even) { background: var(--text-3); }
 @media (max-width: 360px) {
   .is-panorama .wb-main .wb-band { margin-inline: 4px; }
   .is-panorama .chain-band.is-compact { --chain-band-page-x: 6px; --chain-band-link-w: 12px; }

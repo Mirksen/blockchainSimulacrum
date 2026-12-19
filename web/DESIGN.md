@@ -95,9 +95,10 @@ for fun: nothing is at stake", not "Back this miner".
 ## Information architecture
 
 - **Top bar:** the logo and wordmark link home to Workbench (`#/`) without resetting the chain. Starting point reopens the initial question. Navigation follows with **Basics · Workbench · Hash lab · Chain lab ·
-  Leaderboard**, and an overflow menu (Starting point, Tour of the simulator,
-  Reset, Settings, sound,
-  theme, usage sharing) whose last line names the coin "powfyicoin · virtual";
+  Leaderboard**, and an overflow menu. Panorama leads on desktop, after the
+  folded navigation on phones. Settings, Starting point and the tour form one
+  group, sound, theme and usage sharing another. Reset sits beside the virtual
+  coin and save note, never at initial focus (`TopBar.jsx`, `TopBar.test.jsx`);
   the leaderboard ticker runs directly below it, except on the start question
   and in Basics, where nothing competes with the one idea on screen. The chain
   status is not repeated here (Mirko, 2026-11-03): it lives once, on the chain.
@@ -277,8 +278,13 @@ decision, 2026-10-27):
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
   in this browser · Reset starts over" (or that it is too long to save, or that
   this browser keeps nothing). No banner, no dialog; Reset replaces the save.
-- **Wallet details** (recovery phrase, transactions) open from a wallet row;
-  **block and transaction details** open from the Block card.
+- **Wallet details** put balance and transaction history ahead of the demo
+  keys. A payment shows the same value flow from any entry point when the
+  inputs and outputs balance. Block details keep the stored seal beside the
+  full hash, even when the current content no longer matches it. See
+  `ParticipantDetailsModal.jsx`, `TransactionDetailsModal.jsx` and
+  `BlockDetailsModal.jsx`; checked by `TransactionDetailsModal.test.jsx` and
+  `scripts/panorama.acceptance.mjs`.
 - **Fresh start:** before the demo is set up, the chain band shows only
   Genesis and the candidate, and the single primary in the Next block card
   is "Start demo". Like every Play it mines one block (Mirko, 2026-11-03): #1,
@@ -701,6 +707,15 @@ No transaction bytes or proof inputs are stored or sent by this experiment.
 
 ## Interaction patterns
 
+**Opening a detail keeps the desk in view.** The overflow menu, settings,
+inspectors and miner drawer inherit the current palette. Use Panorama’s rounded
+panels, quiet dividers and pill actions, with a large heading and compact mono
+figures. Put explanations beside their controls: the difficulty preview shows
+the target zeros, not progress; miner attempt columns stay labelled. Review
+`TopBar.css`, `SettingsDialog.css`, `DetailsModal.css` and `MinerDetails.css`
+visually in both themes. `scripts/panorama.acceptance.mjs` checks the nested
+block dialog, mobile menu, target and keyboard focus return.
+
 Every flow covers its states, not only the success path.
 
 | State | Pattern |
@@ -767,7 +782,7 @@ and validity states are semantic tokens.
 
 | Component | Contract |
 |---|---|
-| Top bar | Brand, four-tab navigation, overflow menu (with the coin label); below 768 px the tabs fold into the menu |
+| Top bar | Brand, five navigation links, overflow menu (with the coin label); below 768 px the links fold into the menu |
 | Block tile | Number above, age ("2 min ago"), time to mine, miner chip, tx count, stored previous hash, short hash with highlighted zeros; states `is-selected` (held), `is-current` (followed), `is-newest`, `is-broken`, `is-dependent`; full-hash tooltip with Copy on hover and keyboard focus |
 | Candidate tile | Dashed; idle "next", mining "mining · 3.4 s", paused while invalid |
 | Link | 1 px hairline with a neutral 6 px dot; `is-broken` red, `is-dependent` amber; explaining tooltip |

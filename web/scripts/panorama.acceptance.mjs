@@ -61,6 +61,19 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.deepEqual(await passes(), dark);
     assert.deepEqual(await hashes(), chain);
     await sealed.locator('.chain-band-tile-face').click();
+    const inspector = page.locator('.pan-inspector');
+    const details = inspector.getByRole('button', { name: 'Details', exact: true });
+    await details.click();
+    const proof = page.locator('.details-modal-proof');
+    await proof.waitFor();
+    const hash = await proof.locator('.details-modal-hash').textContent();
+    assert.equal(hash.length, 64);
+    assert.ok(hash.startsWith(zeros.slice(0, 8)));
+    assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
+      await sealed.locator('.block-stamp svg').getAttribute('aria-label'));
+    await page.keyboard.press('Escape');
+    await proof.waitFor({ state: 'detached' });
+    assert.ok(await details.evaluate(button => button === document.activeElement));
     await page.getByRole('button', { name: 'Close block', exact: true }).click();
     await page.locator('.pan-inspector').waitFor({ state: 'detached' });
     for (const width of [320, 390, 920, 1280]) {
@@ -69,6 +82,18 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.locator('.pan-name').waitFor();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
+      if (width < 768) {
+        const toggle = page.getByRole('button', { name: 'Menu', exact: true });
+        await toggle.press('Enter');
+        const popup = page.locator('.top-bar-menu');
+        assert.equal(await popup.getByRole('link', { name: 'Panorama' }).getAttribute('aria-current'), 'page');
+        assert.equal(await popup.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+        await popup.getByRole('button', { name: 'Settings' }).click();
+        assert.equal(await page.locator('.settings-dialog-target b').innerText(), '00');
+        await page.keyboard.press('Escape');
+        await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+        assert.ok(await toggle.evaluate(button => button === document.activeElement));
+      }
     }
     assert.deepEqual(errors, []);
     return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];

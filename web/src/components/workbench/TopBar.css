@@ -39,32 +39,39 @@
 
 /* overflow menu */
 .top-bar-menu {
-  position: absolute; z-index: 60; right: 0; top: calc(100% + 8px); width: 280px;
-  max-height: calc(100vh - 72px); overflow-y: auto;
-  padding: var(--s-1); border-radius: var(--r-lg); background: var(--overlay); border: 1px solid var(--line-3);
-  box-shadow: 0 18px 40px -10px var(--shadow);
+  position: absolute; z-index: 60; right: 0; top: calc(100% + 8px); width: min(328px, 100vw - 32px);
+  max-height: calc(100dvh - 68px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px 10px; border-radius: 20px; border: 1px solid var(--line-3);
+  background: linear-gradient(155deg, var(--panel), var(--bg-2)); box-shadow: 0 18px 48px var(--lamp-shadow);
 }
-.top-bar-menu-section { padding: var(--s-1) 0; }
+.top-bar-menu-section { padding: 6px 0; }
 .top-bar-menu-section + .top-bar-menu-section { border-top: 1px solid var(--line-2); }
-.top-bar-menu-nav { list-style: none; margin: 0; padding: 0; }
+.top-bar-menu-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.top-bar-menu-nav li:last-child { grid-column: 1/-1; }
 .top-bar-menu-nav a, .top-bar-item {
-  width: 100%; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px;
-  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text);
-  font: inherit; font-size: 13px; text-align: left; text-decoration: none; cursor: pointer;
+  width: 100%; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px;
+  border: 0; border-radius: 12px; background: transparent; color: var(--text);
+  font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
 }
 .top-bar-menu-nav a { color: var(--text-2); font-size: 14px; }
-.top-bar-menu-nav a.is-current { color: var(--text); background: var(--panel-2); font-weight: 500; }
+.top-bar-menu-nav a.is-current, .top-bar-panorama[aria-current] { color: var(--text); background: var(--blue-bg); font-weight: 600; }
+.top-bar-panorama { font-size: 17px; font-weight: 600; letter-spacing: -.03em; }
+.top-bar-panorama .top-bar-logo { width: 18px; height: 18px; }
+.top-bar-menu [aria-current]::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--proof-color); }
 .top-bar-menu-nav a:hover, .top-bar-item:hover { background: var(--panel-2); color: var(--text); }
 .top-bar-item svg { color: var(--text-2); }
-.top-bar-item-state { margin-left: auto; color: var(--text-3); font-size: 12px; }
-.top-bar-menu-coin { margin: 0; padding: var(--s-2) 10px; border-top: 1px solid var(--line-2); font-size: 12px; color: var(--text-3); }
-.top-bar-menu-saved { margin: 0; padding: 0 10px var(--s-2); font-size: 12px; color: var(--text-3); }
+.top-bar-item-state { margin-left: auto; padding: 1px 9px; border-radius: 20px; background: var(--panel-3); color: var(--text-2); font-size: 12px; }
+.top-bar-item[aria-pressed=true] .top-bar-item-state { color: var(--text); background: var(--blue-bg); }
+.top-bar-session { display: flex; align-items: center; gap: 8px; padding: 12px 6px 10px 10px; overflow-wrap: anywhere; }
+.top-bar-session button { width: auto; flex: none; color: var(--red); gap: 5px; }
+.top-bar-menu-coin { font-weight: 600; }
+.top-bar-menu-saved { font-size: 12px; color: var(--text-2); }
 
 /* the existing usage-sharing control, restyled inside the menu */
 .top-bar-usage .analytics-control { margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); }
 .top-bar-usage .analytics-control summary {
-  display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: var(--r-sm);
-  font-size: 13px; color: var(--text); cursor: pointer;
+  display: flex; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 12px;
+  font-size: 14px; color: var(--text); cursor: pointer;
 }
 .top-bar-usage .analytics-control summary::-webkit-details-marker { display: none; }
 .top-bar-usage .analytics-control summary::after {
@@ -77,6 +84,11 @@
 .top-bar-usage .analytics-control p { margin: var(--s-2) 0 0; }
 .top-bar-usage .analytics-control label { display: flex; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-2); color: var(--text); }
 
+
+/* Leave room for keyboard hints below the folded navigation. */
+@media (max-width: 700px) {
+  .top-bar-menu { max-height: max(45dvh, 100dvh - 200px); }
+}
 
 /* Five tabs between 768 and 1023 px: tighter spacing keeps them on one line. */
 @media (max-width: 1023.98px) {

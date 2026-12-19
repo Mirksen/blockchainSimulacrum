@@ -1,8 +1,6 @@
-import { lazy, Suspense } from 'react';
+import ValueFlow from './ValueFlow';
 import { Modal } from './Modal';
 import { hint, term } from '../lib/hints';
-
-const ValueFlow = lazy(() => import('./ValueFlow'));
 
 const CloseIcon = () => (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
@@ -68,7 +66,13 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
         <Modal onClose={onClose} label="Transaction details">
             <div className="details-modal transaction-details-modal" onClick={e => e.stopPropagation()}>
                 <div className="details-modal-head">
-                    <h2 className="details-modal-title">{coinbase ? 'Mining reward' : 'Transaction details'}</h2>
+                    <h2 className="details-modal-title">
+                        {coinbase ? 'Mining reward' : 'Transaction details'}
+                        <span className="details-modal-pill">
+                            {blockIndex == null ? 'Unconfirmed' : height == null ? `Block #${blockIndex}`
+                                : height === blockIndex ? '1 confirmation' : `${height - blockIndex + 1} confirmations`}
+                        </span>
+                    </h2>
                     <button type="button" className="details-modal-close" aria-label="Close details" {...hint('details.close')} onClick={onClose}>
                         <CloseIcon />
                     </button>
@@ -80,12 +84,7 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                         <div className="details-modal-amount-label">{coinbase ? `${coinName} to ${transaction.to}` : `${coinName} from ${transaction.from} to ${transaction.to}`}</div>
                     </div>
 
-                    {expanded && <div className="pan-summary">
-                        <span>{transaction.size} bytes</span>
-                        {!coinbase && fee !== null && <span>Fee {coins(fee)}</span>}
-                        <span>{blockIndex == null ? 'Unconfirmed' : height === blockIndex ? '1 confirmation' : (height - blockIndex + 1) + ' confirmations'}</span>
-                    </div>}
-                    {expanded && !coinbase && <Suspense fallback={null}><ValueFlow transaction={transaction} /></Suspense>}
+                    {!coinbase && <ValueFlow transaction={transaction} />}
                     <div className="details-modal-flow">
                         <div className="details-modal-flow-side">
                             <div className="details-modal-label" {...term('details.inputs')}>Inputs ({coinbase ? 0 : inputs.length})</div>
@@ -117,6 +116,25 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                         <div className={`details-modal-sig ${signature.tone}`}>{signature.text}</div>
                     </div>
 
+                    <div className="details-modal-stats">
+                        <div className="details-modal-stat">
+                            <div className="details-modal-stat-value">{blockIndex == null ? 'Mempool' : `#${blockIndex}`}</div>
+                            <div className="details-modal-stat-label" {...term('details.tx-block')}>Block</div>
+                        </div>
+                        <div className="details-modal-stat">
+                            <div className="details-modal-stat-value">{transaction.size}</div>
+                            <div className="details-modal-stat-label" {...term('details.size')}>Bytes</div>
+                        </div>
+                        <div className="details-modal-stat">
+                            <div className="details-modal-stat-value">{coinbase || fee === null ? 'N/A' : coins(fee)}</div>
+                            <div className="details-modal-stat-label" {...term('details.fee')}>Fee</div>
+                        </div>
+                        <div className="details-modal-stat">
+                            <div className={`details-modal-stat-value is-ui ${signature.tone}`}>{signature.short}</div>
+                            <div className="details-modal-stat-label" {...term('details.signature')}>Signature</div>
+                        </div>
+                    </div>
+
                     <details open={expanded} className="details-modal-more">
                         <summary {...hint('details.scripts')}>Scripts</summary>
                         {coinbase && <ScriptRow label="Coinbase scriptSig" kind="coinbase" asm={transaction.coinbaseScriptAsm} />}
@@ -133,25 +151,6 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                         <summary {...hint('details.raw')}>Raw bytes ({transaction.size} bytes)</summary>
                         <div className="details-modal-hash is-small"><code>{transaction.hex}</code></div>
                     </details>
-
-                    <div className="details-modal-stats">
-                        <div className="details-modal-stat">
-                            <div className="details-modal-stat-value">{blockIndex === null || blockIndex === undefined ? 'Mempool' : `#${blockIndex}`}</div>
-                            <div className="details-modal-stat-label" {...term('details.tx-block')}>Block</div>
-                        </div>
-                        <div className="details-modal-stat">
-                            <div className="details-modal-stat-value">{transaction.size}</div>
-                            <div className="details-modal-stat-label" {...term('details.size')}>Bytes</div>
-                        </div>
-                        <div className="details-modal-stat">
-                            <div className="details-modal-stat-value">{coinbase || fee === null ? 'N/A' : coins(fee)}</div>
-                            <div className="details-modal-stat-label" {...term('details.fee')}>Fee</div>
-                        </div>
-                        <div className="details-modal-stat">
-                            <div className={`details-modal-stat-value is-ui ${signature.tone}`}>{signature.short}</div>
-                            <div className="details-modal-stat-label" {...term('details.signature')}>Signature</div>
-                        </div>
-                    </div>
 
                     <div className="details-modal-info">
                         <div className="details-modal-info-title">How transactions work</div>

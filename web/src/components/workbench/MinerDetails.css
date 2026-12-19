@@ -1,6 +1,7 @@
 /* Miner details: popover, drawer and stream wall share these parts (web/DESIGN.md, "Miner details"). */
 .miner-note { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
 .miner-note b { color: var(--text-2); font-weight: 600; }
+.miner-note .miner-hash-hit { color: var(--proof-color); }
 
 .miner-av {
   display: grid; place-items: center; flex: none; border-radius: 50%; font-weight: 700;
@@ -26,12 +27,14 @@
 .miner-hash-miss { color: var(--red); }
 .miner-stream {
   --row: 19px;
-  height: calc(var(--rows) * var(--row) + 8px); overflow: hidden; margin-top: 8px; padding: 4px 0;
+  overflow: hidden; margin-top: 8px; padding: 4px 0;
   border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg);
   font: 12px/var(--row) var(--mono); font-variant-numeric: tabular-nums;
 }
-.miner-stream-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 22px; gap: 8px; padding: 0 10px; white-space: nowrap; }
-.miner-stream-row.is-empty { display: block; color: var(--text-3); font-family: var(--ui); white-space: normal; }
+.miner-stream-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 35px; gap: 8px; padding: 0 10px; white-space: nowrap; }
+.miner-stream-head { padding-block: 4px; font: 500 12px/16px var(--ui); color: var(--text-2); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.miner-stream-head > :not(:nth-child(2)) { text-align: right; }
+.miner-stream-row.is-empty { display: block; padding-block: 10px; color: var(--text-3); font-family: var(--ui); white-space: normal; }
 .miner-stream-nonce { color: var(--text-3); text-align: right; }
 .miner-stream-hash { overflow: hidden; text-overflow: ellipsis; }
 .miner-stream-zeros { text-align: right; color: var(--text-3); }
@@ -45,8 +48,8 @@
 
 /* popover under a lane */
 .miner-pop {
-  display: grid; gap: 6px; padding: var(--s-2) var(--s-3) var(--s-3);
-  border: 1px solid var(--miner-color, var(--line-2)); border-radius: var(--r-md); background: var(--panel);
+  display: grid; gap: 8px; padding: var(--s-3);
+  border: 1px solid var(--line-3); border-radius: 16px; background: var(--bg-2);
   font-size: 12px; color: var(--text-2);
 }
 .miner-pop .miner-stream { --row: 18px; margin-top: 2px; }
@@ -55,7 +58,8 @@
 /* drawer beside the workbench */
 .miner-drawer {
   position: fixed; z-index: 40; top: 0; right: 0; bottom: 0; width: min(460px, 100vw);
-  display: flex; flex-direction: column; background: var(--panel); color: var(--text);
+  display: flex; flex-direction: column; background: linear-gradient(155deg, var(--panel), var(--bg-2)); color: var(--text);
+  --r-md: 12px;
   border-left: 1px solid var(--line-3); box-shadow: -24px 0 60px var(--shadow);
   font: 13px/18px var(--ui); animation: miner-drawer-in 200ms ease-out;
 }
@@ -63,11 +67,13 @@
 @media (prefers-reduced-motion: reduce) { .miner-drawer { animation: none; } .miner-share-bar i { transition: none; } }
 .miner-drawer-head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
 .miner-drawer-who { flex: 1; display: grid; gap: 2px; justify-items: start; min-width: 0; }
-.miner-drawer-who h2 { margin: 0; font-size: 17px; line-height: 22px; }
+.miner-drawer-who h2 { margin: 0; font-size: 22px; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.miner-drawer .miner-av { border-radius: 11px; }
+:is(.miner-drawer, .miner-pop) .card-kit-btn.is-sm { border-radius: 20px; height: 32px; }
 .miner-drawer-body { flex: 1; overflow: auto; padding: 0 var(--s-4) var(--s-5); }
 .miner-sec { padding-top: var(--s-4); }
 .miner-sec-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-bottom: 6px; }
-.miner-sec-head h3 { margin: 0; flex: 1; font-size: 11px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+.miner-sec-head h3 { margin: 0; flex: 1 1 130px; font: 600 16px/1.3 var(--ui); letter-spacing: -.025em; }
 .miner-tools { display: inline-flex; gap: 6px; }
 .miner-tools .card-kit-btn[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-bg); color: var(--text); }
 .miner-majority {
@@ -112,7 +118,7 @@
 .miner-wall-name:hover { text-decoration: underline; }
 .miner-wall-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .miner-wall .miner-stream { --row: 17px; margin-top: 0; font-size: 11px; }
-.miner-wall .miner-stream-row { grid-template-columns: 64px minmax(0, 1fr) 16px; gap: 6px; padding: 0 6px; }
+.miner-wall .miner-stream-row { grid-template-columns: 64px minmax(0, 1fr) 34px; gap: 6px; padding: 0 6px; }
 
 /* Where the screen is wide enough, the workbench gives the drawer room instead of hiding under it. */
 @media (min-width: 1280px) {
