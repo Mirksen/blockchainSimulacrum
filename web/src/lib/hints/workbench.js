@@ -136,7 +136,7 @@ export const WORKBENCH_HINTS = {
   'mempool.fee-rate': { title: 'Fee rate', text: 'The fee per byte of the payment’s size, in satoshis (the smallest unit). A higher rate can help, but inclusion is not guaranteed. The fee goes to the miner if the payment is included.' },
   'mempool.add': { title: 'Add to mempool', text: 'Sign the payment and put it in the mempool. It is confirmed once a mined block includes it.' },
   'mempool.wait': reason => ({ title: { full: 'Block full', parent: 'Waits for its parent', invalid: 'Orphaned by an edit' }[reason], text: {
-    full: 'This payment did not fit. Compare the fee per byte of each package, including pending parents.',
+    full: 'This payment did not fit. The miner prefers packages with a higher fee per byte, counting pending parents too.',
     parent: 'It spends an output from another pending payment, so that payment must be included first.',
     invalid: 'An edit changed an output this payment spends. Undo the edit to restore its input.'
   }[reason] }),
