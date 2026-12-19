@@ -8,7 +8,16 @@ const audioParam = () => ({
 const audioNode = () => ({ connect: vi.fn(), disconnect: vi.fn() });
 
 const fakeContext = (state = 'suspended') => {
-    const context = { state, currentTime: 42, destination: {}, oscillators: [], gains: [] };
+    const context = { state, currentTime: 42, destination: {}, sources: [], oscillators: [], gains: [] };
+    context.createBuffer = vi.fn((count, frames, sampleRate) => {
+        const channels = Array.from({ length: count }, () => new Float32Array(frames));
+        return { sampleRate, getChannelData: index => channels[index] };
+    });
+    context.createBufferSource = vi.fn(() => {
+        const source = { ...audioNode(), start: vi.fn() };
+        context.sources.push(source);
+        return source;
+    });
     context.resume = vi.fn(async () => { context.state = 'running'; });
     context.createOscillator = vi.fn(() => {
         const oscillator = { ...audioNode(), frequency: audioParam(), start: vi.fn(), stop: vi.fn(), onended: null };
@@ -56,7 +65,7 @@ describe('mining audio activation', () => {
         expect(AudioContext).toHaveBeenCalledTimes(1);
         expect(context.resume).toHaveBeenCalledTimes(1);
         expect(sound.playMiningSuccessSound()).toBe(false);
-        expect(context.createOscillator).not.toHaveBeenCalled();
+        expect(context.createBufferSource).not.toHaveBeenCalled();
         context.state = 'running';
         finishResume();
         await expect(activation).resolves.toBe(true);
@@ -65,8 +74,12 @@ describe('mining audio activation', () => {
     it('reuses the primed context for repeated cues and gestures without repeated resume', async () => {
         await expect(sound.unlockMiningAudio()).resolves.toBe(true);
         const context = contexts[0];
+        expect(context.createBuffer).not.toHaveBeenCalled();
         expect(sound.playMiningSuccessSound()).toBe(true);
         expect(sound.playMiningSuccessSound()).toBe(true);
+        expect(context.createBuffer).toHaveBeenCalledTimes(1);
+        expect(context.sources).toHaveLength(2);
+        expect(context.sources[1].buffer).toBe(context.sources[0].buffer);
         await expect(sound.unlockMiningAudio()).resolves.toBe(true);
         expect(AudioContext).toHaveBeenCalledTimes(1);
         expect(context.resume).toHaveBeenCalledTimes(1);
@@ -78,7 +91,7 @@ describe('mining audio activation', () => {
         for (const state of ['suspended', 'interrupted']) {
             context.state = state;
             expect(sound.playMiningSuccessSound()).toBe(false);
-            expect(context.createOscillator).not.toHaveBeenCalled();
+            expect(context.createBufferSource).not.toHaveBeenCalled();
             await expect(sound.unlockMiningAudio()).resolves.toBe(true);
         }
         expect(AudioContext).toHaveBeenCalledTimes(1);
@@ -116,7 +129,7 @@ describe('mining audio activation', () => {
         AudioContext.mockImplementationOnce(function () { return context; });
         await expect(sound.unlockMiningAudio()).resolves.toBe(false);
         expect(sound.playMiningSuccessSound()).toBe(false);
-        expect(context.createOscillator).not.toHaveBeenCalled();
+        expect(context.createBufferSource).not.toHaveBeenCalled();
         await expect(sound.unlockMiningAudio()).resolves.toBe(true);
         expect(AudioContext).toHaveBeenCalledTimes(1);
     });
@@ -127,24 +140,75 @@ describe('mining reward cue', () => {
         await sound.unlockMiningAudio();
         const context = contexts[0];
         expect(sound.playMiningSuccessSound(false)).toBe(false);
+        expect(context.createBuffer).not.toHaveBeenCalled();
+        expect(context.createBufferSource).not.toHaveBeenCalled();
         expect(context.createGain).not.toHaveBeenCalled();
         expect(context.createOscillator).not.toHaveBeenCalled();
         expect(context.resume).toHaveBeenCalledTimes(1);
     });
 
-    it('schedules an audible ascending major triad with bounded smooth envelopes and finite lifetimes', async () => {
+    it('plays Polarnacht in stereo with a low D, a minor third and a fading lid chime', async () => {
         await sound.unlockMiningAudio();
         const context = contexts[0];
         expect(sound.playMiningSuccessSound()).toBe(true);
-        const chimes = context.oscillators.filter(oscillator => oscillator.type === 'sine');
-        expect(chimes).toHaveLength(3);
-        const pitches = chimes.map(oscillator => oscillator.frequency.setValueAtTime.mock.calls[0][0]);
-        expect(pitches[0]).toBeGreaterThan(400);
-        expect(pitches[1] / pitches[0]).toBeCloseTo(2 ** (4 / 12), 3);
-        expect(pitches[2] / pitches[0]).toBeCloseTo(2 ** (7 / 12), 3);
-        expect(chimes[1].start.mock.calls[0][0]).toBeGreaterThan(chimes[0].start.mock.calls[0][0]);
-        expect(chimes[2].start.mock.calls[0][0]).toBeGreaterThan(chimes[1].start.mock.calls[0][0]);
-        let summedPeaks = 0;
+        expect(context.createBuffer).toHaveBeenCalledWith(2, 76800, 48000);
+        const [source] = context.sources;
+        expect(source.connect).toHaveBeenCalledWith(context.destination);
+        expect(source.start).toHaveBeenCalledOnce();
+        const { getChannelData, sampleRate } = source.buffer;
+        const left = getChannelData(0), right = getChannelData(1);
+        expect(left.some((sample, i) => Math.abs(sample - right[i]) > 0.001)).toBe(true);
+        for (const channel of [left, right]) {
+            expect(channel.every(value => Math.abs(value) < 0.12)).toBe(true);
+            expect(channel[0]).toBe(0);
+            expect(Math.abs(channel.at(-1))).toBe(0);
+            expect(channel.slice(-4800).every(value => Math.abs(value) < 0.0001)).toBe(true);
+        }
+        // Measure the selected pitches in a 200 ms window after folding to mono.
+        function strength(hz, start) {
+            let x = 0, y = 0;
+            const length = sampleRate / 5;
+            for (let i = start * sampleRate; i < start * sampleRate + length; i++) {
+                const phase = 2 * Math.PI * hz * i / sampleRate;
+                const sample = (left[i] + right[i]) / 2;
+                x += sample * Math.cos(phase);
+                y += sample * Math.sin(phase);
+            }
+            return Math.hypot(x, y) / length;
+        }
+        expect(strength(73.42, 0)).toBeGreaterThan(0.005);
+        expect(strength(349.23, 0)).toBeGreaterThan(0.004);
+        expect(strength(880, 0.425)).toBeGreaterThan(4 * strength(880, 0));
+        source.onended();
+        expect(source.disconnect).toHaveBeenCalledOnce();
+        expect(source.onended).toBeNull();
+    });
+
+    it('contains buffer and playback failures and can play the next block', async () => {
+        await sound.unlockMiningAudio();
+        const context = contexts[0];
+        context.createBuffer.mockImplementationOnce(() => { throw new Error('No buffer'); });
+        expect(sound.playMiningSuccessSound()).toBe(false);
+        expect(context.createBufferSource).not.toHaveBeenCalled();
+        const broken = context.createBufferSource();
+        broken.start.mockImplementation(() => { throw new Error('Device gone'); });
+        context.createBufferSource.mockReturnValueOnce(broken);
+        expect(sound.playMiningSuccessSound()).toBe(false);
+        expect(broken.disconnect).toHaveBeenCalledOnce();
+        expect(broken.onended).toBeNull();
+        expect(sound.playMiningSuccessSound()).toBe(true);
+    });
+});
+
+describe('record fanfare', () => {
+    it('keeps the separate C major fanfare with smooth envelopes and finite lifetimes', async () => {
+        await sound.unlockMiningAudio();
+        const context = contexts[0];
+        expect(sound.playRecordSound(false)).toBe(false);
+        expect(sound.playRecordSound()).toBe(true);
+        expect(context.createBuffer).not.toHaveBeenCalled();
+        expect(context.oscillators.map(node => node.frequency.setValueAtTime.mock.calls[0][0]))
+            .toEqual([523.25, 659.25, 783.99, 1046.5, 1318.51, 2093]);
         for (let index = 0; index < context.oscillators.length; index++) {
             const oscillator = context.oscillators[index];
             const gain = context.gains[index];
@@ -152,13 +216,13 @@ describe('mining reward cue', () => {
             const end = oscillator.stop.mock.calls[0][0];
             expect(Number.isFinite(start)).toBe(true);
             expect(end).toBeGreaterThan(start);
-            expect(end).toBeLessThanOrEqual(context.currentTime + 0.8);
+            expect(end).toBeLessThanOrEqual(context.currentTime + 1.25);
             expect(gain.gain.setValueAtTime).toHaveBeenCalledWith(0, start);
             const [peak, attackEnd] = gain.gain.linearRampToValueAtTime.mock.calls[0];
             expect(peak).toBeGreaterThan(0);
             expect(attackEnd).toBeGreaterThan(start);
             expect(attackEnd).toBeLessThan(end);
-            summedPeaks += peak;
+            expect(peak).toBeLessThan(0.12);
             const [tail, tailTime] = gain.gain.exponentialRampToValueAtTime.mock.calls[0];
             expect(tail).toBeGreaterThan(0);
             expect(tail).toBeLessThan(peak / 100);
@@ -168,19 +232,18 @@ describe('mining reward cue', () => {
             expect(oscillator.connect).toHaveBeenCalledWith(gain);
             expect(gain.connect).toHaveBeenCalledWith(context.destination);
         }
-        expect(summedPeaks).toBeLessThanOrEqual(0.4);
-        expect(Math.max(...context.oscillators.map(oscillator => oscillator.stop.mock.calls[0][0])) - context.currentTime).toBeGreaterThanOrEqual(0.5);
+        expect(context.oscillators[3].stop.mock.calls[0][0]).toBeCloseTo(context.currentTime + 1.23);
     });
 
     it('disconnects every transient node on ended without closing the reusable context', async () => {
         await sound.unlockMiningAudio();
         const context = contexts[0];
-        sound.playMiningSuccessSound();
+        sound.playRecordSound();
         for (const oscillator of context.oscillators) oscillator.onended();
         for (const node of [...context.oscillators, ...context.gains]) expect(node.disconnect).toHaveBeenCalledTimes(1);
         expect(context.oscillators.every(oscillator => oscillator.onended === null)).toBe(true);
         expect(context.state).toBe('running');
-        expect(sound.playMiningSuccessSound()).toBe(true);
+        expect(sound.playRecordSound()).toBe(true);
         expect(AudioContext).toHaveBeenCalledTimes(1);
     });
 
@@ -189,7 +252,7 @@ describe('mining reward cue', () => {
         const context = contexts[0];
         const createGain = context.createGain.getMockImplementation();
         context.createGain.mockImplementationOnce(createGain).mockImplementationOnce(() => { throw new Error('Device gone'); });
-        expect(sound.playMiningSuccessSound()).toBe(false);
+        expect(sound.playRecordSound()).toBe(false);
         expect(context.oscillators).toHaveLength(2);
         for (const oscillator of context.oscillators) {
             expect(oscillator.stop).toHaveBeenCalled();
@@ -202,7 +265,7 @@ describe('mining reward cue', () => {
     it('contains node cleanup failures', async () => {
         await sound.unlockMiningAudio();
         const context = contexts[0];
-        sound.playMiningSuccessSound();
+        sound.playRecordSound();
         context.oscillators[0].disconnect.mockImplementation(() => { throw new Error('Already disconnected'); });
         expect(() => context.oscillators[0].onended()).not.toThrow();
         expect(context.gains[0].disconnect).toHaveBeenCalledTimes(1);
