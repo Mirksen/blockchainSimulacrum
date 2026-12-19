@@ -263,12 +263,12 @@ export const MISSIONS = freeze([
   {
     id: 'survive-halving', title: 'Watch a halving', chapter: 'simulator', view: 'workbench',
     steps: [
-      { id: 'mine-block', text: 'Mine a block and note its reward.', target: 'workbench.mine' },
-      { id: 'reach-halving', text: 'Keep mining until the block reward halves.', target: 'workbench.mine' }
+      { id: 'mine-block', text: 'Mine a block and note the new coins, before fees.', target: 'workbench.mine' },
+      { id: 'reach-halving', text: 'Keep mining until the new coins per block halve.', target: 'workbench.mine' }
     ],
     hint: {
       plain: 'Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 before the first block of this exercise.',
-      technical: 'The reward halves after a fixed number of blocks. A shorter halving interval in Settings gets you there sooner.'
+      technical: 'The subsidy halves at multiples of the interval. Set Halving interval to 2 in Settings to compare sooner. Fees are separate.'
     },
     result: {
       plain: 'Halving cuts the new coins per block, called the subsidy. It does not cut fees, existing balances or the difficulty.',
@@ -327,7 +327,7 @@ export const MISSIONS = freeze([
   {
     id: 'wait-for-confirmations', title: 'Wait for confirmations', chapter: 'deeper', view: 'chain-lab',
     steps: [
-      { id: 'accept-unconfirmed', text: 'With 0 confirmations, run attempts until the attacker reverses the payment.', target: 'chain-lab.confirmations-run' },
+      { id: 'accept-unconfirmed', text: 'With 0 confirmations, run 100 attempts. Note how many payments reverse.', target: 'chain-lab.confirmations-batch' },
       { id: 'wait-six', text: 'Now wait for 6 confirmations and run 100 attempts at the same attacker share.', target: 'chain-lab.confirmations-batch' }
     ],
     hint: {
@@ -584,7 +584,7 @@ const RULES = {
       if (event.type !== 'double_spend_run' || !CONFIRMATION_SHARES.includes(event.share) ||
         !CONFIRMATION_COUNTS.includes(event.confirmations) || !isCount(event.attempts) ||
         !Number.isSafeInteger(event.reversed) || event.reversed < 0 || event.reversed > event.attempts) return null;
-      if (step === 0) return event.confirmations === 0 && event.reversed > 0 ? { step: 1, data: { share: event.share } } : null;
+      if (step === 0) return event.confirmations === 0 && event.attempts === 100 ? { step: 1, data: { share: event.share } } : null;
       return event.confirmations === 6 && event.share === data.share && event.attempts >= 100 ? { step: 2, data } : null;
     }
   },
@@ -652,7 +652,11 @@ export function activeStep(progress) {
   const mission = activeMission(progress);
   if (!mission) return null;
   const step = mission.steps[progress.step];
-  return { mission, step, view: mission.view, target: step.target };
+  const guide = { mission, step, view: mission.view, target: step.target };
+  if (step.id === 'wait-six' && progress.data.share) {
+    guide.instruction = `Choose 6 confirmations. Keep the attacker at ${progress.data.share}% and run 100 attempts. Compare both rows.`;
+  }
+  return guide;
 }
 
 // Funding is a prerequisite for the first payment, not a saved mission step.

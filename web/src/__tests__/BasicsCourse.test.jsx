@@ -178,12 +178,25 @@ describe('Basics scenes complete their missions', () => {
     expect(routes()).toEqual(['received', 'blocked']);
     expect(within(people[1]).getByText('Holds: Photo, Coin')).toBeTruthy();
     expect(within(people[2]).getByText('Holds nothing')).toBeTruthy();
-    expect(screen.getByText('A simplified example of how a ledger prevents double spending.')).toBeTruthy();
+    expect(screen.getByText('The list is a shared record, called a ledger. Here everyone sees it instantly.')).toBeTruthy();
     expect(events).toEqual([
       { type: 'copy_tried', kind: 'photo' }, { type: 'copy_tried', kind: 'double-spend' }, { type: 'copy_tried', kind: 'rejected' }
     ]);
     expect(missionStatus(state.progress, 'copy-problem')).toBe('done');
     expect(filled().map(button => button.textContent)).toEqual(['Continue']);
+  });
+
+  it('recovers when the learner pays both people and flips the list before sending the photo', () => {
+    const { state } = renderCourse({ progress: progressAt('copy-problem') });
+    click('Send coin to Bob');
+    click('Send same coin to Carol');
+    fireEvent.click(screen.getByRole('switch', { name: 'Shared list' }));
+    click('Send photo to Bob');
+    expect(screen.getByRole('switch', { name: 'Shared list' }).checked).toBe(false);
+    expect(screen.getByText(/coin example is ready again/)).toBeTruthy();
+    click('Send coin to Bob');
+    click('Send same coin to Carol');
+    expect(state.progress.step).toBe(2);
   });
 
   it('2 take a fingerprint: type, change, type the first text again', () => {

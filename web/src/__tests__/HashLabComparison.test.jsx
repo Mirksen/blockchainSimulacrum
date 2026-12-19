@@ -80,7 +80,9 @@ describe('measured work-lesson comparison', () => {
     await find(1);
     const first = row('One zero').textContent;
     await find(2);
-    // The next mission is on the workbench; App now mounts the free-play lab.
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).review).toBe('earn-proof-of-work');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Same winner, time may vary' })[0]);
+    // The next mission is in Chain lab; App now mounts the free-play lab.
     expect(screen.getByRole('button', { name: 'Back to simulator' })).toBeTruthy();
     expect(row('One zero').textContent).toBe(first);
     expect(row('Two zeros').textContent).not.toContain('Not found yet');
