@@ -8,6 +8,26 @@ on:
 permissions:
   contents: read
 jobs:
+  # The language matrix runs a separate preview server. Keep it off the
+  # animation-sensitive acceptance runner and require both before publishing.
+  languages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject
+      - run: npm run test:languages
   web:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -49,7 +69,7 @@ jobs:
   # accepts the live domain with the same browser flow (PostHog mocked, pool
   # requests refused, so no live data changes).
   deploy:
-    needs: web
+    needs: [web, languages]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
