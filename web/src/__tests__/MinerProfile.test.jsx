@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MinerProfile } from '../components/MinerProfile';
 import App from '../App';
+import { setLanguage } from '../i18n.js';
 import { getLeaderboard, getMiner, getRounds } from '../lib/poolApi';
 import { le, meetsTarget } from '../../../shared/bitcoin-block.mjs';
 import { hashAtNonce } from '../lib/blockHeader';
@@ -84,6 +85,20 @@ describe('MinerProfile', () => {
     expect(screen.getByRole('img', { name: `Drawn fingerprint of the hash starting ${BEST.slice(0, 8)}` })).toBeTruthy();
     expect(best.querySelector('.miner-profile-zero').textContent).toBe('0'.repeat(leadingZeros(BEST)));
     expect(screen.queryByText('you')).toBeNull();
+  });
+
+  it('reformats a loaded profile without fetching it again or changing a proof', async () => {
+    vi.mocked(getMiner).mockResolvedValue(PROFILE);
+    const { rerender } = render(<MinerProfile name={NAME} />);
+    await screen.findByRole('region', { name: 'Rounds' });
+    try {
+      await setLanguage('de', false);
+      rerender(<MinerProfile name={NAME} />);
+      expect(stat('Eingereichte Blöcke')).toBe('1.237');
+      expect(stat('Platz · Gesamtwertung')).toBe('#12');
+      expect(document.querySelector('.miner-profile-hash').textContent).toBe(BEST);
+      expect(getMiner).toHaveBeenCalledTimes(1);
+    } finally { await setLanguage('en', false); }
   });
 
   it('lists each round with its Bitcoin block, zeros, difficulty, blocks and time', async () => {

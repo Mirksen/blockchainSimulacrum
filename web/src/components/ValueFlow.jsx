@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n.js';
 import './ValueFlow.css';
 
 // An input does not pay one particular output. Show all the value passing
@@ -5,6 +6,7 @@ import './ValueFlow.css';
 export default function ValueFlow({ transaction }) {
   const { inputs, outputs, fee } = transaction;
   if (fee == null || inputs.some(input => input.value == null)) return null;
+  const labels = { payment: t('payment'), change: t('change'), fee: t('fee'), reward: t('reward') };
   const uses = outputs.filter(row => row.value > 0);
   if (fee > 0) uses.push({ kind: 'fee', value: fee });
   const total = inputs.reduce((sum, row) => sum + row.value, 0);
@@ -29,9 +31,9 @@ export default function ValueFlow({ transaction }) {
       {ribbons(uses, false)}
       <rect x="148" y="12" width="4" height="58" rx="2" />
     </svg>
-    <figcaption><span>{inputs.length} {inputs.length === 1 ? 'input' : 'inputs'}</span>
+    <figcaption><span>{inputs.length} {inputs.length === 1 ? t('input') : t('inputs')}</span>
       {uses.map(({ kind, value }, i) => <span key={i} data-kind={kind}>
-        {kind} {value / total < .001 ? '<0.1' : +(100 * value / total).toFixed(1)}%
+        {labels[kind] ?? kind} {value / total < .001 ? '<' + (0.1).toLocaleString(locale()) : (100 * value / total).toLocaleString(locale(), { maximumFractionDigits: 1 })}%
       </span>)}
     </figcaption>
   </figure>;

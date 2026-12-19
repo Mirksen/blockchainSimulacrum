@@ -1,3 +1,5 @@
+import { preferredLanguage } from './i18n/preference.js'
+import { setLanguage } from './i18n.js'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
@@ -12,8 +14,12 @@ if (link?.id) void telemetry.track('lesson_link_opened', { view: link.view, less
 const stopErrorTracking = installErrorTracking()
 if (import.meta.hot) import.meta.hot.dispose(stopErrorTracking)
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <AppErrorBoundary><App /></AppErrorBoundary>
-  </StrictMode>,
-)
+function render() {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <AppErrorBoundary><App /></AppErrorBoundary>
+    </StrictMode>,
+  )
+}
+
+setLanguage(preferredLanguage(), false).then(render, render)

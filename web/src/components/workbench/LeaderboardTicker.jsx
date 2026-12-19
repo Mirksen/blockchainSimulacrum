@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { locale, t } from '../../i18n.js';
 import { getLeaderboard } from '../../lib/poolApi';
-import { findsOf, formatDifficulty } from '../../lib/poolProof';
+import { findsOf } from '../../lib/poolProof';
+import { formatFindDifficulty } from '../../lib/shareFind';
 import { hint } from '../../lib/hints';
 import './LeaderboardTicker.css';
 
@@ -36,6 +38,20 @@ function ShortHash({ hash }) {
   );
 }
 
+function zerosText(count) {
+  return count === 1 && locale() === 'de' ? t('{count} zero', { count })
+    : t('{count} zeros', { count });
+}
+
+// findsOf supplies English display values. Localize them at render time, not on refresh.
+function findText(find) {
+  if (find.label === 'Most blocks') {
+    return { ...find, label: t('Most blocks'), value: locale() === 'de' ? find.value.replaceAll(',', '.') : find.value };
+  }
+  const label = find.label === 'Best today' ? t('Best today') : t('Latest find');
+  return { ...find, label, value: zerosText(Number.parseInt(find.value, 10)) };
+}
+
 function Rows({ rows, finds, hidden, ownName }) {
   return (
     <span className="leaderboard-ticker-list" aria-hidden={hidden || undefined}>
@@ -43,8 +59,8 @@ function Rows({ rows, finds, hidden, ownName }) {
         <span className={`leaderboard-ticker-row${row.name === ownName ? ' is-own' : ''}`} key={`${row.name}-${index}`}>
           <span className="leaderboard-ticker-rank">#{Number.isSafeInteger(row.rank) ? row.rank : index + 1}</span>
           <span className="leaderboard-ticker-name">{row.name}</span>
-          {row.name === ownName && <span className="leaderboard-ticker-you">you</span>}
-          <span className="leaderboard-ticker-points">{row.bestZeros} zeros · {formatDifficulty(row.difficulty)}</span>
+          {row.name === ownName && <span className="leaderboard-ticker-you">{t('you')}</span>}
+          <span className="leaderboard-ticker-points">{zerosText(row.bestZeros)} · {formatFindDifficulty(row.difficulty)}</span>
           <ShortHash hash={row.bestHash} />
         </span>
       ))}
@@ -60,8 +76,7 @@ function Rows({ rows, finds, hidden, ownName }) {
 }
 
 export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refreshMs = TICKER_REFRESH_MS, ownName = null }) {
-  const [rows, setRows] = useState(null);
-  const [finds, setFinds] = useState([]);
+  const [board, setBoard] = useState(null);
   const [paused, setPaused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
 
@@ -71,10 +86,10 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
     const load = async () => {
       try {
         const answer = await getLeaderboard({ signal: controller.signal });
-        if (alive) { setRows(answer.allTime); setFinds(findsOf(answer)); onBoard?.(answer.allTime); }
+        if (alive) { setBoard(answer); onBoard?.(answer.allTime); }
       } catch {
         // Unavailable or cancelled: disappear quietly until the next refresh succeeds.
-        if (alive) { setRows(null); onBoard?.(null); }
+        if (alive) { setBoard(null); onBoard?.(null); }
       }
     };
     void load();
@@ -82,12 +97,17 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
     return () => { alive = false; controller.abort(); clearInterval(timer); };
   }, [onBoard, refreshKey, refreshMs]);
 
-  if (!rows) return null;
+  if (!board) return null;
 
+  const rows = board.allTime;
+  const finds = findsOf(board).map(findText);
   const leader = rows[0];
   const label = leader
-    ? `Leaderboard, ${rows.length} ${rows.length === 1 ? 'miner' : 'miners'}, leader ${leader.name} with ${leader.bestZeros} zeros. Open the leaderboard`
-    : 'Leaderboard, no blocks yet. Open the leaderboard';
+    ? t('Leaderboard, {miners}, leader {name} with {zeros}. Open the leaderboard', {
+        miners: rows.length === 1 ? t('1 miner') : t('{n} miners', { n: rows.length }),
+        name: leader.name, zeros: zerosText(leader.bestZeros),
+      })
+    : t('Leaderboard, no blocks yet. Open the leaderboard');
   const duration = `${Math.max(24, (rows.length + finds.length) * 6)}s`;
   const classes = ['leaderboard-ticker', paused && 'is-paused', reduced && 'is-static'].filter(Boolean).join(' ');
 
@@ -98,7 +118,7 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
         onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
         <span className="leaderboard-ticker-title">
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10.5V6.5M6 10.5V2.5M10 10.5V4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-          <span className="leaderboard-ticker-title-text">All-time best</span>
+          <span className="leaderboard-ticker-title-text">{t('All-time best')}</span>
         </span>
         <span className="leaderboard-ticker-viewport">
           {leader
@@ -106,10 +126,10 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
               <Rows rows={rows} finds={finds} ownName={ownName} />
               {!reduced && <Rows rows={rows} finds={finds} ownName={ownName} hidden />}
             </span>
-            : <span className="leaderboard-ticker-empty">No blocks yet. Mine the first one.</span>}
+            : <span className="leaderboard-ticker-empty">{t('No blocks yet. Mine the first one.')}</span>}
         </span>
         <span className="leaderboard-ticker-open">
-          Open
+          {t('Open')}
           <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
       </button>

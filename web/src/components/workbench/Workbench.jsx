@@ -1,3 +1,5 @@
+import { locale, t } from '../../i18n.js';
+import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
 import { Activity, lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -19,6 +21,21 @@ import { eventNote } from './keyFigureText';
 import { colorOf } from './minerColors';
 import './Workbench.css';
 import './WalletFeedback.css';
+
+// Keep diagnostic strings out of the session's language-independent state.
+function miningFailure(error) {
+  if (locale() === 'en') return error;
+  const repair = /^Re-mine block #(\d+) first\.$/.exec(error);
+  if (repair) return t('Re-mine block #{index} first.', { index: repair[1] });
+  switch (error) {
+    case 'Mining is already running.': return t('Mining is already running.');
+    case 'Reset the chain to start a new demo.': return t('Reset the chain to start a new demo.');
+    case 'The reward is too small to share. Reset the demo.': return t('The reward is too small to share. Reset the demo.');
+    case 'Enable at least one miner in Participants.': return t('Enable at least one miner in Participants.');
+    case 'Choose a mined block after the genesis block to re-mine.': return t('Choose a mined block after the genesis block to re-mine.');
+    default: return t('Mining could not finish. Reset the demo and try again.');
+  }
+}
 
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
 const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
@@ -78,7 +95,7 @@ function WorkbenchNotes({ events, blocks, halvingInterval, targetSeconds, coinNa
       return note && { ...note, change: event, motion: blockMoment?.changes.find(change => change.kind === event.kind && change.index === event.index), key: `${note.key}@${blocks[event.index - 1]?.hash}` };
     })
     .filter(note => note && !dismissed?.has(note.key));
-  return notes.length > 0 && <aside className="wb-notes" aria-label="What changed"><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
+  return notes.length > 0 && <aside className="wb-notes" aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
 }
 
 export function Workbench({ title, panorama, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
@@ -294,13 +311,13 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   // returning to the desk never remounts it. No ledger data enters the model.
   const bandTools = <>
     {compact && <ChainViewSwitch view={chainView} onChange={switchView} />}
-    <button className="wb-network" aria-haspopup="dialog" title="Explore a local network · pauses mining" onClick={() => {
+    <button className="wb-network" aria-haspopup="dialog" title={t('Explore a local network · pauses mining')} onClick={() => {
       if (busy || repeating) actions.pause();
       setNetwork('visible');
     }}>
       <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
         <path d="M6 4h8M5 6l4 8M15 6l-4 8" /><circle cx="4" cy="4" r="2.5" /><circle cx="16" cy="4" r="2.5" /><circle cx="10" cy="16" r="2.5" />
-      </svg>Network
+      </svg>{t('Network')}
     </button>
   </>;
   const Inspector = panorama?.Inspector;
@@ -316,16 +333,16 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   );
   return (
     <>
-    {error && <div role="alert" className="wb-error">{error}</div>}
+    {error && <div role="alert" className="wb-error">{miningFailure(error)}</div>}
     {network && <Activity mode={network}>
-      <Suspense fallback={<p role="status">Loading network…</p>}>
-        <NetworkReplay panorama demo close={() => setNetwork('hidden')} />
+      <Suspense fallback={<p role="status">{t('Loading network…')}</p>}>
+        <NetworkReplay panorama demo de={locale() === 'de'} languageSwitch={<LanguageSwitch />} close={() => setNetwork('hidden')} />
       </Suspense>
     </Activity>}
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
-        <Suspense fallback={<p role="status">Loading blocks…</p>}><ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <Suspense fallback={<p role="status">{t('Loading blocks…')}</p>}><ChainTimeline views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={bandTools} /></Suspense>
       ) : (

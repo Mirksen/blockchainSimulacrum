@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../../i18n.js';
 import { formatSeconds } from './blockView';
 import { CHECK_EVERY } from '../../lib/difficulty';
 import { forecastOf, formatReward, whole } from './keyFigureText';
@@ -30,39 +31,58 @@ function paceText(figures, short) {
   const { pace, targetSeconds, check } = figures;
   const target = whole(targetSeconds);
   if (pace.seconds === null) {
-    const since = check.at > CHECK_EVERY ? `since #${check.at - CHECK_EVERY}` : 'yet';
-    return <>{short ? 'no pace yet' : `no block timed ${since}`} · target {target}</>;
+    if (short) return t('no pace yet · target {target}', { target });
+    return check.at > CHECK_EVERY
+      ? t('no block timed since #{since} · target {target}', { since: check.at - CHECK_EVERY, target })
+      : t('no block timed yet · target {target}', { target });
   }
   return short
     ? <><b>{formatSeconds(pace.seconds)}</b> / {target}</>
-    : <>last {pace.blocks} avg <b>{formatSeconds(pace.seconds)}</b> / target {target}</>;
+    : t('last {blocks} avg {time} / target {target}',
+      { blocks: pace.blocks, time: <b>{formatSeconds(pace.seconds)}</b>, target });
 }
 
 function checkText(figures, short) {
   const { difficulty, check, pace } = figures;
   const forecast = forecastOf(figures);
-  const head = short ? <>diff <b>{difficulty}</b></> : <>difficulty <b>{difficulty}</b></>;
-  const at = short ? 'at' : 'after';
-  if (pace.seconds === null) return <>{head} · check {at} #{check.at}</>;
-  if (forecast === 'stays') return short ? <>{head} stays at #{check.at}</> : <>{head} → stays after #{check.at}</>;
-  return <>{head} → <b className={`kf-${forecast}`}>{check.next}</b> {at} #{check.at}</>;
+  const head = <>{short ? t('diff') : t('difficulty')} <b>{difficulty}</b></>;
+  const at = check.at;
+  if (pace.seconds === null) return short
+    ? t('{head} · check at #{at}', { head, at })
+    : t('{head} · check after #{at}', { head, at });
+  if (forecast === 'stays') return short
+    ? t('{head} stays at #{at}', { head, at })
+    : t('{head} → stays after #{at}', { head, at });
+  const next = <b className={`kf-${forecast}`}>{check.next}</b>;
+  return short ? t('{head} → {next} at #{at}', { head, next, at })
+    : t('{head} → {next} after #{at}', { head, next, at });
 }
 
 function rewardText(figures, short) {
   const { reward, halving } = figures;
-  const when = halving.in === 1 ? 'next block' : short ? `in ${halving.in}` : `in ${halving.in} blocks`;
-  if (short) return <>½ {when}</>;
-  return <>reward <b>{formatReward(reward)}</b> → {formatReward(halving.reward)} {when}</>;
+  if (short) return halving.in === 1 ? t('½ next block') : t('½ in {n}', { n: halving.in });
+  const when = halving.in === 1 ? t('next block') : t('in {n} blocks', { n: halving.in });
+  return t('reward {reward} → {next} {when}',
+    { reward: <b>{formatReward(reward)}</b>, next: formatReward(halving.reward), when });
 }
 
-export function KeyFigures({ keyFigures, className = '', short = false, label = 'Key figures' }) {
+function checkForecast(figures) {
+  const { pace, check, difficulty } = figures;
+  const at = check.at;
+  if (pace.seconds === null) return t('The next check is after #{at}.', { at });
+  const time = formatSeconds(pace.seconds);
+  const forecast = forecastOf(figures);
+  if (forecast === 'stays') return t('At {time} per block the check after #{at} keeps difficulty {difficulty}.', { time, at, difficulty });
+  return forecast === 'up'
+    ? t('At {time} per block the check after #{at} raises it to {next}.', { time, at, next: check.next })
+    : t('At {time} per block the check after #{at} lowers it to {next}.', { time, at, next: check.next });
+}
+
+export function KeyFigures({ keyFigures, className = '', short = false, label = t('Key figures') }) {
   if (!keyFigures?.pace) return null;
-  const { pace, targetSeconds, check, halving, halvingInterval, difficulty } = keyFigures;
-  const forecast = forecastOf(keyFigures);
+  const { pace, targetSeconds, halving, halvingInterval } = keyFigures;
   const paceHint = { blocks: pace.blocks, seconds: formatSeconds(pace.seconds), target: whole(targetSeconds), low: whole(pace.low), high: whole(pace.high) };
-  const checkHint = { low: whole(pace.low), high: whole(pace.high), forecast: pace.seconds === null
-    ? `The next check is after #${check.at}.`
-    : `At ${formatSeconds(pace.seconds)} per block the check after #${check.at} ${forecast === 'stays' ? `keeps difficulty ${difficulty}` : `${forecast === 'up' ? 'raises' : 'lowers'} it to ${check.next}`}.` };
+  const checkHint = { low: whole(pace.low), high: whole(pace.high), forecast: checkForecast(keyFigures) };
   const rewardHint = { every: halvingInterval, at: halving.at, reward: formatReward(halving.reward) };
   const parts = [
     <span key="pace" className="kf-pace" {...term('chain.block-time', paceHint)}><PaceMeter figures={keyFigures} />{paceText(keyFigures, short)}</span>,
@@ -112,7 +132,7 @@ function ChainEventNote({ note, onDismiss }) {
         <b>{note.title}</b>{note.lead}
         <span className="kf-note-text">{note.text}</span>
       </span>
-      {onDismiss && <button type="button" className="kf-note-ok" onClick={() => onDismiss(note.key)}>Got it</button>}
+      {onDismiss && <button type="button" className="kf-note-ok" onClick={() => onDismiss(note.key)}>{t('Got it')}</button>}
     </div>
   );
 }
@@ -147,9 +167,9 @@ export function KeyFigureBar({ keyFigures, height }) {
       <div ref={sentinel} className="kf-sentinel" aria-hidden="true" />
       <div className="kf-bar-anchor">
         <div className={`kf-bar${shown ? ' is-shown' : ''}`} aria-hidden={!shown} inert={!shown || undefined}>
-          <span className="kf-bar-title">Chain <b>#{height}</b></span>
-          <KeyFigures keyFigures={keyFigures} className="kf-bar-figs" label="Key figures, kept in view" />
-          <KeyFigures keyFigures={keyFigures} className="kf-bar-figs is-short" short label="Key figures, kept in view" />
+          <span className="kf-bar-title">{t('Chain')} <b>#{height}</b></span>
+          <KeyFigures keyFigures={keyFigures} className="kf-bar-figs" label={t('Key figures, kept in view')} />
+          <KeyFigures keyFigures={keyFigures} className="kf-bar-figs is-short" short label={t('Key figures, kept in view')} />
         </div>
       </div>
     </>

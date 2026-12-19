@@ -40,7 +40,7 @@ export function Transfer({ lang, topic }) {
   return <section className="lesson-transfer">
     <h2>{de ? 'Ein neuer Fall' : 'A new case'}</h2>
     <p className="transfer">{prompt}</p>
-    <div className="actions">{[a, b].map((label, index) => <button key={label} type="button" className="btn btn-default"
+    <div className="actions">{[a, b].map((label, index) => <button key={index} type="button" className="btn btn-default"
       aria-pressed={picked === index} onClick={() => setPicked(index)}>{label}</button>)}</div>
     <p role="status">{picked !== null && <><strong>{picked === example.correct ? (de ? 'Genau. ' : 'Exactly. ') : (de ? 'Prüfe noch einmal. ' : 'Check again. ')}</strong>{picked ? whyB : whyA}</>}</p>
   </section>;

@@ -244,7 +244,7 @@ describe('optional missions in App', () => {
     render(<App />);
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
     fireEvent.click(await within(welcome).findByRole('button', { name: /Choose a starting point/ }, LOAD));
-    expect(startQuestion()).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Just let me play/ }));
     expect(startQuestion()).toBeNull();
     expect(collapsed()).toBe(true);

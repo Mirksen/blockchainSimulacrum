@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import './RepeatToggle.css';
 
 // The repeat add-on joined to the right of an action (web/DESIGN.md, "Repeat toggle"):
@@ -14,7 +15,7 @@ export function RepeatToggle({ name, pressed = false, onToggle, hint = null, dis
   return (
     <button type="button" className="repeat-toggle" aria-label={name} aria-pressed={pressed} {...hint}
       disabled={disabled} onClick={() => onToggle?.(!pressed)}>
-      <RepeatIcon /><span>Auto</span>
+      <RepeatIcon /><span>{t('Auto')}</span>
     </button>
   );
 }

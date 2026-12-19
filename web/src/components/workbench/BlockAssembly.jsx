@@ -1,3 +1,4 @@
+import { locale, t, useLanguage } from '../../i18n.js';
 import { memo } from 'react';
 import SealDisc from '../SealDisc';
 import './BlockAssembly.css';
@@ -5,6 +6,7 @@ import './BlockAssembly.css';
 // The display is part of the housing. The strip shows the target while
 // searching and the actual proof (including any extra zeros) once sealed.
 function Display({ mining, winner, tries }) {
+  useLanguage();
   if (!mining && !winner) return null;
   return <span className="block-display">
     {winner ? <svg viewBox="0 0 29 24" shapeRendering="crispEdges">
@@ -25,7 +27,7 @@ function Display({ mining, winner, tries }) {
       </g>
       <path className="block-chips" fill="var(--lamp-chips)" d="M15 9h1v1h-1zm3 2h1v1h-1zm-6-4h1v1h-1z" />
     </svg>}
-    <span><b>{winner ? 'Block found!' : 'Mining'}</b><small>{winner || `${(tries ?? 0).toLocaleString('en-US')} tries`}</small></span>
+    <span><b>{winner ? t('Block found!') : t('Mining')}</b><small>{winner || t('{p0} tries', { p0: (tries ?? 0).toLocaleString(locale()) })}</small></span>
   </span>;
 }
 

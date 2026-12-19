@@ -1,21 +1,46 @@
+import { locale, t } from '../i18n.js';
 import { minerProfileHash } from './poolApi';
-import { leadingZeros } from './poolProof';
+import { formatDifficulty, leadingZeros } from './poolProof';
 
-export async function shareFind({ name, bestHash }, { navigator = globalThis.navigator, location = globalThis.location } = {}) {
+// Keep the same thresholds and precision for finds on the board, profile and ticker.
+export function formatFindDifficulty(value) {
+  if (locale() !== 'de' || !Number.isFinite(value)) return formatDifficulty(value);
+  for (const [size, unit] of [[1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.']]) {
+    if (value >= size) return `${(value / size).toFixed(value / size >= 100 ? 0 : 1).replace('.', ',')} ${unit}`;
+  }
+  return value.toLocaleString('de-DE', { maximumFractionDigits: value < 10 ? 2 : 0 });
+}
+
+// The profile keeps the outcome, not the language that was active when sharing finished.
+export function shareMessage(result) {
+  switch (result) {
+    case 'shared': return t('Find shared.');
+    case 'cancelled': return t('Sharing cancelled.');
+    case 'copied': return t('Find and link copied.');
+    case 'failed': return t('Could not copy. The address bar holds the profile link.');
+  }
+}
+
+export async function shareFind(find, options) {
+  return shareMessage(await shareFindResult(find, options));
+}
+
+export async function shareFindResult({ name, bestHash }, { navigator = globalThis.navigator, location = globalThis.location } = {}) {
   const url = `${location.origin}${location.pathname}${minerProfileHash(name)}`;
-  const text = `${name} found a block with ${leadingZeros(bestHash)} leading zeros on proofofwork.fyi. Hash: ${bestHash}`;
+  const zeros = leadingZeros(bestHash);
+  const text = t('{name} found a block with {zeros} leading zeros on proofofwork.fyi. Hash: {bestHash}', { name, zeros, bestHash });
   if (typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: 'A proof of work', text, url });
-      return 'Find shared.';
+      await navigator.share({ title: t('A proof of work'), text, url });
+      return 'shared';
     } catch (error) {
-      if (error?.name === 'AbortError') return 'Sharing cancelled.';
+      if (error?.name === 'AbortError') return 'cancelled';
     }
   }
   try {
     await navigator.clipboard.writeText(`${text}\n${url}`);
-    return 'Find and link copied.';
+    return 'copied';
   } catch {
-    return 'Could not copy. The address bar holds the profile link.';
+    return 'failed';
   }
 }

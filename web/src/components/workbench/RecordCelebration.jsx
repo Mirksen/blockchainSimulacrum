@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { recordCopy } from '../../lib/records';
+import { t } from '../../i18n.js';
 import './RecordCelebration.css';
 
 // A short celebration when an accepted block sets a record (web/DESIGN.md, "Record
@@ -25,6 +25,41 @@ const confetti = Array.from({ length: PIECES }, (_, i) => {
     round: i % 3 === 0
   };
 });
+
+function leadingZeros(count) {
+  return count === 1 ? t('{count} leading zero', { count })
+    : t('{count} leading zeros', { count });
+}
+
+function recordCopy({ kind, rank, zeros, places, previousZeros }) {
+  switch (kind) {
+    case 'top':
+      return {
+        title: t('Rank #1 of all time!'),
+        text: t('Your best hash, with {zeros}, beats every miner on the board.', { zeros: leadingZeros(zeros) }),
+      };
+    case 'entered':
+      return {
+        title: t('You are on the leaderboard!'),
+        text: t('Rank #{rank} of all time with {zeros}. Every block can take you higher.', { rank, zeros: leadingZeros(zeros) }),
+      };
+    case 'climbed':
+      return {
+        title: t('New rank: #{rank}', { rank }),
+        text: places === 1
+          ? t('Up 1 place on the all-time board. Keep mining.')
+          : t('Up {places} places on the all-time board. Keep mining.', { places }),
+      };
+    default:
+      return {
+        title: zeros === 1 ? t('New best: 1 zero')
+          : t('New best: {zeros} zeros', { zeros }),
+        text: zeros - previousZeros === 1
+          ? t('Your best hash yet, 1 more than before. Rank #{rank}.', { rank })
+          : t('Your best hash yet, {difference} more than before. Rank #{rank}.', { difference: zeros - previousZeros, rank }),
+      };
+  }
+}
 
 function TrophyIcon() {
   return (
@@ -79,8 +114,8 @@ export function RecordCelebration({ record, name, onClose, onOpenLeaderboard, du
           {name && <span className="record-celebration-name">{name}</span>}
         </span>
         <span className="record-celebration-actions">
-          <button type="button" className="record-celebration-open" onClick={() => { onOpenLeaderboard?.(); onClose?.(); }}>Leaderboard</button>
-          <button type="button" className="record-celebration-close" aria-label="Close" onClick={() => onClose?.()}>
+          <button type="button" className="record-celebration-open" onClick={() => { onOpenLeaderboard?.(); onClose?.(); }}>{t('Leaderboard')}</button>
+          <button type="button" className="record-celebration-close" aria-label={t('Close')} onClick={() => onClose?.()}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           </button>
         </span>

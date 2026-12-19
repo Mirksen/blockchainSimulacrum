@@ -1,5 +1,4 @@
 import { WORKBENCH_HINTS } from './workbench';
-import { DETAILS_HINTS } from './details';
 
 // The explaining texts behind every hover and focus bubble (components/HintLayer.jsx).
 // Written for someone who has never mined a block (web/DESIGN.md, "Hints"): say what the
@@ -14,7 +13,7 @@ import { DETAILS_HINTS } from './details';
 // `term` from `createHints(catalog)` (the Basics course ./basics.js, the labs ./labs.js,
 // the leaderboard page ./pool.js). HINTS holds only the catalogs of the first page.
 
-export const HINTS = { ...WORKBENCH_HINTS, ...DETAILS_HINTS };
+export const HINTS = WORKBENCH_HINTS;
 
 /** `hint` and `term` over one catalog of entries. */
 export function createHints(catalog) {

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
+import { setLanguage } from '../i18n.js';
 import { unlockMiningAudio, playMiningSuccessSound } from '../lib/sound';
 
 const controlled = vi.hoisted(() => ({ runs: [], config: null, walletSequence: 0 }));
@@ -79,6 +80,29 @@ async function startAutomatic() {
 }
 
 describe('mining controls and sound in App', () => {
+  it('changes language during a search without replacing the session, wallets or waiting payments', async () => {
+    render(<App />);
+    const switchTo = lang => act(async () => { await setLanguage(lang); });
+    const wallets = controlled.walletSequence;
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Start demo' }));
+      const [search] = controlled.runs;
+      await switchTo('de');
+      expect(document.documentElement.lang).toBe('de');
+      expect(screen.getByRole('button', { name: 'Neue Transaktion' })).toBeTruthy();
+      expect(search.signal.aborted).toBe(false);
+      await release(0);
+      const payments = pending().length;
+      expect(payments).toBeGreaterThan(0);
+      await switchTo('en');
+      expect(pending()).toHaveLength(payments);
+      expect(tiles()).toHaveLength(2);
+      expect(controlled.runs).toHaveLength(1);
+      expect(controlled.walletSequence).toBe(wallets);
+      expect(screen.getByRole('button', { name: 'New transaction' })).toBeTruthy();
+    } finally { await switchTo('en'); }
+  });
+
   it('defaults to sound on and unlocks audio during a gesture before a delayed result', async () => {
     render(<App />);
     expect(controlled.config.miningDifficulty).toBe(4);

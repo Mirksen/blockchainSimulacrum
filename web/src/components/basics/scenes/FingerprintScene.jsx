@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
 import SealDisc from '../../SealDisc';
 import { HashGrid } from '../HashGrid';
@@ -30,9 +31,9 @@ export function FingerprintScene({ coach, onEvent, done, guided = Boolean(onEven
   return (
     <div className="basics-scene-body basics-fingerprint-scene">
       <div className="basics-field">
-        <label htmlFor={inputId}>Your text</label>
+        <label htmlFor={inputId}>{t('Your text')}</label>
         <CoachMark target="basics.text" coach={coach}>
-          <textarea id={inputId} rows={3} maxLength={1000} value={text} placeholder="Type anything"
+          <textarea id={inputId} rows={3} maxLength={1000} value={text} placeholder={t('Type anything')}
             {...hint('basics.text')} onChange={event => edit(event.target.value)} />
         </CoachMark>
         {!first && <span className="hint-wrap basics-pin" {...hint('basics.pin')}>
@@ -41,11 +42,11 @@ export function FingerprintScene({ coach, onEvent, done, guided = Boolean(onEven
             setExample({ text, hash, guided });
             onEvent?.({ type: 'fingerprint_made', hash, baseline: true });
             document.getElementById(inputId)?.focus();
-          }}>Use this text</button>
+          }}>{t('Use this text')}</button>
         </span>}
         {first && <figure className="basics-first">
           <SealDisc hash={first.hash} />
-          <figcaption><span {...term('basics.first')}>Your first fingerprint</span>
+          <figcaption><span {...term('basics.first')}>{t('Your first fingerprint')}</span>
             <q className="basics-first-text">{first.text}</q></figcaption>
         </figure>}
       </div>
@@ -53,13 +54,13 @@ export function FingerprintScene({ coach, onEvent, done, guided = Boolean(onEven
         {hash ? <div className="basics-print-row">
           <SealDisc hash={hash} className="basics-fingerprint-main" />
           <HashGrid hash={hash} />
-        </div> : <p className="basics-empty">Type something to see its fingerprint.</p>}
-        <p className="basics-quiet">Always 64 characters, for one letter or a whole book.</p>
+        </div> : <p className="basics-empty">{t('Type something to see its fingerprint.')}</p>}
+        <p className="basics-quiet">{t('Always 64 characters, for one letter or a whole book.')}</p>
       </div>
       <p className={`basics-status${again ? ' is-positive' : ''}`} role="status">
-        {again ? 'Same text, same fingerprint.'
-          : first && changed ? 'A different text, a different fingerprint. Now type your first text again.'
-          : first ? 'Now change the text and watch the fingerprint.'
+        {again ? t('Same text, same fingerprint.')
+          : first && changed ? t('A different text, a different fingerprint. Now type your first text again.')
+          : first ? t('Now change the text and watch the fingerprint.')
           : ''}
       </p>
     </div>

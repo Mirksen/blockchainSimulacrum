@@ -54,7 +54,7 @@ const rail = () => within(document.querySelector('.wb-rail'));
 const collapsed = () => document.querySelector('.app-shell').classList.contains('is-rail-collapsed');
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
 const findCourse = () => screen.findByRole('region', { name: 'Basics course' }, LOAD);
-const choose = title => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }));
+const choose = async title => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${title}`) }, LOAD));
 const counted = event => telemetry.track.mock.calls.filter(([name]) => name === event).map(([, properties]) => properties);
 
 beforeEach(() => {
@@ -80,7 +80,7 @@ describe('Panorama home', () => {
     expect(startQuestion()).toBeNull();
     expect(localStorage.getItem(START_KEY)).toBeNull();
     fireEvent.click(within(welcome).getByRole('button', { name: /Choose a starting point/ }));
-    expect(startQuestion()).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(location.hash).toBe('#/start');
   });
 
@@ -103,9 +103,9 @@ describe('Panorama home', () => {
 
 describe('Starting point link', () => {
   beforeEach(() => history.replaceState(null, '', '/#/start'));
-  it('asks where to start, without rewriting the address, the ticker or a stored answer', () => {
+  it('asks where to start, without rewriting the address, the ticker or a stored answer', async () => {
     render(<App />);
-    expect(startQuestion()).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(main().getAttribute('aria-label')).toBe('Start');
     expect(location.hash).toBe('#/start');
     expect(screen.queryByTestId('ticker')).toBeNull();
@@ -121,7 +121,7 @@ describe('Starting point link', () => {
 
   it('"Hashes are new to me" opens the first scene of the course in plain words', async () => {
     render(<App />);
-    choose('Hashes are new to me');
+    await choose('Hashes are new to me');
     expect(localStorage.getItem(START_KEY)).toBe('new');
     expect(collapsed()).toBe(false);
     expect(localStorage.getItem(RAIL)).toBe('0');
@@ -142,7 +142,7 @@ describe('Starting point link', () => {
 
   it('"I know what a hash is" skips the fingerprint scenes and keeps the technical texts', async () => {
     render(<App />);
-    choose('I know what a hash is');
+    await choose('I know what a hash is');
     expect(localStorage.getItem(START_KEY)).toBe('hash');
     expect(collapsed()).toBe(false);
     await findCourse();
@@ -156,9 +156,9 @@ describe('Starting point link', () => {
     expect(rail().getByText(MISSIONS[0].hint.technical)).toBeTruthy();
   });
 
-  it('"Just let me play" opens the workbench in free play, its track starting at the first workbench mission', () => {
+  it('"Just let me play" opens the workbench in free play, its track starting at the first workbench mission', async () => {
     render(<App />);
-    choose('Just let me play');
+    await choose('Just let me play');
     expect(localStorage.getItem(START_KEY)).toBe('play');
     expect(location.hash).toBe('#/');
     expect(screen.getByTestId('workbench')).toBeTruthy();
@@ -171,9 +171,9 @@ describe('Starting point link', () => {
     expect(course.props).toBeNull();
   });
 
-  it('remembers the answer after reload', () => {
+  it('remembers the answer after reload', async () => {
     render(<App />);
-    choose('Just let me play');
+    await choose('Just let me play');
     cleanup();
     history.replaceState(null, '', '/');
     render(<App />);
@@ -200,7 +200,7 @@ describe('returning visitors land on the workbench', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Resume Basics · Guess a fingerprint' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resume Basics · Guess a fingerprint' }, LOAD));
     expect(counted('start_chosen')).toEqual([{ choice: 'resume' }]);
     await findCourse();
     expect(course.props.coach.mission).toBe('change-fingerprint');
@@ -240,14 +240,14 @@ describe('Starting point', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
-    expect(startQuestion()).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(location.hash).toBe('#/start');
     expect(main().getAttribute('aria-label')).toBe('Start');
     expect(screen.queryByTestId('ticker')).toBeNull();
     const current = screen.getByRole('button', { name: /^Just let me play/ });
     expect(within(current).getByText('current')).toBeTruthy();
     expect(screen.getAllByText('current')).toHaveLength(1);
-    choose('Hashes are new to me');
+    await choose('Hashes are new to me');
     expect(localStorage.getItem(START_KEY)).toBe('new');
     await findCourse();
     expect(course.props.tone).toBe('plain');
@@ -258,35 +258,35 @@ describe('Starting point', () => {
     // A returning learner with one Basics scene done; the scenes before it count as skipped.
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: ['change-one-letter'] }));
     render(<App />);
-    const answer = title => {
+    const answer = async title => {
       fireEvent.click(screen.getByRole('button', { name: 'More' }));
       fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
-      choose(title);
+      await choose(title);
     };
-    answer('Just let me play');
+    await answer('Just let me play');
     expect(stored()).toMatchObject({ completed: ['change-one-letter'],
       skipped: BEFORE_WORKBENCH.filter(id => id !== 'change-one-letter') });
     expect(activeMission(stored()).id).toBe('send-first-coin');
     // Hashes are new after all: the course is open again from its first scene.
-    answer('Hashes are new to me');
+    await answer('Hashes are new to me');
     await findCourse();
     expect(stored()).toMatchObject({ completed: ['change-one-letter'], skipped: [] });
     expect(activeMission(stored()).id).toBe('copy-problem');
     expect(course.props.coach).toMatchObject({ mission: 'copy-problem', target: 'basics.copy-photo' });
     // Knowing hashes skips the fingerprint scenes that are not done yet, and nothing else.
-    answer('I know what a hash is');
+    await answer('I know what a hash is');
     await findCourse();
     expect(stored()).toMatchObject({ completed: ['change-one-letter'], skipped: ['see-a-fingerprint'] });
-    answer('Just let me play');
+    await answer('Just let me play');
     expect(activeMission(stored()).id).toBe('send-first-coin');
     expect(stored().completed).toEqual(['change-one-letter']);
   });
 
-  it('is reachable through its address', () => {
+  it('is reachable through its address', async () => {
     localStorage.setItem(START_KEY, 'hash');
     history.replaceState(null, '', '/#/start');
     render(<App />);
-    expect(startQuestion()).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(within(screen.getByRole('button', { name: /^I know what a hash is/ })).getByText('current')).toBeTruthy();
   });
 });
@@ -385,7 +385,7 @@ describe('counting the start and the missions', () => {
     history.replaceState(null, '', '/#/start');
     render(<StrictMode><App /></StrictMode>);
     expect(counted('start_chosen')).toEqual([]);
-    choose({ new: 'Hashes are new to me', hash: 'I know what a hash is', play: 'Just let me play' }[choice]);
+    await choose({ new: 'Hashes are new to me', hash: 'I know what a hash is', play: 'Just let me play' }[choice]);
     expect(counted('start_chosen')).toEqual([{ choice }]);
     if (choice !== 'play') await findCourse();
     expect(counted('start_chosen')).toEqual([{ choice }]);
@@ -398,7 +398,7 @@ describe('counting the start and the missions', () => {
     expect(counted('start_chosen')).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
-    choose('I know what a hash is');
+    await choose('I know what a hash is');
     expect(counted('start_chosen')).toEqual([{ choice: 'hash' }]);
     await findCourse();
     expect(stored().skipped).toEqual(['see-a-fingerprint', 'change-one-letter']);

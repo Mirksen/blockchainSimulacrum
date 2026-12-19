@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { t } from '../../i18n.js';
 import { stopsFor } from '../../lib/tour';
 import './cardKit.css';
 import './WorkbenchTour.css';
@@ -46,7 +47,7 @@ function cardPosition(region, width, height, viewW, viewH) {
 }
 
 export function WorkbenchTour({ tone = 'technical', onEnd }) {
-  const stops = useMemo(() => stopsFor(tone), [tone]);
+  const stops = stopsFor(tone);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [index, setIndex] = useState(0);
   const cardRef = useRef(null);
@@ -150,12 +151,12 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
       <div ref={ringRef} className="workbench-tour-ring" data-tour-ring={stop.id} aria-hidden="true" />
       <div ref={cardRef} className={`workbench-tour${docked ? ' is-docked' : ''}`} role="dialog" aria-modal="false"
         aria-labelledby={`${id}-title`} aria-describedby={`${id}-count ${id}-text`} tabIndex={-1} data-tour-stop={stop.id}>
-        <p className="workbench-tour-count" id={`${id}-count`}>Stop {number} of {visible.length}</p>
+        <p className="workbench-tour-count" id={`${id}-count`}>{t('Stop {number} of {total}', { number, total: visible.length })}</p>
         <h2 className="workbench-tour-title" id={`${id}-title`}>{stop.title}</h2>
         <p className="workbench-tour-text" id={`${id}-text`}>{stop.text}</p>
         <div className="workbench-tour-actions">
-          <button type="button" className="card-kit-btn is-ghost" onClick={() => end.current?.('skip')}>Skip tour</button>
-          <button type="button" className="btn-primary" onClick={next}>{last ? 'Done' : 'Next'}</button>
+          <button type="button" className="card-kit-btn is-ghost" onClick={() => end.current?.('skip')}>{t('Skip tour')}</button>
+          <button type="button" className="btn-primary" onClick={next}>{last ? t('Done') : t('Next')}</button>
         </div>
       </div>
     </>

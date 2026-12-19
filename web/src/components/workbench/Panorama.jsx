@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
@@ -53,7 +54,7 @@ function Success({ proof, identity, boardRows }) {
   useEffect(() => celebrate(target.current, proof.index), [proof, ticker]);
   const badge = <span ref={target} role="status" className="pan-success">
     <strong>{verified && rank ? `#${rank} · ` : ''}{proof.name}</strong>
-    <span>{proof.winner} mined #{proof.index} · {proof.zeros} zeros</span>
+    <span>{proof.winner} {t('mined #')}{proof.index} · {proof.zeros} {proof.zeros === 1 ? t('zero') : t('zeros')}</span>
   </span>;
   return ticker ? createPortal(badge, ticker) : badge;
 }
@@ -69,7 +70,7 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
   const [proof, setProof] = useState(null);
   const [skip, setSkip] = useState(false);
   const last = useRef(blocks.length);
-  const owner = identity.generated || !identity.valid ? 'Your chain' : `${identity.signingName}’s chain`;
+  const owner = identity.generated || !identity.valid ? t('Your chain') : t('{p0}’s chain', { p0: identity.signingName });
   useEffect(() => {
     const initial = session.getSnapshot();
     if (stepByStep || initial.run.kind !== 'idle' || initial.repeating) return;
@@ -122,40 +123,40 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
     setSheet('name');
   }
   const dismiss = () => onWelcomeClose(skip);
-  const title = <h2><button className="pan-name" onClick={name} title="Edit your miner name">{owner} <span>✎</span></button></h2>;
+  const title = <h2><button className="pan-name" onClick={name} title={t('Edit your miner name')}>{owner} <span>✎</span></button></h2>;
   const wide = useSyncExternalStore(subscribe, desktop, () => false);
   const dock = wide && document.getElementById('pan-controls');
   const controls = <div className="pan-tools">
-      <button onClick={name}>{identity.generated ? 'Enter your name' : identity.signingName}</button>
-      <button onClick={onSettings}>Settings</button>
-      <button id="restart-chain" onClick={() => setSheet('reset')}>Restart chain</button>
-      <button onClick={() => onMuted(!muted)} aria-pressed={!muted}>Sound {muted ? 'off' : 'on'}</button>
-      <button onClick={() => onTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? 'Dark' : 'Light'}</button>
+      <button onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
+      <button onClick={onSettings}>{t('Settings')}</button>
+      <button id="restart-chain" onClick={() => setSheet('reset')}>{t('Restart chain')}</button>
+      <button onClick={() => onMuted(!muted)} aria-pressed={!muted}>{t('Sound')} {muted ? t('off') : t('on')}</button>
+      <button onClick={() => onTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? t('Dark') : t('Light')}</button>
     </div>;
   return <>
     {dock ? createPortal(controls, dock) : controls}
     {proof && !stepByStep && <Success proof={proof} identity={identity} boardRows={boardRows} />}
     <Workbench {...props} session={session} identity={identity} boardRows={boardRows}
       title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
-    {welcome && <Modal label="Welcome to Panorama" onClose={dismiss}>
+    {welcome && <Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
-        <button className="pan-x" aria-label="Close" onClick={dismiss}>×</button>
-        <Suspense fallback={<p role="status">Loading Panorama…</p>}>
+        <button className="pan-x" aria-label={t('Close')} onClick={dismiss}>×</button>
+        <Suspense fallback={<p role="status">{t('Loading Panorama…')}</p>}>
           <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} onMine={chainValid && !busy ? actions.mine : null}
             onClose={dismiss} onLearn={() => props.onNavigate('start')} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
         </Suspense>
       </div>
     </Modal>}
-    {(sheet || restarting) && <Modal label={restarting || sheet === 'reset' ? 'Restart chain' : 'Your name'} onClose={close}>
+    {(sheet || restarting) && <Modal label={restarting || sheet === 'reset' ? t('Restart chain') : t('Your name')} onClose={close}>
       <div className="pan-dialog">
-        <button className="pan-x" aria-label="Close" onClick={close}>×</button>
+        <button className="pan-x" aria-label={t('Close')} onClick={close}>×</button>
         {sheet === 'reset' || restarting ? <>
-          <h2>Restart chain?</h2>
-          <p>Clear this chain, balances and pending payments and start again at Genesis. Your leaderboard results stay public.</p>
-          <div className="pan-buttons"><button onClick={close}>Cancel</button><button onClick={restart}>Restart chain</button></div>
+          <h2>{t('Restart chain?')}</h2>
+          <p>{t('Clear this chain, balances and pending payments and start again at Genesis. Your leaderboard results stay public.')}</p>
+          <div className="pan-buttons"><button onClick={close}>{t('Cancel')}</button><button onClick={restart}>{t('Restart chain')}</button></div>
         </> : <>
           <MinerName identity={identity} rows={boardRows} locked={busy} />
-          <div className="pan-buttons"><button disabled={!identity.valid} onClick={close}>Done</button></div>
+          <div className="pan-buttons"><button disabled={!identity.valid} onClick={close}>{t('Done')}</button></div>
         </>}
       </div>
     </Modal>}

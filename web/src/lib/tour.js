@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 // The arrival tour of the workbench (components/workbench/WorkbenchTour.jsx): five stops that
 // name each region once, in the words of the Basics course. Pure module: no React, no DOM.
 // Storage is only touched through the object passed to seen() and markSeen().
@@ -11,42 +12,42 @@ export const TOUR_KEY = 'proofofwork-tour-seen';
 export const STOPS = Object.freeze([
   {
     id: 'chain',
-    title: { plain: 'The notebook', technical: 'The chain' },
+    title: { get plain() { return t('The notebook'); }, get technical() { return t('The chain'); } },
     text: {
-      plain: 'Each tile is a page linked to the previous page by its seal. Bitcoin calls these pages blocks. The first, Genesis, is already written.',
-      technical: 'Every tile is a block that commits to its predecessor’s hash. Genesis is already mined.'
+      get plain() { return t('Each tile is a page linked to the previous page by its seal. Bitcoin calls these pages blocks. The first, Genesis, is already written.'); },
+      get technical() { return t('Every tile is a block that commits to its predecessor’s hash. Genesis is already mined.'); }
     }
   },
   {
     id: 'block',
-    title: { plain: 'One page, opened', technical: 'The selected block' },
+    title: { get plain() { return t('One page, opened'); }, get technical() { return t('The selected block'); } },
     text: {
-      plain: 'Hash is this block’s seal. Previous is the previous block’s seal. Nonce is the lucky number that made the seal start with zeros.',
-      technical: 'The selected block’s hash and header fields, including the previous hash, nonce and Merkle root.'
+      get plain() { return t('Hash is this block’s seal. Previous is the previous block’s seal. Nonce is the lucky number that made the seal start with zeros.'); },
+      get technical() { return t('The selected block’s hash and header fields, including the previous hash, nonce and Merkle root.'); }
     }
   },
   {
     id: 'next',
-    title: { plain: 'The draw', technical: 'The next block' },
+    title: { get plain() { return t('The draw'); }, get technical() { return t('The next block'); } },
     text: {
-      plain: 'Miners compete to write the next block. The first to find a match earns the reward. Choose Start demo to run your first draw.',
-      technical: 'The candidate block and its mining race. Choose Start demo to mine block #1.'
+      get plain() { return t('Miners compete to write the next block. The first to find a match earns the reward. Choose Start demo to run your first draw.'); },
+      get technical() { return t('The candidate block and its mining race. Choose Start demo to mine block #1.'); }
     }
   },
   {
     id: 'mempool',
-    title: { plain: 'The waiting room', technical: 'The mempool' },
+    title: { get plain() { return t('The waiting room'); }, get technical() { return t('The mempool'); } },
     text: {
-      plain: 'Payments wait here until a miner writes them into a block.',
-      technical: 'Pending transactions, in the order the next block would take them.'
+      get plain() { return t('Payments wait here until a miner writes them into a block.'); },
+      get technical() { return t('Pending transactions, in the order the next block would take them.'); }
     }
   },
   {
     id: 'wallets',
-    title: { plain: 'Who owns what', technical: 'Wallets' },
+    title: { get plain() { return t('Who owns what'); }, get technical() { return t('Wallets'); } },
     text: {
-      plain: 'Each wallet’s coins, counted from the chain itself. Miners earn theirs block by block.',
-      technical: 'Balances derived from the chain’s unspent outputs.'
+      get plain() { return t('Each wallet’s coins, counted from the chain itself. Miners earn theirs block by block.'); },
+      get technical() { return t('Balances derived from the chain’s unspent outputs.'); }
     }
   }
 ].map(stop => Object.freeze({ ...stop, title: Object.freeze(stop.title), text: Object.freeze(stop.text) })));

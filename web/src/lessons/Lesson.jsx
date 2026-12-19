@@ -1,0 +1,44 @@
+import { Experiment } from './Experiment.jsx';
+import { Challenge, Classroom, CopyLink } from './Classroom.jsx';
+import { catalog, other, pages, url } from './catalog.js';
+
+function Exercise({ lang, page }) {
+  const de = lang === 'de';
+  if (page === 'challenge') return <Challenge lang={lang} />;
+  if (page === 'classroom') return <Classroom lang={lang} />;
+  if (!page) return <a className="btn btn-emphasized" href={url(lang, 'challenge')}>
+    {de ? 'Challenge starten' : 'Start challenge'} →
+  </a>;
+  return <>
+    <Experiment lang={lang} topic={page} />
+    <CopyLink path={url(lang, page)} de={de} />
+    {catalog[lang][page].steps && <details>
+      <summary>{de ? 'Ablauf als Video und Text' : 'Watch the steps or read the transcript'}</summary>
+      <video controls playsInline preload="none" width="920" height="480"
+        aria-label={catalog[lang][page].title} src={`/clips/${page}-${lang}.mp4`} />
+      <ol>{catalog[lang][page].steps.map(step => <li key={step}>{step}</li>)}</ol>
+    </details>}
+  </>;
+}
+
+// Keep real links (and the generated HTML) for sharing and non-JS navigation.
+// A language change alone updates props, not the exercise or its answer state.
+export function Lesson({ lang, page, onLanguage }) {
+  const { title, intro, question } = catalog[lang][page];
+  const next = other(lang);
+  return <>
+    <header><a href={`/?lang=${lang}`}>proofofwork.fyi</a>
+      <a href={url(next, page)} lang={next} onClick={event => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        history.pushState(null, '', url(next, page));
+        onLanguage(next);
+      }}>{next === 'de' ? 'Deutsch' : 'English'}</a></header>
+    <main><h1>{title}</h1><p>{intro}</p>
+      {question && <h2>{question}</h2>}
+      <div id="exercise"><Exercise lang={lang} page={page} /></div>
+      <nav>{pages.filter(key => key !== page && (page || key !== 'challenge')).map(key =>
+        <a key={key} href={url(lang, key)}>{catalog[lang][key].title}</a>)}</nav>
+    </main>
+  </>;
+}

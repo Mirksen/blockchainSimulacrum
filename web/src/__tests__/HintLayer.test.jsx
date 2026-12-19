@@ -138,13 +138,14 @@ describe('hints catalog', () => {
     // A lazily loaded catalog knows only its own keys.
     expect(() => labHint('next.mine')).toThrow(/Unknown hint/);
     expect(() => poolHint('details.close')).toThrow(/Unknown hint/);
+    expect(() => hint('details.txid')).toThrow(/Unknown hint/);
     expect(() => hint('pool.join')).toThrow(/Unknown hint/);
   });
 
   it('keeps every key in exactly one catalog', () => {
     const keys = Object.values(CATALOGS).flatMap(catalog => Object.keys(catalog));
     expect(new Set(keys).size).toBe(keys.length);
-    expect(Object.keys(HINTS).sort()).toEqual([...Object.keys(WORKBENCH_HINTS), ...Object.keys(DETAILS_HINTS)].sort());
+    expect(Object.keys(HINTS).sort()).toEqual(Object.keys(WORKBENCH_HINTS).sort());
   });
 
   it('every static entry has a text of at most 320 characters', () => {

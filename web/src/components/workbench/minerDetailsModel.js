@@ -1,4 +1,5 @@
 import { bitsOfZeros, targetOf } from '../../../../shared/bitcoin-block.mjs';
+import { locale, t } from '../../i18n.js';
 import { colorOf } from './minerColors';
 
 // Figures of the miner details (MinerDetails.jsx), apart so the components file exports only components.
@@ -17,12 +18,18 @@ export const minerColor = miner => colorFor(miner) ?? 'var(--text-3)';
 export const rateOf = progress => progress?.rate ?? (progress?.iterations && progress.elapsedMs ? progress.iterations / (progress.elapsedMs / 1000) : 0);
 // Attempts a hash needs on average to meet the target of `zeros` leading zeros.
 export const expectedAttempts = zeros => Number((2n ** 256n) / (targetOf(bitsOfZeros(zeros)) + 1n));
+// Keep the same rounding and trailing zeros in both languages.
+export function fixed(value, digits = 1) {
+  const text = value.toFixed(digits);
+  return locale() === 'de' ? text.replace('.', ',') : text;
+}
+
 // A rough duration for an expected time: seconds, minutes, hours or days.
 export function duration(seconds) {
   if (!Number.isFinite(seconds)) return '–';
-  if (seconds < 90) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} s`;
-  if (seconds < 5400) return `${(seconds / 60).toFixed(1)} min`;
-  if (seconds < 172800) return `${(seconds / 3600).toFixed(1)} h`;
-  return `${Math.round(seconds / 86400).toLocaleString('en-US')} days`;
+  if (seconds < 90) return `${fixed(seconds, seconds < 10 ? 1 : 0)} s`;
+  if (seconds < 5400) return `${fixed(seconds / 60)} min`;
+  if (seconds < 172800) return `${fixed(seconds / 3600)} h`;
+  return t('{n} days', { n: Math.round(seconds / 86400).toLocaleString(locale()) });
 }
 

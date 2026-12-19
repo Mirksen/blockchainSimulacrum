@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { locale, t } from '../i18n.js';
 import { setHelpMode, useHelpMode } from '../lib/hints/helpMode';
 import './HintLayer.css';
 
@@ -45,7 +46,7 @@ function addToken(node, attr, token) {
   if (!tokens.includes(token)) node.setAttribute(attr, [...tokens, token].join(' '));
 }
 function removeToken(node, attr, token) {
-  const tokens = (node.getAttribute(attr) ?? '').split(/\s+/).filter(t => t && t !== token);
+  const tokens = (node.getAttribute(attr) ?? '').split(/\s+/).filter(item => item && item !== token);
   if (tokens.length) node.setAttribute(attr, tokens.join(' '));
   else node.removeAttribute(attr);
 }
@@ -78,7 +79,7 @@ export function HintLayer() {
     if (s.target && s.target !== target) removeToken(s.target, 'aria-describedby', id);
     s.target = target;
     addToken(target, 'aria-describedby', id);
-    setShown({ target, title: target.getAttribute('data-hint-title') || '', text });
+    setShown({ target, title: target.getAttribute('data-hint-title') || '', text, language: locale() });
   }, [id]);
 
   useEffect(() => {
@@ -175,13 +176,19 @@ export function HintLayer() {
     };
   }, [show, hide]);
 
-  // The element can leave the page (a re-render, a closed dialog) while its bubble shows.
+  // A re-render can remove the target or translate its hint while the bubble is open.
   useEffect(() => {
     if (!shown || typeof MutationObserver !== 'function') return undefined;
-    const observer = new MutationObserver(() => { if (!shown.target.isConnected) hide(); });
+    const { target } = shown;
+    const observer = new MutationObserver(() => {
+      if (state.current.target !== target) return;
+      if (!target.isConnected || !target.getAttribute('data-hint')) hide();
+      else if (shown.language !== locale()) show(target);
+    });
     observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(target, { attributeFilter: ['data-hint', 'data-hint-title'] });
     return () => observer.disconnect();
-  }, [shown, hide]);
+  }, [shown, hide, show]);
 
   useLayoutEffect(() => {
     const bubble = bubbleRef.current;
@@ -239,8 +246,8 @@ export function HintLayer() {
         <>
           <div className="hint-help-catch" data-hint-help-ui="" aria-hidden="true" onClick={onExplainTap} />
           <div className="hint-help-banner" data-hint-help-ui="" role="status">
-            <span><b>Explain mode.</b> Tap anything to see what it means.</span>
-            <button type="button" className="btn btn-emphasized" onClick={() => setHelpMode(false)}>Done</button>
+            <span><b>{t('Explain mode.')}</b> {t('Tap anything to see what it means.')}</span>
+            <button type="button" className="btn btn-emphasized" onClick={() => setHelpMode(false)}>{t('Done')}</button>
           </div>
         </>
       )}

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { sparkStyle, emberAt, setEmber, lightTrail } from './spark';
 // A destination belongs to the wallet, even across overlapping animation batches.
 // Each particle train owns its pulse. The shared label lives until the final flight ends.
@@ -53,7 +54,7 @@ function walletTargets() {
       label.style.left = u - 15 + 'px';
       label.style.top = v - 16 + 'px';
       const count = Number(dest.closest('.wallets-card-row')?.dataset.incoming || 0);
-      const text = count ? (count > 1 ? count + ' pending' : 'Pending') : confirmed ? 'Confirmed' : 'Wallet';
+      const text = count ? (count > 1 ? count + ' pending' : t('Pending')) : confirmed ? t('Confirmed') : 'Wallet';
       if (title.textContent !== text) title.textContent = text;
       label.dataset.status = count ? 'pending' : 'settled';
       entry.opacity = Math.max(entry.opacity, alpha);

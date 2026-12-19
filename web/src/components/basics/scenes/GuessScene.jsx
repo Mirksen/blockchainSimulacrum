@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { locale, t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
 import { hint, term } from '../../../lib/hints/basics';
 import { searchText, textHash } from '../../../lib/textHash';
@@ -23,11 +24,11 @@ function Die({ face }) {
   }).join(' ');
   return (
     <figure className="basics-die">
-      <svg viewBox="0 0 100 100" width="88" height="88" role="img" aria-label={face ? `Die shows ${face}` : 'Die not rolled yet'}>
+      <svg viewBox="0 0 100 100" width="88" height="88" role="img" aria-label={face ? t('Die shows {face}', { face }) : t('Die not rolled yet')}>
         <polygon points={points} className={face === '0' ? 'is-zero' : undefined} />
         <text x="50" y="52" dominantBaseline="middle" textAnchor="middle">{face ?? '?'}</text>
       </svg>
-      <figcaption><span {...term('basics.guess.die')}>16-sided die</span></figcaption>
+      <figcaption><span {...term('basics.guess.die')}>{t('16-sided die')}</span></figcaption>
     </figure>
   );
 }
@@ -90,32 +91,33 @@ export function GuessScene({ coach, onEvent, done = false }) {
     }
   }
 
-  const status = found ? `Found after ${found.rolls} rolls. Hash the text once and check the leading zero.`
-    : lucky && rolls === 1 ? 'Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.'
-    : !text && rolls ? 'Type a text to roll again.'
-    : hash && rolls ? `Starts with ${hash[0]}, not 0. Roll again.`
-    : 'Roll until the fingerprint starts with 0.';
-  const attempts = auto.attempts.toLocaleString('en-US');
+  const countRolls = n => locale() === 'de' ? n.toLocaleString('de') : n;
+  const status = found ? t('Found after {n} rolls. Hash the text once and check the leading zero.', { n: countRolls(found.rolls) })
+    : lucky && rolls === 1 ? t('Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.')
+    : !text && rolls ? t('Type a text to roll again.')
+    : hash && rolls ? t('Starts with {first}, not 0. Roll again.', { first: hash[0] })
+    : t('Roll until the fingerprint starts with 0.');
+  const attempts = auto.attempts.toLocaleString(locale());
   const autoStatus = {
     idle: '',
-    searching: `Rolling automatically… ${attempts} attempts · 256 on average.`,
-    found: `Found 00 after ${attempts} attempts · 256 on average.`,
-    stopped: `Stopped after ${attempts} attempts. The last text stays above.`,
-    exhausted: 'No match in 50,000 attempts. Change the text and try again.',
-    error: 'The automatic search could not finish. Try again.'
+    searching: attempts === 1 ? t('Rolling automatically… 1 attempt · 256 on average.') : t('Rolling automatically… {attempts} attempts · 256 on average.', { attempts }),
+    found: attempts === 1 ? t('Found 00 on the first attempt · 256 on average.') : t('Found 00 after {attempts} attempts · 256 on average.', { attempts }),
+    stopped: attempts === 1 ? t('Stopped after one attempt. The last text stays above.') : t('Stopped after {attempts} attempts. The last text stays above.', { attempts }),
+    exhausted: t('No match in 50,000 attempts. Change the text and try again.'),
+    error: t('The automatic search could not finish. Try again.')
   }[auto.status];
 
   return (
     <div className="basics-scene-body basics-guess">
       <div className="basics-field">
-        <label htmlFor={inputId}>Your text</label>
-        <input id={inputId} type="text" value={text} maxLength={200} placeholder="Type your name"
+        <label htmlFor={inputId}>{t('Your text')}</label>
+        <input id={inputId} type="text" value={text} maxLength={200} placeholder={t('Type your name')}
           {...hint('basics.guess.input')} onChange={event => roll(event.target.value)} />
         <div className="basics-actions">
           <CoachMark target="basics.guess" coach={coach}>
             <span className="hint-wrap" {...hint('basics.guess.roll')}>
               <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={!text}
-                onClick={() => roll(nextRoll(text))}>Roll</button>
+                onClick={() => roll(nextRoll(text))}>{t('Roll')}</button>
             </span>
           </CoachMark>
         </div>
@@ -126,22 +128,24 @@ export function GuessScene({ coach, onEvent, done = false }) {
           {hash && <code className="basics-hash-line" data-testid="guess-hash">
             <span className={hash[0] === '0' ? 'basics-zero' : 'basics-first-char'}>{hash[0]}</span>{hash.slice(1)}
           </code>}
-          <p className="basics-count">Rolls: {rolls} · 16 on average</p>
+          <p className="basics-count">{t('Rolls: {rolls} · 16 on average', { rolls: countRolls(rolls) })}</p>
         </div>
       </div>
       <p className={`basics-status${found ? ' is-positive' : ''}`} role="status">{status}</p>
-      {found && <section className="basics-proof" aria-label="Your first proof">
+      {found && <section className="basics-proof" aria-label={t('Your first proof')}>
         <details>
-          <summary {...hint('basics.guess.proof')}>Your first proof</summary>
+          <summary {...hint('basics.guess.proof')}>{t('Your first proof')}</summary>
           <pre>{found.text}</pre>
           <code>{found.hash}</code>
         </details>
-        <p>The changing number is called a <span {...term('basics.nonce')}>nonce</span>. Computers that search for
-          valid block hashes are called <span {...term('basics.miner')}>miners</span>.</p>
+        <p>{t('The changing number is called a {nonce}. Computers that search for valid block hashes are called {miners}.', {
+          nonce: <span {...term('basics.nonce')}>{t('nonce')}</span>,
+          miners: <span {...term('basics.miner')}>{t('miners')}</span>
+        })}</p>
         <div className="basics-actions">
           <span className="hint-wrap" {...hint(searching ? 'basics.guess.stop' : 'basics.guess.auto')}>
             <button type="button" className="btn btn-default" disabled={!text}
-              onClick={searching ? cancel : automate}>{searching ? 'Stop' : 'Roll automatically for 00'}</button>
+              onClick={searching ? cancel : automate}>{searching ? t('Stop') : t('Roll automatically for 00')}</button>
           </span>
         </div>
         {autoStatus && <p className="basics-status" role="status">{autoStatus}</p>}

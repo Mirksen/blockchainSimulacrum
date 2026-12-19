@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { privacyLink, t } from '../i18n.js';
 import { telemetry } from '../lib/telemetry';
 import './workbench/cardKit.css';
 import './UsageConsent.css';
@@ -44,14 +45,14 @@ export function UsageConsent({ client = telemetry, theme }) {
     }, [visible]);
     if (!visible) return null;
     return <section ref={notice} className={`usage-consent${atTop ? ' is-top' : ''}`} aria-labelledby="usage-consent-title">
-        <h2 id="usage-consent-title">This site counts usage</h2>
+        <h2 id="usage-consent-title">{t('This site counts usage')}</h2>
         <div className="usage-consent-copy">
-        <p>We send usage counts, mining times and technical error reports to PostHog EU. These reports exclude wallet keys, seed words, names and transaction text. We use no cookies, profiles or session replay.</p>
-        <p className="usage-consent-later">You can opt out now or turn off Usage sharing in the menu later. <a href={theme ? `/privacy.html#${theme}` : '/privacy.html'}>Privacy policy</a></p>
+            <p>{t('We send usage counts, mining times and technical error reports to PostHog EU. These reports exclude wallet keys, seed words, names and transaction text. We use no cookies, profiles or session replay.')}</p>
+            <p className="usage-consent-later">{t('You can opt out now or turn off Usage sharing in the menu later.')} <a href={privacyLink(theme)}>{t('Privacy policy')}</a></p>
         </div>
         <div className="usage-consent-actions">
-            <button type="button" className="card-kit-btn is-lg" onClick={() => client.setEnabled(false)}>Opt out</button>
-            <button type="button" className="btn-primary" onClick={() => client.setEnabled(true)}>OK</button>
+            <button type="button" className="card-kit-btn is-lg" onClick={() => client.setEnabled(false)}>{t('Opt out')}</button>
+            <button type="button" className="btn-primary" onClick={() => client.setEnabled(true)}>{t('OK')}</button>
         </div>
     </section>;
 }

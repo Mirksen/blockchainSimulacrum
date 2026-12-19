@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { colorFor } from './minerDetailsModel';
 
 // Use the same participant key as WalletsCard, including after a rename.
@@ -23,7 +24,7 @@ export function TxPath({ tx, people = [], future = false }) {
     <span
       className="tx-path"
       role="img"
-      aria-label={`${reward ? 'Coinbase' : tx.from} → ${future ? 'winner' : tx.to}`}
+      aria-label={`${reward ? 'Coinbase' : tx.from} → ${future ? t('winner') : tx.to}`}
     >
       {reward ? (
         <span className="tx-person tx-from tx-reward">
@@ -38,7 +39,7 @@ export function TxPath({ tx, people = [], future = false }) {
         person(tx.from, 'from')
       )}
       <span className="tx-direction"> → </span>
-      {future ? <span className="tx-person tx-to">winner</span> : person(tx.to, 'to')}
+      {future ? <span className="tx-person tx-to">{t('winner')}</span> : person(tx.to, 'to')}
     </span>
   );
 }

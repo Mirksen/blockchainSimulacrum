@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { useState } from 'react';
 import { hint } from '../lib/hints';
 import { telemetry } from '../lib/telemetry';
@@ -22,8 +23,8 @@ export function LessonLink({ view, id }) {
   return <span className="lesson-link">
     <button className="btn btn-transparent" type="button" onClick={copy}
       {...hint('lesson.copy')}>
-      {copied ? 'Link copied' : 'Copy link'}
+      {copied ? t('Link copied') : t('Copy link')}
     </button>
-    {copied === false && <input readOnly aria-label="Link to copy" value={url} onFocus={event => event.target.select()} />}
+    {copied === false && <input readOnly aria-label={t('Link to copy')} value={url} onFocus={event => event.target.select()} />}
   </span>;
 }

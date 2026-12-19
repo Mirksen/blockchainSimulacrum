@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { LanguageSwitch } from '../LanguageSwitch';
+import { locale, t } from '../../i18n.js';
 import { AnalyticsControl } from '../AnalyticsControl';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
@@ -13,11 +15,11 @@ import './TopBar.css';
 // settings. Navigation links carry their hash for "open in new tab"; a plain
 // click calls onNavigate(view) and leaves the hash to the parent.
 const VIEWS = [
-  { id: 'basics', label: 'Basics', href: '#/basics' },
-  { id: 'workbench', label: 'Panorama', href: '#/' },
-  { id: 'hash-lab', label: 'Hash lab', href: '#/hash-lab' },
-  { id: 'chain-lab', label: 'Chain lab', href: '#/chain-lab' },
-  { id: 'pool', label: 'Leaderboard', href: '#/pool' },
+  { id: 'basics', label: () => t('Basics'), href: '#/basics' },
+  { id: 'workbench', label: () => t('Panorama'), href: '#/' },
+  { id: 'hash-lab', label: () => t('Hash lab'), href: '#/hash-lab' },
+  { id: 'chain-lab', label: () => t('Chain lab'), href: '#/chain-lab' },
+  { id: 'pool', label: () => t('Leaderboard'), href: '#/pool' },
 ];
 
 const FOCUSABLE = 'a[href]:not(details:not([open]) *), button:not([disabled]), summary, details[open] input:not([disabled])';
@@ -29,9 +31,9 @@ function Logo() {
 }
 
 const SAVE_NOTES = {
-  saved: 'Chain saved in this browser · Reset starts over',
-  'too-large': 'Chain too long to save in this browser',
-  unavailable: 'This browser does not keep the chain'
+  saved: () => t('Chain saved in this browser · Reset starts over'),
+  'too-large': () => t('Chain too long to save in this browser'),
+  unavailable: () => t('This browser does not keep the chain')
 };
 const Icon = {
   explain: <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" strokeWidth="1.4" fill="none" /><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" /><circle cx="8" cy="11.4" r=".9" fill="currentColor" /></svg>,
@@ -59,7 +61,7 @@ function NavLinks({ view, onSelect, className }) {
           <a href={item.href} className={item.id === view ? 'is-current' : undefined} {...hint(`nav.${item.id}`)}
             aria-current={item.id === view ? 'page' : undefined}
             onClick={event => { if (!plainClick(event)) return; event.preventDefault(); onSelect(item.id); }}>
-            {item.label}
+            {item.label()}
           </a>
         </li>
       ))}
@@ -117,11 +119,13 @@ export function TopBar({
     onNavigate?.(id);
   };
   const nextTheme = theme === 'light' ? 'dark' : 'light';
-  const coinLabel = `${coinName} · virtual`;
+  const coinLabel = t('{coinName} · virtual', { coinName });
+  const menuLabel = compact ? t('Menu') : t('More');
+  const mainLabel = t('Main');
 
   return (
     <header className={`top-bar${compact ? ' is-compact' : ''}`}>
-      <a className="top-bar-brand" href="#/" aria-label="proofofwork.fyi home"
+      <a className="top-bar-brand" href="#/" aria-label={t('proofofwork.fyi home')}
         onClick={event => {
           if (!plainClick(event) || !onNavigate) return;
           event.preventDefault();
@@ -129,72 +133,73 @@ export function TopBar({
           if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
         }}><Logo />proofofwork.fyi</a>
       {!compact && (
-        <nav className="top-bar-nav" aria-label="Main">
+        <nav className="top-bar-nav" aria-label={mainLabel}>
           <NavLinks view={view} onSelect={navigate} className="top-bar-tabs" />
         </nav>
       )}
       {view === 'workbench' && <div id="pan-controls" />}
       <div className="top-bar-end" ref={rootRef} onKeyDown={onKeyDown} onBlur={onBlur}>
+        <LanguageSwitch compact />
         {/* Shown on touch screens only (TopBar.css): there a hint cannot open on hover. */}
         <button type="button" className="top-bar-more top-bar-explain" data-hint-help-toggle=""
-          aria-label="Explain mode" aria-pressed={explaining} {...hint('menu.explain', explaining)}
+          aria-label={t('Explain mode')} aria-pressed={explaining} {...hint('menu.explain', explaining)}
           onClick={() => setHelpMode(!explaining)}>
           {Icon.explain}
         </button>
         <button ref={buttonRef} type="button" className="top-bar-more"
-          aria-label={compact ? 'Menu' : 'More'} {...hint('menu.more')}
+          aria-label={menuLabel} {...hint('menu.more')}
           aria-expanded={open} aria-controls={open ? menuId : undefined}
           onClick={() => (open ? close() : setOpen(true))}>
           {compact ? Icon.menu : Icon.more}
         </button>
         {open && (
-          <div className="top-bar-menu" id={menuId} ref={menuRef} role="group" aria-label={compact ? 'Menu' : 'More'}>
+          <div className="top-bar-menu" id={menuId} ref={menuRef} role="group" aria-label={menuLabel}>
             {compact && (
-              <nav className="top-bar-menu-section" aria-label="Main">
+              <nav className="top-bar-menu-section" aria-label={mainLabel}>
                 <NavLinks view={view} onSelect={navigate} className="top-bar-menu-nav" />
               </nav>
             )}
             {(onWelcome || onToggleSteps) && <div className="top-bar-menu-section">
               {onWelcome && <button className="top-bar-item" onClick={() => { close(); onWelcome(); }}>
-                <Logo />Welcome to Panorama
+                <Logo />{t('Welcome to Panorama')}
               </button>}
               {onToggleSteps && <button className="top-bar-item" aria-pressed={steps} {...hint('menu.steps')}
                 onClick={() => { close(); onToggleSteps(); }}>
-                {Icon.tour}Step by step<span className="top-bar-item-state">{steps ? 'on' : 'off'}</span>
+                {Icon.tour}{t('Step by step')}<span className="top-bar-item-state">{steps ? t('on') : t('off')}</span>
               </button>}
             </div>}
             <div className="top-bar-menu-section">
               <button type="button" className="top-bar-item" {...hint('menu.settings')} onClick={() => { close(); onOpenSettings?.(); }}>
-                {Icon.settings}<span>Settings</span>
+                {Icon.settings}<span>{t('Settings')}</span>
               </button>
               <button type="button" className="top-bar-item" {...hint('menu.start')} onClick={() => { close(); onOpenStart?.(); }}>
-                {Icon.start}<span>Starting point</span>
+                {Icon.start}<span>{t('Starting point')}</span>
               </button>
               <button type="button" className="top-bar-item" {...hint('menu.tour')} onClick={() => { close(); onOpenTour?.(); }}>
-                {Icon.tour}<span>Tour of the simulator</span>
+                {Icon.tour}<span>{t('Tour of the simulator')}</span>
               </button>
-              <a className="top-bar-item" href="/lessons/" {...hint('lesson.labs')}>
-                {Icon.start}<span>Experiments · EN / DE</span>
+              <a className="top-bar-item" href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>
+                {Icon.start}<span>{t('Experiments · EN / DE')}</span>
               </a>
             </div>
             <div className="top-bar-menu-section">
               <button type="button" className="top-bar-item" aria-pressed={!muted} {...hint('menu.sound', muted)} onClick={() => onMuted?.(!muted)}>
-                {muted ? Icon.soundOff : Icon.soundOn}<span>Sound</span>
-                <span className="top-bar-item-state">{muted ? 'off' : 'on'}</span>
+                {muted ? Icon.soundOff : Icon.soundOn}<span>{t('Sound')}</span>
+                <span className="top-bar-item-state">{muted ? t('off') : t('on')}</span>
               </button>
               <button type="button" className="top-bar-item" {...hint('menu.theme', nextTheme)} onClick={() => onTheme?.(nextTheme)}>
                 {nextTheme === 'light' ? Icon.sun : Icon.moon}
-                <span>{nextTheme === 'light' ? 'Light theme' : 'Dark theme'}</span>
+                <span>{nextTheme === 'light' ? t('Light theme') : t('Dark theme')}</span>
               </button>
               <div className="top-bar-usage"><AnalyticsControl theme={theme} /></div>
             </div>
             <div className="top-bar-menu-section top-bar-session">
               <div>
                 <p className="top-bar-menu-coin">{coinLabel}</p>
-                {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]}</p>}
+                {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]()}</p>}
               </div>
               <button type="button" className="top-bar-item" {...hint('menu.reset')} onClick={() => { close(); onReset?.(); }}>
-                {Icon.reset}<span>Reset</span>
+                {Icon.reset}<span>{t('Reset')}</span>
               </button>
             </div>
           </div>

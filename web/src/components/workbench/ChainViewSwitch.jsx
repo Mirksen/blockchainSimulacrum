@@ -1,6 +1,7 @@
 // Below 1024 px the chain shows either as the compact band's sideways row or as the
 // vertical list (web/DESIGN.md, "Screen sizes"). One small button switches between them;
 // the browser remembers the choice for the next visit (lib/chainView.js).
+import { t } from '../../i18n.js';
 import { hint } from '../../lib/hints';
 
 function ListIcon() {
@@ -25,10 +26,12 @@ function RowIcon() {
 export function ChainViewSwitch({ view = 'row', onChange }) {
   const list = view === 'list';
   return (
-    <button type="button" className="chain-view-switch" aria-label={list ? 'Show the blocks as a row' : 'Show the blocks as a list'}
+    <button type="button" className="chain-view-switch" aria-label={list
+      ? t('Show the blocks as a row')
+      : t('Show the blocks as a list')}
       {...hint('chain.view', list)} onClick={() => onChange?.(list ? 'row' : 'list')}>
       {list ? <RowIcon /> : <ListIcon />}
-      <span>{list ? 'Row' : 'List'}</span>
+      <span>{list ? t('Row') : t('List')}</span>
     </button>
   );
 }
