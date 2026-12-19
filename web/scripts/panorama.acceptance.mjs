@@ -95,6 +95,15 @@ export async function verifyPanorama(browser, baseURL, output) {
         assert.ok(await toggle.evaluate(button => button === document.activeElement));
       }
     }
+    // Opening the denser desk must not change the surface or action palette.
+    const palette = () => page.locator('.app-shell').evaluate(shell => {
+      const style = getComputedStyle(shell);
+      return ['--panel', '--blue', '--text'].map(token => style.getPropertyValue(token));
+    });
+    const panorama = await palette();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Workbench' }).click();
+    await page.locator('.wb-grid .selected-block').waitFor();
+    assert.deepEqual(await palette(), panorama);
     assert.deepEqual(errors, []);
     return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];
   } finally {
