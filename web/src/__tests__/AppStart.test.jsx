@@ -10,7 +10,7 @@ import { telemetry } from '../lib/telemetry';
 // The first-visit question and the Basics view in the real App, with the real top bar,
 // mission rail and start question. The simulator runs on a test session (as in
 // AppMissions.test.jsx); the workbench, the labs, the pool and the course host are stand-ins.
-vi.mock('../hooks/useMinerIdentity', () => ({ useMinerIdentity: () => ({ name: 'Not-Satoshi-4', setName: () => {}, signer: null }) }));
+vi.mock('../hooks/useMinerIdentity', () => ({ useMinerIdentity: () => ({ name: 'Not-Satoshi-4', generated: true, valid: true, setName: () => {}, signer: null }) }));
 // The real client without a token, with track recorded: the counting events of App.
 vi.mock('../lib/telemetry', async importOriginal => {
   const actual = await importOriginal();
@@ -69,11 +69,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Panorama home', () => {
-  it.each(['/', '/#/', '/#/panorama'])('starts at %s with the same welcome, without changing progress', path => {
+  it.each(['/', '/#/', '/#/panorama'])('starts at %s with the same welcome, without changing progress', async path => {
     history.replaceState(null, '', path);
     render(<App />);
     expect(main().getAttribute('aria-label')).toBe('Panorama');
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    expect(await within(welcome).findByRole('heading', { name: 'Who will mine the next block?' }, LOAD)).toBeTruthy();
+    expect(within(welcome).getByRole('textbox', { name: 'Enter your name' })).toBeTruthy();
+    expect(within(welcome).getByText(/verified work appear on the public leaderboard/)).toBeTruthy();
     expect(startQuestion()).toBeNull();
     expect(localStorage.getItem(START_KEY)).toBeNull();
     fireEvent.click(within(welcome).getByRole('button', { name: /Choose a starting point/ }));
@@ -81,11 +84,11 @@ describe('Panorama home', () => {
     expect(location.hash).toBe('#/start');
   });
 
-  it('restores graphite on reload and lets a returning player reopen the welcome', () => {
+  it('restores graphite on reload and lets a returning player reopen the welcome', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
-    fireEvent.click(within(welcome).getByRole('checkbox'));
+    fireEvent.click(await within(welcome).findByRole('checkbox', {}, LOAD));
     fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Light' }));
     cleanup();

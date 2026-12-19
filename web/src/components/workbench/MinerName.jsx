@@ -16,10 +16,11 @@ const rankOf = (rows, name) => {
 const zeros = count => `${count} ${count === 1 ? 'zero' : 'zeros'}`;
 
 // One line that says what happens to the next block, or what became of the last one.
-function statusOf({ generated, valid, pool, entry }, rank) {
+function statusOf({ generated, valid, pool, entry }, rank, welcome) {
   if (!valid) return { text: NAME_HINT, problem: true };
   if (pool === 'refused') return { text: NAME_UNAVAILABLE_MESSAGE, problem: true };
   if (pool === 'offline') return { text: OFFLINE, problem: true };
+  if (welcome && !entry) return { text: 'Your miner name and verified work appear on the public leaderboard.' };
   if (pool !== 'ready') return { text: 'Connecting to the leaderboard…' };
   if (entry?.state === 'sending') return { text: `Sending block #${entry.height} to the leaderboard…` };
   if (entry?.state === 'failed') return { text: `Block #${entry.height} did not reach the leaderboard. ${entry.message ?? ''}`.trim(), problem: true };
@@ -30,9 +31,9 @@ function statusOf({ generated, valid, pool, entry }, rank) {
   return { text: `Every block you mine now carries this name${rank ? ` · rank #${rank}` : ''}.`, done: true };
 }
 
-export function MinerName({ identity, rows, locked = false }) {
+export function MinerName({ identity, rows, locked = false, welcome = false }) {
   const { name, signingName, fallback, generated, setName, valid } = identity;
-  const status = statusOf(identity, rankOf(rows, signingName));
+  const status = statusOf(identity, rankOf(rows, signingName), welcome);
   const problem = Boolean(status.problem);
   // Set on focus of a generated name: the invitation holds until the field is left.
   const [choosing, setChoosing] = useState(false);

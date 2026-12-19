@@ -10,6 +10,16 @@ export async function verifyPanorama(browser, baseURL, output) {
   try {
     await page.goto(baseURL);
     const intro = page.getByRole('dialog', { name: 'Welcome to Panorama' });
+    await intro.getByRole('heading', { name: 'Who will mine the next block?' }).waitFor();
+    const welcomeBlock = intro.locator('.block-assembly');
+    await welcomeBlock.waitFor();
+    const name = intro.getByRole('textbox', { name: 'Enter your name' });
+    const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
+    assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
+    await name.fill('Miner-42');
+    await intro.getByRole('button', { name: 'Explore first →' }).click();
+    await page.reload();
+    assert.equal(await intro.getByRole('textbox').inputValue(), 'Miner-42');
     await intro.getByRole('checkbox').check();
     await intro.getByRole('button', { name: 'Close', exact: true }).click();
     const desk = page.locator('.wb-grid');
@@ -33,8 +43,27 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.mouse.up();
     assert.ok(pressed.y > (await lid.boundingBox()).y, 'the lid yields while pressed');
     assert.equal(await page.locator('.chain-band-tile').count(), 1, 'releasing outside cancels');
+    // Sample the same seal from the find through the slide and removal of is-found.
+    await page.evaluate(() => {
+      const states = new Set();
+      function sample() {
+        const tile = document.querySelector('.chain-band-item[data-index="1"]');
+        const disc = tile?.querySelector('.seal-disc');
+        if (disc) {
+          const style = getComputedStyle(disc);
+          states.add(`${style.rotate} ${style.transform} ${disc.querySelector('svg').outerHTML}`);
+          if (tile.classList.contains('is-found')) globalThis.sawFind = true;
+          else { globalThis.settledSealStates = states.size; return; }
+        }
+        requestAnimationFrame(sample);
+      }
+      sample();
+    });
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
+    await page.waitForFunction(() => globalThis.settledSealStates);
+    assert.ok(await page.evaluate(() => globalThis.sawFind));
+    assert.equal(await page.evaluate(() => globalThis.settledSealStates), 1, 'Sealing and sliding never rotate or replace the print');
     assert.equal(await page.locator('.pending-flights').count(), 0);
     await mine.waitFor();
     await page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space');
@@ -80,6 +109,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     const ratio = await sealRatio(sealed);
     assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
     assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
+    assert.equal(await inspector.locator('.pan-model .seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
     const details = inspector.getByRole('button', { name: 'Details', exact: true });
     await details.click();
     const proof = page.locator('.details-modal-proof');

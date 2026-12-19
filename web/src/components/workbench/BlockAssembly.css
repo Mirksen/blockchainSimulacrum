@@ -224,7 +224,6 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
     filter: drop-shadow(0 0 4px var(--lamp-flare)); animation: guide-pass 2.15s ease-in-out infinite;
   }
   .is-found .filament i { animation: light-lock 1.15s calc(.32s + var(--step) * .055s) both; }
-  .is-found .block-stamp .seal-disc { animation: seal-turn .65s .33s ease-out both; }
   .block-pick { animation: dig .98s steps(6) infinite; }
   .block-chips { animation: chips .98s steps(4) infinite; }
   .block-coin { animation: raise .68s .12s both; }
@@ -235,4 +234,3 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
 @keyframes dig { 0%, 100% { transform: rotate(-48deg); } 24% { transform: rotate(-73deg); } 63%, 72% { transform: rotate(-4deg); } }
 @keyframes chips { 0%, 58%, 100% { opacity: 0; } 60% { transform: translateY(3px); opacity: 1; } 95% { transform: translateY(-4px); } }
 @keyframes raise { from { transform: translateY(6px); } 65% { transform: translateY(-1px); } }
-@keyframes seal-turn { to { rotate: -.5turn; } }

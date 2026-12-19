@@ -243,7 +243,7 @@ describe('optional missions in App', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError'); });
     render(<App />);
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
-    fireEvent.click(within(welcome).getByRole('button', { name: /Choose a starting point/ }));
+    fireEvent.click(await within(welcome).findByRole('button', { name: /Choose a starting point/ }, LOAD));
     expect(startQuestion()).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Just let me play/ }));
     expect(startQuestion()).toBeNull();

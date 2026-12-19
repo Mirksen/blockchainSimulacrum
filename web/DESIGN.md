@@ -936,13 +936,17 @@ looking.
 
 `/`, `#/` and the existing `#/panorama` bookmark open the same simulator.
 `App.jsx` retains `workbench` as the internal mission and analytics ID. In free
-play the welcome shows the latest block, the target, public name and a link
-to Starting point. Closing it dismisses it for this visit. Don’t show again
+play the welcome pairs “Who will mine the next block?” and a full-width name
+field with the last sealed block, its display and a sample of its stored hash.
+Use a two-column spread up to 1100 px, with the block below the headline on
+phones. Explore first closes without mining; Starting point opens the lessons.
+The theme switch changes the whole desk. Don’t show again
 persists locally; the menu can reopen it. Nothing mines on arrival. Check
 `AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
 At desktop widths the chain spans the race, mempool and wallets, in that order.
-Opening a sealed block places the inspector over the desk. The disc makes a
-half turn on entry and reverses on dismissal. On phones the inspector gives the
+Opening a sealed block places the inspector over the desk. The seal lands with
+the lid, but its print never rotates during a find, slide, cleanup or inspection.
+On phones the inspector gives the
 box up to 282 px and keeps the display text at least 11 px, even if the data below
 needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
