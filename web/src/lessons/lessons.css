@@ -41,11 +41,7 @@
 .experiment { border-block: 1px solid var(--line); padding-block: 20px; }
 .peers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 #exercise .peer { display: flex; flex-direction: column; min-width: 0; background: var(--bg-2); border: 1px solid var(--line); padding: 16px; border-radius: 16px; font-size: 14px; }
-.chain, .waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.chain span { display: grid; place-items: center; min-width: 44px; padding: 6px; border-radius: var(--r-md); font: 600 15px var(--mono); background: var(--panel-3); }
-.chain span:last-child { background: var(--blk-0); box-shadow: 0 4px var(--blk-0-side); color: var(--blk-text); }
-.chain small { font-size: 12px; }
-.waiting { flex: 1; align-content: start; }
+.waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; align-content: start; }
 .waiting code { padding: 4px 8px; border: 1px dashed var(--text-3); border-radius: var(--r-sm); }
 .measure { justify-content: space-between; }
 .measure meter { width: 100%; height: 24px; }
@@ -60,7 +56,6 @@
   .peers { grid-template-columns: 1fr; }
   #exercise .peer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: center; }
   #exercise .peer > * { margin: 0; }
-  #exercise .peer button { grid-column: span 2; }
 }
 @media print {
   #lesson header, #lesson nav, #lesson button, #lesson form { display: none; }
