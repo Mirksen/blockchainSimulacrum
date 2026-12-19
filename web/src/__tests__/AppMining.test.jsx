@@ -88,6 +88,30 @@ describe('mining controls and sound in App', () => {
     expect(playMiningSuccessSound).toHaveBeenLastCalledWith(true);
   });
 
+  it('starts the demo and the next race from the open block, never from a sealed block', async () => {
+    render(<App />);
+    const demo = screen.getByRole('button', { name: 'Start demo · block #1' });
+    fireEvent.pointerDown(demo);
+    expect(controlled.runs).toHaveLength(0);
+    fireEvent.click(demo);
+    expect(controlled.runs).toHaveLength(1);
+    expect(document.querySelector('.candidate-start')).toBeNull();
+    await release(0);
+    expect(pending()).toHaveLength(1);
+    fireEvent.click(tiles()[1]);
+    expect(tiles()[1].getAttribute('aria-pressed')).toBe('true');
+    expect(controlled.runs).toHaveLength(1);
+    fireEvent.click(repeat());
+    fireEvent.click(screen.getByRole('button', { name: 'Press to mine · block #2' }));
+    await release(1);
+    expect(tiles()).toHaveLength(3);
+    expect(document.querySelector('.candidate-start')).toBeNull();
+    await wait(1500);
+    expect(controlled.runs).toHaveLength(3);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pause' })));
+    expect(screen.getByRole('button', { name: 'Press to mine · block #3' })).toBeTruthy();
+  });
+
   it('Auto-mine alone starts no search, on a fresh chain or after the demo', async () => {
     render(<App />);
     fireEvent.click(repeat());
@@ -313,6 +337,7 @@ describe('mining controls and sound in App', () => {
     const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
     fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: '9' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Change amount' }));
+    expect(band().querySelector('.candidate-start')).toBeNull();
     const invalid = () => within(band()).getByRole('button', { name: 'Chain invalid' });
     expect(invalid().getAttribute('aria-expanded')).toBe('true');
     expect(checks()).toBeTruthy();

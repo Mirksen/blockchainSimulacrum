@@ -363,6 +363,14 @@ decision, 2026-10-27):
 
 - Reads **left to right as a timeline**: #0 Genesis on the left, the newest
   block on the right, then the **open candidate** "#N next · k tx waiting".
+- **Press the open block to start.** The play mark sits on the lid, never on a
+  sealed block. A click, tap or keyboard activation runs the card’s action:
+  Start demo on a fresh Workbench, otherwise Mine block. Auto-mine keeps its
+  setting. During mining, between Auto rounds and during repairs the candidate
+  is read-only. Reduced motion keeps the color change without moving the lid.
+  Sealed blocks still open for inspection. See `ChainBand.jsx`, `ChainTimeline.jsx`,
+  `BlockAssembly.css` and `Workbench.jsx`; check with `AppMining.test.jsx` and
+  `scripts/panorama.acceptance.mjs`, and review the press in both themes.
 - The **block number stands above its tile** ("#3"). The tile shows how long
   ago the block was mined in its bottom line ("just now", "2 min ago", from its
   header time; never seconds, so nothing ticks while you watch), the time it took to mine, miner, tx count, stored previous hash (the Bitcoin height for genesis) and

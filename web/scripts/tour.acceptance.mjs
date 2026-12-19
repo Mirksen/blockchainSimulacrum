@@ -93,7 +93,7 @@ export async function verifyTour(browser, baseURL, output) {
       await demo.waitFor();
       assert.equal(await page.getByRole('button', { name: 'New transaction', exact: true }).isEnabled(), true);
       assert.equal(await page.locator(PAYMENT_COACH).count(), 0);
-      if (label === 'phone') await demo.tap();
+      if (label === 'phone') await page.getByRole('button', { name: 'Start demo · block #1' }).tap();
       else await demo.click();
       const payment = page.locator(PAYMENT_COACH).getByRole('button', { name: 'New transaction', exact: true });
       await payment.waitFor();

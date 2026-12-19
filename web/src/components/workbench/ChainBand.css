@@ -199,6 +199,13 @@
 .chain-band-link.is-pending .chain-band-ltip b { color: var(--text); }
 .chain-band-link:hover .chain-band-ltip, .chain-band-link:focus-visible .chain-band-ltip { display: block; }
 
+/* Cover only the candidate, not the forecasts above it or the adjacent link. */
+.candidate-start {
+  position: absolute; inset: 0; z-index: 2; border: 0; border-radius: var(--r-md);
+  background: transparent; padding: 0; cursor: pointer; touch-action: manipulation;
+}
+.candidate-start:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
 /* An open, unsealed block is the candidate. */
 .chain-band-cand .chain-band-ahead {
   position: absolute; right: 0; top: calc(-1 * var(--chain-band-above)); max-width: calc(100% - 34px);

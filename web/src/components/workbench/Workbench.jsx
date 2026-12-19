@@ -174,10 +174,12 @@ export function Workbench({ panorama, session, coinName, identity, boardRows, co
   const repairIndex = busy ? remining : repair?.next;
   const nextCardCount = repairIndex != null ? Math.max(0, blocks[repairIndex].transactions.length - 1) : template.included.length;
 
-  const mode = busy ? 'mining' : fresh ? 'fresh' : repair ? 'repair' : 'idle';
+  const mode = busy ? 'mining' : repair ? 'repair' : fresh && !panorama ? 'fresh' : 'idle';
   const candidate = {
     index: nextIndex, difficulty, txCount: template.included.length,
-    state: minesNew ? 'mining' : repair ? 'paused' : fresh && !panorama ? 'fresh' : 'idle',
+    state: minesNew ? 'mining' : repair ? 'paused' : mode,
+    repeating,
+    start: busy || repeating || repair || !chainValid ? null : mode === 'fresh' ? startDemo : actions.mine,
     elapsedMs: progress.total?.elapsedMs, attempts: progress.total?.iterations, slow: busy && settings.slowMotion
   };
   const miners = participants.filter(p => p.isMiner && p.minerEnabled)
@@ -264,14 +266,15 @@ export function Workbench({ panorama, session, coinName, identity, boardRows, co
   const workbenchCoach = coach?.view === 'workbench' ? coach : null;
   const firstPaymentReady = Boolean(lastRound?.demo && workbenchCoach?.mission === 'send-first-coin' &&
     workbenchCoach.target === 'workbench.new-transaction');
-  const startDemo = async button => {
+  async function startDemo(button) {
     const origin = document.activeElement;
     const result = await actions.startDemo();
     if (!result.ok || workbenchCoach?.target !== 'workbench.start-demo') return;
     requestAnimationFrame(() => {
       // WebKit can focus the workbench instead of a clicked button. Keep any later focus change.
       const focused = document.activeElement;
-      if (focused !== origin && focused !== button) return;
+      // The candidate's start button unmounts while mining, dropping focus to body.
+      if (focused !== origin && focused !== button && !(focused === document.body && !button.isConnected)) return;
       const next = document.querySelector('[data-coach-target="workbench.new-transaction"].is-active button');
       if (!next) return;
       // Focusing alone can put the button at the bottom of a phone, with the explanation below the viewport.
@@ -281,7 +284,7 @@ export function Workbench({ panorama, session, coinName, identity, boardRows, co
       if (top < 0 || bottom > window.innerHeight) next.scrollIntoView?.({ block: 'center' });
       next.focus({ preventScroll: true });
     });
-  };
+  }
   const selectedTransactions = selectedBlock ? (blocks[selected]?.transactions ?? []).map(describeTx) : [];
   const repairOrder = repair && !repair.undoOnly ? repair.order : [];
 
@@ -317,7 +320,7 @@ export function Workbench({ panorama, session, coinName, identity, boardRows, co
         ? panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>
         : <div className="wb-selected" data-tour="block">{selection}</div>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
-        <NextBlockCard panorama={!!panorama} mode={panorama && fresh ? 'idle' : mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
+        <NextBlockCard panorama={!!panorama} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
           reward={nextBlock.subsidy / 1e8 + (panorama ? pendingFees : 0)} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
