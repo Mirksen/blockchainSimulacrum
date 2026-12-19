@@ -56,7 +56,7 @@ export const MISSIONS = freeze([
       { id: 'use-list', text: 'Turn on the shared list and try again.', target: 'basics.copy-list' }
     ],
     hint: {
-      plain: 'A file never leaves your device when you send it. You send a copy.',
+      plain: 'Sending a photo makes a copy. Look at what Alice still has.',
       technical: 'Sending data creates a copy. Without rules for ownership, a digital coin could be spent twice.'
     },
     result: {
@@ -72,7 +72,7 @@ export const MISSIONS = freeze([
       { id: 'repeat-text', text: 'Change it, then type your first text again. The same fingerprint returns.', target: 'basics.text' }
     ],
     hint: 'A hash is a fingerprint of data: a short code calculated from every character.',
-    result: 'The same text always gives the same fingerprint, on every computer. A SHA-256 fingerprint has 64 hexadecimal characters, whatever the length of the text.',
+    result: 'The same bytes always give the same hash. Here we turn text into UTF-8 bytes and show the 256 bits as 64 digits (0–9 and a–f).',
     reward: { xp: 10 }
   },
   {
@@ -82,7 +82,7 @@ export const MISSIONS = freeze([
       { id: 'keep-small', text: 'Try three more versions, each one character away from the original.', target: 'basics.compare' }
     ],
     hint: 'Add a zero, swap a letter, add a space. Watch the counter.',
-    result: 'Even a tiny edit typically changes about half the fingerprint’s bits. Small edits become visible. You cannot reverse a fingerprint to recover the text, though you can test guesses.',
+    result: 'A tiny edit typically changes about half the bits. Each digit shows four bits, so even one flipped bit changes that digit. Expect about 60 of 64 digits to differ, not 32.',
     reward: { xp: 10 }
   },
   {
@@ -156,8 +156,8 @@ export const MISSIONS = freeze([
       technical: 'Both searches use the same message and start at nonce 0.'
     },
     result: {
-      plain: 'The computer tried numbers for you. Each extra leading zero makes a match 16 times less likely, though the attempts needed vary from run to run.',
-      technical: 'Both searches used the same message and started at nonce 0. Each extra hex zero makes a match about 16 times less likely per attempt. A single run more or fewer attempts than the average a particular time or attempt ratio.'
+      plain: 'One more zero means about 16 times as many tries on average. Repeat the exact same search and you get the same answer: the computer tries the same numbers in order.',
+      technical: 'Both searches start at nonce 0. The target is part of the header, so changing it changes the hashes too. One more hex zero multiplies expected attempts by about 16, not the length of any one search.'
     },
     reward: { xp: 40, badge: 'First proof' }
   },
@@ -201,17 +201,17 @@ export const MISSIONS = freeze([
       }
     ],
     hint: {
-      plain: 'A wallet holds coins. The form shows which coins the payment spends; what it does not use comes back as change, and a small fee goes to the miner (the writer of the page).',
+      plain: 'Think of paying with a banknote. You spend it whole and get change. The wallet keeps the keys to spend; the list records the coins.',
       technical: 'The form shows which coins it spends. What the payment does not use comes back as change, and a small fee goes to the miner.'
     },
     result: {
-      plain: 'Your payment now waits in the mempool, the waiting room for the next block. It becomes part of the chain when a miner wins the draw for that block. powfyicoin is virtual: no real money moves.',
+      plain: 'The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. powfyicoin is virtual.',
       technical: 'Your transaction spends whole coins, pays the recipient, returns the change to the sender and leaves a fee for the miner. It waits in the mempool until a mined block includes it. powfyicoin is virtual: no real money moves.'
     },
     reward: { xp: 40 }
   },
   {
-    id: 'win-mining-race', title: 'Win a mining race', chapter: 'simulator', view: 'workbench',
+    id: 'win-mining-race', title: 'Compare two mining races', chapter: 'simulator', view: 'workbench',
     steps: [
       {
         id: 'back-miner',
@@ -224,8 +224,8 @@ export const MISSIONS = freeze([
         target: 'workbench.mine'
       },
       {
-        id: 'win-block',
-        text: { plain: 'Keep mining until your miner wins a block.', technical: 'Win a block with your backed miner.' },
+        id: 'compare-winners',
+        text: { plain: 'Mine once more. Did the same miner win?', technical: 'Compare the winners of two consecutive races.' },
         target: 'workbench.mine'
       }
     ],
@@ -234,13 +234,13 @@ export const MISSIONS = freeze([
       technical: 'Hash power only shifts the odds. Every try is a fresh chance.'
     },
     result: {
-      plain: 'Your miner hit first and wrote the block. More hash power means more rolls per second, not a sure win. All miners run in your browser; there is no network.',
-      technical: 'Your miner found a valid hash first. More hash power means more tries per second, not a sure win. Both miners run in your browser; there is no network.'
+      plain: 'Backing a miner only marks your choice. More hash power means more rolls per second, not a sure win. All miners run in your browser.',
+      technical: 'A miner’s share of attempts affects its odds, not the outcome of a particular race. Backing a miner changes no odds.'
     },
     reward: { xp: 60, badge: 'Backer' }
   },
   {
-    id: 'forge-a-block', title: 'Forge a block without getting caught', chapter: 'simulator', view: 'workbench',
+    id: 'forge-a-block', title: 'Change a miner’s payout', chapter: 'simulator', view: 'workbench',
     steps: [
       {
         id: 'tamper',
@@ -261,36 +261,36 @@ export const MISSIONS = freeze([
     reward: { xp: 80, badge: 'Forger' }
   },
   {
-    id: 'survive-halving', title: 'Survive a halving', chapter: 'simulator', view: 'workbench',
+    id: 'survive-halving', title: 'Watch a halving', chapter: 'simulator', view: 'workbench',
     steps: [
-      { id: 'mine-block', text: 'Mine a block and note its reward.', target: 'workbench.mine' },
-      { id: 'reach-halving', text: 'Keep mining until the block reward halves.', target: 'workbench.mine' }
+      { id: 'mine-block', text: 'Mine a block and note the new coins, before fees.', target: 'workbench.mine' },
+      { id: 'reach-halving', text: 'Keep mining until the new coins per block halve.', target: 'workbench.mine' }
     ],
     hint: {
-      plain: 'Every block creates new coins as the miner’s reward. After a fixed number of blocks that reward halves, so new coins become scarcer. A shorter halving interval in Settings gets you there sooner.',
-      technical: 'The reward halves after a fixed number of blocks. A shorter halving interval in Settings gets you there sooner.'
+      plain: 'Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 before the first block of this exercise.',
+      technical: 'The subsidy halves at multiples of the interval. Set Halving interval to 2 in Settings to compare sooner. Fees are separate.'
     },
     result: {
-      plain: 'The reward halved. Halving reduces the new coins per block without changing the difficulty. That is why the total number of coins has a limit.',
-      technical: 'The block reward halved. Halving leaves difficulty unchanged but reduces the new powfyicoin created per block.'
+      plain: 'Halving cuts the new coins per block, called the subsidy. It does not cut fees, existing balances or the difficulty.',
+      technical: 'Only the subsidy halves. The maximum payout is subsidy plus fees. Difficulty follows an independent rule.'
     },
     reward: { xp: 60, badge: 'Halving survivor' }
   },
   {
-    id: 'beat-difficulty-adjustment', title: 'Beat the difficulty adjustment', chapter: 'simulator', view: 'workbench',
+    id: 'beat-difficulty-adjustment', title: 'Explain a difficulty adjustment', chapter: 'simulator', view: 'workbench',
     steps: [
       {
         id: 'change-pace',
         text: {
-          plain: 'Mine 10 blocks clearly faster or slower than the target block time.',
-          technical: 'Mine 10 blocks faster or slower than the target block time.'
+          plain: 'Watch the pace. Mine to a check that adds or removes a zero.',
+          technical: 'Mine to an automatic retarget that changes difficulty.'
         },
         target: 'workbench.mine'
       }
     ],
     hint: {
-      plain: 'The chain wants a steady pace. If blocks come too fast, it asks for one more zero; too slow, one less. Lower difficulty mines faster. The target block time is in Settings.',
-      technical: 'Lower difficulty mines faster, higher difficulty slower. The target block time is in Settings.'
+      plain: 'Here the check runs every 10 blocks. Set the target time to 60 seconds and use Auto. If the average is under 42 seconds, expect another zero (up to 10).',
+      technical: 'Every tenth block, below 70% of target adds a zero, above 150% removes one (range 1–10). Changing difficulty by hand does not count.'
     },
     result: {
       plain: 'The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.',
@@ -305,7 +305,7 @@ export const MISSIONS = freeze([
       { id: 'overtake-history', text: 'Let the rewritten branch overtake the original.', target: 'chain-lab.fork-mine' }
     ],
     hint: {
-      plain: 'Two versions of the notebook compete, and everyone follows the one with more work in it. Give the alternative branch more hash power. Equal work keeps the current branch.',
+      plain: 'Compare work, not the luckiest hash. Try giving the alternative 100% of the attempts and step one block at a time. At a tie, which stays selected?',
       technical: 'Change the alternative branch’s hash power. Equal work keeps the current branch; only strictly more work switches it.'
     },
     result: 'The rewritten branch became the selected history because its valid blocks accumulated more work. This local text model does not forge signatures or move money, and more hash power never guarantees a win within twelve blocks.',
@@ -327,14 +327,14 @@ export const MISSIONS = freeze([
   {
     id: 'wait-for-confirmations', title: 'Wait for confirmations', chapter: 'deeper', view: 'chain-lab',
     steps: [
-      { id: 'accept-unconfirmed', text: 'With 0 confirmations, run attempts until the attacker reverses the payment.', target: 'chain-lab.confirmations-run' },
+      { id: 'accept-unconfirmed', text: 'With 0 confirmations, run 100 attempts. Note how many payments reverse.', target: 'chain-lab.confirmations-batch' },
       { id: 'wait-six', text: 'Now wait for 6 confirmations and run 100 attempts at the same attacker share.', target: 'chain-lab.confirmations-batch' }
     ],
     hint: {
-      plain: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. The longer the shop waits, the further the cheat falls behind.',
+      plain: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. Waiting usually helps against a smaller miner, but a lucky streak can still reverse a payment.',
       technical: 'The merchant ships after z confirmations while the attacker mines a private branch without the payment. The attacker wins only if that branch gets strictly more work after shipping. Keep the attacker share between both steps.'
     },
-    result: 'With no confirmation the attacker reversed the payment. Waiting for six confirmations made a reversal less likely at the same hash share, and rare for a small attacker; near half the hash power even six are not enough. Here each block goes to the attacker with the chance of its hash share; no real coins or network are involved.',
+    result: 'Compare the model estimates at the same share. Six confirmations reduce the risk here, but even zero reversals in a sample cannot prove safety. The race draws blocks by hash share, not actual mining.',
     reward: { xp: 80, badge: 'Patient merchant' }
   },
   {
@@ -345,7 +345,7 @@ export const MISSIONS = freeze([
       { id: 'confirm-package', text: 'Mine a block that includes both payments.', target: 'workbench.mine' }
     ],
     hint: {
-      plain: 'A block has limited room, so miners take the payments that pay the most per byte. Send a low-fee payment to a new wallet, add high-fee transfers until it waits, then spend it from that wallet at 20 sat/B: the new payment pulls the waiting one along.',
+      plain: 'Send a low-fee payment to a new wallet. Add other payments until it waits. Spend a smaller amount from that wallet at 20 sat/B. Here the miner compares the pair’s fees per byte.',
       technical: 'Send a low-fee payment to a new wallet, then add high-fee transfers until it waits. From that wallet send a smaller amount at 20 sat/B. Its child fee can pull both into the block.'
     },
     result: 'Your waiting payment and its higher-fee child were mined together. Miners choose packages by fee per byte within 1,300 bytes of payment space here. This is child pays for parent: the child helps pay for its pending ancestor.',
@@ -372,14 +372,14 @@ export const MISSIONS = freeze([
       { id: 'sign-as-bob', text: 'Sign the same payment as Bob and check it with Alice’s public key.', target: 'chain-lab.keys-sign' }
     ],
     hint: {
-      plain: 'A private key is a secret only its owner has; the matching public key lets everyone check what was signed with it. A signature fits exactly one text and one key.',
+      plain: 'A private key signs. Its public partner lets anyone check the signed text. Edit only the copy under Check so you can compare it with the original.',
       technical: 'ECDSA on secp256k1 over the payment text’s SHA-256. The private key signs; the matching public key verifies. Any change to the text, or a signature from another key, fails the check.'
     },
     result: 'Only Alice’s private key made a signature that her public key accepted, and only for exactly the signed text. Bob could sign, but not as Alice. The keys were created in this browser for this experiment and never leave it.',
     reward: { xp: 60, badge: 'Key holder' }
   },
   {
-    id: 'test-a-signature', title: 'Try to steal a coin', chapter: 'deeper', view: 'workbench', hintKey: 'mission.signature',
+    id: 'test-a-signature', title: 'Can work replace a signature?', chapter: 'deeper', view: 'workbench', hintKey: 'mission.signature',
     steps: [
       { id: 'edit-signed-payment', text: 'Mine a payment, then change a signed transfer’s amount in the newest block.', target: 'workbench.selected-block.tamper' },
       { id: 'redo-work', text: 'Choose Test proof of work anyway. See the signature stay invalid after re-mining.', target: 'workbench.signature-test' }
@@ -522,7 +522,7 @@ const RULES = {
       }
       if (event.type !== 'block_mined' || typeof event.backedWon !== 'boolean') return null;
       if (step === 1) return { step: 2, data };
-      if (step === 2 && event.backedWon) return { step: 3, data };
+      if (step === 2) return { step: 3, data }; // A loss is evidence too.
       return null;
     }
   },
@@ -584,8 +584,9 @@ const RULES = {
       if (event.type !== 'double_spend_run' || !CONFIRMATION_SHARES.includes(event.share) ||
         !CONFIRMATION_COUNTS.includes(event.confirmations) || !isCount(event.attempts) ||
         !Number.isSafeInteger(event.reversed) || event.reversed < 0 || event.reversed > event.attempts) return null;
-      if (step === 0) return event.confirmations === 0 && event.reversed > 0 ? { step: 1, data: { share: event.share } } : null;
-      return event.confirmations === 6 && event.share === data.share && event.attempts >= 100 ? { step: 2, data } : null;
+      if (event.attempts !== 100) return null;
+      if (event.confirmations === 0) return { step: 1, data: { share: event.share, reversed: event.reversed } };
+      return step === 1 && event.confirmations === 6 && event.share === data.share ? { step: 2, data } : null;
     }
   },
   'sign-a-payment': {
@@ -652,7 +653,11 @@ export function activeStep(progress) {
   const mission = activeMission(progress);
   if (!mission) return null;
   const step = mission.steps[progress.step];
-  return { mission, step, view: mission.view, target: step.target };
+  const guide = { mission, step, view: mission.view, target: step.target };
+  if (step.id === 'wait-six' && progress.data.share) {
+    guide.instruction = `Choose 6 confirmations. Keep the attacker at ${progress.data.share}% and run 100 attempts. Compare both rows.`;
+  }
+  return guide;
 }
 
 // Funding is a prerequisite for the first payment, not a saved mission step.
@@ -721,29 +726,65 @@ export function setSkipped(progress, ids) {
   const skipped = inTrackOrder(ids.filter(id => !progress.completed.includes(id)));
   if (skipped.length === before.length && skipped.every((id, index) => id === before[index])) return progress;
   const next = { ...progress, skipped };
-  return activeMission(next) === activeMission(progress) ? next : { ...next, step: 0, data: {} };
+  return activeMission(next) === activeMission(progress) ? next : { ...initialProgress(), completed: next.completed, skipped };
 }
 
 /**
  * Applies one event. Returns the same object when nothing changes, so callers can
  * skip re-renders and saves. Never throws on unknown or malformed events.
  */
-export function reduce(progress, event) {
+export function reduce(progress, event, mode = 'practice') {
   const mission = activeMission(progress);
   if (!mission || !isObject(event) || typeof event.type !== 'string') return progress;
+  const id = mission.id;
+  const restart = { ...initialProgress(), completed: progress.completed, skipped: skippedOf(progress) };
+  const finish = () => ({ ...restart, completed: inTrackOrder([...progress.completed, id]) });
+  // Practice ends at the observation. Guided work keeps the result until the
+  // learner applies the idea. No later lab, auto-mine or unmount event can answer it.
+  if (progress.review) {
+    if (event.type !== 'explain' || event.id !== id || progress.review !== id || ![0, 1, 2].includes(event.choice)) return progress;
+    return event.choice === SOLUTIONS[id] ? { ...finish(), recap: id } : { ...progress, retry: event.choice };
+  }
+  if (mode === 'guided' && event.type === 'predict' && event.id === id && !progress.step && [0, 1].includes(event.choice)) {
+    return { ...progress, prediction: event.choice, recap: undefined };
+  }
   const lab = mission.view !== 'workbench';
-  const restart = { ...progress, step: 0, data: {} };
   if (event.type === 'fork_reset' && RESTART_ON_SWITCH.includes(mission.id)) return progress.step > 0 ? restart : progress;
   // A lab reset restarts any non-workbench mission (labs and Basics); a simulator reset only a workbench mission.
-  if (event.type === 'lesson_reset') return lab && (progress.step !== 0 || Object.keys(progress.data).length) ? restart : progress;
-  if (event.type === 'reset') return !lab && (progress.step !== 0 || Object.keys(progress.data).length) ? restart : progress;
+  if (event.type === 'lesson_reset') return lab && (progress.step !== 0 || progress.prediction != null || Object.keys(progress.data).length) ? restart : progress;
+  if (event.type === 'reset') return !lab && (progress.step !== 0 || progress.prediction != null || Object.keys(progress.data).length) ? restart : progress;
   const next = RULES[mission.id].advance(progress.step, progress.data, event);
   if (!next) return progress;
   if (next.step >= mission.steps.length) {
-    return { ...progress, completed: inTrackOrder([...progress.completed, mission.id]), step: 0, data: {} };
+    return mode === 'guided'
+      ? { ...restart, review: id, prediction: progress.prediction, observation: observationOf(event, progress.data) }
+      : finish();
   }
   if (next.step === progress.step && next.data === progress.data) return progress;
-  return { ...progress, step: next.step, data: next.data };
+  return { ...progress, step: next.step, data: next.data, ...(progress.recap ? { recap: undefined } : {}) };
+}
+
+// Only the key is eager. The prompts and option-specific reasoning load with guidance.
+export const SOLUTIONS = Object.freeze({
+  'copy-problem': 1, 'see-a-fingerprint': 2, 'change-one-letter': 0, 'change-fingerprint': 1,
+  'why-guess': 2, 'sealed-pages': 0, 'earn-proof-of-work': 2, 'change-the-past': 1,
+  'send-first-coin': 0, 'win-mining-race': 2, 'forge-a-block': 1, 'survive-halving': 0,
+  'beat-difficulty-adjustment': 1, 'follow-stronger-chain': 2, 'predict-two-nodes': 0,
+  'wait-for-confirmations': 2, 'get-payment-in': 1, 'prove-a-payment': 0,
+  'sign-a-payment': 2, 'test-a-signature': 1
+});
+
+// Local figures only, never the learner's input, wallet, hash or signed data.
+function observationOf(event, data) {
+  switch (event.type) {
+    case 'work_found': return [data.attempts[1], event.attempts];
+    case 'fingerprints_compared': return event.changed;
+    case 'double_spend_run': return [data.share, data.reversed, event.reversed];
+    case 'merkle_checked': return event.failedAt;
+    case 'difficulty_changed': return event.direction;
+    case 'seals_repaired': return event.hashes;
+    default: return undefined;
+  }
 }
 
 function normalize(stored) {
@@ -765,9 +806,15 @@ function normalize(stored) {
   const last = Math.max(-1, ...completed.map(id => BY_ID.get(id)));
   const passed = MISSIONS.filter((mission, index) => mission.chapter === 'basics' && index < last &&
     !completed.includes(mission.id)).map(mission => mission.id);
-  // Reload creates fresh labs and a fresh simulator. Backing, edited blocks and
-  // observed halving epochs no longer exist, so only completed and skipped missions survive.
-  return { ...fresh, completed, skipped: inTrackOrder([...skipped, ...passed]) };
+  // Reload creates fresh labs. A restored ledger alone is not evidence that
+  // the learner saw an edit or a halving. A pending transfer case is independent
+  // of those prerequisites. Restore it, but never invent readings for the new lab.
+  const progress = { ...fresh, completed, skipped: inTrackOrder([...skipped, ...passed]) };
+  if (stored.version === 2 && stored.review && stored.review === activeMission(progress)?.id) {
+    progress.review = stored.review;
+    if ([0, 1].includes(stored.prediction)) progress.prediction = stored.prediction;
+  }
+  return progress;
 }
 
 /** Reads progress from a Storage-like object; missing, blocked or corrupt storage starts fresh. */
@@ -786,7 +833,9 @@ export function save(storage, progress) {
     if (!storage) return false;
     const { completed, step, data } = progress;
     const skipped = skippedOf(progress);
-    storage.setItem(STORAGE_KEY, JSON.stringify({ version: PROGRESS_VERSION, completed, skipped, step, data }));
+    const { review, prediction } = progress;
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: PROGRESS_VERSION, completed, skipped, step, data,
+      review, prediction: review ? prediction : undefined }));
     return true;
   } catch {
     return false;

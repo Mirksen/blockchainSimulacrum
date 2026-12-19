@@ -32,6 +32,23 @@ it('requires a prediction, explains the tie and supports manual reordering indep
   expect(button('Submit prediction').disabled).toBe(true);
 });
 
+for (const lang of ['en', 'de']) {
+  it.each([['fees', 0], ['fork', 1], ['power', 1], ['halving', 0]])(`${lang} %s: an independent new case, explanation, retry and reset`, (topic, answer) => {
+    render(<Experiment lang={lang} topic={topic} />);
+    const de = lang === 'de';
+    fireEvent.click(screen.getAllByRole('radio')[0]);
+    fireEvent.click(button(de ? 'Vorhersage abgeben' : 'Submit prediction'));
+    const followUp = within(screen.getByText(de ? 'Ein neuer Fall' : 'A new case').parentElement);
+    const choices = followUp.getAllByRole('button');
+    fireEvent.click(choices[1 - answer]);
+    expect(followUp.getByRole('status').textContent).toMatch(/Check again|Prüfe noch einmal/);
+    fireEvent.click(choices[answer]);
+    expect(followUp.getByRole('status').textContent).toMatch(/Exactly|Genau/);
+    fireEvent.click(button(de ? 'Erneut vorhersagen' : 'Predict again'));
+    expect(screen.queryByText(de ? 'Ein neuer Fall' : 'A new case')).toBeNull();
+  });
+}
+
 it('waits for all four answers and starts a clean round', () => {
   render(<Challenge lang="de" />);
   for (const index of [1, 0, 1, 0]) {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
 import { isolateNetwork, TELEMETRY_HOST } from './workbench.helpers.mjs';
 
@@ -110,6 +111,7 @@ export async function verifyLearningLinks(browser, baseURL, output) {
     await button('Send coin to Bob').click();
     await button('Send same coin to Carol').click();
     await page.getByText('The list stopped a double spend.').waitFor();
+    await applyIdea(page, 'copy-problem');
     await page.waitForLoadState('networkidle');
     if (process.env.EXPECT_POSTHOG === '1') assert.deepEqual(starts(), ['copy-problem']);
     const box = await button('Continue').boundingBox();

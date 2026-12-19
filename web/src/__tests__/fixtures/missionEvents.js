@@ -53,7 +53,7 @@ export const COMPLETE = {
     { type: 'nodes_revealed', stage: 'switch', prediction: '4A', correct: true }
   ],
   'wait-for-confirmations': [
-    { type: 'double_spend_run', share: 25, confirmations: 0, attempts: 1, reversed: 1 },
+    { type: 'double_spend_run', share: 25, confirmations: 0, attempts: 100, reversed: 0 },
     { type: 'double_spend_run', share: 25, confirmations: 6, attempts: 100, reversed: 3 }
   ],
   'sign-a-payment': [

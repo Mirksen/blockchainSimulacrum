@@ -43,6 +43,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));
   localStorage.clear();
   localStorage.setItem('proofofwork-start', 'play'); // a returning visitor: the workbench, not the start question
+  localStorage.setItem('proofofwork-rail-collapsed', '0'); // observe evidence only while guided
   history.replaceState(null, '', '/');
   controlled.runs.length = 0;
   controlled.walletSequence = 0;
@@ -71,6 +72,15 @@ describe('tampering in App', () => {
     await mineDemoBlock();
     tamperFirstBlock('2');
     expect(reported('block_tampered')).toHaveLength(1);
+    expect(band().getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('still opens the repair but does not advance missions in free play', async () => {
+    localStorage.setItem('proofofwork-rail-collapsed', '1');
+    render(<App />);
+    await mineDemoBlock();
+    tamperFirstBlock('2');
+    expect(reported('block_tampered')).toHaveLength(0);
     expect(band().getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
   });
 

@@ -20,7 +20,7 @@ export function useMissionProgress(storage) {
 
   const report = useCallback(event => {
     const before = current.current;
-    const after = reduce(before, event);
+    const after = reduce(before, event, 'guided');
     if (after === before) return;
     current.current = after;
     setProgress(after);
@@ -28,13 +28,13 @@ export function useMissionProgress(storage) {
     if (!active) return;
     const { mission, step } = active;
     const completed = after.completed.includes(mission.id);
-    if (completed || after.step > before.step) {
+    if (completed) void telemetry.track('mission_completed', { mission: mission.id });
+    if (!before.review && (after.review || after.step > before.step)) {
       seen(mission, step);
-      const end = completed ? mission.steps.length : after.step;
+      const end = after.review ? mission.steps.length : after.step;
       for (const finished of mission.steps.slice(before.step, end)) {
         void telemetry.track('mission_step_completed', { mission: mission.id, step: finished.id });
       }
-      if (completed) void telemetry.track('mission_completed', { mission: mission.id });
     }
   }, [seen]);
 

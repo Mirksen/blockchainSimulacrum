@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyIdea } from './transfer.helpers.mjs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore, settle, workbench } from './workbench.helpers.mjs';
@@ -23,6 +24,7 @@ export async function verifyMissions(page, output) {
   const firstIds = count => MISSIONS.slice(0, count).map(mission => mission.id);
   // A done scene shows what it taught and waits for Continue; the course never moves on by itself.
   const finishScene = async (count, title) => {
+    await applyIdea(page, MISSIONS[count - 1].id);
     await done(count).waitFor();
     await learned.waitFor();
     assert.equal(await scene(title).count(), 1, `${title} stays open until Continue`);
@@ -36,6 +38,7 @@ export async function verifyMissions(page, output) {
   // Scene 1: a photo and a coin are copied alike until the shared list rejects the second payment.
   await scene('The copy problem').waitFor();
   await activeCoach('basics.copy-photo').waitFor();
+  await rail.getByRole('button', { name: 'Both get paid' }).click();
   await button('Send photo to Bob').click();
   await activeCoach('basics.copy-coin').waitFor();
   await button('Send coin to Bob').click();
@@ -46,6 +49,9 @@ export async function verifyMissions(page, output) {
   await button('Send coin to Bob').click();
   await button('Send same coin to Carol').click();
   await status.filter({ hasText: 'Rejected: the list says Alice already paid this coin to Bob.' }).waitFor();
+  await rail.getByText('You predicted: Both get paid.').waitFor();
+  await rail.getByText(/Instead: Only the first/).waitFor();
+  await page.screenshot({ path: join(output, 'copy-transfer.png') });
   await finishScene(1, 'The copy problem');
 
   // Scene 2: the same text gives the same fingerprint again.
@@ -151,6 +157,7 @@ export async function verifyMissions(page, output) {
   await lab.getByLabel('Find a hash starting with').selectOption('2');
   assert.equal(await row('One zero').innerText(), first, 'Changing target retains the real first result');
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).click();
+  await applyIdea(page, 'earn-proof-of-work');
   await done(7).waitFor({ timeout: 30000 });
   assert.deepEqual(await completed(), firstIds(7));
   await lab.getByRole('button', { name: 'Back to simulator' }).waitFor();
@@ -207,6 +214,7 @@ export async function verifyMissions(page, output) {
     await chain.getByRole('status').filter({ hasText: `Block ${number} re-mined in` }).waitFor({ timeout: 30000 });
   }
   await chain.getByText('Toy chain consistent', { exact: true }).waitFor();
+  await applyIdea(page, 'change-the-past');
   await done(8).waitFor();
   assert.deepEqual(await completed(), firstIds(8));
   await openTab(page, 'Workbench');
@@ -226,6 +234,7 @@ export async function verifyMissions(page, output) {
   await form.getByRole('combobox',{name:'To'}).selectOption('Bob');
   await form.getByLabel(/^Amount/).fill('0.05');
   await form.getByRole('button', { name: 'Add to mempool' }).click();
+  await applyIdea(page, 'send-first-coin');
   await done(9).waitFor();
   assert.deepEqual(await completed(), firstIds(9));
   await activeCoach('workbench.back-miner').waitFor();
@@ -357,6 +366,7 @@ export async function verifyForgeMission(browser, baseURL, output) {
       await editor.getByLabel('New amount').fill(amount);
       await editor.getByRole('button', { name: 'Change amount' }).click();
     };
+    for (let n = 0; n < 3; n++) await page.getByRole('button', { name: 'Lower difficulty', exact: true }).click();
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).click();
     await wb.mine(3).waitFor();
@@ -372,7 +382,7 @@ export async function verifyForgeMission(browser, baseURL, output) {
     await page.getByRole('button', { name: 'Re-mine block #2', exact: true }).click();
     await page.getByRole('button', { name: 'Re-mine block #3', exact: true }).click();
     await wb.chainPill().filter({ hasText: 'Chain valid' }).waitFor();
-    await page.waitForFunction(id => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes(id), 'forge-a-block');
+    await applyIdea(page, 'forge-a-block');
     await page.screenshot({ path: join(output, 'mission-forge-done.png'), fullPage: true });
   } finally { await context.close(); }
   assert.deepEqual(errors, []);

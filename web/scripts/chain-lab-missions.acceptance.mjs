@@ -33,7 +33,7 @@ async function missionPage(browser, baseURL, id) {
 const progress = page => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
 const coach = (page, target) => page.locator(`[data-coach-target="${target}"].is-active`);
 const stepIs = (page, step) => page.waitForFunction(expected => JSON.parse(localStorage.getItem('proofofwork-missions')).step === expected, step);
-const completed = (page, id) => page.waitForFunction(mission => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes(mission), id);
+import { applyIdea as completed } from './transfer.helpers.mjs';
 
 async function verifyMissionEvents(page, events, id) {
   if (process.env.EXPECT_POSTHOG !== '1') return;
@@ -101,26 +101,15 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
   const { context, page, errors, events } = await missionPage(browser, baseURL, 'wait-for-confirmations');
   try {
     const lab = await showMe(page, 'Double spend and confirmations', 'Double spend');
-    await coach(page, 'chain-lab.confirmations-run').waitFor();
+    await coach(page, 'chain-lab.confirmations-batch').waitFor();
     assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission');
-    // 40 % reverses an unconfirmed payment in most attempts, so the loop ends after a few.
+    // Compare matched batches without conditioning progress on a rare outcome.
     await lab.getByRole('button', { name: '40 %', exact: true }).click();
     assert.equal(await lab.getByRole('button', { name: '40 %', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await lab.getByRole('button', { name: '0 confirmations', exact: true }).getAttribute('aria-pressed'), 'true', 'The merchant starts at 0 confirmations');
-    const run = lab.getByRole('button', { name: 'Run one attempt', exact: true });
     const status = lab.locator('.double-spend-status');
-    const LIMIT = 60;
-    let attempts = 0;
-    let reversed = false;
-    while (!reversed && attempts < LIMIT) {
-      await run.click();
-      attempts += 1;
-      // The table counts this attempt once the click has rendered.
-      await page.waitForFunction(count => document.querySelector('.double-spend-results tbody tr')?.cells[2]?.textContent.trim() === String(count), attempts);
-      reversed = (await status.innerText()).startsWith('Payment reversed');
-      if (!reversed) assert.equal((await progress(page)).step, 0, 'A kept payment does not advance the mission');
-    }
-    assert.ok(reversed, `No reversal in ${LIMIT} single attempts at 40 % and 0 confirmations`);
+    await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
+    await status.getByText(/^100 attempts at 40 % and 0 confirmations: \d+ reversed\.$/).waitFor();
     await stepIs(page, 1);
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
     await lab.getByRole('button', { name: '6 confirmations', exact: true }).click();
@@ -131,12 +120,12 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
     await verifyMissionEvents(page, events, 'wait-for-confirmations');
     const rows = await resultRows(lab);
     assert.equal(rows.length, 2, `Both settings in the table: ${JSON.stringify(rows)}`);
-    assert.deepEqual(rows[0].slice(0, 3), ['40 %', '0', String(attempts)], `0 confirmations row: ${JSON.stringify(rows)}`);
+    assert.deepEqual(rows[0].slice(0, 3), ['40 %', '0', '100'], `0 confirmations row: ${JSON.stringify(rows)}`);
     assert.deepEqual(rows[1].slice(0, 3), ['40 %', '6', '100'], `6 confirmations row: ${JSON.stringify(rows)}`);
-    assert.ok(Number(rows[0][3]) >= 1, `The unconfirmed row counts the reversal: ${JSON.stringify(rows)}`);
+    for (const row of rows) assert.ok(Number(row[3]) >= 0 && Number(row[3]) <= 100);
     await page.screenshot({ path: join(output, 'mission-confirmations-complete.png'), fullPage: true });
     assert.deepEqual(errors, []);
-    return [`Confirmations mission: ${attempts} single attempt(s) at 0 confirmations until a reversal, then 100 at 6 confirmations complete it; the table keeps both settings`];
+    return [`Confirmations mission: two batches of 100 at the same share, then reason about an empty sample of reversals; the table keeps both settings`];
   } finally { await context.close(); }
 }
 

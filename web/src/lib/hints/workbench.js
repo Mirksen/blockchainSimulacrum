@@ -22,7 +22,7 @@ export const WORKBENCH_HINTS = {
     : 'For touch screens. Turn it on, then tap any button, number or word to see what it means. Nothing you tap acts until you tap Done.' }),
   'menu.more': { title: 'More', text: 'Open Panorama, change settings, choose a starting point or restart the simulation.' },
   'menu.panorama': { title: 'Panorama', text: 'Watch miners race and follow payments into wallets. Panorama uses the same chain as the workbench.' },
-  'menu.reset': { title: 'Reset', text: 'Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; any active workbench mission restarts.' },
+  'menu.reset': { title: 'Reset', text: 'Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; unfinished workbench steps restart, but an open question stays.' },
   'menu.start': { title: 'Starting point', text: 'Answer the first question again: start with the Basics course, skip its fingerprint scenes, or just play with the simulator. Completed missions stay completed.' },
   'menu.tour': { title: 'Tour of the simulator', text: 'A five-stop tour of the workbench: the chain, the selected block, the next block, the mempool and the wallets. Nothing is changed or paused.' },
   'menu.settings': { title: 'Settings', text: 'Coin name, mining difficulty, halving interval and target block time.' },
@@ -52,7 +52,7 @@ export const WORKBENCH_HINTS = {
     + `slower than ${check.high} removes one, between those limits, difficulty stays the same. ${check.forecast} Bitcoin checks every 2,016 blocks.` }),
   'chain.reward': halving => ({ title: 'Block reward', text: 'New coins created for the miner that finds the next block. The miner also receives fees from the payments it includes. This is how new coins come into existence.'
     + (halving ? ` It halves every ${halving.every} blocks: #${halving.at} pays ${halving.reward}, like Bitcoin’s halving every 210,000 blocks.` : '') }),
-  'chain.halving': { title: 'Next halving', text: 'From this block on, the block reward is cut in half. Halvings slow the growth of the coin supply, like Bitcoin’s every 210,000 blocks (about four years).' },
+  'chain.halving': { title: 'Next halving', text: 'From this block on, the new coins per block (subsidy) halve. Fees do not. Bitcoin halves its subsidy every 210,000 blocks, about four years.' },
   'chain.change': mark => ({ title: { halving: 'Halving', check: 'Difficulty check' }[mark.kind] ?? 'Difficulty change', text: mark.title }),
   'chain.candidate': { title: 'Next block', text: 'The block being built now. It does not belong to the chain until a miner finds a valid hash for it. Its controls are in the Next block card below.' },
 
@@ -128,15 +128,15 @@ export const WORKBENCH_HINTS = {
   'mempool.auto': on => (on
     ? { title: 'Auto-transact is on', text: 'Sample payments between wallets with coins keep the mempool filled. Click to stop; payments already waiting stay.' }
     : { title: 'Auto-transact', text: 'Fill an empty mempool with random sample payments between wallets that have coins. It waits while a block is mined.' }),
-  'mempool.space': { title: 'Block space', text: 'A block has limited room. Miners fill it with the highest fee per byte first; the rest waits for a later block.' },
+  'mempool.space': { title: 'Block space', text: 'A block has limited room. Here a miner compares fee per byte, counting any waiting payments a transfer depends on. A payment that does not fit waits.' },
   'mempool.from': { title: 'From', text: 'The wallet that pays. It signs the payment with its private key and needs enough coins.' },
   'mempool.to': { title: 'To', text: 'The wallet that receives the coins.' },
   'mempool.amount': { title: 'Amount', text: 'How much to send. The coin is virtual: no real money moves.' },
   'mempool.reference': { title: 'Reference', text: 'An optional note, like a payment reference. It is stored in the transaction and can be read by anyone.' },
-  'mempool.fee-rate': { title: 'Fee rate', text: 'The fee per byte of the payment’s size, in satoshis (the smallest unit). When blocks are full, miners take the highest fee rate first. The fee goes to the miner.' },
+  'mempool.fee-rate': { title: 'Fee rate', text: 'The fee per byte of the payment’s size, in satoshis (the smallest unit). A higher rate can help, but inclusion is not guaranteed. The fee goes to the miner if the payment is included.' },
   'mempool.add': { title: 'Add to mempool', text: 'Sign the payment and put it in the mempool. It is confirmed once a mined block includes it.' },
   'mempool.wait': reason => ({ title: { full: 'Block full', parent: 'Waits for its parent', invalid: 'Orphaned by an edit' }[reason], text: {
-    full: 'No room left in the next block: payments with a higher fee per byte go first.',
+    full: 'This payment did not fit. The miner prefers packages with a higher fee per byte, counting pending parents too.',
     parent: 'It spends an output from another pending payment, so that payment must be included first.',
     invalid: 'An edit changed an output this payment spends. Undo the edit to restore its input.'
   }[reason] }),
@@ -157,7 +157,7 @@ export const WORKBENCH_HINTS = {
   // ---------- settings ----------
   'settings.coin': { title: 'Coin name', text: 'Just a label for the virtual coin. It changes nothing in the rules.' },
   'settings.difficulty': { title: 'Mining difficulty', text: 'How many zeros a block hash must start with. Each step makes mining about 16 times slower on average. Raising difficulty keeps the chain. Lowering it manually starts a new one.' },
-  'settings.halving': { title: 'Halving interval', text: 'After this many blocks the block reward is cut in half. Bitcoin halves every 210,000 blocks.' },
+  'settings.halving': { title: 'Halving interval', text: 'At each multiple of this interval the new coins per block halve, not the fees. Bitcoin’s interval is 210,000 blocks.' },
   'settings.block-time': { title: 'Target block time', text: 'How long a block should take on average. Every 10 blocks, difficulty adjusts to bring the average block time closer to this target. Bitcoin aims at 10 minutes.' },
   'settings.shortcut': { title: 'Mining shortcut', text: 'M starts mining or re-mining between races. Turn this off if single-letter shortcuts interfere with speech input or assistive technology. The mining button always works.' }
 };

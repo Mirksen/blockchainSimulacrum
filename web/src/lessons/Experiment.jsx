@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { answer, intervalMinutes, payouts } from './models.js';
 import { NetworkLab } from './NetworkLab.jsx';
 import { catalog } from './catalog.js';
+import { Transfer } from './Transfer.jsx';
 
 export function Prediction({ lesson, de, submit }) {
   const [picked, setPicked] = useState(null);
@@ -68,7 +69,7 @@ export function Experiment({ lang, topic }) {
       <p>{lesson.why}</p>
     </div>
     {lesson.steps ? <NetworkLab lang={lang} topic={topic} /> : topic === 'power' ? <MiningPower de={de} /> : <Halving de={de} />}
-    <p className="transfer">{lesson.transfer}</p>
+    <Transfer topic={topic} lang={lang} />
     <button className="btn" onClick={() => setGuess(null)}>{de ? 'Erneut vorhersagen' : 'Predict again'}</button>
   </>;
 }

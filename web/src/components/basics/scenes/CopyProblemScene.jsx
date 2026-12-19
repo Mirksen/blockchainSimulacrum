@@ -87,7 +87,12 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
 
   function sendPhoto() {
     setPhoto(true);
-    setNote({ text: 'Bob got a copy. Alice still has hers.' });
+    // A learner can try coins before the photo. Re-open the comparison so
+    // both branches can still be observed in order without resetting the scene.
+    if (coach?.target === 'basics.copy-photo' && (list || copies.bob)) {
+      toggleList(false);
+      setNote({ text: 'Bob got a copy. Alice kept hers. The coin example is ready again: try paying both people without the list.' });
+    } else setNote({ text: 'Bob got a copy. Alice still has hers.' });
     onEvent?.({ type: 'copy_tried', kind: 'photo' });
   }
   function sendToBob() {
@@ -154,7 +159,7 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
             <span>Shared list</span>
           </label>
         </CoachMark>
-        <span className="basics-quiet">A simplified example of how a ledger prevents double spending.</span>
+        <span className="basics-quiet">{list && coach?.target === 'basics.copy-coin' ? 'Switch the list off first. Compare what happens without a record of the payment.' : 'The list is a shared record, called a ledger. Here everyone sees it instantly.'}</span>
       </div>
       {list && <section className="basics-ledger" aria-labelledby="basics-ledger-title">
         <h3 id="basics-ledger-title">Shared list: who paid whom</h3>

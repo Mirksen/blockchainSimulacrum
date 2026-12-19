@@ -417,10 +417,17 @@ describe('mining feedback', () => {
     expect(document.querySelector('.is-found')).toBeNull();
   });
 
+  async function openSettings() {
+    more();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Settings', exact: true }));
+      await import('../components/workbench/SettingsDialog');
+    });
+  }
+
   it('puts the halving explanation after the cards, retains it after motion, and dismisses it', async () => {
     render(<App />);
-    more();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings', exact: true }));
+    await openSettings();
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Halving interval' }), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Done', exact: true }));
     await completeDemo();
@@ -442,8 +449,7 @@ describe('mining feedback', () => {
 
   it('keeps a hovered explanation through newer blocks, then expires the remaining time', async () => {
     render(<App />);
-    more();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings', exact: true }));
+    await openSettings();
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Halving interval' }), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Done', exact: true }));
     await completeDemo();

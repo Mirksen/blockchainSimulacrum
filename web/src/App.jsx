@@ -18,7 +18,6 @@ import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
 import { RecordCelebration } from './components/workbench/RecordCelebration';
 import { LowerDifficultyDialog } from './components/workbench/LowerDifficultyDialog';
-import { SettingsDialog } from './components/workbench/SettingsDialog';
 import { Workbench } from './components/workbench/Workbench';
 import { MissionRail } from './components/workbench/MissionRail';
 import { StartChoice } from './components/StartChoice';
@@ -29,6 +28,7 @@ import { HintLayer } from './components/HintLayer';
 import './index.css';
 
 // Free play starts on the workbench; other experiments load when opened.
+const SettingsDialog = lazy(() => import('./components/workbench/SettingsDialog').then(module => ({ default: module.SettingsDialog })));
 const Panorama = lazy(() => import('./components/workbench/Panorama'));
 const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
 const TransactionDetailsModal = lazy(() => import('./components/TransactionDetailsModal').then(module => ({ default: module.TransactionDetailsModal })));
@@ -194,7 +194,7 @@ function App() {
     !participants.some(({ name }) => previewTransaction(name, 1e-8)?.funded),
   [firstPayment, chainValid, participants, previewTransaction]);
   const guide = missions.guideFirstPayment(active, needsFunds, nextBlock.height === 1 && memPool.length === 0);
-  const coach = railCollapsed ? null : coachOf(guide, progress.step);
+  const coach = railCollapsed || progress.review ? null : coachOf(guide, progress.step);
   const tone = startChoice.toneOf(choice);
   // The arrival tour opens by itself once, for a guided learner on the workbench with the
   // missions open and no dialog in the way; the menu starts it any time. It belongs to the
@@ -233,7 +233,7 @@ function App() {
   useTrackedScreen(profile ? 'miner-profile' : view);
   const matchingExperiment = view !== 'chain-lab' ||
     (!proofSource && chainExperiment === missions.experimentOf(active?.mission.id));
-  const visibleMission = !railCollapsed && !touring && active?.view === view && matchingExperiment ? active.mission : null;
+  const visibleMission = !railCollapsed && !progress.review && !touring && active?.view === view && matchingExperiment ? active.mission : null;
   const visibleStep = visibleMission ? active.step : null;
   const { enabled: usageSharing } = useSyncExternalStore(telemetry.subscribe, telemetry.getSnapshot);
   useEffect(() => { if (usageSharing && visibleMission?.view !== 'basics') seen(visibleMission, visibleStep); }, [usageSharing, visibleMission, visibleStep, seen]);
@@ -266,9 +266,11 @@ function App() {
       if (event.type === 'reset') setWinner(null);
       // A manual lowering waits for the learner to confirm the new chain (ADR 0004).
       if (event.type === 'difficulty-needs-reset') setLowerTo(event.to);
-      for (const evidence of evidenceOf(event, after)) report(evidence);
+      if (!railCollapsed || event.type === 'reset' || event.type === 'edit-undone') {
+        for (const evidence of evidenceOf(event, after)) report(evidence);
+      }
     }
-  }), [session, report]);
+  }), [session, report, railCollapsed]);
   const navigate = useCallback((next, lesson = null) => {
     // Moving on inside the app, with or without an answer, ends the first visit: the start
     // question returns only for someone who left the page on it.
@@ -353,7 +355,11 @@ function App() {
     setChoice(next);
     void telemetry.track('start_chosen', { choice: next });
     choose(next);
-    if (next === 'play') { navigate('workbench'); return; }
+    if (next === 'play') {
+      if (!railCollapsed) toggleRail();
+      navigate('workbench');
+      return;
+    }
     expandRail();
     // The course opens its active scene, or its first one for a learner who is past it.
     navigate('basics');
@@ -423,10 +429,10 @@ function App() {
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
-          <MissionRail progress={progress} guide={guide} tone={tone} collapsed={railCollapsed} onToggle={toggleRail} onShowMe={showMe} />
+          <MissionRail progress={progress} report={report} guide={guide} tone={tone} collapsed={railCollapsed} onToggle={toggleRail} onShowMe={showMe} />
         </div>
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
-          <div className="wb-mbar"><MissionRail progress={progress} guide={guide} tone={tone} variant="bar" collapsed={railCollapsed}
+          <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" collapsed={railCollapsed}
             onToggle={toggleRail} onShowMe={showMe} /></div>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
             resume={resume ? missions.textOf(activeMission.title, tone) : null} onResume={showMe} /></div>}
@@ -465,9 +471,9 @@ function App() {
       {winner && !panorama && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} mined a block</span></div>}
       <RecordCelebration key={record?.id} record={record} name={record?.name} onClose={() => setRecord(null)}
         onOpenLeaderboard={() => openProfile(record.name)} />
-      <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
+      {showSettings && <Suspense fallback={null}><SettingsDialog open onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
-        targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy} />
+        targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy} /></Suspense>}
       {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} />}
       {details !== null && blocks[details] && (

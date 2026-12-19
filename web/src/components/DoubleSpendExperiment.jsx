@@ -171,7 +171,7 @@ export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = de
           <td>{percent(reversalChance(row.share, row.confirmations))}</td>
         </tr>)}</tbody>
       </table>
-      <button type="button" className="btn btn-transparent" {...hint('clear')} onClick={() => setResults([])}>Clear results</button>
+      <button type="button" className="btn btn-transparent" {...hint('clear')} onClick={() => { setResults([]); onLessonEvent?.({ type: 'lesson_reset' }); }}>Clear results</button>
     </div>}
 
     <p className="chain-lab-note">Blocks are drawn by hash share: each new block goes to the attacker with the chance of its share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here the attacker gives up {GIVE_UP_BEHIND} blocks behind.</p>

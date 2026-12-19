@@ -122,9 +122,14 @@ describe('DoubleSpendExperiment', () => {
 
     fireEvent.click(button('Run one attempt'));
     expect(events).toEqual([{ type: 'double_spend_run', share: 25, confirmations: 0, attempts: 1, reversed: 1 }]);
+    expect(progress.step).toBe(0); // A lucky first reversal is not a comparison.
+    fireEvent.click(button('Run 100 attempts'));
     expect(progress.step).toBe(1);
-
     fireEvent.click(button('6 confirmations'));
+    fireEvent.click(button('10 %'));
+    fireEvent.click(button('Run 100 attempts'));
+    expect(progress.step).toBe(1);
+    fireEvent.click(button('25 %'));
     fireEvent.click(button('Run 100 attempts'));
     expect(events.at(-1)).toEqual({ type: 'double_spend_run', share: 25, confirmations: 6, attempts: 100, reversed: 0 });
     expect(progress.completed).toContain('wait-for-confirmations');

@@ -33,6 +33,21 @@ const change = action => {
 };
 
 describe('ForkExperiment', () => {
+  it('lets a shorter branch win on work but not rescue an invalid payment', () => {
+    const report = vi.fn();
+    render(<ForkExperiment onLessonEvent={report} />);
+    fireEvent.click(screen.getByText('Can a shorter chain win?'));
+    const select = screen.getByLabelText('Work per B block');
+    fireEvent.change(select, { target: { value: '32' } });
+    expect(screen.getByText(/Keep A. Equal work/)).toBeTruthy();
+    fireEvent.change(select, { target: { value: '48' } });
+    expect(screen.getByText(/Switch to B. Fewer/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('B contains an invalid payment'));
+    expect(screen.getByText(/Reject B before comparing/)).toBeTruthy();
+    expect(report).not.toHaveBeenCalled();
+    click('Reset fork experiment');
+    expect(screen.getByLabelText('Work per B block').value).toBe('16');
+  });
   it('explains equal work, shared ancestry and the local model without emitting evidence', () => {
     const onLessonEvent = vi.fn();
     render(<ForkExperiment onLessonEvent={onLessonEvent} coach={{ target: 'chain-lab.fork-scenario', label: 'Choose the scenario' }} />);
