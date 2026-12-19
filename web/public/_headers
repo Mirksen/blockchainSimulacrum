@@ -2,3 +2,9 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://eu.i.posthog.com https://api.proofofwork.fyi; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+
+# Prevent regional Cloudflare Web Analytics injection on the standalone lessons.
+/lessons/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/de/lessons/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

@@ -39,6 +39,10 @@ export async function verifyLessons(browser, base, audit) {
       assert.ok(sitemap.includes(`<loc>${canonical}</loc>`));
       const response = await page.goto(`${base}${path}`);
       assert.equal(response.status(), 200);
+      // A runner in a region without edge injection must still verify the protection.
+      if (response.url() === canonical) {
+        assert.match(response.headers()['cache-control'] ?? '', /\bno-transform\b/i, canonical);
+      }
       const source = await response.text();
       assert.ok(source.includes(`<h1>${catalog[lang][id].title}</h1>`));
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), canonical);
