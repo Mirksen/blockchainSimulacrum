@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NetworkLab } from '../lessons/NetworkLab.jsx';
 
 const press = name => fireEvent.click(screen.getByRole('button', { name }));
@@ -34,6 +34,29 @@ it('seeks without replaying, saves the planned future on intervention and cancel
   press('Back to steps');
   expect(cancel).toHaveBeenCalledTimes(2);
   expect(screen.getByText('Step 5 / 8')).toBeTruthy();
+});
+
+it('opens the same block before and after a reorg, never invents a proof and freezes the local clock', () => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
+  vi.stubGlobal('requestAnimationFrame', () => 37);
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  render(<NetworkLab lang="en" topic="fork" />);
+  press('Play network');
+  seek(90);
+  press('Play');
+  press('Block A1, payment X');
+  const detail = () => within(screen.getByRole('dialog', { name: 'Block A1 · Node A' }));
+  expect(detail().getByText(/Height 1/)).toBeTruthy();
+  expect(detail().getAllByText('unknown')).toHaveLength(2);
+  press('Close block');
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  seek(204);
+  press('Block A1, payment X');
+  expect(detail().getByText(/Known side block/)).toBeTruthy();
+  expect(detail().getAllByText('side block')).toHaveLength(3);
+  expect(detail().getByText('Mempool')).toBeTruthy();
+  expect(document.querySelector('.block-stamp, .filament')).toBeNull();
 });
 
 it('runs a learner-defined comparison and restores delay, isolation, and local state on rewind', () => {
