@@ -95,6 +95,8 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
   .is-found .block-body { --open: -4%; animation: forge-close .39s ease-in both; }
   .is-found .block-lid { animation: forge-close .46s .08s ease-in both; }
   .is-found .block-stamp, .wb-found-cube .block-stamp { animation: forge-seal .56s .32s both; }
+  /* Start turned while the stamp is hidden. Land at rest before is-found clears. */
+  .is-found .block-stamp .seal-disc { animation: seal-turn .65s .33s ease-out backwards; }
   :is(.is-found, .wb-found-cube) .block-lid::before,
   :is(.is-found, .wb-found-cube) .block-lid::after,
   :is(.is-found, .wb-found-cube) .block-light { animation: forge-flash .97s .62s both; }
@@ -139,6 +141,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
   88% { transform: translateY(-2%); }
   100% { transform: none; }
 }
+@keyframes seal-turn { from { rotate: .5turn; } to { rotate: 0deg; } }
 @keyframes forge-seal {
   0% { opacity: 0; transform: translateY(-77%) scaleY(.9); }
   25% { opacity: 1; }

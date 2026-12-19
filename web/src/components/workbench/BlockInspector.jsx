@@ -17,6 +17,12 @@ export function BlockInspector({ label, origin, model, onClose, children }) {
     const x = a.left - b.left + (a.width - b.width) / 2;
     const y = a.top - b.top + (a.height - b.height) / 2;
     const timing = { duration: reverse ? 390 : 580, easing: 'cubic-bezier(.25,.78,.26,1)', direction: reverse ? 'reverse' : 'normal', fill: 'both' };
+    const disc = target.querySelector('.seal-disc');
+    if (disc) {
+      // A quick dismissal reverses from the angle already visible, not a forced half turn.
+      const angle = reverse ? getComputedStyle(disc).rotate : '180deg';
+      disc.animate([{ rotate: '0deg' }, { rotate: angle }], timing);
+    }
     box.current.querySelector('.wb-selected').animate([{ opacity: 0 }, { opacity: 1 }], timing);
     return target.animate([{ transform: `translate(${x}px, ${y}px) scale(${a.width / b.width})` }, { transform: 'none' }], timing);
   }
