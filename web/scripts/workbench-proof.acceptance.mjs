@@ -131,7 +131,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     const postsBeforeProof = refusedPosts.length;
     await transfer.getByRole('button', { name: 'Prove inclusion in Chain lab', exact: true }).click();
     const lab = page.locator('.merkle-proof');
-    const source = lab.getByRole('region', { name: 'Workbench block copy', exact: true });
+    const source = lab.getByRole('region', { name: 'Panorama block copy', exact: true });
     await source.getByRole('heading', { name: `Your block #3 · ${block.transactions.length} transactions`, exact: true }).waitFor();
     const txid = () => lab.getByLabel(`Transaction ID of transaction ${index}`, { exact: true });
     const verdict = text => lab.getByRole('status').filter({ hasText: new RegExp(`^${text} ·`) });
@@ -186,7 +186,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
       }
     }
     assert.deepEqual(await savedState(page), before, 'Proof editing, reset and theme changes preserve serialized chain and missions');
-    await source.getByRole('button', { name: 'Back to workbench', exact: true }).click();
+    await source.getByRole('button', { name: 'Back to Panorama', exact: true }).click();
     await selected.getByRole('heading', { name: 'Block #3', exact: true }).waitFor();
     assert.equal(await wb.tile(3).getAttribute('aria-pressed'), 'true', 'Back retains the selected source block');
     assert.deepEqual(await snapshot(page), workbenchBefore, 'Wallets and the next block remain unchanged');

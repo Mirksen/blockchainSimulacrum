@@ -47,7 +47,7 @@ export async function verifyPool(page, output, before) {
 
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme) await menu(page, theme === 'light' ? 'Light theme' : 'Dark theme');
-      await openTab(page, 'Workbench');
+      await openTab(page, 'Panorama');
       await openTab(page, 'Leaderboard');
       await status.filter({ hasText: UNAVAILABLE }).waitFor();
       assert.equal(await name.inputValue(), 'test-miner', 'The valid name is remembered');

@@ -42,7 +42,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));
   localStorage.clear();
-  localStorage.setItem('proofofwork-start', 'play'); // a returning visitor: the workbench, not the start question
+  localStorage.setItem('proofofwork-start', 'play');
+  localStorage.setItem('proofofwork-step-by-step', '1');
   localStorage.setItem('proofofwork-rail-collapsed', '0'); // observe evidence only while guided
   history.replaceState(null, '', '/');
   controlled.runs.length = 0;

@@ -8,7 +8,7 @@ export async function verifyPanorama(browser, baseURL, output) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
-    await page.goto(new URL('/#/panorama', baseURL).href);
+    await page.goto(baseURL);
     const intro = page.getByRole('dialog', { name: 'Welcome to Panorama' });
     await intro.getByRole('checkbox').check();
     await intro.getByRole('button', { name: 'Close', exact: true }).click();
@@ -121,14 +121,24 @@ export async function verifyPanorama(browser, baseURL, output) {
         assert.ok(await toggle.evaluate(button => button === document.activeElement));
       }
     }
-    // Opening the denser desk must not change the surface or action palette.
+    // Old bookmarks, the logo and the simulator tab all reach this same chain.
     const palette = () => page.locator('.app-shell').evaluate(shell => {
       const style = getComputedStyle(shell);
       return ['--panel', '--blue', '--text'].map(token => style.getPropertyValue(token));
     });
     const panorama = await palette();
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Workbench' }).click();
-    await page.locator('.wb-grid .selected-block').waitFor();
+    await menu(page, 'Light theme');
+    await page.goto(new URL('/#/panorama', baseURL).href);
+    await page.reload();
+    await theme('light');
+    await sealed.waitFor();
+    assert.deepEqual(await passes(), light);
+    await menu(page, 'Dark theme');
+    await page.getByRole('link', { name: 'proofofwork.fyi home' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Panorama' }).click();
+    await page.locator('.is-panorama .pan-tools').waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Workbench' }).count(), 0);
+    assert.deepEqual(await hashes(), chain);
     assert.deepEqual(await palette(), panorama);
     assert.deepEqual(errors, []);
     return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];

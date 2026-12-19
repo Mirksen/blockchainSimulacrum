@@ -54,9 +54,8 @@
   font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
 }
 .top-bar-menu-nav a { color: var(--text-2); font-size: 14px; }
-.top-bar-menu-nav a.is-current, .top-bar-panorama[aria-current] { color: var(--text); background: var(--blue-bg); font-weight: 600; }
-.top-bar-panorama { font-size: 17px; font-weight: 600; letter-spacing: -.03em; }
-.top-bar-panorama .top-bar-logo { width: 18px; height: 18px; }
+.top-bar-menu-nav a.is-current { color: var(--text); background: var(--blue-bg); font-weight: 600; }
+.top-bar-item .top-bar-logo { width: 18px; height: 18px; }
 .top-bar-menu [aria-current]::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--proof-color); }
 .top-bar-menu-nav a:hover, .top-bar-item:hover { background: var(--panel-2); color: var(--text); }
 .top-bar-item svg { color: var(--text-2); }

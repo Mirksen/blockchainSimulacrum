@@ -86,7 +86,7 @@ export async function verifyChainLab(page, output, before) {
       await block(1).getByText('Inspect Block 1 input', { exact: true }).click();
     }
   }
-  await openTab(page, 'Workbench');
+  await openTab(page, 'Panorama');
   await openTab(page, 'Chain lab');
   assert.deepEqual(await hashes(), original, 'Reopening restores the deterministic sample');
   await lab.getByRole('button', { name: 'Back to simulator' }).click();

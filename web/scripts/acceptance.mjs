@@ -133,8 +133,9 @@ try {
   assert.equal(await usageNotice.count(), 0, 'No notice without a token: nothing is shared');
  }
 
- // First visit: the main content asks where to start, with the rail collapsed and no ticker;
- // "Just let me play" opens the workbench, and that answer is remembered.
+ // Home is Panorama, not the course chooser. Open the chooser from the welcome.
+ const welcome = page.getByRole('dialog',{name:'Welcome to Panorama'});
+ await welcome.getByRole('button',{name:/Choose a starting point/}).click();
  const question = page.getByRole('region',{name:'Where do you want to start?'});
  await question.waitFor();
  assert.equal(await question.getByRole('heading',{name:'Where do you want to start?',exact:true}).count(), 1);
@@ -153,25 +154,28 @@ try {
  assert.match(page.url(), /#\/$/);
  assert.equal(await question.count(), 0);
  assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-start')), 'play');
+ assert.equal(await page.getByRole('main').getAttribute('aria-label'), 'Panorama');
+ assert.equal(await page.locator('.repeat-toggle[aria-pressed=true]').count(), 2);
+ await menu(page, 'Step by step');
  await page.reload();
  await wb.tile(0).waitFor();
  assert.equal(await question.count(), 0, 'The answered question stays away after a reload');
  assert.equal(await page.locator('.mission-rail.is-collapsed').count(), 1);
- results.push('First visit: the start question with three choices, one filled, no ticker and a collapsed rail; "Just let me play" opens the workbench, also after a reload');
+ results.push('Panorama welcome → Starting point → Just let me play returns to Panorama; step-by-step preference survives a reload');
 
  // Fresh start: only Genesis and the candidate; the single primary is Start demo.
  await wb.tile(0).waitFor();
  assert.equal(await wb.tiles().count(), 1);
  assert.equal(await page.locator('.next-block .btn-primary').count(), 1);
  const controls = page.getByRole('group',{name:'Mining controls'});
- assert.equal(await controls.getByRole('button',{name:'Auto-mine',exact:true}).getAttribute('aria-pressed'), 'false', 'Manual mining is the default');
+ assert.equal(await controls.getByRole('button',{name:'Auto-mine',exact:true}).getAttribute('aria-pressed'), 'false', 'Step by step starts with manual mining');
  assert.equal(await controls.getByRole('button',{name:'Start demo',exact:true}).count(), 1, 'Play and Repeat share one control group');
  const ticker = page.getByRole('button',{name:/^Leaderboard, 2 miners, leader fixture-alpha/});
  await ticker.waitFor();
  await ticker.click();
  await page.locator('section.pool-panel').waitFor();
  assert.match(page.url(), /#\/pool$/);
- await openTab(page, 'Workbench');
+ await openTab(page, 'Panorama');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
  assert.deepEqual(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.map(lane => lane.dataset.miner)), ['Hal','Dorian','Laszlo'], 'Default miners');
  assert.deepEqual(await page.getByRole('list',{name:'Wallets'}).locator('.wallets-card-nm').allInnerTexts(), ['Hal','Dorian','Laszlo','Alice','Bob','Chris'], 'Miners first, then the default wallets');

@@ -14,7 +14,7 @@ import './TopBar.css';
 // click calls onNavigate(view) and leaves the hash to the parent.
 const VIEWS = [
   { id: 'basics', label: 'Basics', href: '#/basics' },
-  { id: 'workbench', label: 'Workbench', href: '#/' },
+  { id: 'workbench', label: 'Panorama', href: '#/' },
   { id: 'hash-lab', label: 'Hash lab', href: '#/hash-lab' },
   { id: 'chain-lab', label: 'Chain lab', href: '#/chain-lab' },
   { id: 'pool', label: 'Leaderboard', href: '#/pool' },
@@ -69,7 +69,7 @@ function NavLinks({ view, onSelect, className }) {
 
 export function TopBar({
   view = 'workbench', onNavigate, coinName = 'powfyicoin', saveState = null,
-  theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, compact = false,
+  theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, onWelcome, steps, onToggleSteps, compact = false,
 }) {
   const [open, setOpen] = useState(false);
   const explaining = useHelpMode();
@@ -133,7 +133,7 @@ export function TopBar({
           <NavLinks view={view} onSelect={navigate} className="top-bar-tabs" />
         </nav>
       )}
-      {view === 'panorama' && <div id="pan-controls" />}
+      {view === 'workbench' && <div id="pan-controls" />}
       <div className="top-bar-end" ref={rootRef} onKeyDown={onKeyDown} onBlur={onBlur}>
         {/* Shown on touch screens only (TopBar.css): there a hint cannot open on hover. */}
         <button type="button" className="top-bar-more top-bar-explain" data-hint-help-toggle=""
@@ -154,12 +154,15 @@ export function TopBar({
                 <NavLinks view={view} onSelect={navigate} className="top-bar-menu-nav" />
               </nav>
             )}
-            <div className="top-bar-menu-section">
-              <a className="top-bar-item top-bar-panorama" href="#/panorama" {...hint('menu.panorama')}
-                aria-current={view === 'panorama' ? 'page' : undefined} onClick={() => close()}>
-                <Logo />Panorama
-              </a>
-            </div>
+            {(onWelcome || onToggleSteps) && <div className="top-bar-menu-section">
+              {onWelcome && <button className="top-bar-item" onClick={() => { close(); onWelcome(); }}>
+                <Logo />Welcome to Panorama
+              </button>}
+              {onToggleSteps && <button className="top-bar-item" aria-pressed={steps} {...hint('menu.steps')}
+                onClick={() => { close(); onToggleSteps(); }}>
+                {Icon.tour}Step by step<span className="top-bar-item-state">{steps ? 'on' : 'off'}</span>
+              </button>}
+            </div>}
             <div className="top-bar-menu-section">
               <button type="button" className="top-bar-item" {...hint('menu.settings')} onClick={() => { close(); onOpenSettings?.(); }}>
                 {Icon.settings}<span>Settings</span>

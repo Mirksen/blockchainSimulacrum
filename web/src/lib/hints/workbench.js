@@ -2,7 +2,7 @@
 import { statusSentence } from '../../components/workbench/blockView';
 
 export const WORKBENCH_HINTS = {
-  'lesson.copy': { text: 'Share the starting example. Answers and workbench data stay in this browser.' },
+  'lesson.copy': { text: 'Share the starting example. Answers and simulator data stay in this browser.' },
   'lesson.resume': { text: 'Open your next Basics scene with guidance and keep the starting point you chose.' },
   'lesson.labs': { text: 'Open four short experiments in English or German. Share the same challenge with a class, without an account.' },
   'lesson.questions': { text: 'Open an experiment directly. The links keep your starting choice and completed missions.' },
@@ -13,18 +13,18 @@ export const WORKBENCH_HINTS = {
   'next.signature-test': { title: 'Work cannot repair a signature', text: 'Re-mine this newest block to repair its hash. Its edited payment still has the old signature, so the chain stays invalid. No later blocks need repair; Undo restores the payment.' },
   // ---------- top bar ----------
   'nav.basics': { title: 'Basics', text: 'A short course in six scenes for anyone new to this: why digital money needs one shared list, what a hash is and how mining finds a valid hash. No prior knowledge needed.' },
-  'nav.workbench': { title: 'Workbench', text: 'The main simulator: a small blockchain that runs entirely in your browser. Mine blocks, send coins and try to cheat, and watch the chain catch it.' },
+  'nav.workbench': { title: 'Panorama', text: 'The main simulator: a small blockchain that runs entirely in your browser. Mine blocks, send coins and try to cheat, and watch the chain catch it.' },
   'nav.hash-lab': { title: 'Hash lab', text: 'The hash function on its own. Type any text and see its fingerprint change completely, then search for a number (nonce) that makes the fingerprint start with zeros.' },
   'nav.chain-lab': { title: 'Chain lab', text: 'Three toy blocks you edit by hand. Change old data, watch the links break and repair them by re-mining. Also: competing branches and payment proofs.' },
   'nav.pool': { title: 'Leaderboard', text: 'A shared scoreboard for everyone on this site. Blocks you mine under your name are sent there; the hash with the most leading zeros ranks highest.' },
   'menu.explain': on => ({ title: 'Explain mode', text: on
     ? 'Explain mode is on: tap any button, number or word to see what it means. Tap here or Done to use the simulator again.'
     : 'For touch screens. Turn it on, then tap any button, number or word to see what it means. Nothing you tap acts until you tap Done.' }),
-  'menu.more': { title: 'More', text: 'Open Panorama, change settings, choose a starting point or restart the simulation.' },
-  'menu.panorama': { title: 'Panorama', text: 'Watch miners race and follow payments into wallets. Panorama uses the same chain as the workbench.' },
-  'menu.reset': { title: 'Reset', text: 'Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; unfinished workbench steps restart, but an open question stays.' },
+  'menu.more': { title: 'More', text: 'Change settings, choose a starting point or restart the simulation.' },
+  'menu.steps': { title: 'Step by step', text: 'Pause automatic mining and payments and keep block details below the race. Missions use this setting.' },
+  'menu.reset': { title: 'Reset', text: 'Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; unfinished simulator steps restart, but an open question stays.' },
   'menu.start': { title: 'Starting point', text: 'Answer the first question again: start with the Basics course, skip its fingerprint scenes, or just play with the simulator. Completed missions stay completed.' },
-  'menu.tour': { title: 'Tour of the simulator', text: 'A five-stop tour of the workbench: the chain, the selected block, the next block, the mempool and the wallets. Nothing is changed or paused.' },
+  'menu.tour': { title: 'Tour of the simulator', text: 'A five-stop tour of Panorama: the chain, the selected block, the next block, the mempool and the wallets. Nothing is changed or paused.' },
   'menu.settings': { title: 'Settings', text: 'Coin name, mining difficulty, halving interval and target block time.' },
   'menu.sound': muted => ({ title: 'Sound', text: muted ? 'Sound is off. Turn it on to hear a short chime whenever a block is found.' : 'Plays a short chime whenever a block is found. Click to mute it.' }),
   'menu.theme': next => ({ title: next === 'light' ? 'Light theme' : 'Dark theme', text: `Switch to ${next === 'light' ? 'light' : 'dark'} colors. Nothing else changes.` }),
@@ -86,7 +86,7 @@ export const WORKBENCH_HINTS = {
   'block.tx-in': { title: 'In (inputs)', text: 'The earlier coins this payment spends, each used up completely, with their owner and the block they came from.' },
   'block.tx-out': { title: 'Out (outputs)', text: 'The new coins this payment creates: one for the recipient, usually one for change back to the sender. The difference between the total input and output values is the fee paid to the miner.' },
   'block.txid': { title: 'TXID', text: 'Transaction ID: the double SHA-256 hash of the transaction’s bytes. Later payments refer to a coin by this ID plus its output number.' },
-  'block.tx-proof': { title: 'Prove inclusion', text: 'Open a copy of this transaction and its mined block in Chain lab. Follow its Merkle path to the header, then edit a hash to see why the proof fails. Your workbench stays unchanged.' },
+  'block.tx-proof': { title: 'Prove inclusion', text: 'Open a copy of this transaction and its mined block in Chain lab. Follow its Merkle path to the header, then edit a hash to see why the proof fails. Your simulation stays unchanged.' },
   'block.tx-raw': { title: 'Scripts, signature and raw bytes', text: 'The technical view: the scripts that lock and unlock the coins, the digital signature that proves the owner agreed, and the transaction as raw bytes.' },
 
   // ---------- next block card ----------

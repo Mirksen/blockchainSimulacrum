@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { BlockModel } from './workbench/BlockModel';
 import './StartChoice.css';
 
-// The first-visit question (lib/startChoice.js). Rendered as the main content of the
+// The Starting point question (lib/startChoice.js). Rendered as the main content of the
 // `start` view, not as a dialog: it takes no focus and traps nothing, so the top bar
 // and the missions stay usable. The menu item Starting point opens it again.
 const QUESTIONS = [
@@ -16,7 +16,7 @@ const QUESTIONS = [
 const CHOICES = [
   { id: 'new', title: 'Hashes are new to me', text: 'Start with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.' },
   { id: 'hash', title: 'I know what a hash is', text: 'Skip the two fingerprint exercises and try finding a hash that starts with zero.' },
-  { id: 'play', title: 'Just let me play', text: 'Go straight to the workbench to mine blocks and send coins.' }
+  { id: 'play', title: 'Just let me play', text: 'Mine blocks and send coins in Panorama without mission guidance.' }
 ];
 
 function ChoiceArrow() {

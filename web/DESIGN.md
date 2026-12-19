@@ -30,8 +30,8 @@ missing:
 3. **Calm means meaning.** Color, glow and motion carry a statement (a miner,
    a broken link, a running race) or are absent. Intact states are neutral;
    color appears when something needs attention.
-4. **Everything at once, nothing squeezed.** The workbench shows the whole
-   simulation on one screen without hunting through dialogs, and every card
+4. **Everything at once, nothing squeezed.** Panorama shows mining and payments
+   together, with block details on demand, and every card
    is as tall as its content.
 5. **Honest about the model.** The coin is virtual, there is no network, a
    reset starts over. The UI says so where it matters and never claims more
@@ -94,15 +94,15 @@ for fun: nothing is at stake", not "Back this miner".
 
 ## Information architecture
 
-- **Top bar:** the logo and wordmark link home to Workbench (`#/`) without resetting the chain. Starting point reopens the initial question. Navigation follows with **Basics · Workbench · Hash lab · Chain lab ·
-  Leaderboard**, and an overflow menu. Panorama leads on desktop, after the
-  folded navigation on phones. Settings, Starting point and the tour form one
+- **Top bar:** the logo and wordmark link home to Panorama (`#/`) without resetting the chain. Navigation follows with **Basics · Panorama · Hash lab · Chain lab ·
+  Leaderboard**, folded into the menu on phones. Free players can reopen
+  Welcome to Panorama or select Step by step from the menu. Settings, Starting point and the tour form one
   group, sound, theme and usage sharing another. Reset sits beside the virtual
   coin and save note, never at initial focus (`TopBar.jsx`, `TopBar.test.jsx`);
   the leaderboard ticker runs directly below it, except on the start question
   and in Basics, where nothing competes with the one idea on screen. The chain
   status is not repeated here (Mirko, 2026-11-03): it lives once, on the chain.
-- **A first visit starts with one question** (Mirko, 2026-11-16): "Where do
+- **Starting point** (`#/start`) asks "Where do
   you want to start?" with three statements a visitor recognizes themselves
   in, never level labels: "Hashes are new to me" (the Basics course from its
   first scene, plain words), "I know what a hash is" (the two fingerprint
@@ -112,19 +112,17 @@ for fun: nothing is at stake", not "Back this miner".
   top bar stays usable and a deep link is never redirected. The answer sets
   where the track starts and the tone of its texts, not a separate interface,
   and can be changed any time under Starting point: a new answer replaces the
-  skips of the earlier one, completed missions stay done. A visitor returning to the root with guided Basics partially completed
-  sees **Resume Basics** and the next scene title above the starting choices.
-  Other returning visitors land on the workbench. **Try a question** offers
+  skips of the earlier one, completed missions stay done. With guided Basics partially completed,
+  **Resume Basics** and the next scene title appear above the starting choices. **Try a question** offers
   direct links without changing the learner’s starting choice or skips.
 - **Basics is the course before the simulator** (see
   [Basics course](#basics-course)): six scenes in their own view.
-- **Workbench is the simulator.** It shows the
+- **Panorama is the only simulator.** It shows the
   whole simulation at once:
   1. **Mission rail** on the left (collapsible).
   2. **Chain band** across the full width of the main column.
-  3. **Card grid** below: the Block card with its transactions fills the left
-     half; Next block sits top right, Mempool and Wallets under it. Activity
-     takes a last row on tall screens.
+  3. **Card grid** below: Next block, Mempool and Wallets. In step-by-step
+     exercises, the selected block stays below them. Activity follows on tall screens.
 - **No separate pages for race or missions.** The race lives in the Next
   block card; missions live in the rail and point at the part of the
   workbench they need. The Basics scenes are the exception: they come before
@@ -180,7 +178,7 @@ for fun: nothing is at stake", not "Back this miner".
 Features that reached master during the workshop get these places (lead
 decision, 2026-10-27):
 
-- **Leaderboard** is the fourth tab: Workbench · Hash lab · Chain lab ·
+- **Leaderboard** is the last tab: Basics · Panorama · Hash lab · Chain lab ·
   Leaderboard. The labs and the board are views behind the tabs, not dialogs;
   the tab is in the URL (`#/hash-lab`, `#/chain-lab`, `#/pool`).
 - **Miner name** (Mirko, 2026-11-01): the strip at the top of the Next block
@@ -252,7 +250,7 @@ decision, 2026-10-27):
   block time) move into a "Settings" dialog in the overflow menu; difficulty
   also stays in the Next block card.
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
-  opt-out, not opt-in). A first visit shows a small notice at the bottom left on desktop and in the page flow on narrow screens: "This site counts usage", what is and is not sent, a link to the
+  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open, otherwise at the bottom left on desktop and in the page flow on narrow screens: "This site counts usage", what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
   (Mirko, 2026-11-04: OK is the suggested answer, opting out stays one click and
   needs no extra menu). Both answers are saved and the notice does not return. It is nonmodal. On desktop, if it covers an outside keyboard target, it switches to the opposite
@@ -274,13 +272,13 @@ decision, 2026-10-27):
   `ParticipantDetailsModal.jsx`, `TransactionDetailsModal.jsx` and
   `BlockDetailsModal.jsx`; checked by `TransactionDetailsModal.test.jsx` and
   `scripts/panorama.acceptance.mjs`.
-- **Fresh start:** before the demo is set up, the chain band shows only
+- **Fresh start in Step by step:** before the demo is set up, the chain band shows only
   Genesis and the candidate, and the single primary in the Next block card
   is "Start demo". Like every Play it mines one block (Mirko, 2026-11-03): #1,
   then its reward goes to the other wallets as transfers that wait in the
   mempool for #2.
 - **Stop mining** is the Pause action of the running race; Auto-mine is the Repeat toggle joined to Play/Pause in the Next block card.
-  **Auto-mine is a setting, not a start** (Mirko, 2026-11-02): it starts off and never
+  **Auto-mine is a setting, not a start** (Mirko, 2026-11-02): it starts on in free play and off in lessons. It never
   starts or stops a search by itself. Play ("Mine block", or "Start demo" on a fresh chain)
   starts a run; with Auto-mine on, each found block starts the next one after a short
   pause, and Pause stays the primary between blocks. Turning it off lets the active
@@ -293,12 +291,12 @@ decision, 2026-10-27):
   name stays "Auto-mine" or "Auto-transact"). On takes the look of the action it joins
   (Mirko, 2026-11-03): beside Mine block it uses the same filled accent as Mine block, and the joined
   pair glows; beside the tinted New transaction it is tinted. An inset seam separates the two.
-- **Auto-transact** starts off. Its Repeat toggle is joined to the right of "New
+- **Auto-transact** follows the same initial setting. Its Repeat toggle is joined to the right of "New
   transaction" in the Mempool header, in the same form as Auto-mine beside Mine block, and
   explains its behavior on hover. It fills only an empty mempool with eight sample
   transfers, waits while a candidate is being mined, and keeps existing transfers
   when switched off.
-  A fresh unfunded chain waits for a mining reward. Reset turns both repeats off.
+  A fresh unfunded chain waits for a mining reward. Restart chain restores the initial repeats.
 - **Live zero bars** show the highest observed zero count from the last second,
   including peaks between rendered frames. New highs rise promptly; older highs
   settle to the highest younger result with a 360 ms ease-out. The current hash
@@ -357,7 +355,7 @@ decision, 2026-10-27):
   block on the right, then the **open candidate** "#N next · k tx waiting".
 - **Press the open block to start.** The play mark sits on the lid, never on a
   sealed block. A click, tap or keyboard activation runs the card’s action:
-  Start demo on a fresh Workbench, otherwise Mine block. Auto-mine keeps its
+  Start demo on a fresh step-by-step chain, otherwise Mine block. Auto-mine keeps its
   setting. During mining, between Auto rounds and during repairs the candidate
   is read-only. Reduced motion keeps the color change without moving the lid.
   Sealed blocks still open for inspection. See `ChainBand.jsx`, `ChainTimeline.jsx`,
@@ -539,7 +537,7 @@ uses fixtures for populated records.
   screens. On smaller screens, Hide missions returns to free play; closing
   the task sheet alone keeps guidance enabled. Opening or closing missions
   preserves progress.
-- **The start question replaces the first-visit invitation.** Choosing a
+- **Starting point is optional.** Choosing a
   guided start expands the rail and opens the first scene directly; a
   learner never has to look for where a mission happens.
 - **Free play suggests a goal once.** While the rail is collapsed and was
@@ -791,13 +789,13 @@ it; type size never changes with the viewport.
 
 | Viewport | Behavior |
 |---|---|
-| ≥ 1200 wide and ≥ 830 tall | Fills the screen without scrolling. Extra height goes to lists (wallets, mempool), extra width to more block tiles in view and to cards; never to empty padding. |
-| ≥ 1100 tall | The Activity card appears as row 3 and takes the height lists cannot fill. |
+| ≥ 1180 wide | Three cards across. Scroll the page for extra rows and rule explanations, not a nested grid. |
+| ≥ 1100 tall | In Step by step the Activity card appears after the selected block. |
 | ≥ 2200 wide | Content capped at ~2160 px and centered; the background continues. |
 | < 830 tall (e.g. 1366 × 657) | The page scrolls vertically; cards keep their density instead of squeezing. |
-| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; tiles keep their width; the row scrolls sideways. Below 1200 the Block card stays left and Next block, Mempool and Wallets stack on the right; the page scrolls. |
-| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of small purple blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and short key figures above it. A tap holds a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. Then Next block, Mempool, Block and Wallets, one under the other. |
-| < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool, Block, Wallets. The race sits directly under the chain. |
+| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; tiles keep their width; the row scrolls sideways. Below 1180 the race spans Mempool and Wallets. |
+| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and short key figures above it. A tap inspects a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
+| < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
 No size scrolls sideways.
@@ -882,8 +880,8 @@ Rules for every workbench component (`src/components/workbench/`):
   focuses the current view without changing experiments. Explaining bubbles remain
   hoverable; Escape dismisses chain explanations while preserving keyboard position.
 - Accent labels use dark ink on orange in dark mode and white on graphite in
-  light mode. Workbench keeps its denser layout, but switching from Panorama
-  to Workbench or its tour must not change the palette.
+  light mode. Changing the theme updates Panorama and all learning views and survives
+  a reload where storage is available (`App.jsx`, `scripts/panorama.acceptance.mjs`).
 
 - `src/__tests__/designTokens.test.js` fails on any color literal (hex,
   `rgb()`, `hsl()`) outside `src/styles/tokens.css`.
@@ -936,8 +934,12 @@ looking.
 
 ## Panorama
 
-Open Panorama from Starting point or the menu. The route `#/panorama` shares
-the workbench session, saved chain, miner identity and verified leaderboard.
+`/`, `#/` and the existing `#/panorama` bookmark open the same simulator.
+`App.jsx` retains `workbench` as the internal mission and analytics ID. In free
+play the welcome shows the latest block, the target, public name and a link
+to Starting point. Closing it dismisses it for this visit. Don’t show again
+persists locally; the menu can reopen it. Nothing mines on arrival. Check
+`AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
 At desktop widths the chain spans the race, mempool and wallets, in that order.
 Opening a sealed block places the inspector over the desk. The disc makes a
 half turn on entry and reverses on dismissal. On phones the inspector gives the
@@ -946,7 +948,11 @@ needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
 
-Both Auto settings start selected for an idle visit. The first search needs a
+In free play both Auto settings start selected for an idle visit. The optional
+Step by step setting, missions and the tour start with repeats off and keep the
+selected block in view below the same three cards for inspection, edits and
+repair (`Workbench.jsx`, `Panorama.jsx`, `scripts/mining-feedback.acceptance.mjs`,
+`scripts/tour.acceptance.mjs`). The first search needs a
 deliberate start. The first unfunded block contains just its reward. During a
 search the moving light crosses one segment per target zero. The sealed strip
 counts the actual leading zeros in the stored hash. A find appears immediately

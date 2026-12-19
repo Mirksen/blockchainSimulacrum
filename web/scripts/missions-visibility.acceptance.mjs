@@ -83,7 +83,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
   const errors = [];
   const local = isLocal(baseURL);
   // A first visit with empty storage (or blocked storage), at `path` of the site.
-  const visit = async ({ width = 1440, storageBlocked = false, path = '/' } = {}) => {
+  const visit = async ({ width = 1440, storageBlocked = false, path = '/#/start' } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
     contexts.push(context);
     // All remote endpoints are synthetic/refused. These scenarios never write live data.
@@ -103,7 +103,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     return page;
   };
   try {
-    // A first visit asks where to start: at five widths in both themes, without focus theft,
+    // Starting point: at five widths in both themes, without focus theft,
     // overflow, ticker or simulator; leaving the page on the question asks again next time.
     for (const theme of ['dark', 'light']) {
       for (const width of [320, 390, 768, 1200, 1440]) {
@@ -113,7 +113,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         if (theme === 'light') await menu(page, 'Light theme');
         await expectCollapsed(page);
         assert.equal(await page.getByRole('main').getAttribute('aria-label'), 'Start');
-        assert.equal(new URL(page.url()).hash, '', 'The question keeps the address');
+        assert.equal(new URL(page.url()).hash, '#/start', 'The question keeps the address');
         assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0, 'No ticker on the question');
         assert.equal(await page.getByRole('button', { name: 'Start demo', exact: true }).count(), 0, 'The question replaces the simulator');
         for (const id of ['new', 'hash', 'play']) {
@@ -129,7 +129,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         await page.context().close();
       }
     }
-    results.push('Start question: first visits at five widths in both themes, collapsed rail, no ticker, focus theft or overflow; unanswered it returns after a reload');
+    results.push('Starting point: direct visits at five widths in both themes, collapsed rail, no ticker, focus theft or overflow; unanswered it returns after a reload');
 
     // Each answer: stored, its skips applied, and the learner lands on the course or the workbench.
     const courseChoices = local ? ['hash', 'new'] : ['hash'];
@@ -156,7 +156,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0);
         await choice(page, 'play').click();
         await page.waitForURL(/#\/$/);
-        await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
+        await page.getByRole('dialog', { name: 'Welcome to Panorama' }).waitFor();
         assert.equal(await stored(page, START), 'play');
         assert.deepEqual((await storedProgress(page)).skipped, PLAY_SKIPS, 'A new answer replaces the skips of the earlier one');
       }
@@ -170,8 +170,12 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       const page = await visit({ width });
       await choice(page, 'play').click();
       await page.waitForURL(/#\/$/);
+      const welcome = page.getByRole('dialog', { name: 'Welcome to Panorama' });
+      await welcome.getByRole('checkbox').check();
+      await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+      await menu(page, 'Step by step');
       await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-      assert.deepEqual([await stored(page, START), await stored(page, SEEN)], ['play', '1']);
+      assert.equal(await stored(page, START), 'play');
       assert.deepEqual(await storedProgress(page), progressBefore('copy-problem', { skipped: PLAY_SKIPS }),
         'Free play starts at the first workbench mission');
       await page.reload();
@@ -197,7 +201,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       assert.equal(await suggestion.count(), 0, 'No second suggestion after a reload');
       assert.deepEqual(await storedProgress(page), progress);
       // Every view stays available and keeps the neutral missions entry.
-      for (const name of ['Hash lab', 'Chain lab', 'Leaderboard', 'Basics', 'Workbench']) {
+      for (const name of ['Hash lab', 'Chain lab', 'Leaderboard', 'Basics', 'Panorama']) {
         await navigate(page, name);
         await expectCollapsed(page);
       }
@@ -226,30 +230,30 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     assert.match(linked.url(), /#\/pool\/fixture-miner$/);
     await linked.goto('about:blank');
     await linked.goto(baseURL);
-    await question(linked).waitFor();
+    const intro = linked.getByRole('dialog', { name: 'Welcome to Panorama' });
+    await intro.waitFor();
     assert.deepEqual([await stored(linked, START), await stored(linked, SEEN)], [null, null]);
-    // Earlier visitors are not asked: the earlier invitation's flag, or completed or skipped missions.
-    const reloadsTo = async (key, value, expectQuestion) => {
+    // Neither old flags nor existing progress divert a home visit to another simulator.
+    const reloadsToPanorama = async (key, value) => {
       await linked.evaluate(({ key, value }) => {
         localStorage.clear();
         if (key) localStorage.setItem(key, value);
       }, { key, value });
       await linked.reload();
-      if (expectQuestion) await question(linked).waitFor();
-      else await linked.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-      assert.equal(await question(linked).count(), expectQuestion ? 1 : 0, `${key} ${value}`);
+      await intro.waitFor();
+      assert.equal(await question(linked).count(), 0, `${key} ${value}`);
     };
-    await reloadsTo(SEEN, '1', false);
-    await reloadsTo(PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), completed: ['copy-problem'] }), false);
-    await reloadsTo(PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), skipped: ['see-a-fingerprint'] }), false);
-    await reloadsTo(null, null, true);
+    await reloadsToPanorama(SEEN, '1');
+    await reloadsToPanorama(PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), completed: ['copy-problem'] }));
+    await reloadsToPanorama(PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), skipped: ['see-a-fingerprint'] }));
+    await reloadsToPanorama(null, null);
     await linked.context().close();
     results.push('Start question: deep links to the Hash lab and a miner profile open as linked and keep the question for later; the earlier invitation flag or earned or skipped missions skip it');
 
     // Blocked storage: every answer still works for this visit, and nothing can be remembered.
     const blocked = await visit({ width: 390, storageBlocked: true });
     await choice(blocked, 'play').click();
-    await blocked.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
+    await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
     await access(blocked).click();
     await blocked.getByRole('button', { name: 'Close missions', exact: true }).click();
     await hide(blocked).click();
@@ -266,7 +270,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     }
     await blocked.goto('about:blank');
     await blocked.goto(baseURL);
-    await question(blocked).waitFor();
+    await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).waitFor();
     await blocked.context().close();
     assert.deepEqual(errors, []);
     results.push('Start question: blocked storage lets "Just let me play" and the course answers work for the visit; the next visit asks again');

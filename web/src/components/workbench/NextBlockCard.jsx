@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { CoachMark } from './CoachMark';
 import { CreateNameForm } from './CreateNameForm';
 import { RepeatToggle } from './RepeatToggle';
@@ -9,10 +9,12 @@ import './NextBlockCard.css';
 import { formatAmount, issueText } from './blockView';
 import { Avatar as Initial } from './blockParts';
 import { minerColor } from './minerDetailsModel';
-import { MinerPopover, StreamWall } from './MinerDetails';
 import { SLOW_MS } from '../../lib/powSearch';
 import { useMiningShortcut } from '../../lib/miningShortcut';
 import { hint, term } from '../../lib/hints';
+
+const MinerPopover = lazy(() => import('./MinerDetails').then(module => ({ default: module.MinerPopover })));
+const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default: module.StreamWall })));
 
 // Next block card (web/DESIGN.md, "Card grid" and "Interaction patterns").
 // One filled primary per mode:
@@ -315,10 +317,10 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
                 </div>
               </div>
               {open && (
-                <MinerPopover miner={miner} miners={miners} progress={perMiner?.[miner.name]} difficulty={d} onShare={onShare}
+                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={perMiner?.[miner.name]} difficulty={d} onShare={onShare}
                   onOpenDetails={onOpenMiner} onClose={() => setEditing(null)}>
                   {onRenameMiner && <MinerNameField key={miner.name} miner={miner} onRename={onRenameMiner} onDone={() => setEditing(null)} />}
-                </MinerPopover>
+                </MinerPopover></Suspense>
               )}
               </div>
             );
@@ -385,8 +387,8 @@ function LiveRace({ miners, race, index, difficulty, target, backedMiner, coach,
                 backed={backedMiner === miner.name} open={open === miner.name}
                 onOpen={onShare || onOpenMiner ? () => setOpen(current => (current === miner.name ? null : miner.name)) : undefined} />
               {open === miner.name && (
-                <MinerPopover miner={miner} miners={miners} progress={race?.perMiner?.[miner.name]} difficulty={difficulty}
-                  onShare={onShare} onOpenDetails={onOpenMiner} onClose={() => setOpen(null)} />
+                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={race?.perMiner?.[miner.name]} difficulty={difficulty}
+                  onShare={onShare} onOpenDetails={onOpenMiner} onClose={() => setOpen(null)} /></Suspense>
               )}
             </div>
           ))}
@@ -399,7 +401,7 @@ function LiveRace({ miners, race, index, difficulty, target, backedMiner, coach,
         <button type="button" className="next-block-new" aria-pressed={wall} onClick={() => setWall(on => !on)}
           {...hint('next.all-streams', wall)}>{wall ? 'Hide streams' : 'All streams'}</button>
       </div>
-      {wall && <StreamWall miners={miners} perMiner={race?.perMiner} difficulty={difficulty} onShare={onShare} onOpenDetails={onOpenMiner} />}
+      {wall && <Suspense fallback={null}><StreamWall miners={miners} perMiner={race?.perMiner} difficulty={difficulty} onShare={onShare} onOpenDetails={onOpenMiner} /></Suspense>}
     </div>
   );
 }

@@ -189,11 +189,11 @@ export async function verifyMissions(page, output) {
   assert.equal(await comparison.count(), 0, 'Reset clears the App recap as well as the mounted lab');
   // Progress and the chain live in this browser: a reload keeps both; Reset starts the chain over.
   const wb = workbench(page);
-  await openTab(page, 'Workbench');
+  await openTab(page, 'Panorama');
   const tilesBefore = await wb.tiles().count();
   await page.reload();
   await done(7).waitFor();
-  await openTab(page, 'Workbench');
+  await openTab(page, 'Panorama');
   await wb.tile(tilesBefore - 1).waitFor();
   assert.equal(await wb.tiles().count(), tilesBefore, 'A reload restores the saved chain');
   assert.equal(await page.getByRole('button', { name: 'Start demo', exact: true }).count(), 0, 'A restored demo needs no new start');
@@ -217,7 +217,7 @@ export async function verifyMissions(page, output) {
   await applyIdea(page, 'change-the-past');
   await done(8).waitFor();
   assert.deepEqual(await completed(), firstIds(8));
-  await openTab(page, 'Workbench');
+  await openTab(page, 'Panorama');
 
   // Send your first coin needs funded wallets: set up the demo, then Show me marks New transaction.
   // Start demo mines #1; one Mining click confirms the transfers that fund the wallets.

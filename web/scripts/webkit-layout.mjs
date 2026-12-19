@@ -77,6 +77,7 @@ const firstVisit = async (context, label) => {
   page.on('pageerror', error => errors.push(error.message));
   await isolateNetwork(page);
   await page.goto(baseURL);
+  await page.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: /Choose a starting point/ }).click();
   const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
   await question.waitFor();
   // A configured build asks about usage sharing first; answer it so it covers nothing.

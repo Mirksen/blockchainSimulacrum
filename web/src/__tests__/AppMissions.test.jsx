@@ -98,6 +98,7 @@ beforeEach(() => {
   // A returning visitor who answered the start question with "Just let me play"
   // (the first visit itself: AppStart.test.jsx).
   localStorage.setItem(START_KEY, 'play');
+  localStorage.setItem('proofofwork-step-by-step', '1');
   history.replaceState(null, '', '/');
   vi.stubGlobal('requestAnimationFrame', callback => callback());
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
@@ -241,7 +242,8 @@ describe('optional missions in App', () => {
   it('keeps controls usable for this visit when storage is blocked', async () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError'); });
     render(<App />);
-    // Nothing remembers an answer, so the visit counts as a first one.
+    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    fireEvent.click(within(welcome).getByRole('button', { name: /Choose a starting point/ }));
     expect(startQuestion()).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Just let me play/ }));
     expect(startQuestion()).toBeNull();

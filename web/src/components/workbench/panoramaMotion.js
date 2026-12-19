@@ -1,4 +1,4 @@
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => !Element.prototype.animate || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const center = element => {
   const box = element.getBoundingClientRect();
   return [box.x + box.width / 2, box.y + box.height / 2];

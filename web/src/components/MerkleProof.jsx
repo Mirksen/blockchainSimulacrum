@@ -96,7 +96,7 @@ export function MerkleProof({ onLessonEvent, coach = null, source = null, onUseE
     verdict = result.malformed.what === 'txid' ? 'The transaction ID must contain 64 hexadecimal characters.'
       : `The sibling at level ${result.malformed.level} is not a 64-character hash, so level ${result.failedAt} cannot be computed.`;
   } else if (source && result.computedRoot === source.treeRoot && source.treeRoot !== source.root) {
-    verdict = 'The copied transactions produce a different root from the mined header. Reset proof cannot undo an edit made in the workbench.';
+    verdict = 'The copied transactions produce a different root from the mined header. Reset proof cannot undo an edit made in Panorama.';
   } else verdict = `The proof fails at level ${result.failedAt}. From there the computed hashes differ from the block’s tree, and the computed root does not match the header’s merkle root.`;
 
   return <section className="merkle-proof" aria-labelledby={`${id}-title`}>
@@ -105,14 +105,14 @@ export function MerkleProof({ onLessonEvent, coach = null, source = null, onUseE
       <button type="button" className="btn btn-default" {...hint(source ? 'lab.merkle.reset-proof' : 'lab.merkle.reset')} onClick={reset}>{source ? 'Reset proof' : 'Reset example'}</button>
     </header>
 
-    {source && <section className="merkle-proof-source" aria-label="Workbench block copy">
+    {source && <section className="merkle-proof-source" aria-label="Panorama block copy">
       <h3>Your block #{source.blockIndex} · {count(size, 'transaction')}</h3>
-      <p>This copy keeps the header and transactions as they were when you opened it. Edits here leave your workbench unchanged.</p>
+      <p>This copy keeps the header and transactions as they were when you opened it. Edits here leave your simulation unchanged.</p>
       <div className="merkle-proof-source-actions">
-        {onBack && <button type="button" className="btn btn-default" onClick={onBack}>Back to workbench</button>}
+        {onBack && <button type="button" className="btn btn-default" onClick={onBack}>Back to Panorama</button>}
         {onUseExample && <button type="button" className="btn btn-transparent" onClick={onUseExample}>Use example block</button>}
       </div>
-      {source.treeRoot !== source.root && <p className="merkle-proof-negative">These transactions no longer match the mined header’s Merkle root. An edit in the workbench changed the block after mining. Reset proof restores this copy, not the original block.</p>}
+      {source.treeRoot !== source.root && <p className="merkle-proof-negative">These transactions no longer match the mined header’s Merkle root. An edit in Panorama changed the block after mining. Reset proof restores this copy, not the original block.</p>}
       {(!source.headerHashValid || !source.workValid) && <p className="merkle-proof-negative">The copied header does not match its stored block hash or proof-of-work target. Inclusion alone does not make this block valid.</p>}
     </section>}
     <div className={`merkle-proof-controls${source ? ' is-workbench' : ''}`}>
@@ -197,6 +197,6 @@ export function MerkleProof({ onLessonEvent, coach = null, source = null, onUseE
       <strong>{result.valid ? 'Inclusion proven' : 'Inclusion not proven'}</strong> · {verdict}</p>
     {edited && <p className="merkle-proof-hint">An edit changes one hash; every level above it changes too. {source ? 'Reset proof restores the copied transaction and siblings.' : 'Reset example restores the block’s own proof.'}</p>}
 
-    <p className="merkle-proof-note">Hashes are shown byte-reversed, like block explorers; each level is the double SHA-256 of its two children in internal byte order. An odd level pairs its last hash with itself. {source ? 'These are your simulated transactions. A matching proof demonstrates inclusion only; it does not check signatures, balances or network consensus. Nothing here changes your workbench, wallets or mining pool.' : 'The payment texts are toy records, not signed transactions; this experiment never changes your simulator, wallets or mining pool.'}</p>
+    <p className="merkle-proof-note">Hashes are shown byte-reversed, like block explorers; each level is the double SHA-256 of its two children in internal byte order. An odd level pairs its last hash with itself. {source ? 'These are your simulated transactions. A matching proof demonstrates inclusion only; it does not check signatures, balances or network consensus. Nothing here changes your simulation, wallets or mining pool.' : 'The payment texts are toy records, not signed transactions; this experiment never changes your simulator, wallets or mining pool.'}</p>
   </section>;
 }

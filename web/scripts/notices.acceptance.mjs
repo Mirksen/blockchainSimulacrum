@@ -37,7 +37,7 @@ export async function verifyNoticeLifetime(browser, baseURL, output) {
     await note.waitFor({ state: 'detached' });
     assert.equal(await page.getByRole('complementary', { name: 'What changed' }).count(), 0, 'Expired notes release footer space');
     await page.getByRole('link', { name: 'Hash lab', exact: true }).click();
-    await page.getByRole('link', { name: 'Workbench', exact: true }).click();
+    await page.getByRole('link', { name: 'Panorama', exact: true }).click();
     assert.equal(await page.getByRole('complementary', { name: 'What changed' }).count(), 0, 'Lab navigation does not revive an expired note');
     await page.setViewportSize({ width: 390, height: 844 });
     await settle(page);

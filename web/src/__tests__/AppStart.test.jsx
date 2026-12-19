@@ -68,12 +68,43 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-describe('first visit', () => {
+describe('Panorama home', () => {
+  it.each(['/', '/#/', '/#/panorama'])('starts at %s with the same welcome, without changing progress', path => {
+    history.replaceState(null, '', path);
+    render(<App />);
+    expect(main().getAttribute('aria-label')).toBe('Panorama');
+    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    expect(startQuestion()).toBeNull();
+    expect(localStorage.getItem(START_KEY)).toBeNull();
+    fireEvent.click(within(welcome).getByRole('button', { name: /Choose a starting point/ }));
+    expect(startQuestion()).toBeTruthy();
+    expect(location.hash).toBe('#/start');
+  });
+
+  it('restores graphite on reload and lets a returning player reopen the welcome', () => {
+    localStorage.setItem(START_KEY, 'play');
+    render(<App />);
+    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    fireEvent.click(within(welcome).getByRole('checkbox'));
+    fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
+    cleanup();
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Welcome to Panorama' }));
+    expect(screen.getByRole('dialog', { name: 'Welcome to Panorama' })).toBeTruthy();
+  });
+});
+
+describe('Starting point link', () => {
+  beforeEach(() => history.replaceState(null, '', '/#/start'));
   it('asks where to start, without rewriting the address, the ticker or a stored answer', () => {
     render(<App />);
     expect(startQuestion()).toBeTruthy();
     expect(main().getAttribute('aria-label')).toBe('Start');
-    expect(location.hash).toBe('');
+    expect(location.hash).toBe('#/start');
     expect(screen.queryByTestId('ticker')).toBeNull();
     expect(screen.queryByTestId('workbench')).toBeNull();
     expect(screen.queryByText('current')).toBeNull();
@@ -164,6 +195,8 @@ describe('returning visitors land on the workbench', () => {
     localStorage.setItem(RAIL, '0');
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, 3) }));
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
     fireEvent.click(screen.getByRole('button', { name: 'Resume Basics · Guess a fingerprint' }));
     expect(counted('start_chosen')).toEqual([{ choice: 'resume' }]);
     await findCourse();
@@ -346,6 +379,7 @@ describe('opening the missions', () => {
 // this visit, nothing for stored, migrated or skipped progress.
 describe('counting the start and the missions', () => {
   it.each(['new', 'hash', 'play'])('counts the first answer %s once and no mission for its skips', async choice => {
+    history.replaceState(null, '', '/#/start');
     render(<StrictMode><App /></StrictMode>);
     expect(counted('start_chosen')).toEqual([]);
     choose({ new: 'Hashes are new to me', hash: 'I know what a hash is', play: 'Just let me play' }[choice]);
