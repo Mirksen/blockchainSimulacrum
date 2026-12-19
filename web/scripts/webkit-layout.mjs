@@ -108,6 +108,17 @@ const firstVisit = async (context, label) => {
   await page.getByRole('button', { name: /^Scene 6: / }).click();
   await page.getByRole('heading', { level: 2, name: 'Sealed pages', exact: true }).waitFor();
   await fits('Basics scene 6');
+  if (width < 768) {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto(new URL('/de/lessons/fork/', baseURL).href);
+    await page.locator('.prediction label').first().tap();
+    await page.locator('.prediction button').tap();
+    await page.getByRole('button', { name: 'Netzwerk abspielen' }).tap();
+    await page.getByLabel('Tempo', { exact: true }).waitFor();
+    const heights = await page.locator('.net-lab select').evaluateAll(fields => fields.map(field => field.offsetHeight));
+    assert.ok(heights.length >= 5 && heights.every(height => height >= 44), `Network touch targets: ${heights}`);
+    await fits('network replay');
+  }
   assert.deepEqual(errors, []);
   await context.close();
 };

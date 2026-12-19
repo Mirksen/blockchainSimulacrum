@@ -29,6 +29,14 @@
 .net-invite .btn { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-line); }
 .net-row > :first-child, .net-delays strong { margin-right: auto; }
 :is(#lesson .net-lab, .net-desk) :is(.btn, select) { padding-inline: var(--s-3); min-height: 44px; }
+/* WebKit's native menu can ignore min-height and shrink to a 23px target. */
+@media (forced-colors: none) {
+  :is(#lesson .net-lab, .net-desk) select:not([multiple]) {
+    appearance: none; padding-inline-end: 26px; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat;
+  }
+}
 .net-lab .btn:not(.btn-emphasized):hover:not(:disabled), .net-node:hover, .net-log button:hover { border-color: var(--blue); }
 .net-controls .btn-emphasized { min-width: 122px; }
 .net-controls .btn:not(.btn-emphasized) { min-width: 44px; font-size: 18px; }
