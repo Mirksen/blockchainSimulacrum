@@ -19,12 +19,11 @@
 .block-base, .block-body, .block-lid, .block-light {
   position: absolute; inset: 0; background: center / 100% 100% no-repeat;
 }
-.block-base { background-image: url('./base.webp'); filter: drop-shadow(0 3px 3px var(--shadow)); }
+.block-base { background-image: url('./base-chalk.webp'); filter: drop-shadow(0 3px 3px var(--shadow)); }
 .block-body { background-image: url('./body.webp'); }
-.block-lid { background-image: url('./lid.webp'); }
-/* Light theme: satin graphite base and lid, rendered with the same camera. */
-html[data-theme="light"] .block-base { background-image: url('./base-graphite.webp'); }
-html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp'); }
+.block-lid { background-image: url('./lid-chalk.webp'); }
+html[data-theme="light"] .block-base { background-image: url('./base-slate.webp'); }
+html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp'); }
 .block-stamp {
   position: absolute; width: 37.88%; left: 50%; top: var(--ring); aspect-ratio: 1;
   translate: -50% -50%; scale: 1 .936; transform: scaleY(.55); display: grid;
@@ -66,7 +65,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
   }
 }
 
-/* Light reflected by the porcelain, the moving filament and the seam.
+/* Light reflected by the housing, the moving filament and the seam.
    Unlit blocks never request a light pass or allocate particle elements. */
 :is(.is-mining, .is-found, .wb-found-cube) .block-light {
   background-image: url('./light.webp'); mix-blend-mode: screen;
