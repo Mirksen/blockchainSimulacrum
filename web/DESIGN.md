@@ -347,8 +347,15 @@ decision, 2026-10-27):
   The model is assembled from three transparent Blender renders and a light pass. During the search,
   the candidate has an open lid and no seal. Its ring indicates activity, never
   a percentage. On acceptance the body and lid settle and the actual stored hash
-  stamps the block. The orange ring, sparks, link and short hash briefly light up
-  in sequence. Polar fills the tile at a 15° angle, with miner and hash on the dark
+  stamps the block. The orange ring, sparks and link briefly light up in sequence.
+  In the wide and compact band, “Found!” dissolves into pixels after 1.55 s.
+  The winner's name moves into the byline. Small trails lead from the lit segments
+  to the visible leading zeros as the rest of the hash appears. Only a fresh find
+  starts this transition; a fast next block can arrive while it finishes. Reduced
+  motion switches directly to the details. See `BlockAssembly.jsx`, `PixelTrail.jsx`
+  and `BlockAssembly.css`; check `BlockLights.test.jsx` and `scripts/panorama.acceptance.mjs`.
+  Review the name and zero paths at both sizes visually.
+  Polar fills the tile at a 15° angle, with miner and hash on the dark
   front panel. The fixed display and seal colors use the same tokens in both
   themes. The dark theme shows the porcelain housing. The light theme swaps only the
   base and lid for satin graphite. All six 1280 × 1280 WebP passes use the same

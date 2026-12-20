@@ -144,7 +144,7 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
       <span className="chain-band-num" aria-hidden="true">#{view.index}<EpochMarks events={events} /></span>
       <button ref={face} type="button" className="chain-band-tile-face" aria-pressed={selected && pinned} aria-describedby={tipId}
         aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
-        <BlockModel hash={view.storedHash} winner={winner} />
+        <BlockModel hash={view.storedHash} winner={winner} previousMiner={!newest && state === 'ok' ? view.minerName : null} />
         <span className="chain-band-tile-top">
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
@@ -220,7 +220,7 @@ function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shad
       ) : null}
       <button type="button" className="chain-band-tile-face" aria-pressed={selected && pinned}
         aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
-        <BlockModel hash={view.storedHash} winner={winner} />
+        <BlockModel hash={view.storedHash} winner={winner} previousMiner={!newest && state === 'ok' ? view.minerName : null} />
         <span className="chain-band-tile-top">
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
