@@ -6,10 +6,14 @@
   overflow: hidden;
   font-family: var(--ui);
 }
-.nova-lit,
-.nova-token {
-  filter: drop-shadow(0 0 3px var(--nova-gold)) drop-shadow(0 0 8px var(--nova));
+.nova-lit { filter: drop-shadow(0 0 2px var(--nova-ember)); }
+.spark-layer {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  z-index: 5;
 }
+.nova-receipt, .pending-source { z-index: 6; }
 
 .nova-receipt:not([hidden]) {
   position: absolute;
@@ -63,18 +67,11 @@
   }
 }
 
-.nova-flight .nova-particle {
-  filter: drop-shadow(0 0 2.4px var(--nova-ember));
-}
-
 .pending-flights {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 38;
-}
-.pending-flights svg g {
-  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 var(--spark-blur, 7px) currentColor);
 }
 .pending-badge:not([hidden]) {
   position: fixed;
@@ -155,8 +152,11 @@ html[data-theme='light'] .pending-badge:not([hidden]) {
     display: none !important;
   }
 }
-.tx-hit {
-  filter: drop-shadow(0 0 3px currentColor);
+.tx-hit { stroke-width: 1.35px; }
+@media (max-width: 540px) {
+  .pending-source { max-width: 108px; padding-inline: 5px; font-size: 10px; }
+  .pending-badge:not([hidden]) { width: 117px; }
+  .nova-receipt:not([hidden]) { min-width: 102px; height: 36px; }
 }
 
 .light-tail {

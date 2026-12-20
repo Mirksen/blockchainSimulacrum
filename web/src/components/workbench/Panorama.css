@@ -110,8 +110,11 @@
 }
 .leaderboard-ticker-button .pan-success { position: absolute; left: 12%; max-width: 85%; z-index: 1; white-space: nowrap; overflow: hidden; }
 .pan-success strong { color: var(--proof-color); }
-.pan-sparks { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
-.pan-ember { position: absolute; top: 0; left: 0; pointer-events: none; aspect-ratio: 1; border-radius: 50%; background: var(--lamp-star); box-shadow: 0 0 5px 1px var(--lamp-spark); }
+.pan-ember {
+  position: absolute; top: 0; left: 0; pointer-events: none; height: 5px; border-radius: 70%;
+  background: linear-gradient(to bottom, var(--lamp-shine), var(--lamp-halo) 42%, transparent);
+  box-shadow: 0 -1px 3px var(--lamp-halo);
+}
 @media (max-width: 1179px) {
   .is-panorama .wb-main .wb-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .is-panorama .wb-grid > .wb-next { grid-column: 1/-1; }

@@ -212,7 +212,8 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   opacity: 1; box-shadow: 0 0 4px var(--lamp-fire), 0 0 9px var(--lamp-glow); filter: brightness(1.13);
 }
 :is(.chain-band-tile-face:hover, .chain-band-tile-face:focus-visible, .is-mining) .filament i::before { opacity: .86; }
-.chain-band-tile-face:is(:hover,:focus-visible) .seal-disc {
+.chain-band-tile-face:is(:hover,:focus-visible,[aria-pressed="true"]) .seal-disc,
+.pan-inspector > .pan-model .block-stamp .seal-disc {
   box-shadow: 0 0 0 2px var(--bitcoin), 0 0 18px 5px var(--bitcoin);
 }
 .is-mining .block-lid::before { opacity: .42; }
@@ -241,7 +242,15 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .chain-band-item.is-found :is(.chain-band-tile-by,.chain-band-tile-hash) { opacity: 0; }
 .block-pick { transform-origin: 3px 12px; transform: rotate(-48deg); }
 @media (prefers-reduced-motion: no-preference) {
-  .filament i, .filament i::before, .chain-band-tile-face .seal-disc { transition: opacity .28s, box-shadow .3s, filter .3s; }
+  .filament i, .filament i::before { transition: opacity .28s, box-shadow .3s, filter .3s; }
+  /* Match the outer slots even at rest: inset-to-outer shadows cannot interpolate. */
+  .chain-band-tile-face .seal-disc {
+    box-shadow: 0 0 0 2px transparent, 0 0 18px 5px transparent, var(--polar-inset);
+    transition: box-shadow 1.2s cubic-bezier(.30,.08,.42,1);
+  }
+  .chain-band-tile-face:is(:hover,:focus-visible,[aria-pressed="true"]) .seal-disc {
+    transition: box-shadow .135s ease-out;
+  }
   .is-mining .filament { animation: guide-light 2.15s ease-in-out infinite; }
   .is-mining .filament::after {
     content: ""; position: absolute; width: 24%; left: -2%; top: -70%; height: 240%; border-radius: 50%;

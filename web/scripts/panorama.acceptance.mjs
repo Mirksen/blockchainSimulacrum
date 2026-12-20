@@ -85,11 +85,21 @@ export async function verifyPanorama(browser, baseURL, output) {
     // Sample the same seal from the find through the slide and removal of is-found.
     await page.evaluate(() => {
       const prints = new Set(), angles = [];
-      let pixelHandoff = false;
+      let pixelHandoff = false, impact = false, reward = false, tickerFlight = false;
       function sample() {
         const tile = document.querySelector('.chain-band-item[data-index="1"]');
         const disc = tile?.querySelector('.seal-disc');
         if (disc) {
+          tickerFlight ||= !!document.querySelector('.pan-sparks');
+          reward ||= !!document.querySelector('.nova-flight canvas[data-route="reward"]');
+          const burst = tile.querySelector('.block-assembly > canvas[data-route="block"]');
+          const fall = tile.querySelector('.block-stamp').getAnimations().find(a => a.animationName === 'steel-drop');
+          if (burst && fall && fall.currentTime > 580 && !impact) {
+            const ctx = burst.getContext('2d');
+            const ring = ctx.getImageData(burst.width * .35, burst.height * .32, 16, burst.height * .06);
+            impact = ring.data.some((v, i) => i % 4 === 3 && v > 32) &&
+              !!tile.querySelector('.block-lid canvas') && !!tile.querySelector('.block-base canvas');
+          }
           const style = getComputedStyle(disc);
           prints.add(disc.querySelector('svg').outerHTML);
           angles.push(style.rotate === 'none' ? 0 : parseFloat(style.rotate));
@@ -103,7 +113,7 @@ export async function verifyPanorama(browser, baseURL, output) {
               digits.some(zero => Number(getComputedStyle(zero).opacity) > 0);
           }
           if (!tile.classList.contains('is-found')) {
-            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff };
+            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, impact, reward, tickerFlight };
             return;
           }
         }
@@ -114,7 +124,10 @@ export async function verifyPanorama(browser, baseURL, output) {
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
     const trace = await page.waitForFunction(() => globalThis.sealTrace);
-    const { prints, angles, pixelHandoff } = await trace.jsonValue();
+    const { prints, angles, pixelHandoff, impact, reward, tickerFlight } = await trace.jsonValue();
+    assert.ok(impact, 'The falling seal strikes a lit ring with reflected sparks on lid and base');
+    assert.ok(reward && !tickerFlight, 'Only the reward flies out of the first find');
+    assert.equal(await page.locator('.spark-layer, .forge-reflection').count(), 0, 'No leftover canvases');
     assert.ok(pixelHandoff, 'The name and leading zeros appear before the found highlight ends');
     assert.equal(await page.locator('.pixel-trail').count(), 0, 'No temporary zeros remain');
     assert.equal(prints, 1, 'The same fingerprint lands and slides');
@@ -126,6 +139,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await mine.waitFor();
     await page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space');
     await page.locator('.pending-flights [data-confirmed]').first().waitFor();
+    await page.locator('.pending-flights canvas[data-route="payment"]').first().waitFor();
     await page.getByText('Confirmed in #2', { exact: true }).waitFor();
     await page.locator('.pan-success').waitFor();
     await page.screenshot({ path: join(output, 'panorama.png') });
@@ -166,6 +180,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await menu(page, 'Light theme');
     await theme('light');
     const light = await passes();
+    assert.equal(await mine.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 90, 116)');
     for (const layer of [...Object.values(dark), ...Object.values(light)]) {
       assert.deepEqual([layer.width, layer.height], [1280, 1280], layer.url);
     }
@@ -178,7 +193,16 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.deepEqual(await hashes(), chain);
     await verifyNetworkDesk(page);
     assert.deepEqual(await hashes(), chain);
-    await sealed.locator('.chain-band-tile-face').click();
+    const face = sealed.locator('.chain-band-tile-face');
+    const tileDisc = sealed.locator('.seal-disc');
+    await face.hover();
+    const halo = await tileDisc.evaluate(async el => {
+      await Promise.all(el.getAnimations().map(a => a.finished));
+      return getComputedStyle(el).boxShadow;
+    });
+    assert.match(halo, /rgb\(247, 147, 26\) 0px 0px 18px 5px/);
+    await face.click();
+    await page.mouse.move(1, 1);
     const inspector = page.locator('.pan-inspector');
     const sealRatio = root => root.locator('.block-stamp').evaluate(stamp =>
       stamp.offsetWidth / stamp.parentElement.offsetWidth);
@@ -190,6 +214,11 @@ export async function verifyPanorama(browser, baseURL, output) {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
     });
     assert.equal(await disc.evaluate(el => getComputedStyle(el).rotate), '180deg');
+    assert.equal(await disc.evaluate(el => getComputedStyle(el).boxShadow), halo);
+    assert.equal(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
+    await tileDisc.evaluate(el => el.addEventListener('transitionend', event => {
+      if (event.propertyName === 'box-shadow' && event.target === el) globalThis.afterglow = event.elapsedTime;
+    }));
     assert.equal(await sealed.locator('.seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
     const details = inspector.getByRole('button', { name: 'Details', exact: true });
     await details.click();
@@ -214,6 +243,9 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.getByRole('button', { name: 'Close block', exact: true }).click();
     await inspector.waitFor({ state: 'detached' });
     assert.ok(await page.evaluate(() => globalThis.returnAngle < 180), 'The inspector reverses the turn on the way back');
+    await page.mouse.move(1, 1);
+    await page.waitForFunction(() => globalThis.afterglow >= 1.19);
+    assert.notEqual(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
     for (const width of [320, 390, 920, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();

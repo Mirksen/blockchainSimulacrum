@@ -1,11 +1,16 @@
 import { paymentFlights } from './paymentFlights';
 import { rewardFlight } from './rewardFlight';
+import { forge } from './forge';
 import './flights.css';
 
 // One clock per mounted workbench. New flights never replace existing ones.
 export function flightClock() {
   const active = new Set();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // The text, CSS landing and wallet balances work without a canvas renderer.
+  const supported = typeof CanvasRenderingContext2D !== 'undefined' &&
+    CSS.supports('color', 'color-mix(in srgb, white 50%, transparent)') &&
+    !!document.createElement('canvas').getContext('2d');
   let frame = 0;
   function clear() {
     cancelAnimationFrame(frame);
@@ -44,8 +49,9 @@ export function flightClock() {
   document.addEventListener('visibilitychange', hide);
   return {
     clear,
-    reward: (origin) => rewardFlight(flights, origin),
-    payments: paymentFlights(flights),
+    forge: supported ? (block) => forge(flights, block) : undefined,
+    reward: (origin) => { if (supported) rewardFlight(flights, origin); },
+    payments: supported ? paymentFlights(flights) : () => {},
     dispose() {
       motion.removeEventListener('change', hide);
       document.removeEventListener('visibilitychange', hide);

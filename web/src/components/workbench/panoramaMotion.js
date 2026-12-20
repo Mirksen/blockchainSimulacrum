@@ -1,8 +1,4 @@
 const reduced = () => !Element.prototype.animate || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const center = element => {
-  const box = element.getBoundingClientRect();
-  return [box.x + box.width / 2, box.y + box.height / 2];
-};
 
 // The old candidate becomes the sealed block. Let it land before making
 // space for its successor. Preserve manual scroll into older history.
@@ -57,34 +53,4 @@ export function sparks() {
   });
   observer.observe(grid, { subtree: true, attributes: true, attributeFilter: ['data-peak'] });
   return () => observer.disconnect();
-}
-
-// A local win is immediate. The rank, when available, comes from the
-// server after it has verified the submitted proof.
-export function celebrate(target, index) {
-  const block = document.querySelector(`.chain-band-item[data-index="${index}"] .filament`);
-  if (!block || !target || reduced() || document.hidden) return;
-  const lane = document.querySelector('.next-block-lane.is-winner .next-block-track-runner');
-  const band = (target.closest('.leaderboard-ticker-button') ?? target).getBoundingClientRect();
-  const [x, y] = center(block);
-  const [u, v] = center(target);
-  const layer = document.createElement('div');
-  layer.className = 'pan-sparks';
-  document.body.append(layer);
-  const point = (left, top, opacity) => ({ transform: `translate(${left}px, ${top}px)`, opacity });
-  if (lane) {
-    const [a, b] = center(lane);
-    particle(layer, 7).animate([point(a, b, 0), point(a, b, 1), point(x, y, 1), point(x, y, 0)], { duration: 550, easing: 'ease-in-out', fill: 'both' });
-  }
-  for (let i = 0; i < 128; i++) {
-    const star = particle(layer, 1 + Math.random() * 2.8);
-    const spread = band.left + Math.random() * band.width;
-    const dy = Math.random() * 38 - 19;
-    star.animate([
-      point(x, y, 0), point(x + (spread - x) * .17, y - 47 + dy, .95),
-      point(spread, v + dy, .85), point(u + (spread - u) * .16, v, .65), point(u, v, 0)
-    ], { delay: 390 + Math.random() * 240, duration: 1180, easing: 'ease-in-out', fill: 'both' });
-  }
-  const timer = setTimeout(() => layer.remove(), 1850);
-  return () => { clearTimeout(timer); layer.remove(); };
 }

@@ -177,6 +177,8 @@
 }
 
 .next-block-action .btn-primary:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; position: relative; z-index: 1; }
+/* Both focus outlines sit inside the joined control, on the fill itself. */
+html[data-theme="light"] .next-block-action :is(.btn-primary, .repeat-toggle[aria-pressed="true"]):focus-visible { outline-color: var(--on-accent); }
 
 /* ---------- a click on a miner opens its popover (MinerDetails.css); between races it holds the name ---------- */
 .next-block-lane-wrap { display: grid; gap: 4px; min-width: 0; }

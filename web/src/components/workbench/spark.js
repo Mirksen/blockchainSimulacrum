@@ -1,36 +1,8 @@
 // Use the same bounded perceptual scale for all payments.
-export function sparkStyle(amount) {
+export function sparkScale(amount) {
   const n = Number(amount);
   const weight = !Number.isFinite(n) ? 0.5 : Math.min(1, Math.log1p(Math.max(0, n) * 75) / Math.log(76));
-  return { radius: 2.9 + weight * 2.7, dust: 0.82 + 0.28 * weight, blur: 3.6 + 6.6 * weight };
-}
-
-// A fixed seed per ember
-// keeps its position continuous across frames, even during overlapping flights.
-export function emberAt(j, count, q, elapsed, decay, pos, spread, scale, phase = 0) {
-  const lag = (j + 0.5) / count,
-    seed = 47.3 * j + phase;
-  const drift = Math.min(1, decay / (0.8 + 0.19 * Math.sin(seed + 2)));
-  const fraction = q - 0.63 * lag ** 1.25 * (1 - 0.18 * drift);
-  const f = Math.max(0, fraction);
-  const [x, y] = pos(f);
-  const width = spread * (3 + 17 * Math.sqrt(lag) + drift * 10);
-  const twinkle = 0.84 + 0.16 * Math.sin(j * 17 + phase + elapsed * 0.017);
-  const r = (j % 5 === 0 ? 2.45 : j % 2 === 0 ? 1.9 : 1.36) * scale * (1 - 0.45 * drift);
-  const alpha = Math.min(1, f * 28) * twinkle * (1 - 0.7 * lag) * (1 - drift) ** 1.18;
-  return {
-    x: x + width * Math.sin(j * 17.3 + phase + f * 7 + drift * 0.7),
-    y: y + width * Math.cos(j * 4.25 + phase - f * 9 + drift * 0.8) - drift * 8,
-    r,
-    alpha,
-    f,
-  };
-}
-export function setEmber(dot, point, gain = 1) {
-  dot.setAttribute('cx', point.x);
-  dot.setAttribute('cy', point.y);
-  dot.setAttribute('r', point.r);
-  dot.style.opacity = point.alpha * gain;
+  return 0.82 + 0.28 * weight;
 }
 
 // A narrow ribbon riding just behind the spark. Width tapers to zero,
