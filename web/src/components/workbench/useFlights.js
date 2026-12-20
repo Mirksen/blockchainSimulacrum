@@ -90,9 +90,15 @@ export function useFlights(session, moment, panorama = false) {
   }, [session, panorama]);
   useLayoutEffect(() => {
     if (panorama && moment?.payments?.length) clock.current?.payments(moment.payments, 60, null, true);
-    if (moment?.replay || !moment?.winnerKey || !clock.current) return;
-    const origin = captureReward();
-    if (origin) clock.current.reward(origin);
+    if (!moment || moment.replay || !clock.current) return;
+    if (moment.winnerKey) {
+      const origin = captureReward();
+      if (origin) clock.current.reward(origin);
+    }
+    // Never queue a second landing if the lazy renderer misses the start of the CSS drop.
+    if (panorama) return clock.current.forge?.(document.querySelector(
+      `.chain-band-item.is-found[data-index="${moment.index}"] .block-assembly`,
+    ));
   }, [moment, panorama]);
   return useCallback((tx, row) => clock.current?.payments([tx], 55, row), []);
 }

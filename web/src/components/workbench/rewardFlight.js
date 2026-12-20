@@ -1,4 +1,5 @@
-import { emberAt, setEmber, lightTrail } from './spark';
+import { lightTrail } from './spark';
+import { walletTrail } from './walletTrail';
 export function rewardFlight(flights, origin) {
   const { target, dest, name, block, panel, launch, startPoint, right } = origin;
   if (!dest.isConnected || !panel.isConnected) return;
@@ -21,18 +22,9 @@ export function rewardFlight(flights, origin) {
   const receipt = document.createElement('div');
   receipt.className = 'nova-receipt';
   host.append(receipt);
-  const track = el('path', { stroke: 'var(--nova-ember)', 'stroke-width': 1.4 }, svg);
+  const track = el('path', {}, svg);
   const shade = lightTrail(svg);
-  const points = Array.from({ length: 50 }, (_, i) =>
-    el(
-      'circle',
-      { fill: i % 3 === 0 ? 'var(--nova-glint)' : 'var(--nova-ember)', r: i % 3 === 0 ? 2.45 : 1.55, class: 'nova-particle' },
-      svg,
-    ),
-  );
-  const token = el('g', { class: 'nova-token' }, svg);
-  el('circle', { r: 8, fill: 'var(--nova-ember)', opacity: 0.65 }, token);
-  el('circle', { r: 4.3, fill: 'var(--nova-glint)', stroke: 'var(--nova-rim)', 'stroke-width': 1.25 }, token);
+  const trail = walletTrail(host);
   const halo = el('circle', { stroke: 'var(--nova-ember)', 'stroke-width': 2.4, class: 'nova-lit' }, svg);
   const pin = el('circle', { stroke: 'var(--nova-rim)', 'stroke-width': 1.2, r: 13.6 }, svg);
   const clamp = (n, l = 0, h = 1) => Math.max(l, Math.min(n, h));
@@ -50,9 +42,8 @@ export function rewardFlight(flights, origin) {
     }
     return true;
   };
-  let length,
-    old = '',
-    start = performance.now();
+  const start = performance.now();
+  let along, old = '';
   let offset = null,
     sideBefore,
     arrived = false;
@@ -95,6 +86,10 @@ export function rewardFlight(flights, origin) {
       if (side === 'wallet') {
         u = Math.min(u, innerWidth - 266);
         v = Math.min(v, innerHeight - 78);
+        if (innerWidth < 540) {
+          u = innerWidth * .5 - 44;
+          v = innerHeight - 163;
+        }
       }
       const preferred = side === 'miner' ? y : side === 'pair' ? innerHeight - 217 : v;
       const bottom = innerHeight - (side === 'pair' ? 215 : 76);
@@ -161,7 +156,15 @@ export function rewardFlight(flights, origin) {
       d = `M ${a} ${y} C ${a+dx*.72} ${y+dy*.06} ${end-dx*.10} ${v-dy*.02} ${end} ${v}`;
     }
     track.setAttribute('d', d);
-    length = track.getTotalLength();
+    // Sample the curve only when endpoints change, not per spark per frame.
+    const length = track.getTotalLength();
+    const points = Array.from({ length: 65 }, (_, i) => track.getPointAtLength(length * i / 64));
+    along = (f) => {
+      const part = 64 * clamp(f);
+      const i = Math.min(63, Math.floor(part));
+      const a = points[i], b = points[i + 1];
+      return [a.x + (b.x - a.x) * (part - i), a.y + (b.y - a.y) * (part - i)];
+    };
     for (const n of [halo, pin]) {
       n.setAttribute('cx', u);
       n.setAttribute('cy', v);
@@ -177,25 +180,12 @@ export function rewardFlight(flights, origin) {
     const t = clamp((ms - 420) / 790),
       q = t * t * (3 - 2 * t),
       land = clamp((ms - 1190) / 650);
-    const at = (f) => track.getPointAtLength(length * clamp(f));
-    const pos = at(q);
     const visibility = clamp((ms - 355) / 140) * clamp((1310 - ms) / 130);
     const receiptOn = host.dataset.target === 'miner' ? clamp((ms - 355) / 100) : clamp((ms - 750) / 250);
     miniSource.style.opacity = visibility;
     receipt.style.opacity = receiptOn * clamp((1910 - ms) / 250);
-    token.setAttribute('transform', 'translate(' + pos.x + ' ' + pos.y + ')');
-    token.style.opacity = visibility;
-    track.style.opacity = 0;
-    const age = Math.max(0, ms - 1210);
-    const glow = clamp((ms - 420) / 180);
-    const along = (f) => {
-      const v = at(f);
-      return [v.x, v.y];
-    };
-    shade(q, along, age, 'var(--nova-ember)');
-    points.forEach((dot, i) => {
-      setEmber(dot, emberAt(i, points.length, q, ms, age / 980, along, Math.min(1, length / 280), 1), glow);
-    });
+    trail.render(along, q, ms - 420, 790);
+    shade(q, along, Math.max(0, ms - 1210), 'var(--nova-ember)');
     if (!arrived && ms >= 1190) {
       arrived = true;
       const timing = { duration: 970, easing: 'ease-out' };

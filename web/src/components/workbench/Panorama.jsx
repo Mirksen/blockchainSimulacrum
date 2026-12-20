@@ -8,7 +8,7 @@ import { BlockInspector } from './BlockInspector';
 import { PanelBlock } from './PanelBlock';
 import { MinerName } from './MinerName';
 import { MempoolCard } from './MempoolCard';
-import { celebrate, sparks, slide } from './panoramaMotion';
+import { sparks, slide } from './panoramaMotion';
 import './Panorama.css';
 
 const Welcome = lazy(() => import('./Welcome'));
@@ -46,13 +46,11 @@ function Pool({ moment, onOpen, replay, ...props }) {
 }
 
 function Success({ proof, identity, boardRows }) {
-  const target = useRef(null);
   const ticker = document.querySelector('.leaderboard-ticker-button');
   const place = boardRows?.findIndex(row => row.name === proof.name) ?? -1;
   const rank = place < 0 ? null : boardRows[place].rank ?? place + 1;
   const verified = identity.entry?.state === 'accepted' && identity.entry.height === proof.index && identity.signingName === proof.name;
-  useEffect(() => celebrate(target.current, proof.index), [proof, ticker]);
-  const badge = <span ref={target} role="status" className="pan-success">
+  const badge = <span role="status" className="pan-success">
     <strong>{verified && rank ? `#${rank} · ` : ''}{proof.name}</strong>
     <span>{proof.winner} {t('mined #')}{proof.index} · {proof.zeros} {proof.zeros === 1 ? t('zero') : t('zeros')}</span>
   </span>;

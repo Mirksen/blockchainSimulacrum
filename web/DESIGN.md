@@ -1011,6 +1011,15 @@ persists locally; the menu can reopen it. Nothing mines on arrival. Check
 At desktop widths the chain spans the race, mempool and wallets, in that order.
 On a find, the seal turns once from 180° to its resting angle as it lands.
 Neither the slide nor the end of the highlight turns it again (`BlockAssembly.css`).
+In free play, a hot rim lands at 545 ms and cools around the stored fingerprint.
+Metal filings reflect on the lid, lower case and nearby edges; no particles fly
+into the ticker (`forge.css`, `forge.js`, `sparkReflections.js`). If the effects
+chunk is late, keep the CSS landing rather than starting another one.
+Hover, keyboard focus, explicit selection and the enlarged model share the
+same orange halo. It fades over 1.2 s after release (`BlockAssembly.css`).
+Light actions follow the slate lid, with white text on the filled action
+(`src/styles/tokens.css`, `NextBlockCard.css`). Check the strike, trails,
+selection, afterglow and slate in `scripts/panorama.acceptance.mjs`.
 Opening the inspector turns its copy half a turn with the zoom; closing reverses
 that motion without touching the block in the chain (`BlockInspector.jsx`).
 On phones the inspector gives the box up to 282 px and keeps the display text
@@ -1029,6 +1038,9 @@ search the moving light crosses one segment per target zero. The sealed strip
 counts the actual leading zeros in the stored hash. A find appears immediately
 in the ticker. Only verified leaderboard data supplies a rank.
 
-Payment trails start at the mined rows on acceptance. The rows stay visible
-for half a second after the last arrival. New and waiting payments remain in the
+Payment trails start at the mined rows on acceptance. A tapered light ribbon
+and two layers of sharp sparks follow the same route, orange for the reward
+and sender-coloured for payments (`spark.js`, `walletTrail.js`, `sparkCanvas.js`;
+check `scripts/mining-feedback.acceptance.mjs`). The rows stay visible
+for about 400 ms after the last arrival. New and waiting payments remain in the
 live ledger through that transition. Replay is a visual action only.

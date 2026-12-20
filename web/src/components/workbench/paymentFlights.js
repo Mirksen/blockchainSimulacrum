@@ -1,5 +1,6 @@
 import { t } from '../../i18n.js';
-import { sparkStyle, emberAt, setEmber, lightTrail } from './spark';
+import { sparkScale, lightTrail } from './spark';
+import { walletTrail } from './walletTrail';
 // A destination belongs to the wallet, even across overlapping animation batches.
 // Each particle train owns its pulse. The shared label lives until the final flight ends.
 function walletTargets() {
@@ -71,7 +72,7 @@ export function paymentFlights(flights) {
   const rows = () => Array.from(document.querySelectorAll('.mempool-card-tx[data-txid]'));
   function play(transfers, delay, confirmedRow = null, settled = !!confirmedRow) {
     if (!transfers.length || flights.motion.matches) return;
-    const started = performance.now();
+    const started = performance.now() + (settled ? 104 : 0);
     let active;
     const jobs = [];
     const origins = new Map();
@@ -112,19 +113,14 @@ export function paymentFlights(flights) {
           'data-ink': ink,
         });
         if (settled) job.dataset.confirmed = 'true';
-        const size = sparkStyle(amount);
-        job.style.setProperty('--spark-blur', size.blur + 'px');
         const shade = lightTrail(job);
-        const head = element(job, 'circle', { r: size.radius, stroke: ink, 'stroke-width': 2.5, fill: 'var(--nova-glint)' });
+        const trail = walletTrail(active, coinbase ? null : ink, jobs.length);
         const halo = element(job, 'circle', {
           r: 13,
           stroke: ink,
           'stroke-width': 2,
           'stroke-dasharray': settled ? 'none' : '4 4',
         });
-        const particles = Array.from({ length: 36 }, (_, j) =>
-          element(job, 'circle', { class: 'ember', fill: j % 6 === 5 ? 'white' : ink }),
-        );
         const target = targets.acquire(dest, to);
         const ripple = element(svg, 'circle', {
           fill: 'none',
@@ -141,11 +137,10 @@ export function paymentFlights(flights) {
           coinbase,
           ink,
           job,
-          size,
+          scale: sparkScale(amount),
           shade,
-          head,
+          trail,
           halo,
-          particles,
           target,
           ripple,
         });
@@ -170,8 +165,8 @@ export function paymentFlights(flights) {
       if (ms < 0) return;
       if (!active) init();
       if (!active.isConnected) document.body.append(active);
-      // In Panorama the last transfer arrives by 995 ms, leaving 500 ms
-      // to read the confirmed rows before the next automatic search.
+      // Bound the stagger even for a full block. Keep all confirmed rows
+      // through the last arrival and the beginning of its fade.
       const spacing = settled ? 200 / Math.max(1, jobs.length - 1) : jobs.length > 5 ? 290 : 158;
       if (!jobs.length || ms > 1450 + spacing * (jobs.length - 1)) return false;
       const coords = jobs.map((item, index) => {
@@ -200,11 +195,12 @@ export function paymentFlights(flights) {
       // compact launch badge for all payments by the same participant.
       for (const entry of origins.values()) entry.alpha = 0;
       jobs.forEach(
-        ({ from, payer, coinbase, ink, job, size, shade, head, halo, particles, target, ripple }, i) => {
+        ({ from, payer, coinbase, ink, job, scale, shade, trail, halo, target, ripple }, i) => {
           const c = coords[i],
             age = ms - i * spacing;
           if (!c) {
             job.style.opacity = ripple.style.opacity = 0;
+            trail.clear();
             return;
           }
           let { x, y, u, v, real, source } = c;
@@ -255,7 +251,7 @@ export function paymentFlights(flights) {
             ripple.setAttribute('cy', v);
             ripple.setAttribute('r', 11 + 15 * (1 - (1 - hit) ** 2));
           }
-          if (!opacity) return;
+          if (!opacity) return trail.clear();
           if (source && !job.dataset.lit) {
             job.dataset.lit = 'yes';
             job.dataset.origin = [x, y].join(',');
@@ -268,29 +264,18 @@ export function paymentFlights(flights) {
             );
           }
           const t = clamp(age / 735),
-            q = t * t * (3 - 2 * t),
-            after = clamp((age - 735) / 665);
+            q = t * t * (3 - 2 * t);
           const sign = u < x ? -1 : 1,
             dx = u - sign * 14 - x,
             dy = v - y;
           const arch = Math.min(36, Math.abs(dx) * 0.095);
           const pos = (f) => [x + dx * f, y + dy * f * f * (3 - 2 * f) - arch * Math.sin(f * Math.PI)];
-          const p = pos(q);
+          trail.render(pos, q, age, 735, scale);
           shade(q, pos, Math.max(0, age - 735), ink);
-          job.style.color = ink;
-          head.setAttribute('cx', p[0]);
-          head.setAttribute('cy', p[1]);
-          head.style.stroke = ink;
-          head.style.opacity = clamp((820 - age) / 125);
           halo.setAttribute('cx', u);
           halo.setAttribute('cy', v);
           halo.style.opacity = clamp((age - 590) / 140) * clamp((1410 - age) / 420);
           halo.setAttribute('stroke-dashoffset', -age / 25);
-          const spread = Math.min(0.92, Math.hypot(dx, dy) / 305);
-          particles.forEach((dot, j) => {
-            const spark = emberAt(j, particles.length, q, age, after, pos, spread, size.dust, i * 1.73);
-            setEmber(dot, spark);
-          });
         },
       );
       for (const { label, alpha } of origins.values()) label.style.opacity = alpha;

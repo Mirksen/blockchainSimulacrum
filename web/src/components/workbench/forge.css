@@ -1,0 +1,201 @@
+/* Loaded with the flight clock. Without the renderer, keep the static CSS fallback. */
+.forge-reflection {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+html[data-theme='light'] .forge-reflection {
+  mix-blend-mode: screen;
+}
+.block-assembly > .spark-layer {
+  width: 140%;
+  height: 103%;
+  left: -20%;
+  top: -9%;
+  z-index: 6;
+}
+@property --steel-body {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --steel-edge {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --steel-lip {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chain-band-item.is-found .block-assembly[data-forging] {
+    &::before,
+    &::after,
+    .block-base::before,
+    .block-light::before,
+    .block-light::after {
+      display: none;
+    }
+    .block-lid::after {
+      border-width: 1px;
+      box-shadow:
+        0 0 5px var(--lamp-halo),
+        inset 0 0 5px var(--lamp-halo);
+    }
+    .block-light {
+      filter: opacity(0.08);
+    }
+    .block-stamp {
+      animation: steel-drop 2s linear both;
+      z-index: 3;
+      isolation: isolate;
+    }
+    .seal-disc {
+      position: relative;
+      animation: seal-turn 0.57s 0.105s cubic-bezier(0.15, 0.55, 0.44, 1) backwards;
+    }
+    .block-stamp::before {
+      content: '';
+      position: absolute;
+      inset: 1%;
+      border-radius: 50%;
+      background: var(--forge-depth);
+      animation: tempered-depth 2s linear both;
+    }
+    .seal-disc::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      animation: steel-temper 2s linear both;
+      background:
+        radial-gradient(
+          circle,
+          transparent 65.5%,
+          var(--nova-shadow) 66%,
+          transparent 67%,
+          var(--steel-lip) 69.25%,
+          var(--steel-edge) 70%
+        ),
+        radial-gradient(
+          circle,
+          color-mix(in srgb, var(--steel-edge) 9%, transparent) 9%,
+          color-mix(in srgb, var(--steel-edge) 26%, transparent) 45%,
+          var(--steel-edge) 59%,
+          var(--steel-body) 62.7%,
+          var(--steel-lip) 65%,
+          var(--steel-edge) 66%
+        );
+      box-shadow:
+        inset 0 0 0 1px var(--steel-edge),
+        0 0 4px var(--steel-edge),
+        0 0 8px color-mix(in srgb, var(--steel-edge) 48%, transparent);
+    }
+
+    .basics-fingerprint {
+      position: relative;
+      z-index: 1;
+      animation: tempered-mark 2s linear both;
+    }
+    .block-lid::before {
+      mix-blend-mode: normal;
+      inset: calc(var(--ring) - 18%) 14% calc(82% - var(--ring));
+      background: var(--forge-cast);
+      animation: tempered-spill 2s linear both;
+    }
+  }
+  .chain-band-item:has(+ .chain-band-item.is-found [data-forging]) .block-body {
+    filter: none;
+  }
+}
+/* The 27.25% landing is the canvas strike at 545 ms. */
+@keyframes steel-drop {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(-65%) scale(0.91, 0.7);
+  }
+  9% {
+    opacity: 1;
+    transform: translateY(-59%) scale(0.94, 0.69);
+    animation-timing-function: cubic-bezier(0.46, 0.02, 0.78, 0.38);
+  }
+  27.25% {
+    opacity: 1;
+    transform: translateY(0) scaleY(0.55);
+    animation-timing-function: ease-out;
+  }
+  29.5% {
+    transform: translateY(1%) scale(1.02, 0.52);
+    animation-timing-function: ease-out;
+  }
+  32% {
+    transform: translateY(-2%) scaleY(0.56);
+  }
+  36%,
+  100% {
+    opacity: 1;
+    transform: scaleY(0.55);
+  }
+}
+@keyframes tempered-depth {
+  0%,
+  10% {
+    opacity: 0.45;
+    transform: translateY(10%);
+    box-shadow: 0 3px 6px var(--forge-fall);
+  }
+  25% {
+    opacity: 0.45;
+    transform: translateY(7%);
+    box-shadow: 0 2px 6px var(--forge-land);
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: none;
+    box-shadow: none;
+  }
+}
+@keyframes tempered-spill {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(-13%) scale(0.82);
+  }
+  26% {
+    opacity: 0.22;
+    transform: scale(1.05);
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@keyframes tempered-mark {
+  0%,
+  25% {
+    color: var(--forge-mark);
+    opacity: 0.92;
+  }
+  29% {
+    color: var(--forge-hit);
+    opacity: 0.86;
+  }
+  44% {
+    color: var(--forge-cool);
+    opacity: 1;
+  }
+  72%,
+  100% {
+    color: var(--seal-ink);
+    opacity: 1;
+  }
+}
