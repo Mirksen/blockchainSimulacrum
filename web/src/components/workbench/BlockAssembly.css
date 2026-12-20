@@ -131,7 +131,6 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
   }
   .chain-band-item.is-found .chain-band-link.is-ok::before { animation: forge-line .64s .89s both; }
   .chain-band-item.is-found .chain-band-link.is-ok .chain-band-link-dot { animation: forge-join .64s .89s both; }
-  .chain-band-item.is-found .chain-band-tile-hash { animation: forge-hash .72s .7s both; }
 }
 @keyframes forge-search { to { transform: rotate(1turn); } }
 @keyframes forge-lift { from { transform: translateY(-7%); } to { transform: translateY(-10%); } }
@@ -167,7 +166,31 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-graphite.webp
   55% { left: 90%; background: var(--blk-text); box-shadow: 0 0 12px 5px var(--bitcoin); transform: scale(1.55); }
   100% { left: 50%; }
 }
-@keyframes forge-hash { 25% { color: var(--bitcoin); text-shadow: 0 0 6px var(--bitcoin); } }
+/* The outgoing message and the incoming hash use separate pixel masks.
+   The real name stays in the tile. The temporary digits are decorative. */
+.pixel-trail { position: absolute; inset: 0; }
+.pixel-trail :is(.pixel-zero, i) { position: absolute; top: 0; left: 0; opacity: 0; }
+.pixel-zero { color: var(--bitcoin); font: 700 12px/1 var(--mono); text-shadow: 0 0 3px var(--lamp-halo); }
+.is-mini .pixel-zero { font-size: 11px; }
+.pixel-trail i { width: 1.6px; height: 1.6px; background: var(--lamp-shine); box-shadow: 0 0 2px var(--lamp-halo); }
+.chain-band-tile-face:has(.pixel-trail) :is(.chain-band-tile-by, .chain-band-tile-hash) { opacity: 0; }
+.chain-band-item .chain-band-tile-face:has(.pixel-trail.is-running) {
+  .block-display { clip-path: var(--pixel-out); }
+  .block-display small { opacity: 0; }
+  .chain-band-tile-by, .chain-band-tile-hash { opacity: 1; }
+  .chain-band-who {
+    transform-origin: left top;
+    color: color-mix(in srgb, var(--lamp-caption) var(--pixel-name), var(--blk-text));
+  }
+  .chain-band-av, .chain-band-btx { opacity: var(--pixel-details); }
+  .chain-band-tile-hash { clip-path: var(--pixel-in); }
+  .chain-band-lz { opacity: 0; }
+  &:has(.pixel-trail.is-done) {
+    .pixel-trail, .block-display { visibility: hidden; }
+    .chain-band-tile-hash { clip-path: none; }
+    .chain-band-lz { opacity: 1; }
+  }
+}
 
 
 /* Dimensions are relative to the rendered body, including in the compact row. */

@@ -42,7 +42,7 @@ async function verifyNetworkDesk(page) {
 }
 
 export async function verifyPanorama(browser, baseURL, output) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await isolateNetwork(page);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -85,6 +85,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     // Sample the same seal from the find through the slide and removal of is-found.
     await page.evaluate(() => {
       const prints = new Set(), angles = [];
+      let pixelHandoff = false;
       function sample() {
         const tile = document.querySelector('.chain-band-item[data-index="1"]');
         const disc = tile?.querySelector('.seal-disc');
@@ -92,8 +93,17 @@ export async function verifyPanorama(browser, baseURL, output) {
           const style = getComputedStyle(disc);
           prints.add(disc.querySelector('svg').outerHTML);
           angles.push(style.rotate === 'none' ? 0 : parseFloat(style.rotate));
+          const trail = tile.querySelector('.pixel-trail.is-running');
+          if (trail && !trail.classList.contains('is-done')) {
+            const name = tile.querySelector('.chain-band-tile-by');
+            const digits = [...trail.querySelectorAll('.pixel-zero')];
+            pixelHandoff ||= getComputedStyle(name).opacity === '1' &&
+              getComputedStyle(tile.querySelector('.block-display')).clipPath !== 'none' &&
+              digits.length === tile.querySelectorAll('.filament i').length &&
+              digits.some(zero => Number(getComputedStyle(zero).opacity) > 0);
+          }
           if (!tile.classList.contains('is-found')) {
-            globalThis.sealTrace = { prints: prints.size, angles };
+            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff };
             return;
           }
         }
@@ -104,7 +114,9 @@ export async function verifyPanorama(browser, baseURL, output) {
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
     const trace = await page.waitForFunction(() => globalThis.sealTrace);
-    const { prints, angles } = await trace.jsonValue();
+    const { prints, angles, pixelHandoff } = await trace.jsonValue();
+    assert.ok(pixelHandoff, 'The name and leading zeros appear before the found highlight ends');
+    assert.equal(await page.locator('.pixel-trail').count(), 0, 'No temporary zeros remain');
     assert.equal(prints, 1, 'The same fingerprint lands and slides');
     assert.equal(angles[0], 180);
     assert.ok(angles.some(angle => angle > 0 && angle < 180), 'The disc turns as it lands');
