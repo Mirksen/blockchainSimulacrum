@@ -1,8 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
-import { linkInto, shortHash, statusLabel, targetZeros, zerosOf } from './blockView';
+import { formatAge, linkInto, shortHash, statusLabel, targetZeros, zerosOf } from './blockView';
 import { colorFor } from './minerDetailsModel';
 import { hint } from '../../lib/hints';
+
+// One clock for the row and list. Subscribe to the formatted value so older
+// blocks do not re-render every second.
+const clock = {
+  now: Math.floor(Date.now() / 1000), listeners: new Set(), timer: null,
+  subscribe(listener) {
+    clock.listeners.add(listener);
+    if (!clock.timer) {
+      clock.now = Math.floor(Date.now() / 1000);
+      clock.timer = setInterval(() => {
+        clock.now = Math.floor(Date.now() / 1000);
+        clock.listeners.forEach(notify => notify());
+      }, 1000);
+    }
+    return () => {
+      clock.listeners.delete(listener);
+      if (!clock.listeners.size) { clearInterval(clock.timer); clock.timer = null; }
+    };
+  }
+};
+export function Age({ time, className = 'chain-band-age' }) {
+  const read = () => formatAge(time, clock.now);
+  const text = useSyncExternalStore(clock.subscribe, read, read);
+  return text ? <span className={className}>{text}</span> : null;
+}
 
 // The parts a block is drawn with in the chain band, the chain list and the cards:
 // icons, hashes, Copy, the avatar and the health checks. Components only; the texts and

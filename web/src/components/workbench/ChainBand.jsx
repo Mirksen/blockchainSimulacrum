@@ -1,14 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { KeyFigures } from './KeyFigures';
 import { editText, epochMark, repairText, triesText, upcomingOf, zeroText } from './keyFigureText';
 import {
-  brokenBefore, candidateCopy, formatAge, formatInterval, healthSummary, linkInto, pendingLink,
+  brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink,
   shortHash, stateOf, statusLabel, targetZeros
 } from './blockView';
-import { CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
+import { Age, CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
 import './ChainBand.css';
 
@@ -16,30 +16,16 @@ import './ChainBand.css';
 // open candidate, in one row that scrolls sideways with the touchpad; hairline links,
 // full-hash tooltip with Copy, key figures, and the "Chain valid" pill that opens the
 // checks. Presentational: data and callbacks in props. `compact` (below 1024 px) draws
-// small tiles without tooltips for the sticky band on phones and tablets.
+// small tiles without tooltips for phones and tablets.
 
-// One shared clock for every "… ago": only the ages re-render, every few seconds.
-const clock = {
-  now: Math.floor(Date.now() / 1000), listeners: new Set(), timer: null,
-  subscribe(listener) {
-    clock.listeners.add(listener);
-    if (!clock.timer) {
-      clock.timer = setInterval(() => {
-        clock.now = Math.floor(Date.now() / 1000);
-        clock.listeners.forEach(notify => notify());
-      }, 5000);
-    }
-    return () => {
-      clock.listeners.delete(listener);
-      if (!clock.listeners.size) { clearInterval(clock.timer); clock.timer = null; }
-    };
-  },
-  read: () => clock.now
-};
-function Age({ time, className = 'chain-band-age' }) {
-  const now = useSyncExternalStore(clock.subscribe, clock.read, clock.read);
-  const text = formatAge(time, now);
-  return text ? <span className={className}>{text}</span> : null;
+function TileHash({ hash, miss = 0, short }) {
+  return (
+    <span className="chain-band-tile-hash">
+      <HashText hash={short ? hash.slice(0, 10) + '…' + hash.slice(-2) : hash.slice(0, 18) + '…'}
+        miss={short ? Math.min(miss, 10) : miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
+      {!short && <><br />{hash.slice(-19)}</>}
+    </span>
+  );
 }
 
 /* ---------- rule changes on the chain: difficulty and halving marks ---------- */
@@ -122,7 +108,7 @@ function FullHash({ hash, miss = 0 }) {
   );
 }
 
-function Tile({ winner, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace }) {
+function Tile({ winner, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace, condensed }) {
   const tipId = useId();
   const [dismissed, setDismissed] = useState(false);
   const face = useRef(null);
@@ -130,8 +116,8 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
     state === 'broken' && 'is-broken', state === 'dependent' && 'is-dependent'].filter(Boolean).join(' ');
-  const tag = view.isGenesis ? t('genesis') : state === 'broken' ? statusLabel(view.status) : newest ? t('newest') : null;
-  const time = view.isGenesis ? null : formatInterval(view.seconds);
+  const tag = view.isGenesis ? t('genesis') : state === 'broken' ? statusLabel(view.status) : null;
+  const time = view.isGenesis || condensed ? null : formatInterval(view.seconds);
   const shownHash = mismatch ? view.computedHash : view.storedHash;
   const miss = mismatch ? view.difficulty : 0;
   return (
@@ -141,7 +127,7 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
       {repairPosition ? (
         <span className={`chain-band-order${repairPosition === 1 ? ' is-next' : ''}`} aria-hidden="true">{repairPosition}</span>
       ) : null}
-      <span className="chain-band-num" aria-hidden="true">#{view.index}<EpochMarks events={events} /></span>
+      <span className="chain-band-num" aria-hidden="true">#{view.index}{!condensed && <EpochMarks events={events} />}</span>
       <button ref={face} type="button" className="chain-band-tile-face" aria-pressed={selected && pinned} aria-describedby={tipId}
         aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
         <BlockModel hash={view.storedHash} winner={winner} previousMiner={!newest && state === 'ok' ? view.minerName : null} />
@@ -149,14 +135,14 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
             ? t('Time since the previous block · target {target} s; the difficulty check averages ten blocks', { target: pace.target })
-            : t('Time since the previous block')}>{time}</span>}
+            : t('Time since the previous block')}>{t('gap {time}', { time })}</span>}
         </span>
         <span className="chain-band-tile-by">
           <MinerMark view={view} />
           <span className="chain-band-who">{view.minerName}</span>
           <span className="chain-band-btx">{t('{n} tx', { n: view.txCount })}</span>
         </span>
-        {view.isGenesis ? (
+        {condensed && state === 'ok' ? null : view.isGenesis ? (
           <span className="chain-band-tile-prev">{view.anchor
             ? <span title={view.anchor.hash}>{t('Bitcoin #')}{view.anchor.height}</span>
             : t('prev none · first block')}</span>
@@ -171,10 +157,7 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
           <span className="chain-band-tile-prev">{t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
         )}
         <span className="chain-band-tile-foot">
-          <span className="chain-band-tile-hash">
-            <HashText hash={shownHash.slice(0, 18) + '…'} miss={miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
-            <br />{shownHash.slice(-19)}
-          </span>
+          <TileHash hash={shownHash} miss={miss} short={condensed && state === 'ok'} />
           {mismatch ? (
             <span className="chain-band-meets is-bad">{zeroText(view)}</span>
           ) : <Age time={view.time} />}
@@ -206,12 +189,12 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
 // Compact tile below 1024 px (web/DESIGN.md, "Screen sizes"): number, miner and short
 // hash on a small block; a tap selects it like a full tile and the Block card below
 // carries the details, so there is no tooltip.
-function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shade, onSelect, pace }) {
+function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shade, onSelect, pace, condensed }) {
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', 'is-mini', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
     state === 'broken' && 'is-broken', state === 'dependent' && 'is-dependent'].filter(Boolean).join(' ');
-  const time = view.isGenesis ? null : formatInterval(view.seconds);
+  const time = view.isGenesis || condensed ? null : formatInterval(view.seconds);
   const shownHash = mismatch ? view.computedHash : view.storedHash;
   return (
     <div className={classes} data-h={shade} data-status={view.status}>
@@ -225,13 +208,15 @@ function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shad
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
             ? <span className="chain-band-tag is-bad">{statusLabel(view.status)}</span>
-            : view.isGenesis ? <span className="chain-band-time">{t('genesis')}</span> : time && <span className="chain-band-time">{time}</span>}
+            : view.isGenesis ? <span className="chain-band-time">{t('genesis')}</span> : time && <span className="chain-band-time">{t('gap {time}', { time })}</span>}
         </span>
         <span className="chain-band-tile-by">
           <MinerMark view={view} />
           <span className="chain-band-who">{view.isGenesis ? t('Genesis') : view.minerName}</span>
         </span>
-        <span className="chain-band-tile-hash"><HashText hash={shownHash.slice(0, 10) + '…' + shownHash.slice(-2)} miss={mismatch ? Math.min(view.difficulty, 10) : 0} zeroClass="chain-band-lz" missClass="chain-band-lz" /></span>
+        <TileHash hash={shownHash} miss={mismatch ? view.difficulty : 0} short />
+        {!condensed && !view.isGenesis && <span className="chain-band-tile-prev">{t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span></span>}
+        {state === 'ok' && <Age time={view.time} />}
       </button>
       {state !== 'broken' && <PaceBar seconds={view.isGenesis ? null : view.seconds} pace={pace} />}
     </div>
@@ -245,7 +230,7 @@ function MiniCandidate({ candidate }) {
     <div className={`chain-band-cand is-mini is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
       <BlockModel difficulty={candidate.difficulty} mining={state === 'mining'} tries={candidate.attempts} />
       <span className="chain-band-tile-top">
-        <b className="chain-band-mini-num">#{candidate.index}</b><span className="chain-band-tag">{copy.tag}</span>
+        <b className="chain-band-mini-num">#{candidate.index}</b>{copy.tag && <span className="chain-band-tag">{copy.tag}</span>}
       </span>
       <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> {t('tries')}</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
       <span className="chain-band-time">{copy.action ?? copy.time}</span>
@@ -266,7 +251,7 @@ function Link({ link, epoch = false }) {
   );
 }
 
-function Candidate({ candidate, upcoming = [] }) {
+function Candidate({ candidate, upcoming = [], condensed }) {
   const copy = candidateCopy(candidate);
   const state = candidate.state ?? 'idle';
   const ahead = state === 'idle' || state === 'mining' ? upcoming : [];
@@ -275,9 +260,9 @@ function Candidate({ candidate, upcoming = [] }) {
       aria-busy={state === 'mining' || undefined} {...hint('chain.candidate')}>
       <BlockModel difficulty={candidate.difficulty} mining={state === 'mining'} tries={candidate.attempts} />
       <span className="chain-band-num" aria-hidden="true">#{candidate.index}</span>
-      <span className="chain-band-tile-top">
+      {copy.tag && <span className="chain-band-tile-top">
         <span className="chain-band-tag">{copy.tag}</span><span className="chain-band-time">{copy.time}</span>
-      </span>
+      </span>}
       <span className="chain-band-tile-by">
         {copy.tries ? <span>{copy.what} · {triesText(candidate.attempts, <b>{copy.tries}</b>)}</span> : copy.what}
       </span>
@@ -286,10 +271,10 @@ function Candidate({ candidate, upcoming = [] }) {
           {ahead.map(mark => <span key={mark.key} className={`chain-band-epoch is-${mark.kind}`} {...term('chain.change', mark)}>{mark.text}</span>)}
         </span>
       )}
-      <span className="chain-band-tile-prev">
+      {!condensed && <span className="chain-band-tile-prev">
         {candidate.prevHash ? <>{t('prev')} <span className="chain-band-mono">{shortHash(candidate.prevHash)}</span> · #{candidate.index - 1}</>
           : t('on #{n}', { n: candidate.index - 1 })}
-      </span>
+      </span>}
       <span className="chain-band-tile-foot">
         <span className="chain-band-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
       </span>
@@ -306,11 +291,12 @@ const END_SLACK = 48;
 export function ChainBand({
   views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
   keyFigures, events = {}, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], compact = false,
-  viewSwitch = null, foundHash = null, title = null
+  viewSwitch = null, foundHash = null, title = null, details = null
 }) {
+  const condensed = details && !details.open;
   const stripId = useId();
   const scrollRef = useRef(null);
-  const pace = keyFigures?.pace ? { low: keyFigures.pace.low, high: keyFigures.pace.high, target: keyFigures.targetSeconds } : null;
+  const pace = !condensed && keyFigures?.pace ? { low: keyFigures.pace.low, high: keyFigures.pace.high, target: keyFigures.targetSeconds } : null;
   // The row follows the newest block while it is scrolled to its end; scrolling left stops that.
   const atEnd = useRef(true);
   // True while the row scrolls itself to the newest end: its own scroll events say nothing
@@ -374,14 +360,15 @@ export function ChainBand({
   };
 
   return (
-    <section className={`chain-band${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}`} aria-label={t('Chain')}>
+    <section className={`chain-band${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}${condensed ? ' is-condensed' : ''}`} aria-label={t('Chain')}>
       <div className="chain-band-inner">
         <div className={`chain-band-header chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
           {title ?? <h2 {...term('chain.title')}>{t('Chain')}</h2>}
           <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact={compact} />
-          {!(compact && healthOpen) && <KeyFigures keyFigures={keyFigures} className="chain-band-stats" short={compact} />}
+          {!details && !(compact && healthOpen) && <KeyFigures keyFigures={keyFigures} className="chain-band-stats" short={compact} />}
           {viewSwitch}
         </div>
+        {details?.panel}
 
         <CoachMark target="workbench.chain" coach={coach}>
           <div className="chain-band-scroll" ref={scrollRef} onScroll={onScroll}
@@ -390,19 +377,19 @@ export function ChainBand({
               {views.map(view => {
                 const position = repairOrder.indexOf(view.index) + 1;
                 const tile = { view, winner: !view.isGenesis && view.storedHash === foundHash ? view.minerName : null, newest: view.index === newestIndex, selected: selectedIndex === view.index, pinned,
-                  repairPosition: position || null, shade: shadeOf(view), onSelect };
+                  repairPosition: position || null, shade: shadeOf(view), onSelect, condensed, pace };
                 return (
                   <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${!view.isGenesis && view.storedHash === foundHash ? ' is-found' : ''}`} data-index={view.index}>
-                    {!view.isGenesis && <Link link={linkInto(view, views[view.index - 1])} epoch={Boolean(events[view.index]?.length)} />}
+                    {!view.isGenesis && <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />}
                     {compact
-                      ? <MiniTile {...tile} pace={pace} />
-                      : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} events={events[view.index]} pace={pace} />}
+                      ? <MiniTile {...tile} />
+                      : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} events={events[view.index]} />}
                   </div>
                 );
               })}
               <div className="chain-band-item is-cand">
-                {count > 0 && <Link link={pendingLink(cand.index, cand.state)} epoch={Boolean(events[cand.index]?.length)} />}
-                {compact ? <MiniCandidate candidate={cand} /> : <Candidate candidate={cand} upcoming={upcomingOf(keyFigures, events[cand.index])} />}
+                {count > 0 && <Link link={pendingLink(cand.index, cand.state)} epoch={!condensed && Boolean(events[cand.index]?.length)} />}
+                {compact ? <MiniCandidate candidate={cand} /> : <Candidate candidate={cand} condensed={condensed} upcoming={details ? [] : upcomingOf(keyFigures, events[cand.index])} />}
                 <span className="chain-band-depth" aria-hidden="true" />
               </div>
             </div>

@@ -73,7 +73,12 @@
 .chain-timeline-who { width: 80px; flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); }
 .chain-timeline-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chain-timeline-tx { width: 40px; flex: none; }
-.chain-timeline-t { width: 44px; flex: none; }
+.chain-timeline-t, .chain-timeline-age { width: 44px; flex: none; }
+.chain-timeline-sum:has(.chain-timeline-extra) { height: auto; flex-wrap: wrap; row-gap: 0; padding-block: 7px; }
+.chain-timeline-extra { order: 1; flex-basis: 100%; color: var(--text-3); font-size: 12px; white-space: normal; }
+@container chain-timeline (max-width: 359px) {
+  .chain-timeline-sum:has(.chain-timeline-age) .chain-timeline-h { display: none; }
+}
 .chain-timeline-status {
   display: inline-flex; align-items: center; gap: 6px; flex: 0 1 180px; min-width: 0; overflow: hidden;
   font-size: 12px; font-weight: 600;
@@ -190,7 +195,14 @@
 /* Outside a block tile the genesis mark needs a page-colored chip. */
 .chain-timeline .chain-band-av.is-genesis { background: var(--panel-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-3); }
 
-/* Keep both actions in reach; move the count below them before it gets clipped. */
+/* Wrap the controls as a group when the heading would crowd them. */
+.chain-timeline-head:has(.chain-details-toggle) { flex-wrap: wrap; }
+@container chain-timeline (max-width: 510px) {
+  .chain-timeline-head:has(.chain-details-toggle) .chain-timeline-sub { order: 1; flex-basis: 100%; }
+  .chain-timeline-head:has(.chain-details-toggle) .chain-timeline-aside { display: none; }
+  .chain-timeline-head:has(.chain-details-toggle) .chain-view-switch { margin-left: auto; }
+  .chain-timeline-head:has(.chain-details-toggle) .chain-view-switch span { display: none; }
+}
 .chain-timeline-head .chain-view-switch { margin-left: 0; }
 @container chain-timeline (max-width: 379.98px) {
   .chain-timeline-head { flex-wrap: wrap; row-gap: 2px; }

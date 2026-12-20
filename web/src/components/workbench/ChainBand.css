@@ -94,7 +94,12 @@
   position: absolute; left: 0; top: calc(var(--chain-band-above) * -1); line-height: 18px;
   font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; pointer-events: none;
 }
-.chain-band-tile.is-current .chain-band-num::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--bitcoin); }
+.chain-band-tile.is-newest :is(.chain-band-num,.chain-band-mini-num)::before { content: ""; display: inline-block; vertical-align: middle; width: 5px; height: 5px; border-radius: 50%; background: var(--bitcoin); }
+.is-newest .chain-band-mini-num::before { margin-right: 4px; }
+.chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) { --screen-top: calc(var(--screen-y) - 16px); --screen-line: 17px; }
+.chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) .chain-band-tile-hash { font-size: 13px; }
+.chain-band.is-condensed .chain-band-tile[data-status="valid"] .chain-band-age, .is-mini .chain-band-age { left: 0; right: 0; max-width: none; text-align: center; }
+.is-mini .chain-band-tile-prev { right: 0; bottom: 23px; text-align: center; }
 .chain-band-tile.is-newest .chain-band-num, .chain-band-tile.is-selected .chain-band-num { color: var(--text); }
 .chain-band-tile-top {
   position: absolute; inset: 0 2px auto; display: flex; align-items: baseline; gap: 4px;
@@ -327,7 +332,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
    miner and short hash; no tooltip, so the scroller needs no room above or below. */
 .chain-band.is-compact {
   --chain-band-page-x: var(--s-4);
-  --chain-band-tile-h: 162px;
+  --chain-band-tile-h: 200px;
   --chain-band-tile-w: 135px;
   --model-w: 162.751px;
   --model-h: 162.751px;
@@ -343,6 +348,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   --block-depth: 5px;
   background: var(--bg);
 }
+.chain-band.is-compact.is-condensed { --chain-band-tile-h: 181px; }
 .chain-band.is-compact .chain-band-inner { padding: 6px var(--chain-band-page-x) 8px; }
 .chain-band.is-compact .chain-band-header { height: 24px; gap: var(--s-2); }
 /* the pill already says "Chain valid": the heading stays for screen readers only */
@@ -414,14 +420,28 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band-pace::after { content: ""; position: absolute; left: 50%; top: -2px; width: 1px; height: 5px; background: var(--text); opacity: .7; }
 
 /* Row/list switch below 1024 px (ChainViewSwitch): a quiet button at the end of the header. */
-.chain-view-switch, .wb-network {
+.chain-view-switch, .wb-network, .chain-details-toggle {
   flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 var(--s-2); margin: 0 0 0 auto;
   border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--text-2);
   font: 500 11px/1 var(--ui); cursor: pointer; white-space: nowrap;
 }
 .wb-network { color: var(--blue); margin-left: 0; min-height: 24px; }
-.wb-network:hover, .chain-view-switch:hover { border-color: var(--line-3); background: var(--panel-3); color: var(--text); }
-.wb-network:focus-visible, .chain-view-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chain-details-toggle { height: 28px; border-radius: 16px; font-size: 12px; border-color: var(--line-3); }
+.chain-view-switch + .chain-details-toggle { margin-left: 0; }
+.chain-details-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
+.chain-details-toggle[aria-expanded=true] { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-line); }
+.chain-details:not([hidden]), .chain-details .kf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.chain-details:not([hidden]) { margin-block: 12px; padding-block: 12px; border-block: 1px solid var(--line); font-size: 12px; color: var(--text-2); justify-content: flex-end; }
+.chain-details .kf > span { display: block; white-space: normal; }
+.chain-details .kf .kf-sep { display: none; }
+.chain-details .kf-meter { display: inline-block; vertical-align: middle; margin-right: 10px; }
+.chain-details > span > b { font-family: var(--mono); color: var(--text); }
+@media (max-width: 1023.98px) {
+  .chain-details:not([hidden]), .chain-details .kf { display: grid; justify-content: stretch; }
+  .chain-details-toggle { height: 32px; }
+}
+.chain-details-toggle:hover, .wb-network:hover, .chain-view-switch:hover { border-color: var(--line-3); background: var(--panel-3); color: var(--text); }
+.chain-details-toggle:focus-visible, .wb-network:focus-visible, .chain-view-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* after the key figures, which give way first */
 .chain-band.is-compact .chain-band-stats + .chain-view-switch { margin-left: 0; }
 /* on a phone the key figures need the room: the switch keeps its icon and its label for screen readers */

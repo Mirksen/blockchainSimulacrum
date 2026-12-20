@@ -156,24 +156,21 @@ describe('healthSummary', () => {
 describe('formatAge', () => {
   const NOW = T0 + 1000000;
   it.each([
-    [0, 'just now'], [4, 'just now'], [5, 'just now'], [59, 'just now'], [60, '1 min ago'], [119, '1 min ago'],
-    [120, '2 min ago'], [3599, '59 min ago'], [3600, '1 h ago'], [86399, '23 h ago'], [86400, '1 day ago'], [172800, '2 days ago']
+    [0, '0 s'], [4, '4 s'], [5, '5 s'], [59, '59 s'], [60, '1 min'], [119, '1 min'],
+    [120, '2 min'], [3599, '59 min'], [3600, '1 h'], [86399, '23 h'], [86400, '1 d'], [172800, '2 d']
   ])('words an age of %i s as "%s"', (age, text) => {
     expect(formatAge(NOW - age, NOW)).toBe(text);
   });
-  it('never shows seconds: everything under a minute is just now', () => {
-    for (let age = 0; age < 60; age++) expect(formatAge(NOW - age, NOW)).toBe('just now');
-  });
-  it('treats a time in the future as just now and has no age without a time', () => {
-    expect(formatAge(NOW + 30, NOW)).toBe('just now');
+  it('clamps future times at zero and has no age without a time', () => {
+    expect(formatAge(NOW + 30, NOW)).toBe('0 s');
     expect(formatAge(null, NOW)).toBeNull();
     expect(formatAge(undefined, NOW)).toBeNull();
     expect(formatAge(NOW, Number.NaN)).toBeNull();
   });
   it('reads the clock when no time is given', () => {
     // The fake clock stands at T0.
-    expect(formatAge(T0 - 12)).toBe('just now');
-    expect(formatAge(T0 - 125)).toBe('2 min ago');
+    expect(formatAge(T0 - 12)).toBe('12 s');
+    expect(formatAge(T0 - 125)).toBe('2 min');
   });
 });
 
@@ -186,14 +183,14 @@ describe('band layout', () => {
 
 describe('candidate copy', () => {
   it('words each candidate state', () => {
-    expect(candidateCopy({ index: 5, txCount: 2, state: 'idle' })).toMatchObject({ tag: 'next', what: '2 tx waiting', down: 'Mine it below' });
+    expect(candidateCopy({ index: 5, txCount: 2, state: 'idle' })).toMatchObject({ tag: null, what: '2 tx waiting', down: 'Mine it below' });
     expect(candidateCopy({ index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 1480 })).toMatchObject({ tag: 'mining', time: '3.4 s', tries: '1,480' });
     const slow = candidateCopy({ index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 12, slow: true });
     expect(slow.tag).toBe('slow motion');
     expect(slow.label).toContain('being mined in slow motion');
     expect(candidateCopy({ index: 5, txCount: 2, state: 'paused' }).tag).toBe('paused');
     // A fresh chain's #1 carries only the reward; the copy names the visible button.
-    expect(candidateCopy({ index: 1, txCount: 0, state: 'fresh' })).toMatchObject({ tag: 'next', what: 'reward only', down: 'Start demo below' });
+    expect(candidateCopy({ index: 1, txCount: 0, state: 'fresh' })).toMatchObject({ tag: null, what: 'reward only', down: 'Start demo below' });
     expect(candidateCopy({ index: 1, txCount: 0, state: 'fresh' }).label).not.toMatch(/set up/);
     expect(pendingLink(5, 'mining').title).toBe('Being mined');
   });

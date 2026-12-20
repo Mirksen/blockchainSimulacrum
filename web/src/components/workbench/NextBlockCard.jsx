@@ -236,7 +236,6 @@ export function NextBlockCard({
           : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
             onCreateMiner={onCreateMiner} minersFull={minersFull} onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
-      {panorama && !isRepair && <div className="pan-reward">{t('Next block reward ·')} {formatAmount(reward)}</div>}
       {suggestion && <div className="next-block-suggestion">
         <span>{t('Want a goal? Next mission: {title}.', { title: suggestion.title })}</span>
         <button type="button" className="card-kit-btn is-sm" {...hint('next.start-mission', suggestion.title)} onClick={suggestion.onOpen}>{t('Start mission')}</button>

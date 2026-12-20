@@ -234,23 +234,19 @@ try {
   assert.ok(numBox.y + numBox.height <= tileBox.y + 1, `#${index} sits above its tile: ${JSON.stringify({numBox,tileBox})}`);
   // The age sits in the tile's bottom line; the top row holds only the tag and the interval.
   const age = await item.locator('.chain-band-tile-foot .chain-band-age').innerText();
-  assert.match(age, /^(just now|\d+ (min|h) ago|\d+ days? ago)$/, `Age on tile #${index}`);
-  assert.doesNotMatch(age, / s ago/, `No seconds in the age of tile #${index}`);
+  assert.match(age, /^\d+ (s|min|h|d)$/, `Age on tile #${index}`);
   assert.equal(await item.locator('.chain-band-tile-top .chain-band-age').count(), 0, `No age in the top row of tile #${index}`);
   const topParts = await item.locator('.chain-band-tile-top > *').evaluateAll(parts => parts.map(part => part.className));
   for (const part of topParts) assert.ok(['chain-band-tag','chain-band-time'].includes(part), `Top row of tile #${index} holds only tag and interval: ${topParts}`);
   assert.doesNotMatch(await item.locator('.chain-band-tile-face').innerText(), /meets/, `No "meets" on tile #${index}`);
  }
- assert.match(await band.locator('.chain-band-item[data-index="0"] .chain-band-age').innerText(), / ago$/, 'Genesis was mined before this visit');
- // Ages never show seconds: 20 s on the page clock is still "just now", 80 s is "1 min ago".
- const tileAges = () => band.locator('.chain-band-tile-foot .chain-band-age').allInnerTexts();
+ assert.match(await band.locator('.chain-band-item[data-index="0"] .chain-band-age').innerText(), /^\d+ d$/, 'Genesis predates this visit');
+ const ageOf = index => band.locator(`.chain-band-item[data-index="${index}"] .chain-band-age`);
  await page.clock.fastForward(20000);
  await page.waitForTimeout(200);
- for (const index of [1, 2]) assert.equal(await band.locator(`.chain-band-item[data-index="${index}"] .chain-band-age`).innerText(), 'just now', `Tile #${index} after 20 s`);
- for (const age of await tileAges()) assert.doesNotMatch(age, / s ago/, `No seconds in any tile age: ${age}`);
+ for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+ s$/, `Tile #${index} after 20 s`);
  await page.clock.fastForward(60000);
- for (const index of [1, 2]) await band.locator(`.chain-band-item[data-index="${index}"] .chain-band-age`).filter({hasText:/^1 min ago$/}).waitFor();
- for (const age of await tileAges()) assert.doesNotMatch(age, / s ago/, `No seconds in any tile age: ${age}`);
+ for (const index of [1, 2]) await ageOf(index).filter({hasText:/^1 min$/}).waitFor();
  // The pill is the only chain status; a click opens the check line and the checks per block.
  const pill = wb.chainPill();
  const checks = band.getByRole('list',{name:'Checks per block'});

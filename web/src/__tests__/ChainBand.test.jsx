@@ -63,7 +63,9 @@ describe('ChainBand tiles and selection', () => {
     const candidate = screen.getByRole('group', { name: 'Candidate block 5, not mined yet, 2 transactions waiting; '
       + 'Difficulty check after #10: at 3.9 s per block the difficulty rises to 3; Halving at #8: the reward drops to 0.781' });
     expect(candidate.querySelector('.chain-band-num').textContent).toBe('#5');
-    expect(within(candidate).getByText('next')).toBeTruthy();
+    expect(within(candidate).queryByText('next')).toBeNull();
+    expect(within(tile(4)).queryByText('newest')).toBeNull();
+    expect(tile(4).getAttribute('aria-label')).toContain('newest');
     expect(within(candidate).getByText('Mine it below')).toBeTruthy();
     expect(container.querySelector('.chain-band-tile.is-newest > .chain-band-num').textContent).toBe('#4');
     expect(tile(4).getAttribute('aria-pressed')).toBe('true');
@@ -71,27 +73,35 @@ describe('ChainBand tiles and selection', () => {
     expect(tile(2).querySelector('.chain-band-tile-hash').textContent).toBe(hashOf(2).slice(0, 18) + '…' + hashOf(2).slice(-19));
   });
 
-  it('shows how long ago each block was mined in its bottom line, in minutes at the finest', () => {
+  it.each([true, false])('hides optional detail but not a broken block or paused state, compact=%s', compact => {
+    const { container } = renderBand({ compact, details: { open: false, panel: <div hidden /> }, views: makeViews(5, TAMPERED),
+      candidate: { index: 5, state: 'paused' } });
+    expect(container.querySelector('.chain-band-tile-prev, .chain-band-pace, .kf')).toBeNull();
+    expect(tile(1).querySelector('.chain-band-tile-hash').textContent).toBe('0001cccccc…01');
+    expect(tile(1).querySelector('.chain-band-age')).toBeTruthy();
+    expect(within(tile(2)).getByText('Hash mismatch')).toBeTruthy();
+    expect(screen.getByText('paused')).toBeTruthy();
+  });
+
+  it('shows seconds in the bottom line, then whole minutes on a shared clock', () => {
     vi.useFakeTimers();
     try {
-      // Blocks were mined at T0, T0 + 2 s, …, T0 + 8 s. The shared clock ticks every 5 s,
-      // so one tick after rendering at T0 + 10 s it is T0 + 15 s.
+      // Blocks were mined at T0, T0 + 2 s, …, T0 + 8 s.
       vi.setSystemTime((T0 + 10) * 1000);
       const { container } = renderBand();
       act(() => { vi.advanceTimersByTime(5000); });
       const ages = () => [...container.querySelectorAll('.chain-band-tile-face .chain-band-age')].map(age => age.textContent);
-      expect(ages()).toEqual(['just now', 'just now', 'just now', 'just now', 'just now']);
+      expect(ages()).toEqual(['15 s', '13 s', '11 s', '9 s', '7 s']);
       // The age sits in the bottom line beside the hash, never in the top row.
       expect(container.querySelectorAll('.chain-band-tile-foot .chain-band-age')).toHaveLength(5);
       expect(container.querySelectorAll('.chain-band-tile-top .chain-band-age')).toHaveLength(0);
       // T0 + 65 s: blocks #0 to #2 are a minute old, #3 (59 s) and #4 (57 s) are not.
       act(() => { vi.advanceTimersByTime(50000); });
-      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', 'just now', 'just now']);
-      // One second later #3 is 60 s old, but the clock does not tick before T0 + 70 s.
+      expect(ages()).toEqual(['1 min', '1 min', '1 min', '59 s', '57 s']);
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', 'just now', 'just now']);
+      expect(ages()).toEqual(['1 min', '1 min', '1 min', '1 min', '58 s']);
       act(() => { vi.advanceTimersByTime(4000); });
-      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', '1 min ago', '1 min ago']);
+      expect(ages()).toEqual(Array(5).fill('1 min'));
     } finally {
       vi.useRealTimers();
     }
