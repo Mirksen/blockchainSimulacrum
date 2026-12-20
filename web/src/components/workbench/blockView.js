@@ -47,17 +47,14 @@ export function formatSeconds(seconds) {
   return `${localDecimal(Math.max(0, seconds).toFixed(1))} s`;
 }
 
-// "7 s": a header's time has whole seconds, so an interval between blocks has too.
-// How long ago a block was mined, from its header time, in whole minutes at the finest:
-// "just now", "1 min ago", "2 h ago". No seconds, so nothing ticks while you watch.
+// Block age, distinct from the interval between consecutive blocks.
 export function formatAge(time, now = Math.floor(Date.now() / 1000)) {
   if (!Number.isFinite(time) || !Number.isFinite(now)) return null;
-  const seconds = Math.max(0, now - time);
-  if (seconds < 60) return t('just now');
-  if (seconds < 3600) return t('{n} min ago', { n: Math.floor(seconds / 60) });
-  if (seconds < 86400) return t('{n} h ago', { n: Math.floor(seconds / 3600) });
-  const days = Math.floor(seconds / 86400);
-  return days === 1 ? t('1 day ago') : t('{days} days ago', { days });
+  const seconds = Math.max(0, Math.floor(now - time));
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h`;
+  return t('{n} d', { n: Math.floor(seconds / 86400) });
 }
 
 export function formatInterval(seconds) {
@@ -337,10 +334,9 @@ export function candidateCopy(candidate, { short = false } = {}) {
       label: t('Candidate block {index}, {progress}, {transactions}{count}', { index, progress, transactions, count }) };
   }
   const time = t('not mined');
-  const tag = t('next');
   if (state === 'fresh') {
     // Block #1 of a fresh chain holds only its reward; Start demo mines it.
-    return { tag, time, what: t('reward only'), action: candidate.start ? t('Start demo') : null, down: t('Start demo below'),
+    return { tag: null, time, what: t('reward only'), action: candidate.start ? t('Start demo') : null, down: t('Start demo below'),
       label: t('Candidate block {index}, not mined yet, it holds only the mining reward', { index }) };
   }
   const what = t('{n} tx waiting', { n: txCount });
@@ -348,7 +344,7 @@ export function candidateCopy(candidate, { short = false } = {}) {
     return { tag: t('paused'), time, what, down: t('Repair below'),
       label: t('Candidate block {index}, paused while the chain is invalid, {transactions} waiting', { index, transactions }) };
   }
-  return { tag, time, what, action: candidate.start ? (short ? t('Mine') : t('Press to mine')) : null,
+  return { tag: null, time, what, action: candidate.start ? (short ? t('Mine') : t('Press to mine')) : null,
     down: candidate.repeating ? t('Auto-mine on') : short ? t('Mine below') : t('Mine it below'),
     label: t('Candidate block {index}, not mined yet, {transactions} waiting', { index, transactions }) };
 }

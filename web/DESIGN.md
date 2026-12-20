@@ -389,7 +389,9 @@ decision, 2026-10-27):
 ### Chain band
 
 - Reads **left to right as a timeline**: #0 Genesis on the left, the newest
-  block on the right, then the **open candidate** "#N next · k tx waiting".
+  block on the right, then the **open candidate** "#N · k tx waiting". One
+  orange dot beside the number marks the latest tile; no underline or repeated
+  “newest” or “next” label. Keep mining, pause and repair states visible.
 - **Press the open block to start.** The play mark sits on the lid, never on a
   sealed block. A click, tap or keyboard activation runs the card’s action:
   Start demo on a fresh step-by-step chain, otherwise Mine block. Auto-mine keeps its
@@ -398,20 +400,29 @@ decision, 2026-10-27):
   Sealed blocks still open for inspection. See `ChainBand.jsx`, `ChainTimeline.jsx`,
   `BlockAssembly.css` and `Workbench.jsx`; check with `AppMining.test.jsx` and
   `scripts/panorama.acceptance.mjs`, and review the press in both themes.
-- The **block number stands above its tile** ("#3"). The tile shows how long
-  ago the block was mined in its bottom line ("just now", "2 min ago", from its
-  header time; never seconds, so nothing ticks while you watch), the time it took to mine, miner, tx count, stored previous hash (the Bitcoin height for genesis) and
-  the **short hash** (first 18 and last 19 characters on two lines, first 10 and last 2 in compact mode) with its
-  leading zeros highlighted. Hover or keyboard focus shows the full hash with
-  **Copy**.
+- The **block number stands above its tile** ("#3"). Show the miner, tx count
+  on wide tiles and a hash with highlighted leading zeros. The bottom line is
+  **age** from the header time: “18 s”, “5 min”, “2 h”, “1 d”. One shared clock
+  updates seconds through 59, then whole minutes, hours or days (`blockView.js`,
+  `blockParts.jsx`; `blockView.test.js`, `ChainBand.test.jsx`).
+- **Free play starts compact.** Details beside Network expands the key figures,
+  exact next payout including fees, previous hashes, gaps between blocks and
+  tile pace bars. Keep the candidate's forecasts in the figures, not on the
+  housing. The wide hash grows from 10 + 2 digits to 18 + 19 on two lines;
+  compact tiles keep 10 + 2. Hover or focus on a wide tile still shows the
+  full hash with **Copy**. The list shares the disclosure, independently of
+  inspecting one block and checking the chain. Escape on the button closes it;
+  a reset collapses it. Step by step keeps its inline figures. See `Workbench.jsx`,
+  `ChainBand.jsx`, `ChainTimeline.jsx` and their styles, `Panorama.css`; check
+  `scripts/panorama.acceptance.mjs`, `ChainBand.test.jsx` and review both themes.
 - **No hint text in the header** (Mirko, 2026-11-03): no "grows to the right",
   no "click a block …"; the band explains itself.
 - **Links between tiles are a 1 px hairline with a small neutral dot.** No
   icon, no badge, no color while intact. Hover explains the link ("Link
   intact · #3 stores the hash of #2"). Red or amber only when broken.
 - **Key figures teach the rules, not only the state** (Mirko, 2026-11-03,
-  workshop variants B + D with the forecast of A). They stay one line in the band
-  header, but every figure says what happens next, so a learner can predict the
+  workshop variants B + D with the forecast of A). In Step by step they stay
+  in the band header. Every figure says what happens next, so a learner can predict the
   next change and watch it come true. No key-figure tile, no chart in the band.
   - **Pace:** a small meter (0 to twice the target, the band that keeps the
     difficulty, a tick at the target, the average as a marker, amber outside the
@@ -423,11 +434,11 @@ decision, 2026-10-27):
     it: "difficulty 6 → stays after #30" or "→ 7 after #30"; hover names the band.
   - **Reward:** rounded to three significant digits, with the next halving as a
     countdown: "reward 0.0488 → 0.0244 in 3 blocks".
-  - **On the chain:** each tile ends in a thin pace bar (its time against the target,
+  - **On the detailed chain:** each measured tile ends in a thin pace bar (its time against the target,
     tick at the target, amber outside the band). Where a rule changed, the block
     number carries a mark ("↑ difficulty 6" in the action color, "½ reward 0.0488" amber) and the link
     into it becomes a dashed divider; hover names the cause ("the check after #20
-    measured 6.1 s per block" or "set by hand"). The candidate names what comes:
+    measured 6.1 s per block" or "set by hand"). In Step by step the candidate names what comes:
     "check in 5" and "½ in 3" (hover: the forecast), or the difficulty already
     changed for it.
   - **The moment explains itself:** after a check changed the difficulty or a block
@@ -441,7 +452,7 @@ decision, 2026-10-27):
     reserve that space, so wallets and mempool stay reachable; below 1024 px they follow the cards in
     normal page flow. The short found-block notice appears at the top right,
     separate from the centered leaderboard celebration.
-  - **Kept in view:** from 1024 px on, once the chain scrolls out of view, a slim
+  - **Kept in view in Step by step:** from 1024 px on, once the chain scrolls out of view, a slim
     bar at the top of the main column repeats the key figures ("Chain #25" and the
     line); it slides in and out, and appears without motion under reduced motion.
     Below 1024 px only the leaderboard ticker stays at the top (Mirko, 2026-11-03):
@@ -458,7 +469,7 @@ decision, 2026-10-27):
   the tiles; another click hides them. They open by themselves when a block
   is tampered with, and the pill closes them like any other time.
 - **The Block card follows the newest block.** A click on a tile holds that
-  block, also while new blocks are mined; a second click lets go. A held tile has the strong white frame, the followed newest a thin one.
+  block, also while new blocks are mined; a second click lets go. A held tile has a strong frame independent of the latest-block dot.
   Tampering and re-mining show their block while the chain is invalid, without
   holding it: once the chain is valid again the card follows the newest block,
   or the block the learner holds.
@@ -847,7 +858,7 @@ it; type size never changes with the viewport.
 | ≥ 2200 wide | Content capped at ~2160 px and centered; the background continues. |
 | < 830 tall (e.g. 1366 × 657) | The page scrolls vertically; cards keep their density instead of squeezing. |
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; tiles keep their width; the row scrolls sideways. Below 1180 the race spans Mempool and Wallets. |
-| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and short key figures above it. A tap inspects a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
+| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
 | < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
@@ -888,8 +899,8 @@ and validity states are semantic tokens.
 | Component | Contract |
 |---|---|
 | Top bar | Brand, five navigation links, overflow menu (with the coin label); below 768 px the links fold into the menu |
-| Block tile | Number above, age ("2 min ago"), time to mine, miner chip, tx count, stored previous hash, short hash with highlighted zeros; states `is-selected` (held), `is-current` (followed), `is-newest`, `is-broken`, `is-dependent`; full-hash tooltip with Copy on hover and keyboard focus |
-| Candidate tile | Unsealed Polar housing; idle "next", mining "mining · 3.4 s", paused while invalid |
+| Block tile | Number above, age ("2 min"), miner chip, tx count, short hash with highlighted zeros; gap and stored previous hash in detail; states `is-selected` (held), `is-current` (followed), `is-newest`, `is-broken`, `is-dependent`; full-hash tooltip with Copy on hover and keyboard focus |
+| Candidate tile | Unsealed Polar housing; idle with waiting count, mining "mining · 3.4 s", paused while invalid |
 | Link | 1 px hairline with a neutral 6 px dot; `is-broken` red, `is-dependent` amber; explaining tooltip |
 | Chain health | One line, collapsible strip of per-block checks on the tile column grid |
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |

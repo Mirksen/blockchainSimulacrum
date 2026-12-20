@@ -3,7 +3,7 @@ import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import {
-  CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
+  Age, CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
 } from './blockParts';
 import { KeyFigures } from './KeyFigures';
 import { editText, repairText, triesText, zeroText } from './keyFigureText';
@@ -88,7 +88,7 @@ function Details({ view, views, id, onOpenChainLab }) {
   );
 }
 
-function Row({ view, views, newest, selected, pinned, open, onTap, repairPosition, onOpenChainLab, foundHash }) {
+function Row({ view, views, newest, selected, pinned, open, onTap, repairPosition, onOpenChainLab, foundHash, details }) {
   const detId = useId();
   const state = stateOf(view);
   const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
@@ -113,7 +113,8 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
               {marker}
             </span>
             <span className="chain-timeline-tx">{t('{n} tx', { n: view.txCount })}</span>
-            <span className="chain-timeline-t">{view.isGenesis ? t('start') : formatInterval(view.seconds)}</span>
+            {details ? <Age time={view.time} className="chain-timeline-age" />
+              : <span className="chain-timeline-t">{view.isGenesis ? t('start') : formatInterval(view.seconds)}</span>}
           </>
         ) : (
           <span className={`chain-timeline-status is-${state}`}>{marker}<span className="chain-timeline-status-text">{statusLabel(view.status)}</span></span>
@@ -121,8 +122,11 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
         <span className={`chain-timeline-h${mismatch ? ' is-bad' : ''}`}>
           <ShortHash hash={mismatch ? view.computedHash : view.storedHash} miss={mismatch ? Math.min(view.difficulty, 6) : 0} zeroClass="chain-band-zero" missClass="chain-band-bad" />
         </span>
-        {!view.isGenesis && (
-          <span className="chain-timeline-prev">{t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}</span>
+        {!view.isGenesis && (!details || details.open) && (
+          <span className={details ? 'chain-timeline-extra' : 'chain-timeline-prev'}>
+            {t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}
+            {details && view.seconds != null && <> · {t('gap {time}', { time: formatInterval(view.seconds) })}</>}
+          </span>
         )}
         <ChevronIcon className="chain-timeline-chev" />
       </button>
@@ -133,7 +137,7 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
 
 export function ChainTimeline({
   views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect, onOpenChainLab,
-  keyFigures, foundHash = null, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], viewSwitch = null
+  keyFigures, foundHash = null, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], viewSwitch = null, details = null
 }) {
   const stripId = useId();
   const [openIndex, setOpenIndex] = useState(null);
@@ -156,10 +160,11 @@ export function ChainTimeline({
     <section className={`chain-timeline${invalid ? ' is-invalid' : ''}`} aria-label={t('Chain, {blocks}, newest on top', { blocks })}>
       <div className="chain-timeline-head">
         <h2>{t('Chain')}</h2>
-        <span className="chain-timeline-sub">{t('{blocks} · newest on top', { blocks })}</span>
+        <span className="chain-timeline-sub">{blocks}</span>
         <span className="chain-timeline-aside">{t('tap a block for its hash')}</span>
         {viewSwitch}
       </div>
+      {details?.panel}
       <CoachMark target="workbench.chain" coach={coach}>
         <ol className="chain-timeline-list">
           <li className="chain-timeline-row is-cand">
@@ -167,10 +172,10 @@ export function ChainTimeline({
             {pending && <span className="chain-timeline-link is-pending" title={`${pending.title} · ${pending.text}`} aria-hidden="true" />}
             <div className={`chain-timeline-cand is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
               <span className="chain-timeline-n">#{candidate.index}</span>
-              <span className="chain-timeline-tag">{copy.tag}</span>
+              {copy.tag && <span className="chain-timeline-tag">{copy.tag}</span>}
               <span className="chain-timeline-ctxt">{copy.tries ? <>{copy.what} · {triesText(candidate.attempts, <b>{copy.tries}</b>)}</> : copy.what}</span>
               <span className="chain-timeline-cend">
-                <span className="chain-timeline-ctime">{copy.time}</span>
+                {copy.tag && <span className="chain-timeline-ctime">{copy.time}</span>}
                 <span className="chain-timeline-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
               </span>
               {state === 'mining' && <span className="chain-timeline-mine-line" aria-hidden="true" />}
@@ -180,7 +185,7 @@ export function ChainTimeline({
           {newestFirst.map(view => {
             const position = repairOrder.indexOf(view.index) + 1;
             return (
-              <Row key={view.index} view={view} views={views} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
+              <Row key={view.index} view={view} views={views} details={details} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
                 foundHash={foundHash} open={openIndex === view.index} onTap={tap} repairPosition={position || null} onOpenChainLab={onOpenChainLab} />
             );
           })}
@@ -195,7 +200,7 @@ export function ChainTimeline({
           </div>
         )}
       </div>
-      <p className="chain-timeline-figs"><KeyFigures keyFigures={keyFigures} short /></p>
+      {!details && <p className="chain-timeline-figs"><KeyFigures keyFigures={keyFigures} short /></p>}
     </section>
   );
 }

@@ -135,6 +135,22 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await intro.count(), 0);
     const zeros = await sealed.locator('.chain-band-tile-hash').innerText();
     assert.equal(await sealed.locator('.filament i').count(), zeros.match(/^0*/)[0].length);
+    const disclosure = page.getByRole('button', { name: 'Details for the chain' });
+    const figures = page.locator('.chain-details');
+    assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+    assert.equal(await disclosure.getAttribute('aria-controls'), await figures.getAttribute('id'));
+    assert.equal(await figures.isVisible(), false);
+    assert.match(zeros, /^[0-9a-f]{10}…[0-9a-f]{2}$/);
+    assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 0);
+    await disclosure.press('Enter');
+    await figures.locator('.kf').waitFor();
+    assert.match(await figures.innerText(), /#3 reward incl\. fees · \d/);
+    assert.match(await sealed.locator('.chain-band-time').innerText(), /^gap \d+ s$/);
+    assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 2);
+    assert.match(await sealed.locator('.chain-band-tile-hash').innerText(), /^[0-9a-f]{18}…\n[0-9a-f]{19}$/);
+    await disclosure.press('Escape');
+    assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+    assert.equal(await sealed.locator('.chain-band-tile-hash').innerText(), zeros);
     // The light theme swaps only the housing base and lid, live and without touching the chain.
     const passes = async () => Object.fromEntries(await sealed.locator('.block-base, .block-body, .block-lid')
       .evaluateAll(layers => Promise.all(layers.map(async layer => {
@@ -205,12 +221,19 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
       if (width < 768) {
+        await disclosure.click();
         await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
         const listHeader = page.locator('.chain-timeline-head');
         await listHeader.locator('.wb-network').waitFor();
+        assert.equal(await disclosure.getAttribute('aria-expanded'), 'true');
+        await page.locator('.chain-timeline-extra').filter({ hasText: /gap \d+ s/ }).waitFor();
+        await disclosure.click();
+        assert.equal(await page.locator('.chain-timeline-extra').count(), 0);
+        assert.match(await page.locator('.chain-timeline-age').first().innerText(), /^\d+ (s|min)$/);
         assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
           `Row switch and Network both fit in the list at ${width}px`);
         await page.getByRole('button', { name: 'Show the blocks as a row' }).click();
+        assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
         await sealed.locator('.chain-band-tile-face').click();
         const screen = inspector.locator('.pan-screen');
         const readable = await screen.evaluate(el => [...el.children].every(line =>
