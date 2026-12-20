@@ -84,7 +84,7 @@ describe('Panorama home', () => {
     expect(location.hash).toBe('#/start');
   });
 
-  it('restores graphite on reload and lets a returning player reopen the welcome', async () => {
+  it('restores the light theme on reload and lets a returning player reopen the welcome', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });

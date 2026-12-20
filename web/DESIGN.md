@@ -357,8 +357,8 @@ decision, 2026-10-27):
   Review the name and zero paths at both sizes visually.
   Polar fills the tile at a 15° angle, with miner and hash on the dark
   front panel. The fixed display and seal colors use the same tokens in both
-  themes. The dark theme shows the porcelain housing. The light theme swaps only the
-  base and lid for satin graphite. All six 1280 × 1280 WebP passes use the same
+  themes. The dark theme shows warm white chalk. The light theme swaps only the
+  base and lid for matte slate. All six 1280 × 1280 WebP passes use the same
   camera. The glass reflection follows the body; labels sit directly on the glass.
   The seal fits inside the metal bezel at the same relative width in the chain and
   inspector (`src/components/workbench/BlockAssembly.css`, `ChainBand.css`).
@@ -880,7 +880,7 @@ and validity states are semantic tokens.
 | Status | `--green`, `--amber`, `--red` with `-bg` tints | always paired with text |
 | Miners and wallets | `--hal` (amber), `--dorian` (violet), `--laszlo` (pink), `--spare` (teal, a created miner), `--alice`, `--bob`, `--chris` | fixed per participant at creation, kept through a rename |
 | Coach | `--coach`, `--coach-ring`, `--coach-glow` | same accent as the action it points to |
-| Block housing | `--polar-*`, `--seal-*`, `--lamp-*` | shared Polar layers, porcelain on dark and graphite on light |
+| Block housing | `--polar-*`, `--seal-*`, `--lamp-*` | shared Polar layers, chalk on dark and slate on light |
 | Proof digits | `--proof-color` | leading zeros, distinct from green validation |
 | Candidate | shared housing, `--pend-*` for pending labels | unsealed until a real hash exists |
 | Links | `--link-line`, `--link-dot` | `#33415f`, `#55668d`, neutral |
