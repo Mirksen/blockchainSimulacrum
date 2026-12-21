@@ -1028,8 +1028,13 @@ At desktop widths the chain spans the race, mempool and wallets, in that order.
 On a find, the seal turns once from 180° to its resting angle as it lands.
 Neither the slide nor the end of the highlight turns it again (`BlockAssembly.css`).
 In free play, a hot rim lands at 545 ms and cools around the stored fingerprint.
-Metal filings reflect on the lid, lower case and nearby edges; no particles fly
-into the ticker (`forge.css`, `forge.js`, `sparkReflections.js`). If the effects
+The gold sparks cycle by block height: above the seal on #1, a wide left fan
+on #2, a high right arc on #3, then repeat. Three bright filings lead the eye;
+the seal, timing, pressure wave and glowing rim stay the same. Tapered trails
+and glints follow the filings over the lid, lower case and nearby edges; no
+particles fly into the ticker (`forge.css`, `forge.js`, `forgeSparks.js`,
+`forgeBrush.js`, `sparkReflections.js`). Check the cycle in `forge.test.js`
+and review the three strikes together in both themes. If the effects
 chunk is late, keep the CSS landing rather than starting another one.
 Hover, keyboard focus, explicit selection and the enlarged model share the
 same orange halo. It fades over 1.2 s after release (`BlockAssembly.css`).
