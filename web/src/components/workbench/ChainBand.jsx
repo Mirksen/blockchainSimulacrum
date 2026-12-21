@@ -228,7 +228,7 @@ function MiniCandidate({ candidate }) {
   const state = candidate.state ?? 'idle';
   return (
     <div className={`chain-band-cand is-mini is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
-      <BlockModel difficulty={candidate.difficulty} mining={state === 'mining'} tries={candidate.attempts} />
+      <BlockModel difficulty={candidate.difficulty} playable={!!candidate.start} mining={state === 'mining'} tries={candidate.attempts} />
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b>{copy.tag && <span className="chain-band-tag">{copy.tag}</span>}
       </span>
@@ -258,7 +258,7 @@ function Candidate({ candidate, upcoming = [], condensed }) {
   return (
     <div className={`chain-band-cand is-${state}`} role="group" aria-label={[copy.label, ...ahead.map(mark => mark.title)].join('; ')}
       aria-busy={state === 'mining' || undefined} {...hint('chain.candidate')}>
-      <BlockModel difficulty={candidate.difficulty} mining={state === 'mining'} tries={candidate.attempts} />
+      <BlockModel difficulty={candidate.difficulty} playable={!!candidate.start} mining={state === 'mining'} tries={candidate.attempts} />
       <span className="chain-band-num" aria-hidden="true">#{candidate.index}</span>
       {copy.tag && <span className="chain-band-tile-top">
         <span className="chain-band-tag">{copy.tag}</span><span className="chain-band-time">{copy.time}</span>

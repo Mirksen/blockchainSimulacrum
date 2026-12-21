@@ -45,54 +45,30 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .chain-band-cand .block-lid { transform: translateY(-7%); }
 .chain-band-cand:not(.is-mining, :has(.candidate-start)) .block-assembly { filter: saturate(.55) brightness(.85); }
 
-/* Paint the play mark on the moving lid in the same projection as the seal. */
 .chain-band-cand:has(.candidate-start) {
   .chain-band-down, &.is-mini > .chain-band-time { color: var(--lamp-label); }
-  .block-lid::after {
-    content: ''; position: absolute; top: var(--ring); translate: 0 -50%; aspect-ratio: 1;
-    border: 2px solid var(--bitcoin); border-radius: 50%;
-    box-shadow: 0 0 10px var(--lamp-halo), inset 0 0 10px var(--lamp-halo);
-  }
-  .block-light::before {
-    content: ''; position: absolute; left: 48%; top: var(--ring); translate: 0 -50%;
-    width: 5%; aspect-ratio: 1.15; background: var(--bitcoin); clip-path: polygon(0 0, 100% 50%, 0 100%);
-  }
-  &:has(:hover, :focus-visible) .block-lid::after { box-shadow: 0 0 16px var(--bitcoin), inset 0 0 12px var(--bitcoin); }
-  &:has(.candidate-start:active) {
-    .block-lid::after { background: var(--bitcoin); }
-    .block-light::before { z-index: 1; background: var(--polar-ink); }
-    @media (prefers-reduced-motion: no-preference) { .block-lid { transform: translateY(-3.5%); } }
-  }
 }
 
 /* Light reflected by the housing, the moving filament and the seam.
    Unlit blocks never request a light pass or allocate particle elements. */
-:is(.is-mining, .is-found, .wb-found-cube) .block-light {
+:is(.chain-band-cand:has(.candidate-start), .is-mining, .is-found, .wb-found-cube) .block-light {
   background-image: url('./light.webp'); mix-blend-mode: screen;
 }
-:is(.is-mining, .is-found, .wb-found-cube) .block-lid::before {
+:is(.is-found, .wb-found-cube) .block-lid::before {
   content: ""; position: absolute; inset: 7% 7% 48%; border-radius: 50%;
   background: radial-gradient(ellipse closest-side, transparent 37%, var(--bitcoin) 57%, transparent);
   mix-blend-mode: multiply; z-index: 1;
 }
-:is(.is-mining, .is-found, .wb-found-cube) .block-lid::after {
+:is(.is-found, .wb-found-cube) .block-lid::after {
   content: ""; position: absolute; width: 48%; aspect-ratio: 1; left: 26%; top: var(--ring);
   translate: 0 -50%; scale: 1 .55; border-radius: 50%;
   z-index: 2; border: 2px solid var(--bitcoin); box-shadow: 0 0 7px 2px var(--bitcoin), 0 0 24px 6px var(--nova), inset 0 0 12px var(--nova);
 }
-.is-mining .block-lid::after {
-  border-color: var(--polar-print) transparent var(--bitcoin); border-width: 3px;
-}
-.is-mining .block-assembly::before {
-  content: ""; position: absolute; inset: -10% -12% 18%; z-index: -1;
-  background: radial-gradient(ellipse closest-side, var(--bitcoin), transparent);
-}
+.is-mining .block-light { opacity: .13; }
 @media (prefers-reduced-motion: no-preference) {
-  .is-mining .block-lid::after { animation: forge-search 1.4s linear infinite; }
-  .is-mining .block-lid { animation: forge-lift 1.6s ease-in-out infinite alternate; }
   .chain-band-tile .block-stamp { transition: transform .24s; }
-  .is-found .block-body { --open: -4%; animation: forge-close .39s ease-in both; }
-  .is-found .block-lid { animation: forge-close .46s .08s ease-in both; }
+  .is-found .block-body { --open: -3%; animation: forge-close .39s ease-in both; }
+  .is-found .block-lid { --open: -7%; animation: forge-close .46s .08s ease-in both; }
   .is-found .block-stamp, .wb-found-cube .block-stamp { animation: forge-seal .56s .32s both; }
   /* Start turned while the stamp is hidden. Land at rest before is-found clears. */
   .is-found .block-stamp .seal-disc { animation: seal-turn .65s .33s ease-out backwards; }
@@ -131,10 +107,8 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   .chain-band-item.is-found .chain-band-link.is-ok::before { animation: forge-line .64s .89s both; }
   .chain-band-item.is-found .chain-band-link.is-ok .chain-band-link-dot { animation: forge-join .64s .89s both; }
 }
-@keyframes forge-search { to { transform: rotate(1turn); } }
-@keyframes forge-lift { from { transform: translateY(-7%); } to { transform: translateY(-10%); } }
 @keyframes forge-close {
-  0% { transform: translateY(var(--open, -9%)); }
+  0% { transform: translateY(var(--open)); }
   75% { transform: translateY(0); }
   88% { transform: translateY(-2%); }
   100% { transform: none; }
@@ -216,9 +190,6 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .pan-inspector > .pan-model .block-stamp .seal-disc {
   box-shadow: 0 0 0 2px var(--bitcoin), 0 0 18px 5px var(--bitcoin);
 }
-.is-mining .block-lid::before { opacity: .42; }
-.is-mining .block-assembly::before { opacity: .46; }
-.is-mining .block-light { opacity: .48; }
 .chain-band-item:has(+ .chain-band-item:is(.is-found,:has(.is-mining))) .block-body {
   filter: drop-shadow(6px 1px 6px var(--lamp-spill));
 }
@@ -238,6 +209,13 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .block-display :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .block-display small { color: var(--lamp-caption); }
 .is-mini .block-display { font-size: 8px; }
+.is-mining .block-display {
+  gap: 4%; line-height: 1.22;
+  svg { flex-basis: 26%; width: 26%; }
+  span { flex: 1; container-type: inline-size; }
+  /* The count includes grouping separators. Reserve just over .6em per mono glyph. */
+  small { font-size: min(1.08em, 160cqi / var(--digits)); font-weight: 650; }
+}
 .chain-band-cand.is-mining :is(.chain-band-tile-by,.chain-band-down,.chain-band-time),
 .chain-band-item.is-found :is(.chain-band-tile-by,.chain-band-tile-hash) { opacity: 0; }
 .block-pick { transform-origin: 3px 12px; transform: rotate(-48deg); }

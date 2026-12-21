@@ -345,9 +345,11 @@ decision, 2026-10-27):
 - Each newly accepted live block settles into the chain once (460 ms, a short
   10 px drop and slight overshoot), in the wide band, compact row and phone list.
   The model is assembled from three transparent Blender renders and a light pass. During the search,
-  the candidate has an open lid and no seal. Its ring indicates activity, never
-  a percentage. On acceptance the body and lid settle and the actual stored hash
-  stamps the block. The orange ring, sparks and link briefly light up in sequence.
+  the candidate has an open lid and no seal. Only the play dots pulse, from the
+  broad left edge to the tip, never back: activity, not a percentage. The front
+  display puts Attempts / Versuche above the localized count. On acceptance
+  the body and lid settle; the seal from the stored hash covers the dots on contact.
+  The orange ring, sparks and link briefly light up in sequence.
   In the wide and compact band, “Found!” dissolves into pixels after 1.55 s.
   The winner's name moves into the byline. Small trails lead from the lit segments
   to the visible leading zeros as the rest of the hash appears. Only a fresh find
@@ -392,8 +394,11 @@ decision, 2026-10-27):
   block on the right, then the **open candidate** "#N · k tx waiting". One
   orange dot beside the number marks the latest tile; no underline or repeated
   “newest” or “next” label. Keep mining, pause and repair states visible.
-- **Press the open block to start.** The play mark sits on the lid, never on a
-  sealed block. A click, tap or keyboard activation runs the card’s action:
+- **Press the open block to start.** Rotate the entire dot grid 15° in the lid
+  plane before projecting it. Hover and keyboard focus light the inset orange.
+  Reduced motion keeps the triangle still and goes straight to the seal on a find
+  (`PlayMatrix.jsx`, `PlayMatrix.css`, `forge.css`). Review both sizes and themes.
+  A click, tap or keyboard activation runs the card’s action:
   Start demo on a fresh step-by-step chain, otherwise Mine block. Auto-mine keeps its
   setting. During mining, between Auto rounds and during repairs the candidate
   is read-only. Reduced motion keeps the color change without moving the lid.
