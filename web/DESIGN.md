@@ -411,6 +411,13 @@ decision, 2026-10-27):
   block on the right, then the **open candidate** "#N · k tx waiting". No dot or
   permanent highlight on the newest block. The working display shows mining
   without a badge. Keep slow motion, pause and repair states visible.
+- **Open candidate.** In both row sizes, gold traces on a dark circuit board
+  sit beneath the lid, separate from the difficulty strip. Only a ready block
+  floats: the lid rises 7 px (scaled down in the compact row) and returns in
+  3.8 s. The warm reflection peaks at 22% opacity at the top. Pressing seats
+  the lid; mining replaces the idle motion. Reduced motion keeps the board
+  without the lift or pulse (`BlockAssembly.css`, `PlayMatrix.css`,
+  `scripts/panorama.acceptance.mjs`; review both sizes and reduced motion visually).
 - **Press the open block to start.** Rotate the entire dot grid 15° in the lid
   plane before projecting it. Hover and keyboard focus light the inset orange.
   Reduced motion keeps the triangle still and goes straight to the seal on a find
