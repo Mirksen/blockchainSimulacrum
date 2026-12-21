@@ -65,6 +65,7 @@ async function verifyLiveDetails(page, disclosure) {
   assert.equal(await page.locator('.chain-band-cand .chain-band-tag').count(), 0);
   const synced = await page.locator('.chain-band-cand').evaluate(async el => {
     const animations = el.getAnimations({ subtree: true });
+    if (animations.some(a => a.animationName === 'idle-float' || a.animationName === 'idle-reflection')) return false;
     const pass = animations.find(a => a.animationName === 'guide-pass');
     const dots = animations.filter(a => a.animationName === 'play-crest');
     if (!pass || !dots.length) return false;
@@ -163,6 +164,23 @@ export async function verifyPanorama(browser, baseURL, output) {
     const lid = page.locator('.chain-band-cand .block-lid');
     const rim = lid.locator('.play-rim');
     await rim.waitFor();
+    const idle = await lid.evaluate(el => {
+      const light = el.querySelector('.block-light');
+      const body = el.parentElement.querySelector('.block-body');
+      const float = el.getAnimations().find(a => a.animationName === 'idle-float');
+      const glow = light.getAnimations().find(a => a.animationName === 'idle-reflection');
+      if (!float || !glow) return null;
+      const sample = ms => {
+        float.currentTime = glow.currentTime = ms;
+        return [el.getBoundingClientRect().top, Number(getComputedStyle(light).opacity)];
+      };
+      const [low, dim] = sample(0);
+      const [high, bright] = sample(1900);
+      return { lift: low - high, glow: bright - dim, layers: getComputedStyle(body).backgroundImage };
+    });
+    assert.ok(idle && Math.abs(idle.lift - 7) < .1 && Math.abs(idle.glow - .22) < .01,
+      'The ready lid rises 7px as its reflection brightens');
+    assert.match(idle.layers, /circuit-.*\.webp/);
     await start.hover();
     await rim.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     assert.equal(await rim.evaluate(el => getComputedStyle(el).opacity), '1');

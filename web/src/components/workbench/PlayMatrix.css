@@ -10,7 +10,7 @@
   .block-light { opacity: 0; }
   &:has(.candidate-start:is(:hover, :focus-visible, :active)) {
     --play-cool: .145s;
-    .block-light { opacity: .31; }
+    .block-light { --play-peak: .31; opacity: var(--play-peak); }
     .play-matrix { box-shadow: inset 0 0 10px 6px var(--nova), 0 0 18px var(--nova-wash); }
     .play-rim { opacity: 1; }
     .play-dots { fill: var(--lamp-glint); filter: drop-shadow(0 0 7px var(--nova)); }
@@ -21,10 +21,13 @@
 .is-found .play-dots { fill: var(--lamp-glint); }
 @media (prefers-reduced-motion: no-preference) {
   .chain-band-cand:has(.candidate-start) {
+    --float-cycle: 3.8s ease-in-out infinite;
+    .block-lid { animation: idle-float var(--float-cycle); filter: drop-shadow(0 1.4px 1.1px var(--lamp-shadow)); }
+    .block-light { animation: idle-reflection var(--float-cycle); }
     .block-light, .play-rim { transition: opacity var(--play-cool); }
     .play-matrix { transition: box-shadow var(--play-cool); }
     .play-dots { transition: fill var(--play-cool), filter var(--play-cool); }
-    &:has(.candidate-start:active) .block-lid { transform: translateY(-3.5%); }
+    &:has(.candidate-start:active) .block-lid { --lift: 0%; transform: translateY(-3.5%); }
   }
   .is-mining .play-dots circle {
     animation: play-crest var(--sweep) linear calc((var(--phase) - 1) * var(--sweep)) infinite;
@@ -32,6 +35,9 @@
   /* CSS-only seal: 320 ms delay + 72% of 560 ms. The steel drop overrides this. */
   .is-found .play-matrix { animation: play-until-contact .723s; }
 }
+/* 7px of travel on the wide model, proportional on the compact one. */
+@keyframes idle-float { 50% { translate: 0 var(--lift, -2.745%); } }
+@keyframes idle-reflection { 50% { opacity: var(--play-peak, .22); } }
 @keyframes play-until-contact { from { visibility: visible; } to { visibility: hidden; } }
 /* Narrow leading edge, longer amber wake. Nothing travels back across the glass. */
 @keyframes play-crest {
