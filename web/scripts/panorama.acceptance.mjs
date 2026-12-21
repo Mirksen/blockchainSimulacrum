@@ -109,7 +109,8 @@ export async function verifyPanorama(browser, baseURL, output) {
     const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
     assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
     await name.fill('Miner-42');
-    await intro.getByRole('button', { name: 'Explore first →' }).click();
+    assert.equal(await intro.getByRole('button', { name: 'Explore first →' }).count(), 0);
+    await intro.getByRole('button', { name: 'Close', exact: true }).click();
     await page.reload();
     assert.equal(await intro.getByRole('textbox').inputValue(), 'Miner-42');
     await intro.getByRole('checkbox').check();

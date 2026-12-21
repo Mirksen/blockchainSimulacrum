@@ -190,7 +190,6 @@
   "Mining continues until you pause.": "Das Mining läuft, bis du auf Pause drückst.",
   "Mine one block at a time.": "Finde einen Block nach dem anderen.",
   "Repair the chain before mining the next block. The seal shows the stored hash.": "Repariere die Kette, bevor du den nächsten Block suchst. Das Siegel zeigt den gespeicherten Hash.",
-  "Explore first →": "Erst umsehen →",
   "Fig.": "Abb.",
   "The winning hash": "Der erfolgreiche Hash",
   "zero": "Null",

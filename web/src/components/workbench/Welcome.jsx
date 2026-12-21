@@ -37,7 +37,6 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
         {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose(); onMine(); }}>
           <span aria-hidden="true">▶</span> {t('Mine block #{p0}', { p0: index + 1 })}
         </button>}
-        <button onClick={onClose}>{t('Explore first →')}</button>
       </div>
       <div className="welcome-options">
         <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>

@@ -1037,7 +1037,7 @@ looking.
 play the welcome pairs “Who will mine the next block?” and a full-width name
 field with the last sealed block, its display and a sample of its stored hash.
 Use a two-column spread up to 1100 px, with the block below the headline on
-phones. Explore first closes without mining; Starting point opens the lessons.
+phones. Close dismisses the welcome without mining; Starting point opens the lessons.
 The theme switch changes the whole desk. Don’t show again
 persists locally; the menu can reopen it. Nothing mines on arrival. Check
 `AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
