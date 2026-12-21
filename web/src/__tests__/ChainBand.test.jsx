@@ -45,6 +45,16 @@ const tile = index => screen.getByRole('button', { name: new RegExp(`^(Genesis b
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('ChainBand tiles and selection', () => {
+  it.each([true, false])('uses the mined target and halving flag even without details, compact=%s', async compact => {
+    // hashOf(2) starts with three zeros; the stored target is two.
+    const views = makeViews(3);
+    const { container } = renderBand({ views, compact, foundHash: hashOf(2), details: { open: false, panel: null },
+      events: { 2: [{ index: 2, kind: 'halving', from: 3.125, to: 1.5625 }] } });
+    await within(tile(2)).findByText('Found!');
+    expect(container.querySelectorAll('[data-gesture]')).toHaveLength(1);
+    expect(tile(2).querySelector('[data-gesture]').dataset.gesture).toBe('halving-surprise');
+  });
+
   it.each([true, false])('draws the stored seal even on a changed block and leaves the candidate open, compact=%s', async compact => {
     const { container } = renderBand({ views: makeViews(5, TAMPERED), compact });
     const stamp = await within(tile(2)).findByLabelText('Drawn fingerprint of the hash starting ' + hashOf(2).slice(0, 8));

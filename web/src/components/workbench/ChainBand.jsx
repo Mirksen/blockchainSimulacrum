@@ -108,7 +108,7 @@ function FullHash({ hash, miss = 0 }) {
   );
 }
 
-function Tile({ winner, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace, condensed }) {
+function Tile({ model, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace, condensed }) {
   const tipId = useId();
   const [dismissed, setDismissed] = useState(false);
   const face = useRef(null);
@@ -130,7 +130,7 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
       <span className="chain-band-num" aria-hidden="true">#{view.index}{!condensed && <EpochMarks events={events} />}</span>
       <button ref={face} type="button" className="chain-band-tile-face" aria-pressed={selected && pinned} aria-describedby={tipId}
         aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
-        <BlockModel hash={view.storedHash} winner={winner} previousMiner={!newest && state === 'ok' ? view.minerName : null} />
+        {model}
         <span className="chain-band-tile-top">
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
@@ -189,7 +189,7 @@ function Tile({ winner, view, views, newest, selected, pinned, repairPosition, s
 // Compact tile below 1024 px (web/DESIGN.md, "Screen sizes"): number, miner and short
 // hash on a small block; a tap selects it like a full tile and the Block card below
 // carries the details, so there is no tooltip.
-function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shade, onSelect, pace, condensed }) {
+function MiniTile({ model, view, newest, selected, pinned, repairPosition, shade, onSelect, pace, condensed }) {
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', 'is-mini', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
@@ -203,7 +203,7 @@ function MiniTile({ winner, view, newest, selected, pinned, repairPosition, shad
       ) : null}
       <button type="button" className="chain-band-tile-face" aria-pressed={selected && pinned}
         aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
-        <BlockModel hash={view.storedHash} winner={winner} previousMiner={!newest && state === 'ok' ? view.minerName : null} />
+        {model}
         <span className="chain-band-tile-top">
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
@@ -376,10 +376,15 @@ export function ChainBand({
             <div className="chain-band-row">
               {views.map(view => {
                 const position = repairOrder.indexOf(view.index) + 1;
-                const tile = { view, winner: !view.isGenesis && view.storedHash === foundHash ? view.minerName : null, newest: view.index === newestIndex, selected: selectedIndex === view.index, pinned,
+                const newest = view.index === newestIndex;
+                const found = !view.isGenesis && view.storedHash === foundHash;
+                const model = <BlockModel hash={view.storedHash} height={view.index} difficulty={view.difficulty}
+                  halved={events[view.index]?.some(event => event.kind === 'halving')} winner={found ? view.minerName : null}
+                  previousMiner={!newest && stateOf(view) === 'ok' ? view.minerName : null} />;
+                const tile = { view, model, newest, selected: selectedIndex === view.index, pinned,
                   repairPosition: position || null, shade: shadeOf(view), onSelect, condensed, pace };
                 return (
-                  <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${!view.isGenesis && view.storedHash === foundHash ? ' is-found' : ''}`} data-index={view.index}>
+                  <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${found ? ' is-found' : ''}`} data-index={view.index}>
                     {!view.isGenesis && <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />}
                     {compact
                       ? <MiniTile {...tile} />

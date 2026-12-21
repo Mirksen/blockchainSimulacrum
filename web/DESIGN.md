@@ -357,6 +357,17 @@ decision, 2026-10-27):
   motion switches directly to the details. See `BlockAssembly.jsx`, `PixelTrail.jsx`
   and `BlockAssembly.css`; check `BlockLights.test.jsx` and `scripts/panorama.acceptance.mjs`.
   Review the name and zero paths at both sizes visually.
+- **The miner on the display** keeps the coin lift for ordinary finds ending in
+  hex 6–f. Endings 0–5 select a wink, toss with handle, helmet tip, curtsy, spin
+  or short wave. Only special finds add a prop: a heart for #1, dust forming ½
+  on a halving, or a zero for more leading zeros than the block required. Extra
+  zeros always widen the eyes, even with the heart or ½; never throw two props.
+  The 63 frames in each row of `miner-gestures.png` run once at 25 ms per step
+  in the original slot, ending at the pixel handoff. Reduced motion holds still.
+  See `ChainBand.jsx`, `BlockAssembly.jsx` and `BlockAssembly.css`. Check selection
+  in `BlockLights.test.jsx` and `ChainBand.test.jsx`, the first find in
+  `scripts/panorama.acceptance.mjs`, and all poses at both sizes by eye.
+- **Housing.**
   Polar fills the tile at a 15° angle, with miner and hash on the dark
   front panel. The fixed display and seal colors use the same tokens in both
   themes. The dark theme shows warm white chalk. The light theme swaps only the

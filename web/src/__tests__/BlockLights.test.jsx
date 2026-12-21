@@ -44,6 +44,28 @@ describe('The play matrix', () => {
   });
 });
 
+describe('The miner on a newly found block', () => {
+  it.each([
+    ['0', 'wink'], ['1', 'toss'], ['2', 'salute'], ['3', 'curtsy'],
+    ['4', 'spin'], ['5', 'wave'], ['6', 'lift'], ['f', 'lift']
+  ])('maps final digit %s to %s', (digit, gesture) => {
+    const hash = '0a'.padEnd(63, 'f') + digit;
+    const { container } = render(<BlockAssembly hash={hash} height={3} difficulty={1} winner="Hal" />);
+    expect(container.querySelector('[data-gesture]').dataset.gesture).toBe(gesture);
+    expect(!!container.querySelector('.miner-frames')).toBe(gesture !== 'lift');
+  });
+
+  it.each([
+    [1, false, 1, 'heart'], [1, false, 2, 'heart-surprise'],
+    [2, true, 1, 'halving'], [2, true, 2, 'halving-surprise'],
+    [2, false, 2, 'extra-zero'], [2, false, 3, 'extra-zero']
+  ])('marks height %i, halving=%s, %i leading zeros as %s', (height, halved, zeros, gesture) => {
+    const hash = '0'.repeat(zeros).padEnd(64, 'f');
+    const { container } = render(<BlockAssembly hash={hash} height={height} difficulty={1} halved={halved} winner="Hal" />);
+    expect(container.querySelector('[data-gesture]').dataset.gesture).toBe(gesture);
+  });
+});
+
 describe('The light strip on a block', () => {
   it('switches from the target to the leading zeros in the proof, even after a retarget', () => {
     const { container, rerender } = render(<BlockAssembly mining difficulty={3} tries={1234} />);
@@ -67,7 +89,10 @@ describe('The light strip on a block', () => {
     const { container, rerender } = render(<BlockAssembly hash={hash} winner="Hal" difficulty={3} />);
     expect(container.querySelector('.block-display b').textContent).toBe('Found!');
     act(() => vi.advanceTimersByTime(1500));
-    rerender(<BlockAssembly hash={hash} previousMiner="Hal" />);
+    const frames = container.querySelector('.miner-frames');
+    expect(frames).toBeTruthy();
+    rerender(<BlockAssembly hash={hash} difficulty={3} previousMiner="Hal" />);
+    expect(container.querySelector('.miner-frames')).toBe(frames);
     expect(container.querySelectorAll('.pixel-zero')).toHaveLength(4);
     act(() => vi.advanceTimersByTime(900));
     expect(container.querySelector('.block-display, .pixel-trail')).toBeNull();
