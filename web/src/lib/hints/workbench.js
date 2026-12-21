@@ -197,6 +197,18 @@ export const WORKBENCH_HINTS = {
     title: t('Nonce'),
     text: t('“Number used once”. Miners try nonce after nonce until the block’s hash starts with enough zeros. Finding it is the work in proof of work; checking it takes one double SHA-256 calculation.')
   }; },
+  get 'block.volume'() { return {
+    title: t('Volume incl. coinbase'),
+    text: t('The main amount of every transaction added up: each payment plus the miner’s reward, which includes the fees. Change going back to senders is not counted.')
+  }; },
+  get 'block.fees'() { return {
+    title: t('Total fees'),
+    text: t('The fees from all payments in this block go to the miner. They are already included in the coinbase, so they do not add to the volume a second time. A dash means the fees could not be verified.')
+  }; },
+  get 'block.mined-at'() { return {
+    title: t('Mined at'),
+    text: t('The time the miner wrote into the block header, in your local time. It is part of the hashed header, so changing it would break the hash.')
+  }; },
   get 'block.miner'() { return {
     title: t('Miner'),
     text: t('Who found this block. The miner is paid through the block’s first transaction, the coinbase: the block reward plus all fees.')

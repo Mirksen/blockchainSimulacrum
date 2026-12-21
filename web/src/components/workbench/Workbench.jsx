@@ -10,7 +10,6 @@ import { NextBlockCard } from './NextBlockCard';
 import { MinerName } from './MinerName';
 import { WalletsCard } from './WalletsCard';
 import { MempoolCard } from './MempoolCard';
-import { BlockTransactions } from './BlockTransactions';
 import { buildBlockViews, formatAmount } from './blockView';
 import { ChevronIcon } from './blockParts';
 import { hint } from '../../lib/hints';
@@ -39,6 +38,7 @@ function miningFailure(error) {
   }
 }
 
+const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
 const BlockHeader = lazy(() => import('./BlockHeader'));
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
 const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
@@ -227,6 +227,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   const selectedBlock = block ? {
     index: selected, hash: block.hash, previousHash: block.previousHash, txRoot: block.txRoot, anchor: selectedView?.anchor ?? null, nonce: block.nonce, bits: block.bits, difficulty: block.difficulty,
     isNewest: selected === height && selected > 0, miner: selectedView?.isGenesis ? null : selectedView?.minerName, minerKey: selectedView?.minerKey,
+    volume: selectedView.volume, fees: selectedView.fees, time: selectedView.time,
     seconds: selectedView?.seconds, tries: lastRound?.index === selected ? lastRound.attempts : undefined,
     reward: describeTx(block.transactions[0]).amount, signedBy: signerOf(describeTx(block.transactions[0])),
     transactions: block.transactions.map(tx => {
@@ -350,11 +351,11 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
       edit={edits.length ? edits : null} onOpenChainLab={openChainLab}
       onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
       <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>
-        <BlockHeader block={block} transactions={selectedTransactions} isGenesis={selected === 0} />
+        <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
+          onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
+          onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
+        <BlockHeader block={block} isGenesis={selected === 0} />
       </Suspense>
-      <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
-        onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
-        onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
     </SelectedBlockCard>
   );
   return (

@@ -44,6 +44,17 @@ describe('SelectedBlockCard', () => {
     expect(await print(ROOT)).toBeTruthy();
   });
 
+  it('leads with volume, verified fees and local time, distinguishing zero from unavailable fees', () => {
+    const time = 1793429627;
+    const { rerender } = render(<SelectedBlockCard block={block({ volume: 4.37500003, fees: 0.00000003, time })} />);
+    const facts = () => [...card().querySelectorAll('.selected-block-facts dd')].map(el => el.textContent);
+    expect(facts()).toEqual(['4.37500003', '0.00000003', new Date(time * 1000).toLocaleTimeString('en')]);
+    rerender(<SelectedBlockCard block={block({ fees: 0 })} />);
+    expect(facts()[1]).toBe('0.00');
+    rerender(<SelectedBlockCard block={block({ fees: null })} />);
+    expect(facts()[1]).toBe('—');
+  });
+
   it('keeps the color of a renamed miner through its color key', () => {
     const { rerender } = render(<SelectedBlockCard block={block({ miner: 'Quill', minerKey: 'dorian' })} status="valid" prevHash={PREV} />);
     const avatar = () => card().querySelector('.card-kit-av.is-xs');

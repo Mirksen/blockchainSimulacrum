@@ -86,7 +86,18 @@ async function run(width, theme) {
       assert.equal(await inspector.locator('.selected-block-details').count(), 0);
       await inspector.locator('.header-bytes-field').last().waitFor();
       assert.equal(await inspector.locator('.header-bytes-field[data-hint]').count(), 6);
+      assert.deepEqual(await inspector.locator('.selected-block-facts, .block-tx, .selected-block-header').evaluateAll(nodes => nodes.map(n => n.className)),
+        ['selected-block-facts', 'block-tx', 'selected-block-header']);
+      assert.equal(await inspector.locator('.selected-block-facts [data-hint]').count(), 3);
+      assert.equal(await inspector.locator('.block-tx-list').evaluate(list => list.scrollHeight <= list.clientHeight + 1), true);
       if (width > 600) {
+        const heading = inspector.locator('.selected-block-header h3');
+        const sum = inspector.locator('.header-bytes-sum');
+        const before = await sum.evaluate(el => getComputedStyle(el).color);
+        await heading.hover();
+        await page.getByRole('tooltip').getByText(await heading.getAttribute('data-hint'), { exact: true }).waitFor();
+        assert.match(await sum.innerText(), /4 \+ 32 \+ 32 \+ 4 \+ 4 \+ 4 = 80/);
+        assert.notEqual(await sum.evaluate(el => getComputedStyle(el).color), before);
         const fields = await inspector.locator('.header-bytes-field').all();
         await fields[0].press('Tab');
         await page.getByRole('tooltip').getByText(await fields[1].getAttribute('data-hint'), { exact: true }).waitFor();

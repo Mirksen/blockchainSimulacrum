@@ -201,7 +201,9 @@ export function HintLayer() {
     const height = bubble.offsetHeight;
     const viewW = document.documentElement.clientWidth || window.innerWidth;
     const viewH = window.innerHeight;
-    const below = rect.bottom + GAP + height <= viewH - EDGE || rect.top - GAP - height < EDGE;
+    // Leave the byte counts below the header visible while explaining their sum.
+    const preferAbove = shown.target.matches('.header-bytes-heading');
+    const below = rect.top - GAP - height < EDGE || (!preferAbove && rect.bottom + GAP + height <= viewH - EDGE);
     let top = below ? rect.bottom + GAP : rect.top - GAP - height;
     const center = rect.left + rect.width / 2;
     // Chain hints must leave the adjacent mission rail clickable after it collapses.

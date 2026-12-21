@@ -24,7 +24,7 @@ function HashPrint({ hash }) {
 // predecessor. Its transactions come in as children.
 //
 // block:  { index, hash, previousHash, nonce, bits, difficulty, isNewest?, miner?,
-//           seconds?, tries?, reward?, txRoot?, transactions: [{ from, to, amount, reference?, spentIn? }] }
+//           volume, fees, time, seconds?, tries?, reward?, txRoot?, transactions: [{ from, to, amount, reference?, spentIn? }] }
 //         (`from: null` is the coinbase; `spentIn` is the block that spends its first output)
 // status: inspectBlocks() entry { status, storedHash?, computedHash?, linkIntact? }
 //         or just the status string; missing means 'valid'
@@ -259,6 +259,17 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
         <span className={`card-kit-pill ${pillClass}`} {...hint('block.status', kind)}>{kind === 'valid' ? <CheckIcon /> : <i aria-hidden="true" />}{statusLabel(kind)}</span>
         {aside && <span className="card-kit-aside">{aside}</span>}
       </div>
+      <dl className="selected-block-facts">
+        <div tabIndex={0} {...term('block.volume')}>
+          <dt>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>
+        </div>
+        <div tabIndex={0} {...term('block.fees')}>
+          <dt>{t('Total fees')}</dt><dd>{block.fees == null ? '—' : formatAmount(block.fees)}</dd>
+        </div>
+        <div tabIndex={0} {...term('block.mined-at')}>
+          <dt>{t('Mined at')}</dt><dd>{block.time == null ? '—' : new Date(block.time * 1000).toLocaleTimeString(locale())}</dd>
+        </div>
+      </dl>
       <dl className="card-kit-kv-list selected-block-rows">
         {hashRow}
         {previousRow}
