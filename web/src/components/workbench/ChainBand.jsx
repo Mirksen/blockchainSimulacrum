@@ -6,9 +6,9 @@ import { KeyFigures } from './KeyFigures';
 import { editText, epochMark, repairText, triesText, upcomingOf, zeroText } from './keyFigureText';
 import {
   brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink,
-  shortHash, stateOf, statusLabel, targetZeros
+  shortHash, stateOf, statusLabel
 } from './blockView';
-import { Age, CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
+import { Age, BlockFacts, CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
 import './ChainBand.css';
 
@@ -73,27 +73,25 @@ function tileLabel(view, { newest, selected, repairPosition, events }) {
 }
 
 function TipMeta({ view, views }) {
-  const zeros = targetZeros(view);
-  const starts = <b>{zeros ? t('Starts with {zeros}', { zeros }) : t('No target')}</b>;
   const next = views[view.index + 1];
-  if (view.isGenesis) return <>{starts} · {view.anchor
+  if (view.isGenesis) return view.anchor
     ? t('built on Bitcoin block #{height}', { height: view.anchor.height })
-    : t('first block, no parent')}</>;
+    : t('first block, no parent');
   switch (view.status) {
     case 'hash-mismatch':
       return <><b className="chain-band-bad">{zeroText(view)}</b> · {next
         ? t('#{n} still stores the hash as mined', { n: next.index })
         : t('the stored hash no longer matches')}</>;
     case 'signature-invalid':
-      return <>{starts} · <b className="chain-band-bad">{t('a signature no longer matches')}</b></>;
+      return <b className="chain-band-bad">{t('a signature no longer matches')}</b>;
     case 'transaction-invalid':
-      return <>{starts} · <b className="chain-band-bad">{t('a transaction breaks a rule')}</b></>;
+      return <b className="chain-band-bad">{t('a transaction breaks a rule')}</b>;
     case 'link-broken':
       return <b className="chain-band-bad">{t('prev is not the hash of #{n}', { n: view.index - 1 })}</b>;
     case 'built-on-broken':
-      return <>{starts} · {t('built on #{n}, which is broken', { n: brokenBefore(views, view.index) })}</>;
+      return t('built on #{n}, which is broken', { n: brokenBefore(views, view.index) });
     default:
-      return <>{starts} · {t('prev = hash of #{n}', { n: view.index - 1 })}</>;
+      return null;
   }
 }
 
@@ -166,7 +164,7 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
       {state !== 'broken' && <PaceBar seconds={view.isGenesis ? null : view.seconds} pace={pace} />}
       <div className={`chain-band-tip${tipEnd ? ' is-end' : ''}`} role="group" aria-label={t('Full hash of block {n}', { n: view.index })} id={tipId}>
         <div className="chain-band-tip-head">
-          {t('Block #{n} · full hash', { n: view.index })}
+          {t('Hash')}
           <CopyButton text={shownHash} label={t('Copy full hash of block {n}', { n: view.index })} />
         </div>
         {mismatch ? (
@@ -177,7 +175,10 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
         ) : (
           <FullHash hash={view.storedHash} />
         )}
-        <div className="chain-band-tip-meta"><TipMeta view={view} views={views} /></div>
+        <BlockFacts view={view} />
+        {(view.isGenesis || view.status !== 'valid') && (
+          <div className="chain-band-tip-meta"><TipMeta view={view} views={views} /></div>
+        )}
         {view.edited && (
           <div className="chain-band-tip-meta">{editText(view.edits)}</div>
         )}
