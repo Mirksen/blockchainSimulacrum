@@ -1,0 +1,90 @@
+/* Only the full block dialog. The inline lesson and the lab's short facts
+   share parts with this view, but not its reading width. */
+.pan-inspector .selected-block {
+  --read: var(--type-control);
+  --value: var(--type-body);
+  --figure: var(--type-section);
+  --gutter: var(--s-5);
+  --row-pad: var(--s-2);
+  max-height: calc(100dvh - 106px);
+  overscroll-behavior: contain;
+}
+
+/* Leave room for a 64-digit line plus the field name and copy action. */
+@container inspector (min-width: 1000px) {
+  .pan-inspector .selected-block {
+    --read: var(--type-body);
+    --value: var(--type-section);
+    --figure: var(--type-title);
+    --row-pad: 10px;
+  }
+}
+
+.pan-inspector .selected-block .card-kit-head { flex-wrap: wrap; height: auto; padding: 12px var(--gutter); gap: 12px; }
+.pan-inspector .selected-block .card-kit-head h2 { font-size: var(--type-title); line-height: 1.25; }
+.pan-inspector .selected-block :is(.block-tx-head h3, .header-bytes-heading) {
+  font: 600 var(--type-section)/1.3 var(--ui); letter-spacing: -.018em;
+}
+.pan-inspector .selected-block :is(.card-kit-pill, .card-kit-kv dt, .card-kit-ok, .card-kit-t3,
+  .selected-block-facts dt, .selected-block-hash, .card-kit-copy, .chain-band-copy, .block-tx-row small,
+  .header-bytes, .header-bytes-sum, .header-bytes-field dt span, .header-bytes-raw, .header-bytes-value) {
+  font-size: var(--read); line-height: 1.35;
+}
+.pan-inspector .selected-block .card-kit-pill { height: auto; padding: 3px 10px; border-radius: 18px; }
+.pan-inspector .selected-block :is(.chain-band-copy, .card-kit-copy) { height: auto; min-height: 32px; padding: 4px 10px; }
+.pan-inspector .selected-block :is(.chain-band-copy, .card-kit-pill, .card-kit-btn) svg { width: .9em; height: .9em; }
+.pan-inspector .selected-block-facts { margin-inline: var(--gutter); padding: 8px 0 14px; }
+.pan-inspector .selected-block-facts dd { font-size: var(--figure); line-height: 1.25; letter-spacing: -.025em; }
+.pan-inspector .selected-block-rows { padding: 0 var(--gutter); }
+.pan-inspector .selected-block-rows .card-kit-kv {
+  grid-template-columns: 7.8em minmax(0,1fr); font-size: var(--read); padding-block: var(--row-pad);
+}
+.pan-inspector .selected-block-rows dt { color: var(--text-2); }
+.pan-inspector .selected-block-rows dd {
+  flex-wrap: wrap; row-gap: 4px; white-space: normal; overflow-wrap: anywhere; font-weight: 500;
+  font-size: var(--value); line-height: 1.3;
+}
+.pan-inspector .selected-block-rows .card-kit-t3 { font-weight: 400; }
+.pan-inspector .selected-block-print { width: 1.35em; height: 1.35em; }
+.pan-inspector .selected-block-actions { padding: 6px var(--gutter) 16px; gap: 10px; }
+.pan-inspector .selected-block-actions .card-kit-btn {
+  font-size: var(--type-body); height: auto; min-height: 40px; padding: 8px 14px; white-space: normal;
+}
+.pan-inspector .selected-block .card-kit-av {
+  width: var(--avatar-size); height: var(--avatar-size); font-size: var(--type-meta); border-radius: 8px;
+}
+.pan-inspector .block-tx-head { padding-inline: var(--gutter); height: 50px; }
+.pan-inspector .block-tx-row { padding: 10px var(--gutter); min-height: 54px; }
+.pan-inspector .block-tx-row :is(b,.block-tx-amt) { font-size: var(--value); line-height: 1.3; }
+.pan-inspector .block-tx-row small { font-family: var(--ui); }
+.pan-inspector .block-tx-row .tx-path svg { width: var(--avatar-size); height: var(--avatar-size); }
+.pan-inspector .selected-block-header { padding: 16px var(--gutter) 20px; }
+.pan-inspector .header-bytes { gap: 12px; }
+.pan-inspector .header-bytes-heading + dl .header-bytes-field {
+  grid-template-columns: 12.7em minmax(0,1fr); gap: 10px; padding-block: var(--row-pad);
+}
+.pan-inspector .header-bytes-heading + dl dt { grid-template-columns: 5.65em 1fr; letter-spacing: -.02em; }
+.pan-inspector .header-bytes-heading + dl dt span::before { top: calc(50% - 2px); }
+.pan-inspector .header-bytes-value { color: var(--text-2); word-break: normal; }
+.pan-inspector :is(.header-bytes-raw, .header-bytes-value, .header-bytes-note code) {
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+.pan-inspector .header-bytes-note { max-width: 100%; }
+.pan-inspector .header-bytes-note code { display: block; margin-top: 5px; color: var(--text); }
+
+@container inspector (max-width: 870px) {
+  .pan-inspector .header-bytes-heading + dl .header-bytes-field { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .pan-inspector .header-bytes-heading + dl dd { padding-left: 10px; }
+}
+@container inspector (max-width: 690px) {
+  .pan-inspector .selected-block { --gutter: 10px; --figure: var(--type-body); --avatar-size: 24px; }
+  .pan-inspector .selected-block-rows .card-kit-kv { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .pan-inspector .selected-block-hash { flex-basis: 100%; word-break: break-all; text-wrap: balance; }
+  .pan-inspector .selected-block-hash wbr { display: none; }
+  .pan-inspector .selected-block-actions .card-kit-btn,
+  .pan-inspector .block-tx-row :is(b,.block-tx-amt) { font-size: var(--read); }
+  .pan-inspector .block-tx-row { gap: 4px; }
+}
+@media (max-width: 740px) {
+  .pan-inspector .selected-block { max-height: none; height: auto; overflow: visible; }
+}
