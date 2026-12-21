@@ -28,6 +28,35 @@ const stats = () => document.querySelector('.mission-rail-xp').textContent;
 const statuses = () => missionItems().map(item => item.className.match(/is-(done|skipped|active|locked)/)[1]);
 
 describe('open rail', () => {
+  it('coalesces resize deliveries outside layout and cancels pending reveals on unmount', () => {
+    const frames = new Map();
+    let notify, id = 0;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback) { notify = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('requestAnimationFrame', callback => { frames.set(++id, callback); return id; });
+    vi.stubGlobal('cancelAnimationFrame', key => frames.delete(key));
+    try {
+      const { container, unmount } = render(<MissionRail progress={MISSION_1} onToggle={() => {}} />);
+      const pane = container.querySelector('.mission-rail-scroll');
+      const measure = vi.spyOn(pane, 'getBoundingClientRect');
+      notify();
+      notify();
+      expect(measure).not.toHaveBeenCalled();
+      expect(frames.size).toBe(1);
+      frames.get(id)();
+      frames.clear();
+      expect(measure).toHaveBeenCalledOnce();
+      notify();
+      unmount();
+      expect(frames.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('mission 1: nothing done, the first Basics scene active with its steps', () => {
     const onShowMe = vi.fn();
     render(<MissionRail progress={MISSION_1} onShowMe={onShowMe} onToggle={() => {}} />);

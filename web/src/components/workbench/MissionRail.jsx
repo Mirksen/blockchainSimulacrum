@@ -163,10 +163,19 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
     };
     reveal();
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(reveal);
+    // A lazy question can resize both the mission and its scroll pane in one
+    // layout pass. Scroll once after delivery, not inside WebKit's resize loop.
+    let frame;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reveal);
+    });
     observer.observe(pane);
     observer.observe(active);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [info.index, info.stepsDone, info.current?.target, tone, progress.review]);
 
   return (
