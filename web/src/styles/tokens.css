@@ -57,6 +57,14 @@
   --alice: #93c5fd;
   --bob: #86efac;
   --chris: #7dd3fc;
+  --wallet-1: #fcd34d;
+  --wallet-2: #e8a4ff;
+  --wallet-3: #a3e635;
+  --wallet-4: #fb7185;
+  --wallet-5: #67e8f9;
+  --wallet-6: #fdba74;
+  --wallet-7: #a5b4fc;
+  --wallet-8: #6ee7b7;
   --genesis-av: rgba(255, 255, 255, 0.18);
 
   /* coach (mission pointer) */
@@ -154,6 +162,14 @@ html[data-theme="light"] {
   --alice: #1f62d1;
   --bob: #15803d;
   --chris: #0e7490;
+  --wallet-1: #926500;
+  --wallet-2: #a128af;
+  --wallet-3: #50750c;
+  --wallet-4: #be123c;
+  --wallet-5: #007581;
+  --wallet-6: #b4490b;
+  --wallet-7: #4f46be;
+  --wallet-8: #047652;
   --genesis-av: rgba(255, 255, 255, 0.20);
 
   /* block tiles: more saturated so white text keeps >= 4.5:1 */

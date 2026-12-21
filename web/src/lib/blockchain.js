@@ -17,6 +17,8 @@ import { createCoinbase, Transaction } from './tx/transaction';
 import { MAX_MONEY, selectCoins, validateChain } from './tx/utxo';
 import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
 
+import { walletKey } from './walletColors';
+
 export { Transaction };
 
 const ec = new EC('secp256k1');
@@ -250,6 +252,7 @@ export class Blockchain {
 
   addParticipant(name, isMiner = false) {
     const participant = new Participant(name, isMiner);
+    if (!isMiner) participant.colorKey = walletKey(participant.colorKey, this.participants);
     this.participants.push(participant);
     return participant;
   }
@@ -935,7 +938,8 @@ export class Blockchain {
     for (const record of saved.participants) {
       const participant = new Participant(record.name, record.isMiner === true, record.seedPhrase);
       if (participant.seedPhrase !== record.seedPhrase) fail('recovery phrase');
-      participant.colorKey = String(record.colorKey ?? record.name).toLowerCase();
+      const key = String(record.colorKey ?? record.name).toLowerCase();
+      participant.colorKey = participant.isMiner ? key : walletKey(key, chain.participants);
       participant.hashpower = clampHashpower(record.hashpower);
       participant.minerEnabled = record.minerEnabled !== false;
       participant.blocksWon = isCount(record.blocksWon) ? record.blocksWon : 0;
