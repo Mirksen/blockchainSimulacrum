@@ -1131,6 +1131,13 @@ search the moving light crosses one segment per target zero. The sealed strip
 counts the actual leading zeros in the stored hash. A find appears immediately
 in the ticker. Only verified leaderboard data supplies a rank.
 
+At rest the segments breathe as one over 5.8 seconds, independently per block
+(`BlockAssembly.jsx`, `BlockAssembly.css`, `useIdleLight.js`). The stored print
+stays visible under an outward ripple or a warm rim with three glints (`IdleSeal.jsx`).
+Vary spacing and order, never more than two alike in a row. Review the rhythm
+and the handoff to hover, focus and selection visually. No idle light on the
+open candidate, during a find or with reduced motion (`scripts/panorama.acceptance.mjs`).
+
 Payment trails start at the mined rows on acceptance. A tapered light ribbon
 and two layers of sharp sparks follow the same route, orange for the reward
 and sender-coloured for payments (`spark.js`, `walletTrail.js`, `sparkCanvas.js`;
