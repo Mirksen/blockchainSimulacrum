@@ -148,8 +148,6 @@
 }
 .is-panorama .next-block-action, .is-panorama .next-block-action:has(.repeat-toggle) { border-radius: 30px; }
 .is-panorama .wb-next .next-block-actions { margin-top: 12px; }
-.is-panorama .wb-next [data-round='last'] .next-block-foot { position: static; margin-top: 10px; }
-.is-panorama .wb-next [data-round='last'] .next-block-summary { margin-right: 0; }
 .is-panorama .wb-next .next-block-body { margin-top: 12px; }
 .is-panorama .wb-grid .next-block-lane {
   border: 0; border-bottom: 1px solid var(--line); background: transparent; padding-inline: 3px;
