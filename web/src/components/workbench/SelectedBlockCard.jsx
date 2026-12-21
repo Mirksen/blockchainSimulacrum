@@ -7,6 +7,7 @@ import { Avatar, CheckIcon, CopyButton } from './blockParts';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './SelectedBlockCard.css';
+import './InspectorDetails.css';
 
 // Keep the course artwork outside the initial workbench bundle.
 const SealDisc = lazy(() => import('../SealDisc'));

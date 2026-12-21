@@ -116,6 +116,12 @@
 .close-button.pan-x { position: absolute; top: 4px; right: 4px; z-index: 2; }
 .pan-inspector { width: min(1120px,100%); display: grid; grid-template-columns: 35% minmax(0,1fr); align-items: center; padding-top: 52px; }
 .pan-inspector .wb-selected { grid-area: auto; min-width: 0; height: auto; }
+/* Reserve the final zoom destination before the details chunk arrives. */
+.is-panorama .pan-inspector {
+  width: min(1580px,100%); grid-template-columns: 29% minmax(0,1fr);
+  max-height: calc(100dvh - 32px); padding: 48px 24px 24px 16px;
+}
+.is-panorama .pan-inspector .wb-selected { container: inspector / inline-size; }
 .pan-model { position: relative; width: 100%; aspect-ratio: 1; }
 .is-panorama .leaderboard-ticker-button { position: relative; }
 .pan-success {
@@ -139,6 +145,7 @@
   .is-panorama .wb-main .wb-grid { display: flex; flex-direction: column; }
   .is-panorama .wb-grid > .wb-wallets { order: 3; }
   .pan-inspector { display: block; padding: 16px; }
+  .is-panorama .pan-inspector { padding: 16px 8px; }
   .pan-model { width: min(100%, 282px); margin: auto; }
   .is-panorama .chain-band-header .chain-band-stats { display: none; }
   .is-panorama .chain-band-header h2 { max-width: 35%; }

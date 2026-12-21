@@ -101,6 +101,10 @@ async function run(width, theme) {
         const fields = await inspector.locator('.header-bytes-field').all();
         await fields[0].press('Tab');
         await page.getByRole('tooltip').getByText(await fields[1].getAttribute('data-hint'), { exact: true }).waitFor();
+        // Scrolling dismisses hints. Bring the taller table into view before
+        // moving the pointer so an automatic scroll cannot cancel the hover.
+        await page.mouse.move(1, 1);
+        await inspector.locator('.header-bytes-fields').scrollIntoViewIfNeeded();
         for (const field of fields) {
           await field.locator('code').hover();
           await page.getByRole('tooltip').getByText(await field.getAttribute('data-hint'), { exact: true }).waitFor();

@@ -417,6 +417,23 @@ export async function verifyPanorama(browser, baseURL, output) {
       await tileDisc.locator('svg').getAttribute('aria-label'));
     assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
     assert.equal(await inspector.locator('.block-tx-list').count(), 1);
+    // Resize the same open inspector in both directions. The reading column,
+    // not the window or the housing, determines the type step.
+    for (const [width, size] of [[1440, '15px'], [1512, '18px'], [1440, '15px']]) {
+      await page.setViewportSize({ width, height: 900 });
+      const layout = await inspector.evaluate(box => {
+        const font = selector => getComputedStyle(box.querySelector(selector)).fontSize;
+        const hashes = [...box.querySelectorAll('.selected-block-hash')];
+        return {
+          sizes: ['.selected-block-hash', '.header-bytes-raw', '.selected-block-facts dt'].map(font),
+          headings: ['.card-kit-head h2', '.block-tx-head h3', '.header-bytes-heading'].map(font),
+          complete: hashes.length > 0 && hashes.every(el => el.textContent.length === 64 &&
+            el.scrollWidth <= el.clientWidth && el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))),
+        };
+      });
+      assert.deepEqual(layout, { sizes: [size, size, size], headings: ['24px', '20px', '20px'], complete: true },
+        `Full hashes and adaptive block typography at ${width}px`);
+    }
     await disc.evaluate(el => {
       function sample() {
         if (!el.isConnected) return;
@@ -475,6 +492,10 @@ export async function verifyPanorama(browser, baseURL, output) {
         const readable = await screen.evaluate(el => [...el.children].every(line =>
           parseFloat(getComputedStyle(line).fontSize) >= 11 && line.scrollWidth <= line.clientWidth));
         assert.ok(readable, `Readable block display at ${width}px`);
+        assert.ok(await inspector.locator('.selected-block-hash').first().evaluate((el, expected) =>
+          el.textContent === expected && getComputedStyle(el).fontSize === '15px' &&
+          el.scrollWidth <= el.clientWidth && el.closest('.selected-block').scrollWidth <= el.closest('.selected-block').clientWidth, hash),
+        `The full hash wraps inside the reading column at ${width}px`);
         assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01);
         await page.keyboard.press('Escape');
         await inspector.waitFor({ state: 'detached' });

@@ -95,9 +95,15 @@
   --link-dot-halo: rgba(85, 102, 141, 0.30);
   --link-dot-size: 6px;
 
-  /* type: scale 11 label / 12 meta / 13 body / 14 title / 16 heading */
+  /* Shared type roles. Use the available reading width to choose a role. */
   --ui: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --type-meta: 14px;
+  --type-control: 15px;
+  --type-body: 18px;
+  --type-section: 20px;
+  --type-title: 24px;
+  --avatar-size: 28px;
 
   /* spacing (4/8 grid) */
   --s-1: 4px;
