@@ -1,4 +1,5 @@
 import { locale, t } from '../i18n.js';
+import { shortHash } from '../lib/shortHash';
 import { useEffect, useState } from 'react';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { getRounds, minerProfileHash } from '../lib/poolApi';
@@ -39,7 +40,7 @@ export function RoundHistory({ refreshKey = 0 }) {
           </td>
           <td role="cell" className="pool-panel-cell-hash">
             <span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.best-hash')}>{t('Best hash')}</span>
-            <code title={row.bestHash}><span className="pool-panel-zero">{row.bestHash.slice(0, row.bestZeros)}</span>{row.bestHash.slice(row.bestZeros, 12)}…</code>
+            <code title={row.bestHash}><span className="pool-panel-zero">{row.bestHash.slice(0, row.bestZeros)}</span>{shortHash(row.bestHash, Math.max(12, row.bestZeros)).slice(row.bestZeros)}</code>
           </td>
           <td role="cell" className="pool-panel-cell-zeros"><span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.zeros')}>{t('Zeros')}</span>{row.bestZeros}</td>
           <td role="cell" className="pool-panel-cell-blocks"><span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.blocks')}>{t('Blocks')}</span>{row.proofs.toLocaleString(locale())}</td>

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { le } from '../../../shared/bitcoin-block.mjs';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
+import { shortHash } from '../lib/shortHash';
 import { MAX_NONCE } from '../lib/blockHeader';
 import { getChallenge, getLeaderboard, isValidPoolName, minerProfileHash, submitProof } from '../lib/poolApi';
 import { GENESIS, leadingZeros, poolCandidate, proofScore, signatureOf, verifyRow } from '../lib/poolProof';
@@ -42,7 +43,7 @@ function miningErrorMessage(error) {
 
 function BoardHash({ hash, full = false }) {
   const zeros = leadingZeros(hash);
-  return <code title={full ? undefined : hash}><span className="pool-panel-zero">{hash.slice(0, zeros)}</span>{full ? hash.slice(zeros) : `${hash.slice(zeros, 12)}…`}</code>;
+  return <code title={full ? undefined : hash}><span className="pool-panel-zero">{hash.slice(0, zeros)}</span>{(full ? hash : shortHash(hash, Math.max(12, zeros))).slice(zeros)}</code>;
 }
 
 function BoardName({ name, onOpenProfile }) {
@@ -331,7 +332,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
         <BoardTable id="pool-panel-board-title" rows={board.allTime} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
       <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
         {t('Genesis {hash}, built on Bitcoin block {height}.',
-          { hash: <code>{GENESIS.hash.slice(0, 16)}…</code>, height: GENESIS.anchor.height })}
+          { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}
         {GENESIS.status === 'bridge' && t(' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.')}</p>
     </section>
     <RoundHistory refreshKey={refreshKey + stats.accepted} />

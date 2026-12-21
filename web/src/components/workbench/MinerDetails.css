@@ -36,7 +36,8 @@
 .miner-stream-head > :not(:nth-child(2)) { text-align: right; }
 .miner-stream-row.is-empty { display: block; padding-block: 10px; color: var(--text-3); font-family: var(--ui); white-space: normal; }
 .miner-stream-nonce { color: var(--text-3); text-align: right; }
-.miner-stream-hash { overflow: hidden; text-overflow: ellipsis; }
+.miner-stream-hash { display: flex; min-width: 0; color: var(--text-3); }
+.miner-stream-hash .miner-hash { overflow: hidden; text-overflow: ellipsis; }
 .miner-stream-zeros { text-align: right; color: var(--text-3); }
 .miner-stream-row.is-some { background: color-mix(in srgb, var(--green) 6%, transparent); }
 .miner-stream-row.is-some .miner-stream-zeros { color: var(--proof-color); }

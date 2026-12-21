@@ -1,4 +1,5 @@
 import { t } from '../../i18n.js';
+import { shortHash as short } from '../../lib/shortHash';
 import { useState } from 'react';
 import SealDisc from '../SealDisc';
 import block from './block.webp';
@@ -6,7 +7,6 @@ import layers from './layers.webp';
 import './SealChain.css';
 
 const views = { Blocks: () => t('Blocks'), Layers: () => t('Layers'), Prints: () => t('Prints') };
-const short = value => value.slice(0, 6) + '…' + value.slice(-2);
 
 export function SealChain({ replay, checks }) {
   const [view, setView] = useState('Blocks');

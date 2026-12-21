@@ -44,7 +44,7 @@ describe('ChainTimeline', () => {
     expect(rows.slice(1).map(element => element.querySelector('.chain-timeline-n').textContent)).toEqual(['#4', '#3', '#2', '#1', '#0']);
     expect(screen.getByRole('group', { name: 'Candidate block 5, not mined yet, 2 transactions waiting' }).textContent).toContain('Mine below');
     expect(row(4).getAttribute('aria-pressed')).toBe('true');
-    expect(row(3).getAttribute('aria-label')).toBe('Block 3, Minas, 1 tx, 2 s, hash 0003cc…03, link to block 2 intact');
+    expect(row(3).getAttribute('aria-label')).toBe('Block 3, Minas, 1 tx, 2 s, hash 0003cc…cc03, link to block 2 intact');
   });
 
   it('expands a tapped row with the full hash, Copy and Open in Chain lab, and selects it', async () => {
@@ -82,7 +82,7 @@ describe('ChainTimeline', () => {
   it('names invalid blocks in their rows and shows re-mine order', () => {
     const { container } = renderTimeline({ views: makeViews({ 2: 'hash-mismatch', 3: 'built-on-broken', 4: 'built-on-broken' }), candidate: { index: 5, txCount: 2, state: 'paused' }, repairOrder: [2, 3, 4] });
     expect(row(2).textContent).toContain('Hash mismatch');
-    expect(row(2).textContent).toContain('7c41e2…b0');
+    expect(row(2).textContent).toContain('7c41e2…a5b0');
     expect(row(3).textContent).toContain('Built on a broken block');
     expect(row(2).querySelector('.chain-timeline-order.is-next').textContent).toBe('1');
     expect(container.querySelector('.chain-timeline-row.is-link-dependent .chain-timeline-n').textContent).toBe('#3');

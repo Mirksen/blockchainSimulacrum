@@ -87,7 +87,7 @@ describe('ChainBand tiles and selection', () => {
     const { container } = renderBand({ compact, details: { open: false, panel: <div hidden /> }, views: makeViews(5, TAMPERED),
       candidate: { index: 5, state: 'paused' } });
     expect(container.querySelector('.chain-band-tile-prev, .chain-band-pace, .kf')).toBeNull();
-    expect(tile(1).querySelector('.chain-band-tile-hash').textContent).toBe('0001cccccc…01');
+    expect(tile(1).querySelector('.chain-band-tile-hash').textContent).toBe('0001cccccc…cc01');
     expect(tile(1).querySelector('.chain-band-age')).toBeTruthy();
     expect(within(tile(2)).getByText('Hash mismatch')).toBeTruthy();
     expect(screen.getByText('paused')).toBeTruthy();
@@ -207,13 +207,13 @@ describe('ChainBand statuses and links', () => {
     expect(broken.textContent).toContain('Hash mismatch');
     expect(broken.querySelector('.chain-band-tile-hash').textContent).toBe(NOW2.slice(0, 18) + '…' + NOW2.slice(-19));
     expect(broken.textContent).toContain('0/2 zeros');
-    expect(broken.querySelector('s').textContent).toBe('0002cc…02');
+    expect(broken.querySelector('s').textContent).toBe('0002cc…cc02');
     expect(broken.querySelector('.chain-band-order.is-next').textContent).toBe('1');
     const dependents = container.querySelectorAll('.chain-band-tile.is-dependent');
     expect(dependents).toHaveLength(2);
     dependents.forEach(element => expect(element.textContent).toContain('Built on a broken block'));
-    expect(tile(3).getAttribute('aria-label')).toBe('Block 3, built on a broken block, re-mine second, hash 0003cc…03');
-    expect(screen.getByLabelText(/^Link unchanged: block 3 still stores 0002cc…02/)).toBeTruthy();
+    expect(tile(3).getAttribute('aria-label')).toBe('Block 3, built on a broken block, re-mine second, hash 0003cc…cc03');
+    expect(screen.getByLabelText(/^Link unchanged: block 3 still stores 0002cc…cc02/)).toBeTruthy();
     expect(screen.getByLabelText('Link intact: block 4 stores the hash of block 3')).toBeTruthy();
   });
 
@@ -450,7 +450,7 @@ describe('ChainBand compact (below 1024 px)', () => {
     expect(tiles.map(element => element.querySelector('.chain-band-mini-num').textContent)).toEqual(['#0', '#1', '#2', '#3', '#4']);
     expect(tiles[0].querySelector('.chain-band-who').textContent).toBe('Genesis');
     expect(tiles[4].querySelector('.chain-band-who').textContent).toBe('Lars');
-    expect(tiles[4].querySelector('.chain-band-tile-hash').textContent).toBe('0004cccccc…04');
+    expect(tiles[4].querySelector('.chain-band-tile-hash').textContent).toBe('0004cccccc…cc04');
     expect(container.querySelector('.chain-band-tile > .chain-band-num')).toBeNull();
     expect(container.querySelector('.chain-band-tip')).toBeNull();
     fireEvent.click(tile(2));

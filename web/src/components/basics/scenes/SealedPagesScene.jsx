@@ -3,6 +3,7 @@ import { useSealReplay } from '../useSealReplay';
 import { RepairWork } from '../RepairWork';
 import { SealChain } from '../SealChain';
 import { locale, t } from '../../../i18n.js';
+import { shortHash as short } from '../../../lib/shortHash';
 import { CoachMark } from '../../workbench/CoachMark';
 import { hint, term } from '../../../lib/hints/basics';
 import { createPages, GUESSING, inspectPages, repairPages } from '../../../lib/sealedPages';
@@ -18,7 +19,6 @@ const STATUS_TEXT = {
 const GUESSING_TEXT = {
   0: () => t('off'), 2: () => t('2 zeros'), 3: () => t('3 zeros')
 };
-const short = seal => `${seal.slice(0, 6)}…${seal.slice(-2)}`;
 const hashCount = count => count === 1 ? t('1 hash') : t('{n} hashes', { n: count.toLocaleString(locale()) });
 const tryCount = count => count === 1 ? t('1 try') : t('{n} tries', { n: count.toLocaleString(locale()) });
 

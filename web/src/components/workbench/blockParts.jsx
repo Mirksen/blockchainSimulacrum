@@ -116,7 +116,7 @@ export function HashText({ hash, miss = 0, zeroClass = 'chain-band-zero', missCl
   return <><b className={zeroClass}>{hash.slice(0, zeros)}</b>{hash.slice(zeros)}</>;
 }
 
-// Short hash (6 + 2) with highlighted leading zeros.
+// Short hash (6 + 4) with highlighted leading zeros.
 export function ShortHash({ hash, miss = 0, zeroClass, missClass }) {
   return <HashText hash={shortHash(hash)} miss={miss} zeroClass={zeroClass} missClass={missClass} />;
 }

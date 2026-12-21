@@ -38,9 +38,9 @@ describe('LeaderboardTicker', () => {
     expect(band).toBeTruthy();
     const list = band.querySelector('.leaderboard-ticker-list:not([aria-hidden])');
     const first = list.querySelector('.leaderboard-ticker-row');
-    expect(first.textContent).toBe('#1test-miner-a4 zeros · 2.5 B0000ab…ef');
+    expect(first.textContent).toBe('#1test-miner-a4 zeros · 2.5 B0000ab…ccef');
     expect(first.querySelector('.leaderboard-ticker-zero').textContent).toBe('0000');
-    expect(list.querySelectorAll('.leaderboard-ticker-row')[1].textContent).toBe('#2test-miner-b3 zeros · 4,096000f12…9a');
+    expect(list.querySelectorAll('.leaderboard-ticker-row')[1].textContent).toBe('#2test-miner-b3 zeros · 4,096000f12…dd9a');
     expect(band.querySelector('.leaderboard-ticker-row:not(.is-find) .leaderboard-ticker-name').textContent).toBe('test-miner-a');
     expect(band.querySelector('.leaderboard-ticker-list:not([aria-hidden]) .is-find').textContent).toBe('Best todayround-only-miner3 zeros');
     // The second copy only makes the loop seamless; assistive tech hears one list.

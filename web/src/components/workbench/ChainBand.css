@@ -373,6 +373,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band.is-compact .chain-band-item.is-cand { scroll-snap-align: end; }
 
 .chain-band .is-mini { --screen-top: calc(var(--screen-y) - 13px); --screen-line: 13px; }
+.chain-band .is-mini .chain-band-tile-hash { letter-spacing: -.08em; }
 .chain-band-mini-num { position: absolute; inset: calc(-1 * var(--chain-band-above)) 0 auto; text-align: center; font-size: 12px; }
 .chain-band .is-mini .chain-band-tile-by, .chain-band .is-mini .chain-band-tile-hash,
 .chain-band-cand.is-mini > .chain-band-time { font-size: 11px; }

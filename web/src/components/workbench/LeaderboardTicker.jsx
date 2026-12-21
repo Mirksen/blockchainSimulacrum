@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
 import { getLeaderboard } from '../../lib/poolApi';
 import { findsOf } from '../../lib/poolProof';
+import { shortHash } from '../../lib/shortHash';
 import { formatFindDifficulty } from '../../lib/shareFind';
 import { hint } from '../../lib/hints';
 import './LeaderboardTicker.css';
@@ -24,16 +25,15 @@ function subscribeReducedMotion(callback) {
 const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(REDUCED_MOTION).matches);
 
 
-// Short hash: first 6 + last 2 characters, leading zeros highlighted (web/DESIGN.md).
 function ShortHash({ hash }) {
   const text = typeof hash === 'string' ? hash : '';
   if (text.length < 9) return <span className="leaderboard-ticker-hash">{text || '–'}</span>;
-  const head = text.slice(0, 6);
+  const head = shortHash(text);
   const zeros = head.length - head.replace(/^0+/, '').length;
   return (
     <span className="leaderboard-ticker-hash" title={text}>
       {zeros > 0 && <b className="leaderboard-ticker-zero">{head.slice(0, zeros)}</b>}
-      {head.slice(zeros)}…{text.slice(-2)}
+      {head.slice(zeros)}
     </span>
   );
 }

@@ -328,7 +328,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'next.live-progress'() { return {
     title: t('Live search'),
-    text: t('The hash this miner is trying right now; zeros that already fit are highlighted. The bar holds the best number of leading zeros for a second, then settles.')
+    text: t('The hash changes with each attempt. Peak and the bar show the most leading zeros this miner found in the last second. Each new attempt has the same chance.')
   }; },
   'next.back': (name, backed) => (backed
     ? {

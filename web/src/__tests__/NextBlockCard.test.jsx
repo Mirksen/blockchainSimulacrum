@@ -9,7 +9,7 @@ const miners = [{ name: 'Lars', hashrate: 11133 }, { name: 'Minas', hashrate: 11
 const lastRound = { index: 4, winner: 'Lars', nonce: 5775, attempts: 332, elapsedMs: 7100,
   perMiner: { Lars: { nonce: 5775, zeros: 2 }, Minas: { nonce: 905, zeros: 0 } } };
 const race = { attempts: 148, elapsedMs: 3400, targetSeconds: 10, winner: null,
-  perMiner: { Lars: { nonce: 3218, hash: 'd16d6eb1aa', zeros: 0, iterations: 74 }, Minas: { nonce: 1048, hash: '0b7e41c9bb', zeros: 1, iterations: 74 } } };
+  perMiner: { Lars: { nonce: 3218, hash: 'd16d6eb1aa', zeros: 0, iterations: 74 }, Minas: { nonce: 1048, hash: '0b7e41c9'.padEnd(60, 'a') + 'cafe', zeros: 1, iterations: 74 } } };
 const base = { index: 5, txCount: 2, reward: 1.5625, difficulty: 2, miners };
 const card = () => screen.getByRole('region', { name: /^Next block 5|^Next block 1/ });
 const filledPrimaries = () => document.querySelectorAll('.btn-primary');
@@ -178,8 +178,10 @@ describe('NextBlockCard', () => {
       act(() => vi.advanceTimersByTime(600));
       rerender(<NextBlockCard {...base} difficulty={4} mode="mining" race={sample(2, 200)} />);
       expect(screen.getByRole('img', { name: 'Minas recent peak 3 of 4 leading zeros' })).toBeTruthy();
+      expect(screen.getByText('Peak 3/4')).toBeTruthy();
       act(() => vi.advanceTimersByTime(400));
       expect(screen.getByRole('img', { name: 'Minas recent peak 2 of 4 leading zeros' })).toBeTruthy();
+      expect(screen.getByText('Peak 2/4')).toBeTruthy();
       act(() => vi.advanceTimersByTime(600));
       expect(screen.getByRole('img', { name: 'Minas recent peak 0 of 4 leading zeros' })).toBeTruthy();
     } finally { cleanup(); vi.useRealTimers(); }
@@ -210,13 +212,16 @@ describe('NextBlockCard', () => {
     const text = card().textContent;
     expect(text).toContain('Live round #5');
     expect(text).toContain('nonce 3,218');
-    expect(text).toContain('0/2 zeros');
-    expect(text).toContain('1/2 · close');
+    expect(text).toContain('Peak 0/2');
+    expect(text).toContain('Peak 1/2');
+    expect(text).not.toContain('close');
     expect(text).toContain('backed');
     expect(text).toContain('148 attempts · 3.4 s of the 10 s target');
     const minasHash = screen.getByLabelText(/^Current hash 0b7e41c9/);
     expect(minasHash.querySelectorAll('.next-block-hx-c.is-hit')).toHaveLength(1);
-    expect(minasHash.textContent).toBe('0b7e41c9…');
+    expect(minasHash.textContent).toBe(race.perMiner.Minas.hash);
+    expect(minasHash.lastElementChild.textContent).toBe('cafe');
+    expect(minasHash.getAttribute('aria-label')).toContain('0b7e41c9…cafe');
     expect(screen.getByRole('img', { name: '3.4 of 10 seconds' })).toBeTruthy();
   });
 

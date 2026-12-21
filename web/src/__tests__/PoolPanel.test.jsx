@@ -130,10 +130,10 @@ describe('PoolPanel', () => {
       .toEqual(['Rank', 'Name', 'Best hash', 'Zeros', 'Difficulty', 'Blocks', 'Check']);
     const roundRows = within(thisRound).getAllByRole('row');
     expect(roundRows).toHaveLength(2);
-    expect(cells(roundRows[1])).toEqual(['1', NAME, `${proof.hash.slice(0, 12)}…`, String(mine.bestZeros), '16', '1', 'Verify']);
+    expect(cells(roundRows[1])).toEqual(['1', NAME, `${proof.hash.slice(0, 12)}…${proof.hash.slice(-4)}`, String(mine.bestZeros), '16', '1', 'Verify']);
     const allTimeRows = within(region('All time · top 20')).getAllByRole('row');
     expect(allTimeRows).toHaveLength(3);
-    expect(cells(allTimeRows[1])).toEqual(['1', 'other-miner', '0000000abcde…', '7', '2.5 B', '1,234', 'Verify']);
+    expect(cells(allTimeRows[1])).toEqual(['1', 'other-miner', '0000000abcde…1111', '7', '2.5 B', '1,234', 'Verify']);
     expect(cells(allTimeRows[2])[1]).toBe(NAME);
     // The record is the first retained all-time row, not the current window's winner.
     const record = screen.getByRole('region', { name: 'Rank #1 of all time' });
@@ -412,7 +412,7 @@ describe('PoolPanel', () => {
     render(<Panel onClose={() => {}} />);
     await settle(20);
     const line = document.querySelector('.pool-panel-genesis').textContent;
-    expect(line).toContain(`Genesis ${GENESIS.hash.slice(0, 16)}…, built on Bitcoin block ${GENESIS.anchor.height}.`);
+    expect(line).toContain(`Genesis ${GENESIS.hash.slice(0, 16)}…${GENESIS.hash.slice(-4)}, built on Bitcoin block ${GENESIS.anchor.height}.`);
     expect(line.includes('the board starts again then')).toBe(GENESIS.status === 'bridge');
   });
 

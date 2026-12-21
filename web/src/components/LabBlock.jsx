@@ -1,4 +1,5 @@
 import { t } from '../i18n.js';
+import { shortHash } from '../lib/shortHash';
 import { recordText } from './recordText';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -28,7 +29,7 @@ export function LabBlock({ context, block, position, children }) {
     {origin && createPortal(<BlockInspector label={title} origin={origin} onClose={() => setOrigin(null)}
       model={<div className="pan-model"><BlockModel hash={block?.hash} />
         <span className="pan-screen"><b>#{number}</b>
-          {block ? <code><HashText hash={block.hash.slice(0, 9)} zeroClass="chain-band-lz" />…</code> : <span>{t('Model only')}</span>}
+          {block ? <code><HashText hash={shortHash(block.hash, 10)} zeroClass="chain-band-lz" /></code> : <span>{t('Model only')}</span>}
         </span>
       </div>}>
       <section className="lab-block-facts">
