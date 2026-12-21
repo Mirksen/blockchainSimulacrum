@@ -31,12 +31,8 @@
   .selected-block-facts > div:last-child dd { margin: 0; }
 }
 .selected-block-root { color: var(--red); overflow-wrap: anywhere; font-size: 12px; }
-.pan-inspector .selected-block { max-height: calc(94dvh - 92px); }
 .selected-block .block-tx { flex: none; }
 .selected-block .block-tx-list { max-height: none; overflow: visible; }
-@media (max-width: 740px) {
-  .pan-inspector .selected-block { max-height: none; height: auto; }
-}
 .coach-mark.is-active.selected-block-coach { display: inline-flex; }
 
 .selected-block-editor { flex: none; border-top: 1px solid var(--line-2); border-bottom: 0; }

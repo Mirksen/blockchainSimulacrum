@@ -899,7 +899,8 @@ tamper without a mission.
 
 Reference screen: **MacBook Pro 14"** (1512 × 982
 points, 1512 × 860 CSS px inside the browser). The workbench is fluid around
-it; type size never changes with the viewport.
+it. Use discrete type roles, not proportional page zoom. Block details choose
+their reading size from the available column, not the device name.
 
 | Viewport | Behavior |
 |---|---|
@@ -936,8 +937,15 @@ and validity states are semantic tokens.
 | Links | `--link-line`, `--link-dot` | `#33415f`, `#55668d`, neutral |
 
 - **Type:** system UI font; monospace (`ui-monospace`, SF Mono) for hashes
-  and amounts; tabular figures. Scale 11 label · 12 meta · 13 body · 14 title
-  · 16 heading.
+  and amounts; tabular figures. Shared roles in `src/styles/tokens.css`:
+  14 meta · 15 control · 18 body · 20 section · 24 title. Participant initials
+  use a 28 px tile. Keep the miniature display tied to the physical model.
+  The block inspector uses these roles first. **Target picture – type rollout:**
+  use the same role for the same object across the three Panorama cards, wallet
+  and transaction details, lessons, labs, leaderboard and settings. In miner lanes
+  give the checked digits, remaining hash and last four digits the same pitch;
+  elide the middle, not the suffix. Review narrow controls and long translations
+  before replacing the older 11–16 px scale on each remaining surface.
 - **Spacing:** 4/8 grid (`--s-1` 4 px … `--s-7` 28 px).
 - **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. The rendered housing supplies block depth; do not add a second CSS bevel.
 - **Contrast:** body text ≥ 4.5:1 in both themes, including text on block
@@ -1084,6 +1092,18 @@ same orange halo. It fades over 1.2 s after release (`BlockAssembly.css`).
 Light actions follow the slate lid, with white text on the filled action
 (`src/styles/tokens.css`, `NextBlockCard.css`). Check the strike, trails,
 selection, afterglow and slate in `scripts/panorama.acceptance.mjs`.
+
+**Block detail type.** The full inspector uses its own reading column, not the
+inline lesson card. Below 1000 CSS px of column width, labels, full hashes and
+header bytes use 15 px, main values 18 px and figures 20 px. At 1000 px and up
+these step together to 18, 20 and 24 px. Up to 690 px, figures use the 18 px
+body role to make room for the time. The block title stays 24 px; Transactions
+and the byte header are peers at 20 px. Stack labels when needed, wrap all 64
+digits, and keep the housing visible beside the scrolling details on desktop.
+On phones scroll the entire dialog. See `Panorama.css`, `InspectorDetails.css`
+and `SelectedBlockCard.jsx`; resize the open dialog in `scripts/panorama.acceptance.mjs`
+and check both languages and themes in `scripts/languages.acceptance.mjs`.
+
 Opening the inspector turns its copy half a turn with the zoom; closing reverses
 that motion without touching the block in the chain (`BlockInspector.jsx`).
 On phones the inspector gives the box up to 282 px and keeps the display text
