@@ -144,6 +144,17 @@ export async function verifyPanorama(browser, baseURL, output) {
     const strip = page.locator('.chain-band-cand .filament');
     await strip.waitFor();
     assert.equal(await strip.locator('i').count(), 4);
+    assert.equal(await strip.locator('.idle-lamp').count(), 0);
+    const genesis = page.locator('.chain-band-tile').first();
+    await genesis.locator('.idle-accent[data-accent]').waitFor();
+    const breathing = await genesis.evaluate(tile => tile.getAnimations({ subtree: true })
+      .filter(animation => animation.animationName === 'polar-breathe').length);
+    assert.ok(breathing > 0 && breathing === await genesis.locator('.filament i').count());
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await genesis.locator('.idle-accent').waitFor({ state: 'detached' });
+    assert.equal(await genesis.locator('.idle-lamp').count(), 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await genesis.locator('.idle-accent').waitFor();
     assert.equal(await desk.locator('.repeat-toggle[aria-pressed=true]').count(), 2);
     assert.equal(await page.locator('.chain-band-tile').count(), 1);
     await desk.getByRole('button', { name: 'Auto-mine' }).click();
@@ -403,7 +414,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.ok(hash.startsWith(zeros.slice(0, 10)));
     assert.ok(hash.endsWith(zeros.slice(-4)));
     assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
-      await sealed.locator('.block-stamp svg').getAttribute('aria-label'));
+      await tileDisc.locator('svg').getAttribute('aria-label'));
     assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
     assert.equal(await inspector.locator('.block-tx-list').count(), 1);
     await disc.evaluate(el => {

@@ -1,8 +1,10 @@
 import { locale, t, useLanguage } from '../../i18n.js';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { preload } from 'react-dom';
 import SealDisc from '../SealDisc';
 import gestures from './miner-gestures.png';
+import { IdleSeal } from './IdleSeal';
+import { useIdleLight } from './useIdleLight';
 import { PixelTrail } from './PixelTrail';
 import { PlayMatrix } from './PlayMatrix';
 import './BlockAssembly.css';
@@ -78,12 +80,17 @@ function BlockAssembly({ hash, height, difficulty, halved, winner, previousMiner
   }, [arrival]);
   const shownWinner = winner || (arrival && arrival === hash ? previousMiner : null);
   const count = hash ? hash.match(/^0*/)[0].length : difficulty;
+  const sealed = /^[0-9a-f]{64}$/.test(hash);
+  const model = useRef(null);
+  const phase = useIdleLight(model, sealed && !showPlay && !mining && !shownWinner);
   return (
-    <span className="block-assembly" aria-hidden="true">
+    <span className="block-assembly" ref={model} aria-hidden="true">
       <span className="block-base" />
       <span className="block-body">
         {count > 0 && <span className="filament" data-lights={count} style={{ '--segments': count }}>
-          {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--step': i }} />)}
+          {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--step': i }}>
+            {phase !== null && <span className="idle-lamp" style={{ '--phase': phase }}><span /></span>}
+          </i>)}
         </span>}
         <Display mining={mining} tries={tries} winner={shownWinner}
           gesture={shownWinner && gestureFor(hash, height, halved, difficulty > 0 && count > difficulty)} />
@@ -93,7 +100,10 @@ function BlockAssembly({ hash, height, difficulty, halved, winner, previousMiner
         {(showPlay || mining || winner) && <PlayMatrix />}
       </span>
       {shownWinner && count > 0 && <PixelTrail key={hash} count={count} />}
-      {/^[0-9a-f]{64}$/.test(hash) && <span className="block-stamp"><SealDisc hash={hash} /></span>}
+      {sealed && <span className="block-stamp">
+        <SealDisc hash={hash} />
+        {phase !== null && <IdleSeal hash={hash} />}
+      </span>}
     </span>
   );
 }
