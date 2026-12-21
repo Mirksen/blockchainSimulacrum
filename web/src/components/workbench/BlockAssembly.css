@@ -43,7 +43,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 
 .chain-band-cand .block-body { transform: translateY(-3%); }
 .chain-band-cand .block-lid { transform: translateY(-7%); }
-.chain-band-cand:not(.is-mining, :has(.candidate-start)) .block-assembly { filter: saturate(.55) brightness(.85); }
+.chain-band-cand.is-paused .block-assembly { filter: saturate(.55) brightness(.85); }
 
 .chain-band-cand:has(.candidate-start) {
   .chain-band-down, &.is-mini > .chain-band-time { color: var(--lamp-label); }
@@ -233,11 +233,11 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   .chain-band-tile-face:is(:hover,:focus-visible,[aria-pressed="true"]) .seal-disc {
     transition: box-shadow .135s ease-out;
   }
-  .is-mining .filament { animation: guide-light 2.15s ease-in-out infinite; }
+  .is-mining .block-assembly { --sweep: 1.533s; }
   .is-mining .filament::after {
     content: ""; position: absolute; width: 24%; left: -2%; top: -70%; height: 240%; border-radius: 50%;
     background: radial-gradient(ellipse closest-side, white, var(--lamp-glint) 25%, var(--lamp-beam) 50%, transparent);
-    filter: drop-shadow(0 0 4px var(--lamp-flare)); animation: guide-pass 2.15s ease-in-out infinite;
+    filter: drop-shadow(0 0 4px var(--lamp-flare)); animation: guide-pass var(--sweep) linear infinite;
   }
   .is-found .filament i { animation: light-lock 1.15s calc(.32s + var(--step) * .055s) both; }
   .block-pick { animation: dig .98s steps(6) infinite; }
@@ -245,8 +245,14 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   .block-coin { animation: raise .68s .12s both; }
   .miner-frames { animation: miner-gesture 1.55s steps(62) both; }
 }
-@keyframes guide-pass { 0%, 90%, 100% { opacity: 0; } 40% { opacity: 1; } 90%, 100% { transform: translateX(338%); } }
-@keyframes guide-light { 0%, 100% { filter: brightness(.85); } 50% { filter: brightness(1.15); } }
+/* The first and last centre dots peak at 6/120 and 86/120 (PlayMatrix.jsx).
+   Cross the strip linearly between them, then rest until the next crest. */
+@keyframes guide-pass {
+  0%, 5% { transform: translateX(0); }
+  5%, 71.667% { opacity: 1; }
+  71.667%, 100% { transform: translateX(338%); }
+  0%, 83%, 100% { opacity: 0; }
+}
 @keyframes light-lock { 0% { opacity: .35; } 26% { opacity: 1; filter: brightness(1.7); box-shadow: 0 0 7px 2px var(--lamp-flash); } 100% { opacity: .9; } }
 @keyframes dig { 0%, 100% { transform: rotate(-48deg); } 24% { transform: rotate(-73deg); } 63%, 72% { transform: rotate(-4deg); } }
 @keyframes chips { 0%, 58%, 100% { opacity: 0; } 60% { transform: translateY(3px); opacity: 1; } 95% { transform: translateY(-4px); } }

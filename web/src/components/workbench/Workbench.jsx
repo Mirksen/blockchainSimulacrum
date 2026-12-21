@@ -312,7 +312,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   const selectedTransactions = selectedBlock ? (blocks[selected]?.transactions ?? []).map(describeTx) : [];
   const repairOrder = repair && !repair.undoOnly ? repair.order : [];
 
-  // Free play shares one disclosure across the row and list. Lessons keep their inline figures.
+  // Free play shares one disclosure across the chain and the race. Lessons keep their inline figures.
   const details = panorama && {
     open: detailsOpen,
     panel: (
@@ -377,7 +377,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
     <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>
       {Inspector && panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
-        <NextBlockCard panorama={!!panorama} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
+        <NextBlockCard panorama={!!panorama} detailsOpen={detailsOpen} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
           reward={panorama ? nextReward : nextBlock.subsidy / 1e8} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}

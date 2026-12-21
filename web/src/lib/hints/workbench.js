@@ -111,7 +111,7 @@ export const WORKBENCH_HINTS = {
     text: t('The blockchain: a row of blocks, oldest on the left. Each block stores the previous block’s hash. Changing an old block invalidates it and the chain built on it. Click a block to see its details below.')
   }; },
   get 'chain.details'() { return {
-    text: t('Show difficulty, rewards and the gap between blocks. The age tells you how long it’s been since the block was mined.')
+    text: t('Show difficulty, rewards and gaps between blocks. During mining, see the round rules, attempts, elapsed time and all miners’ streams.')
   }; },
   'chain.health': (valid, open) => (valid
     ? {

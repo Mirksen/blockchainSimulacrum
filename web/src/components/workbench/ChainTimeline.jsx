@@ -93,14 +93,14 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
   const state = stateOf(view);
   const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
   const mismatch = view.status === 'hash-mismatch';
-  const shade = view.isGenesis ? 0 : Math.max(1, 4 - (views.length - 1 - view.index));
+  const found = !view.isGenesis && view.storedHash === foundHash;
   const marker = repairPosition
     ? <span className={`chain-timeline-order${repairPosition === 1 ? ' is-next' : ''}`} aria-hidden="true">{repairPosition}</span> : null;
-  const classes = ['chain-timeline-row', !view.isGenesis && view.storedHash === foundHash && 'is-found', selected && 'is-selected', state !== 'ok' && `is-${state}`,
+  const classes = ['chain-timeline-row', found && 'is-found', selected && 'is-selected', state !== 'ok' && `is-${state}`,
     link && link.state !== 'ok' && `is-link-${link.state}`].filter(Boolean).join(' ');
   return (
-    <li className={classes} data-h={shade}>
-      <span className="chain-timeline-mark" aria-hidden="true"><BlockModel hash={view.storedHash} /></span>
+    <li className={classes}>
+      <span className="chain-timeline-mark" aria-hidden="true"><BlockModel hash={view.storedHash} showPlay={found} /></span>
       {link && <span className={`chain-timeline-link is-${link.state}`} title={`${link.title} · ${link.text}`} aria-hidden="true" />}
       <button type="button" className="chain-timeline-sum" aria-expanded={open} aria-controls={open ? detId : undefined}
         aria-pressed={selected && pinned} aria-label={rowLabel(view, { newest, selected, link, repairPosition })} onClick={() => onTap(view.index)}>
@@ -168,14 +168,14 @@ export function ChainTimeline({
       <CoachMark target="workbench.chain" coach={coach}>
         <ol className="chain-timeline-list">
           <li className="chain-timeline-row is-cand">
-            <span className="chain-timeline-mark" aria-hidden="true"><BlockModel /></span>
+            <span className="chain-timeline-mark" aria-hidden="true"><BlockModel showPlay /></span>
             {pending && <span className="chain-timeline-link is-pending" title={`${pending.title} · ${pending.text}`} aria-hidden="true" />}
             <div className={`chain-timeline-cand is-${state}`} role="group" aria-label={copy.label} aria-busy={state === 'mining' || undefined}>
               <span className="chain-timeline-n">#{candidate.index}</span>
               {copy.tag && <span className="chain-timeline-tag">{copy.tag}</span>}
               <span className="chain-timeline-ctxt">{copy.tries ? <>{copy.what} · {triesText(candidate.attempts, <b>{copy.tries}</b>)}</> : copy.what}</span>
               <span className="chain-timeline-cend">
-                {copy.tag && <span className="chain-timeline-ctime">{copy.time}</span>}
+                {(state === 'mining' || copy.tag) && <span className="chain-timeline-ctime">{copy.time}</span>}
                 <span className="chain-timeline-down">{copy.action ?? <>{copy.down}<DownIcon /></>}</span>
               </span>
               {state === 'mining' && <span className="chain-timeline-mine-line" aria-hidden="true" />}

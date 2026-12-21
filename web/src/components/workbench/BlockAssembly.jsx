@@ -67,7 +67,7 @@ function Display({ mining, winner, tries, gesture }) {
 
 // Three Blender layers and their light pass share a camera and origin. Only the seal
 // comes from the block, so a candidate never displays a made-up proof.
-function BlockAssembly({ hash, height, difficulty, halved, winner, previousMiner, playable, mining, tries }) {
+function BlockAssembly({ hash, height, difficulty, halved, winner, previousMiner, showPlay, mining, tries }) {
   // Auto-mine can accept the next block after just 1.5 s. Let the original
   // tile finish its display without retaining the shared is-found effects.
   const [arrival, setArrival] = useState(winner ? hash : null);
@@ -90,7 +90,7 @@ function BlockAssembly({ hash, height, difficulty, halved, winner, previousMiner
       </span>
       <span className="block-lid">
         <span className="block-light" />
-        {(playable || mining || winner) && <PlayMatrix />}
+        {(showPlay || mining || winner) && <PlayMatrix />}
       </span>
       {shownWinner && count > 0 && <PixelTrail key={hash} count={count} />}
       {/^[0-9a-f]{64}$/.test(hash) && <span className="block-stamp"><SealDisc hash={hash} /></span>}
