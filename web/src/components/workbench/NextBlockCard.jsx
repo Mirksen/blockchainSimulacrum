@@ -7,7 +7,7 @@ import { usePeakHold } from '../../hooks/usePeakHold';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import './cardKit.css';
 import './NextBlockCard.css';
-import { formatAmount, issueText } from './blockView';
+import { formatAmount, issueText, shortHash } from './blockView';
 import { Avatar as Initial } from './blockParts';
 import { fixed, minerColor } from './minerDetailsModel';
 import { SLOW_MS } from '../../lib/powSearch';
@@ -119,22 +119,16 @@ function CheckedHash({ hash, difficulty }) {
   if (!hash) return <span className="next-block-hx card-kit-t3">{t('no hash yet')}</span>;
   const head = hash.slice(0, difficulty).split('');
   const hits = head.filter(c => c === '0').length;
-  const label = t('Current hash {hash}…, {checks}', {
-    hash: hash.slice(0, 8), checks: head.map(c => c === '0' ? t('{c} meets the target', { c }) : t('{c} does not', { c })).join(', ')
+  const rest = hash.slice(difficulty);
+  const label = t('Current hash {hash}, {checks}', {
+    hash: shortHash(hash, Math.max(8, difficulty)), checks: head.map(c => c === '0' ? t('{c} meets the target', { c }) : t('{c} does not', { c })).join(', ')
   });
   return (
     <span className="next-block-hx" aria-label={label} data-hits={hits}>
       {head.map((c, i) => <span key={i} className={`next-block-hx-c${c === '0' ? ' is-hit' : ''}`}>{c}</span>)}
-      <span className="next-block-hx-rest">{hash.slice(difficulty, difficulty + 6)}…</span>
+      <span className="next-block-hx-rest">{rest.slice(0, -4)}</span><span>{rest.slice(-4)}</span>
     </span>
   );
-}
-
-function zeroStatus(zeros, difficulty, isWinner) {
-  const z = Math.max(0, Math.min(zeros ?? 0, difficulty));
-  if (isWinner || z >= difficulty) return { cls: 'is-ok', text: zeroCount(z, difficulty), dot: true };
-  if (z > 0) return { cls: 'is-pending', text: t('{z}/{difficulty} · close', { z, difficulty }), dot: true };
-  return { cls: 'is-none', text: zeroCount(z, difficulty), dot: false };
 }
 
 export function NextBlockCard({
@@ -381,7 +375,6 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
 function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, onOpen }) {
   const zeros = Math.min(p?.zeros ?? 0, difficulty);
   const peak = usePeakHold(Math.min(p?.peakZeros ?? zeros, difficulty), p?.iterations ?? -1);
-  const st = zeroStatus(zeros, difficulty, isWinner);
   const who = <><Avatar miner={miner} /><span className="next-block-nm"><b>{miner.name}</b>
     <small>{t('nonce {nonce}', { nonce: p ? count(p.nonce) : '–' })}{backed && <> · <em className="is-backed">{t('backed')}</em></>}</small></span></>;
   return (
@@ -395,7 +388,11 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
         <CheckedHash hash={p?.hash} difficulty={difficulty} />
         <Track zeros={peak} difficulty={difficulty} label={t('{name} recent peak {peak} of {difficulty} leading zeros', { name: miner.name, peak, difficulty })} />
       </div>
-      <div className="next-block-lane-end"><span className={`card-kit-pill ${st.cls}`}>{st.dot && <i aria-hidden="true" />}{st.text}</span></div>
+      <div className="next-block-lane-end">
+        <span className={`card-kit-pill ${isWinner ? 'is-ok' : 'is-none'}`}>
+          {isWinner ? zeroCount(zeros, difficulty) : t('Peak {peak}/{difficulty}', { peak, difficulty })}
+        </span>
+      </div>
     </div>
   );
 }

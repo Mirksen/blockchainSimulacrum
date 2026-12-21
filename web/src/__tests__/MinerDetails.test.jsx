@@ -52,7 +52,7 @@ describe('MinerDrawer', () => {
     rerender(<MinerDrawer miner={miners[0]} miners={miners} progress={progress} difficulty={3} isMining slowMotion onSlowMotion={onSlowMotion} onClose={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Slow motion' }).getAttribute('aria-pressed')).toBe('true');
     const step = document.querySelector('.miner-slow').textContent;
-    expect(step).toContain('Nonce 4,242 → header → SHA-256 twice → 00f0aa…');
+    expect(step).toContain('Nonce 4,242 → header → SHA-256 twice → 00f0aa');
     expect(step).toContain('2 of 3 zeros, too large. Next nonce.');
     // 4,096 attempts at 4 per second.
     expect(screen.getByText(/At 4 tries per second a block takes about 17\.1 min\. It speeds up again when you close this view or the block is found\./)).toBeTruthy();
@@ -79,7 +79,7 @@ describe('MinerDrawer', () => {
   it('shows the header it hashes with the current nonce and the best hash of the round', () => {
     drawer();
     const header = screen.getByText('What it hashes').closest('section');
-    expect(header.textContent).toContain('Previous hash1111111111111111…');
+    expect(header.textContent).toContain('Previous hash1111111111111111…1111');
     expect(header.textContent).toContain('Bits0x200fffff · 3 zeros');
     expect(header.textContent).toContain('Nonce4,242');
     expect(screen.getByText('Best hash this round').closest('section').textContent).toContain('nonce 17 · 3 zeros · the smallest of 3,000 attempts');

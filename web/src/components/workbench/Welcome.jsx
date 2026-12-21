@@ -4,6 +4,7 @@ import { UsageConsent } from '../UsageConsent';
 import { minerScript } from './blockView';
 import { MinerName } from './MinerName';
 import { PanelBlock } from './PanelBlock';
+import { shortHash } from '../../lib/shortHash';
 import './Welcome.css';
 
 export default function Welcome({ snapshot, identity, boardRows, onMine, onClose, onLearn, theme, onTheme, skip, onSkip }) {
@@ -14,7 +15,7 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
   const script = minerScript(block);
   const minerName = index ? participants.find(person => person.scriptPubKey === script)?.name ?? t('Unknown miner') : 'Genesis';
   const payments = blockTemplate.included.length;
-  const sample = storedHash.slice(0, 12);
+  const sample = shortHash(storedHash, 12);
   const zeros = sample.match(/^0*/)[0];
   const nextTheme = theme === 'light' ? 'dark' : 'light';
   return <>
@@ -45,7 +46,7 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
     </div>
     <figure className="welcome-art">
       <PanelBlock index={index} hash={storedHash} miner={minerName} count={block.transactions.length} />
-      <code aria-hidden="true"><mark>{zeros}</mark>{sample.slice(zeros.length)}…</code>
+      <code aria-hidden="true"><mark>{zeros}</mark>{sample.slice(zeros.length)}</code>
       <figcaption>{t('Fig.')} {index} &emsp; {index ? t('The winning hash') : t('Genesis block')}</figcaption>
     </figure>
     <UsageConsent theme={theme} />

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { locale, t } from '../i18n.js';
+import { shortHash } from '../lib/shortHash';
 import { BLOCK_WORK, ROUND_LIMIT, createForkExperiment, inspectFork, mineForkRound } from '../lib/forkLab';
 import { CoachMark } from './workbench/CoachMark';
 import { HashText } from './workbench/blockParts';
@@ -35,7 +36,7 @@ function BlockRecord({ block }) {
   return <li className="fork-experiment-block">
     <strong>{t('Block {n}', { n: block.number })}</strong>
     <p>{recordText(block)}</p>
-    <code className="fork-experiment-short-hash"><HashText hash={block.hash.slice(0, 6)} />…{block.hash.slice(-2)}</code>
+    <code className="fork-experiment-short-hash"><HashText hash={shortHash(block.hash)} /></code>
     <details><summary {...hint('lab.fork.inspect', block.number)}>{t('Inspect block {n}', { n: block.number })}</summary>
       <dl><dt>{t('Nonce')}</dt><dd>{block.nonce}</dd><dt>{t('Stored hash')}</dt><dd><code>{block.hash}</code></dd>
         <dt>{t('Previous hash')}</dt><dd><code>{block.previousHash}</code></dd></dl>

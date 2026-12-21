@@ -34,8 +34,10 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0 *
 afterEach(() => { vi.useRealTimers(); });
 
 describe('shortHash and zerosOf', () => {
-  it('keeps the first 6 and the last 2 characters', () => {
-    expect(shortHash(HASH)).toBe('0080a3…4d');
+  it('keeps the last four characters for different preview widths without duplicating short input', () => {
+    expect(shortHash(HASH)).toBe('0080a3…6c4d');
+    expect(shortHash(HASH, 10)).toBe('0080a3e897…6c4d');
+    expect(shortHash('0123456789')).toBe('0123456789');
     expect(shortHash('abc')).toBe('abc');
     expect(shortHash('')).toBe('');
     expect(shortHash(undefined)).toBe('');

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
 import { locale, t } from '../i18n.js';
+import { shortHash } from '../lib/shortHash';
 import { MAX_NONCE } from '../lib/blockHeader';
 import { inspectChain, remineBlock, sampleChain } from '../lib/chainLab';
 import { SEARCH_LIMIT } from '../lib/hashLab';
@@ -182,7 +183,7 @@ export function ChainLab({ onClose, embedded = false, onLessonEvent, coach = nul
             {index > 0 && <span className="chain-lab-link" data-broken={!checks[index].linkMatches} aria-hidden="true" />}
             <div className="chain-lab-model" data-lifted={!!lifted}>
               <BlockModel hash={block.hash} />
-              <span className="chain-lab-screen">#{block.number}<span aria-hidden="true"> {block.hash.slice(0, 6)}…</span></span>
+              <span className="chain-lab-screen">#{block.number}<span aria-hidden="true"> {shortHash(block.hash, 3)}</span></span>
             </div>
           </div>
           <span className="chain-lab-caption">{caption}</span>

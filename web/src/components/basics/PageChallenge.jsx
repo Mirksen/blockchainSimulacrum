@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createHints } from '../../lib/hints';
 import { telemetry } from '../../lib/telemetry';
 import { t } from '../../i18n.js';
+import { shortHash } from '../../lib/shortHash';
 import { inspectPages, repairPages } from '../../lib/sealedPages';
 import SealDisc from '../SealDisc';
 import './Basics.css';
@@ -49,7 +50,7 @@ const { hint, term } = createHints({
 });
 
 function SealValue({ value }) {
-  return <code title={value}>{value.slice(0, 6)}…{value.slice(-2)}</code>;
+  return <code title={value}>{shortHash(value)}</code>;
 }
 
 function NotebookPage({ page, index, before, check, revealed }) {

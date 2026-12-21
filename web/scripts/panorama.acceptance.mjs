@@ -50,7 +50,16 @@ async function verifyLiveDetails(page, disclosure) {
   await target.click();
   await page.locator('.candidate-start').click();
   const live = page.locator('[data-round="live"]');
-  await live.locator('.next-block-lanes').waitFor();
+  await live.locator('.next-block-hx-rest').first().waitFor();
+  const hashesFit = () => live.locator('.next-block-hx').evaluateAll(hashes => hashes.length > 0 && hashes.every(el => {
+    const middle = el.querySelector('.next-block-hx-rest');
+    const end = el.lastElementChild;
+    return el.textContent.length === 64 && end.textContent.length === 4 &&
+      el.scrollWidth <= el.clientWidth && getComputedStyle(middle).textOverflow === 'ellipsis' &&
+      middle.clientWidth >= 17 && (middle.scrollWidth <= middle.clientWidth ||
+        Math.abs(el.getBoundingClientRect().right - end.getBoundingClientRect().right) < 1);
+  }));
+  assert.ok(await hashesFit(), 'Mining hashes use the lane, with the final four digits outside the ellipsis');
   const extras = live.locator('.next-block-summary, .next-block-foot, .miner-wall');
   assert.equal(await extras.count(), 0);
   assert.equal(await page.locator('.chain-band-cand .chain-band-tag').count(), 0);
@@ -77,6 +86,8 @@ async function verifyLiveDetails(page, disclosure) {
   assert.equal(await extras.count(), 0);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.locator('.chain-band-cand.is-mini .play-matrix').waitFor();
+  assert.ok(await hashesFit(), 'Even at ten zeros the suffix is visible on a narrow phone');
+  assert.ok(await page.locator('.chain-band-tile.is-mini .chain-band-tile-hash').first().evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.ok(await live.locator('.next-block-lane').evaluateAll(lanes => lanes.every(lane =>
     lane.querySelector('.next-block-lane-end').getBoundingClientRect().bottom <=
     lane.querySelector('.next-block-live').getBoundingClientRect().top)), 'Status stays clear of the hash on narrow phones');
@@ -222,7 +233,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
     assert.equal(await disclosure.getAttribute('aria-controls'), await figures.getAttribute('id'));
     assert.equal(await figures.isVisible(), false);
-    assert.match(zeros, /^[0-9a-f]{10}…[0-9a-f]{2}$/);
+    assert.match(zeros, /^[0-9a-f]{10}…[0-9a-f]{4}$/);
     assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 0);
     await disclosure.press('Enter');
     await figures.locator('.kf').waitFor();
@@ -294,7 +305,8 @@ export async function verifyPanorama(browser, baseURL, output) {
     await proof.waitFor();
     const hash = await proof.locator('.details-modal-hash').textContent();
     assert.equal(hash.length, 64);
-    assert.ok(hash.startsWith(zeros.slice(0, 8)));
+    assert.ok(hash.startsWith(zeros.slice(0, 10)));
+    assert.ok(hash.endsWith(zeros.slice(-4)));
     assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
       await sealed.locator('.block-stamp svg').getAttribute('aria-label'));
     await page.keyboard.press('Escape');

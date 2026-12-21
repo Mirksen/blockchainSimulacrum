@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { locale, t } from '../../../i18n.js';
+import { shortHash } from '../../../lib/shortHash';
 import { CoachMark } from '../../workbench/CoachMark';
 import { hint, term } from '../../../lib/hints/basics';
 import { textHash } from '../../../lib/textHash';
@@ -117,7 +118,7 @@ export function WhyGuessScene({ coach, onEvent, done = false }) {
               <span className="basics-person-name">{writer.name}{won && <span className="basics-tag"> · {t('Winner')}</span>}</span>
               <span className="basics-writer-rolls">{t('Rolls: {n}', { n: count(current[index].rolls) })}</span>
               <span className="basics-writer-latest">{t('Latest: {hash}', {
-                hash: <code>{current[index].latest ? `${current[index].latest.slice(0, 6)}…` : '–'}</code>
+                hash: <code>{current[index].latest ? shortHash(current[index].latest) : '–'}</code>
               })}</span>
               <span className="basics-writer-wins">{t('Wins: {n}', { n: count(state.wins[index]) })}</span>
             </li>

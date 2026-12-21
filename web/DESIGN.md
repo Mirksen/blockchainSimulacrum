@@ -329,9 +329,12 @@ decision, 2026-10-27):
   A fresh unfunded chain waits for a mining reward. Restart chain restores the initial repeats.
 - **Live zero bars** show the highest observed zero count from the last second,
   including peaks between rendered frames. New highs rise promptly; older highs
-  settle to the highest younger result with a 360 ms ease-out. The current hash
-  and exact zero count remain instantaneous. Reduced motion retains the one-second
-  observation window and removes the interpolation.
+  settle to the highest younger result with a 360 ms ease-out. The neutral Peak
+  count follows that same window, not the instantaneous hash. A partial match is
+  not progress toward the next attempt. The current hash fills the lane, keeping
+  the checked digits and final four visible when its middle is clipped. Reduced
+  motion removes interpolation only (`NextBlockCard.jsx`, `NextBlockCard.css`;
+  `NextBlockCard.test.jsx`, `scripts/panorama.acceptance.mjs`).
 - **Difficulty** starts at 4; the selectable range remains 1–10.
 - **Sound** starts on. A completed block plays Polarnacht: a low impact, a swelling
   D minor ninth and a soft high note as the lid closes. The record fanfare stays
@@ -432,8 +435,8 @@ decision, 2026-10-27):
   Details also shows the live round explanation, attempts, elapsed time, target
   bar and All streams. Keep the lanes visible either way, with status above the
   hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Keep the candidate's forecasts in the figures, not on the
-  housing. The wide hash grows from 10 + 2 digits to 18 + 19 on two lines;
-  compact tiles keep 10 + 2. Hover or focus on a wide tile still shows the
+  housing. The wide hash grows from 10 + 4 digits to 18 + 19 on two lines;
+  compact tiles keep 10 + 4. Hover or focus on a wide tile still shows the
   full hash with **Copy**. The list shares the disclosure, independently of
   inspecting one block and checking the chain. Escape on the button closes it;
   a reset collapses it. Step by step keeps its inline figures. See `Workbench.jsx`,
@@ -954,8 +957,8 @@ Rules for every workbench component (`src/components/workbench/`):
   open on focus.
 - A step a mission needs is wrapped in `<CoachMark target="…" coach={coach}>`;
   the target ids are the `target` strings in `src/lib/missions.js`.
-- Short hash: first 6 + last 2 characters with "…", leading zeros
-  highlighted. Only for tiles, hints and lists, where the full hash is one hover
+- Short hash: keep the final four characters after “…”; the prefix defaults
+  to six, with leading zeros highlighted (`lib/shortHash.js`, `blockView.test.js`). Only for tiles, hints and lists, where the full hash is one hover
   or one click away. Where a hash is the subject, show all 64 characters.
 - Each component has a test (vitest and Testing Library) for its states and
   callbacks.

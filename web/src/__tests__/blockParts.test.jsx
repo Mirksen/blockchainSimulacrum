@@ -67,9 +67,9 @@ describe('hashes', () => {
     expect(container.querySelector('b.chain-band-bad').textContent).toBe('f0');
   });
 
-  it('shortens a hash to 6 + 2 characters and keeps its zeros highlighted', () => {
+  it('shortens a hash to 6 + 4 characters and keeps its zeros highlighted', () => {
     const { container } = render(<ShortHash hash={hashOf(1)} zeroClass="chain-band-lz" />);
-    expect(container.textContent).toBe('001ddd…dd');
+    expect(container.textContent).toBe('001ddd…dddd');
     expect(container.querySelector('b.chain-band-lz').textContent).toBe('00');
   });
 });
@@ -108,7 +108,7 @@ describe('health checks', () => {
   it('names each broken status by the one status name', () => {
     const views = makeViews({ 1: 'signature-invalid', 2: 'hash-mismatch', 3: 'built-on-broken' });
     expect(cell(views, 1).textContent).toContain(`#1 · ${statusLabel('signature-invalid').toLowerCase()}`);
-    expect(cell(views, 2).getAttribute('aria-label')).toMatch(/^Block 2: hash mismatch, hash now ffffff…ff, 0 of 2 zeros$/);
+    expect(cell(views, 2).getAttribute('aria-label')).toMatch(/^Block 2: hash mismatch, hash now ffffff…ffff, 0 of 2 zeros$/);
     expect(cell(views, 3).textContent).toContain(statusLabel('built-on-broken'));
     expect(cell(views, 3).className).toContain('is-dependent');
   });

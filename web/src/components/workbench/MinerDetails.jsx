@@ -6,7 +6,7 @@ import { hint } from '../../lib/hints';
 import { locale, t } from '../../i18n.js';
 import { duration, expectedAttempts, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
 import { Avatar } from './blockParts';
-import { zerosOf } from './blockView';
+import { shortHash, zerosOf } from './blockView';
 import './cardKit.css';
 import './MinerDetails.css';
 
@@ -77,7 +77,9 @@ export function AttemptStream({ miner, stream, difficulty, rows = 24, winnerNonc
           return (
             <div role="row" key={attempt.nonce} className={`miner-stream-row${cls}`}>
               <span role="cell" className="miner-stream-nonce">{count(attempt.nonce)}</span>
-              <span role="cell" className="miner-stream-hash"><MarkedHash hash={attempt.hash} difficulty={difficulty} /></span>
+              <span role="cell" className="miner-stream-hash">
+                <MarkedHash hash={attempt.hash.slice(0, -4)} difficulty={difficulty} /><span>{attempt.hash.slice(-4)}</span>
+              </span>
               <span role="cell" className="miner-stream-zeros">{attempt.zeros}</span>
             </div>
           );
@@ -127,7 +129,7 @@ export function MinerHeader({ header, nonce, difficulty }) {
   const fields = headerFields(header + le(nonce, 4));
   const labels = { version: t('Version'), previousHash: t('Previous hash'), merkleRoot: t('Merkle root'),
     time: t('Time'), bits: t('Bits'), nonce: t('Nonce') };
-  const shown = { version: v => v, previousHash: v => `${v.slice(0, 16)}…`, merkleRoot: v => t('{hash}… (its own coinbase)', { hash: v.slice(0, 16) }),
+  const shown = { version: v => v, previousHash: v => shortHash(v, 16), merkleRoot: v => t('{hash} (its own coinbase)', { hash: shortHash(v, 16) }),
     time: v => v, bits: v => `0x${v.toString(16).padStart(8, '0')} · ${zeroCount(difficulty)}`, nonce: v => count(v) };
   return (
     <dl className="miner-header">
@@ -163,8 +165,8 @@ function SlowStep({ attempt, difficulty }) {
   if (!attempt) return null;
   return (
     <p className="miner-slow" role="status">
-      {t('Nonce {nonce} → header → SHA-256 twice → {hash}…', {
-        nonce: <b>{count(attempt.nonce)}</b>, hash: <MarkedHash hash={attempt.hash.slice(0, 12)} difficulty={Math.min(difficulty, 12)} />
+      {t('Nonce {nonce} → header → SHA-256 twice → {hash}', {
+        nonce: <b>{count(attempt.nonce)}</b>, hash: <MarkedHash hash={shortHash(attempt.hash, 12)} difficulty={Math.min(difficulty, 12)} />
       })}
       {' '}{attempt.zeros >= difficulty ? <b className="miner-hash-hit">{t('{zeros}: block found!', { zeros: zeroCount(attempt.zeros) })}</b>
         : t('{n} of {difficulty} zeros, too large. Next nonce.', { n: attempt.zeros, difficulty })}

@@ -21,7 +21,7 @@ import './ChainBand.css';
 function TileHash({ hash, miss = 0, short }) {
   return (
     <span className="chain-band-tile-hash">
-      <HashText hash={short ? hash.slice(0, 10) + '…' + hash.slice(-2) : hash.slice(0, 18) + '…'}
+      <HashText hash={short ? shortHash(hash, 10) : hash.slice(0, 18) + '…'}
         miss={short ? Math.min(miss, 10) : miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
       {!short && <><br />{hash.slice(-19)}</>}
     </span>

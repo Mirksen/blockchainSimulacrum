@@ -6,15 +6,11 @@
 import GENESIS from '../../../../shared/genesis.json';
 import { locale, t } from '../../i18n.js';
 import { colorKeyOf } from './minerColors';
+import { shortHash } from '../../lib/shortHash';
+
+export { shortHash };
 
 const BROKEN_STATUSES = new Set(['hash-mismatch', 'signature-invalid', 'transaction-invalid', 'link-broken']);
-
-// First 6 + last 2 characters with "…" (web/DESIGN.md, "Chain band").
-export function shortHash(hash) {
-  if (typeof hash !== 'string' || hash.length === 0) return '';
-  if (hash.length <= 8) return hash;
-  return `${hash.slice(0, 6)}…${hash.slice(-2)}`;
-}
 
 // Number of leading "0" characters of a hash.
 export function zerosOf(hash) {
