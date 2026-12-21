@@ -74,7 +74,7 @@ describe('explicit PostHog event transport', () => {
     });
     it('keeps fractional target seconds within their own numeric schema', async () => {
         const { client, payloads } = fixture();
-        for (const value of [11.5, 0.9, 60.1, true, '11.5']) {
+        for (const value of [11.5, 0.9, 600.1, true, '11.5']) {
             await client.track('settings_changed', { setting: 'target_block_time', value });
         }
         expect(payloads().map(payload => payload.properties.value)).toEqual([11.5, undefined, undefined, undefined, undefined]);

@@ -474,7 +474,11 @@ export const WORKBENCH_HINTS = {
   'settings.halving': { get title() { return t('Halving interval'); }, get text() { return t('At each multiple of this interval the new coins per block halve, not the fees. Bitcoin’s interval is 210,000 blocks.'); } },
   get 'settings.block-time'() { return {
     title: t('Target block time'),
-    text: t('How long a block should take on average. Every 10 blocks, difficulty adjusts to bring the average block time closer to this target. Bitcoin aims at 10 minutes.')
+    text: t('Choose a preset or enter 1–600 seconds. Every 10 blocks the target adjusts toward the average you chose.')
+  }; },
+  get 'settings.bitcoin-time'() { return {
+    title: t('10 min'),
+    text: t('Bitcoin targets an average of 10 minutes per block. Individual blocks can take more or less time.')
   }; },
   get 'settings.shortcut'() { return {
     title: t('Mining shortcut'),

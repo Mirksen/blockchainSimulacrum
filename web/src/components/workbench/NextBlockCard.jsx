@@ -132,7 +132,7 @@ function CheckedHash({ hash, difficulty }) {
 }
 
 export function NextBlockCard({
-  panorama = false, detailsOpen = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
+  nextBlock, onResume, panorama = false, detailsOpen = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
   onStartDemo, onMine, onPause, onRemine, repair = null, miners = [], race = null, lastRound = null, payment = null,
   backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onRenameMiner, onShare, onOpenMiner, perMiner = {},
   slowMotion = false, onSlowMotion, loweringStartsNewChain = false, suggestion = null
@@ -210,7 +210,7 @@ export function NextBlockCard({
       <div className="next-block-head">
         <h2 className="next-block-title" {...term('next.title')}>{t('Next block #{index}', { index })}</h2>
         <span className="next-block-meta">{meta}</span>
-        {panorama && <TargetPicker key={String(settingsLocked)} difficulty={difficulty} locked={settingsLocked} onDifficulty={onDifficulty} />}
+        {panorama && <TargetPicker nextBlock={nextBlock} locked={settingsLocked || repeating} onDifficulty={onDifficulty} onResume={onResume} />}
         {onCreateMiner && (
           <span className="hint-wrap next-block-create-wrap" {...hint('next.create-miner', minersFull)}>
             <button type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}

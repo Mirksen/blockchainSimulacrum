@@ -90,13 +90,7 @@
 .pan-target-trigger:disabled { cursor: default; }
 .pan-target-trigger[aria-expanded=true] { border-color: var(--proof-color); }
 .pan-target b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
-.pan-target-options {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 4;
-  display: grid; grid-template-columns: repeat(5, 44px); padding: 8px;
-  border: 1px solid var(--line-3); border-radius: 16px; background: var(--panel-2);
-  box-shadow: 0 8px 24px var(--lamp-shadow); color: var(--text-2); font: 500 13px var(--ui);
-}
-.pan-target-options > div { grid-column: 1 / -1; display: flex; justify-content: space-between; padding: 4px 6px 8px; }
+.pan-target-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 8px 0; }
 .pan-target-options button {
   height: 44px; border-radius: 12px; border: 0; background: transparent;
   color: var(--text); font: 600 15px var(--mono); cursor: pointer;

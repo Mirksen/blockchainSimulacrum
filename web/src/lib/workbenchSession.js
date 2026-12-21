@@ -16,6 +16,7 @@
 // mining actions return a promise of it.
 import { createBlockchain, DEFAULT_FEE_RATE, FEE_RATES } from './blockchain';
 import { createSearchControl, runSearch } from './powSearch';
+import { meanSeconds } from './miningTarget';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { telemetry, failureCode } from './telemetry';
 import { deserializeChain, loadChain, saveChain, serializeChain } from './chainStore';
@@ -138,7 +139,7 @@ function chainViewOf(chain) {
     halvingInterval: chain.halvingEvent,
     targetSeconds: chain.targetSeconds,
     // The chain's own answers about the next block (lib/blockchain.js); views never derive them.
-    nextBlock: chain.nextBlock(),
+    nextBlock: { ...chain.nextBlock(), challenge: chain.challenge, average: meanSeconds(chain.samples) },
     loweringStartsNewChain: chain.loweringStartsNewChain(),
     canAddMiner: chain.canAddMiner(),
     tamperedEdits: chain.getTamperedEdits(),
@@ -368,7 +369,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // A block at a check height may retarget the difficulty (acceptBlock); it applies from the next block on.
     let retarget = null;
     const result = await runRace(race, chain, miners, prepare, (candidate, found) => {
-      const outcome = chain.acceptBlock(candidate, found.nonce, found.hash);
+      const outcome = chain.acceptBlock(candidate, found.nonce, found.hash, {
+        attempts: race.attempts, ms: Math.max(1, clock.now() - race.startedAt), pause: state.autoMine ? AUTO_MINE_MS : 0
+      });
       if (outcome.status !== 'accepted') return null;
       retarget = outcome.retarget;
       if (retarget) void telemetry.track('difficulty_changed', { previous: retarget.from, value: retarget.to });
@@ -614,11 +617,15 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       if (busy()) return refused('busy', null, { outcome: 'busy' });
       const from = state.chain.miningDifficulty;
       const { outcome } = state.chain.requestDifficulty(value, { source });
-      if (outcome === 'needs-reset') return refused(outcome, null, { outcome }, [{ type: 'difficulty-needs-reset', from, to: value }]);
+      if (outcome === 'needs-reset') return refused(outcome, null, { outcome }, [{ type: 'difficulty-needs-reset', from, to: value, ...(source === 'challenge' && { challenge: true }) }]);
       if (outcome !== 'applied') return refused(outcome, null, { outcome });
       const to = state.chain.miningDifficulty;
       void telemetry.track('difficulty_changed', { previous: from, value: to });
       return changed({ outcome }, [{ type: 'difficulty-changed', from, to, source }]);
+    },
+    resumeAdjustment() {
+      if (busy() || !state.chain.resumeAdjustment()) return refused('unchanged');
+      return changed();
     },
     setHalvingInterval(value) {
       if (busy() || state.chain.setHalvingInterval(value).outcome !== 'applied') return refused('unchanged');
@@ -721,7 +728,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // A new chain with the same settings; Auto-mine and Auto-transact switch off. `difficulty`
     // starts it at another difficulty: lowering it manually is only allowed together with a
     // new chain, so a chain of easier blocks never outgrows one that took more work (ADR 0004).
-    reset({ difficulty: next } = {}) {
+    reset({ difficulty: next, challenge = false } = {}) {
       const previousBlockCount = state.chain.blockArray.length - 1;
       state.autoMine = false;
       state.autoTransact = false;
@@ -733,7 +740,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       const valid = Number.isInteger(next) && next >= MIN_DIFFICULTY && next <= MAX_DIFFICULTY;
       const miningDifficulty = valid ? next : previous;
       if (miningDifficulty !== previous) void telemetry.track('difficulty_changed', { previous, value: miningDifficulty });
-      state.chain = createBlockchain({ ...config, miningDifficulty, halvingEvent, targetSeconds });
+      const fixed = valid ? challenge : state.chain.challenge;
+      state.chain = createBlockchain({ ...config, miningDifficulty: fixed ? config.miningDifficulty : miningDifficulty, halvingEvent, targetSeconds });
+      if (fixed) state.chain.requestDifficulty(miningDifficulty, { source: 'challenge' });
       state.restored = false;
       state.progress = NO_PROGRESS;
       state.raceWinner = null;

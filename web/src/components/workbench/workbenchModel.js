@@ -15,6 +15,7 @@ export function keyFiguresOf({ blocks, difficulty, blockReward, nextBlock, halvi
   const seconds = height > from ? averagePace(blocks, from, height) : null;
   const { low, high } = paceBand(targetSeconds);
   return {
+    ...(nextBlock.challenge !== undefined && { mining: nextBlock }),
     targetSeconds, difficulty, reward: blockReward, nextHalving: halving.at, halvingInterval,
     pace: { seconds, blocks: Math.max(0, height - from), from, low, high },
     check: { at: check.at, in: check.in, next: adjustedDifficulty(difficulty, seconds, targetSeconds) },
@@ -46,7 +47,7 @@ export function chainEventsOf({ blocks, difficulty }) {
       const recorded = byCheck && Number.isFinite(before.retarget.seconds) && Number.isFinite(before.retarget.targetSeconds);
       const seconds = recorded ? before.retarget.seconds : averagePace(blocks, start, checked);
       add(index, byCheck
-        ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, window: { first: start + 1, last: checked, seconds },
+        ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, ...(before.retarget.measured && { measured: true }), window: { first: start + 1, last: checked, seconds },
           ...(recorded ? { targetSeconds: before.retarget.targetSeconds } : {}) }
         : { kind: 'difficulty', from: before.difficulty, to, source: 'set' });
     }

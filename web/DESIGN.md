@@ -67,10 +67,9 @@ missing:
    reset starts over. The UI says so where it matters and never claims more
    than the simulation does.
 
-Workbench difficulty is selectable from 1 to 10 leading hexadecimal zeros in
-both the card and Settings. The upper settings are experiments, even
-when a block is impractical to find. Each extra zero means 16 times the expected
-attempts. Pause stops the active search without committing an unfinished block.
+Panorama uses an adaptive numeric target, or a fixed challenge of 6–10 leading
+hexadecimal zeros. Step by step retains the manual 1–10 zero controls for lessons.
+Each extra whole zero on the fixed scale multiplies expected attempts by about 16. Pause stops the active search without committing an unfinished block.
 Raising the difficulty keeps the chain; lowering it by hand starts a new chain
 after a confirmation dialog, so a longer chain always took more work (ADR 0004).
 The automatic adjustment every 10 blocks may lower it without one.
@@ -276,9 +275,11 @@ decision, 2026-10-27):
   An unfinished Merkle proof restarts when its experiment is left or guidance is hidden,
   because its local proof inputs are discarded. Lab missions
   use the labs' own temporary state and never change the simulator chain.
-- **Experiment settings** (coin name, difficulty, halving interval, target
-  block time) move into a "Settings" dialog in the overflow menu; difficulty
-  also stays in the Next block card.
+- **Experiment settings:** coin name, target block time and halving interval live in
+  Settings. Offer 2 s, 10 s, 1 min and 10 min beside a custom field (1–600 seconds).
+  Put guidance on the label and field and the Bitcoin comparison on 10 min, as
+  hover/focus hints. A challenge suspends the pace control until automatic adjustment
+  resumes (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
   opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
@@ -463,14 +464,13 @@ decision, 2026-10-27):
   workshop variants B + D with the forecast of A). In Step by step they stay
   in the band header. Every figure says what happens next, so a learner can predict the
   next change and watch it come true. No key-figure tile, no chart in the band.
-  - **Pace:** a small meter (0 to twice the target, the band that keeps the
-    difficulty, a tick at the target, the average as a marker, amber outside the
-    band) and "last 5 avg 13.8 s / target 10 s". The average covers only the blocks
-    the next difficulty check measures, never the whole chain.
-  - **Difficulty check:** after every tenth block the last ten are averaged; under
-    70 % of the target adds a leading zero, over 150 % removes one, in between it
-    stays (`lib/difficulty.js`, the one rule for App and display). The line forecasts
-    it: "difficulty 6 → stays after #30" or "→ 7 after #30"; hover names the band.
+  - **Pace:** show target time, average active search time plus the automatic pause
+    over up to ten finds, expected attempts and the next check. A fixed challenge
+    replaces the time goal and next check with its zero count.
+  - **Difficulty check:** every tenth block, use attempts per active second across
+    miners and the requested time less the repeat pause to set compact header bits.
+    Limit changes to 16× either way. Leading zeros are a necessary condition, not
+    the entire target (`lib/miningTarget.js`, `KeyFigures.jsx`, `chainRules.test.js`).
   - **Reward:** rounded to three significant digits, with the next halving as a
     countdown: "reward 0.0488 → 0.0244 in 3 blocks".
   - **On the detailed chain:** each measured tile ends in a thin pace bar (its time against the target,
@@ -1083,11 +1083,13 @@ needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
 
-In free play the Target pill keeps its size when opened. Press, slide to a count
-and release to set it; releasing outside cancels. A click or keyboard activation
-opens the same ten buttons. The preview changes only in the picker. Mining and
-repair lock the control, and lowering still requires confirmation after a find
-(`NextBlockCard.jsx`, `TargetPicker.jsx`, `Panorama.css`; check `scripts/panorama.acceptance.mjs`,
+In free play the Target pill shows only the leading zeros, in orange. Hover or
+focus shows all 64 digits with a neutral suffix and explains comparison. Click,
+tap or keyboard activation shows the same value plus challenges 6–10 and a way
+back to automatic timing. Press, slide and release also selects a challenge;
+releasing outside cancels. Mining and repair lock changes, not inspection.
+Manual lowering still requires confirmation after a find
+(`NextBlockCard.jsx`, `TargetPicker.jsx`, `TargetPicker.css`, `Panorama.css`; check `scripts/panorama.acceptance.mjs`,
 review touch dragging on phones).
 
 In free play both Auto settings start selected for an idle visit. The optional

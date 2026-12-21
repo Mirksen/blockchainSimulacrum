@@ -5,7 +5,6 @@ import { followBlocks, incomingPayments } from './walletFeedback';
 import { Activity, lazy, Suspense, useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
-import { SelectedBlockCard } from './SelectedBlockCard';
 import { NextBlockCard } from './NextBlockCard';
 import { MinerName } from './MinerName';
 import { WalletsCard } from './WalletsCard';
@@ -38,6 +37,7 @@ function miningFailure(error) {
   }
 }
 
+const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module => ({ default: module.SelectedBlockCard })));
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
 const BlockHeader = lazy(() => import('./BlockHeader'));
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
@@ -347,7 +347,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   const Inspector = panorama?.Inspector;
   const Pool = panorama?.Pool ?? MempoolCard;
   const selection = (
-    <SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
+    <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}><SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
       edit={edits.length ? edits : null} onOpenChainLab={openChainLab}
       onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
       <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>
@@ -356,7 +356,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
           onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
         <BlockHeader block={block} isGenesis={selected === 0} />
       </Suspense>
-    </SelectedBlockCard>
+    </SelectedBlockCard></Suspense>
   );
   return (
     <>
@@ -382,7 +382,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
     <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>
       {Inspector && panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
-        <NextBlockCard panorama={!!panorama} detailsOpen={detailsOpen} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
+        <NextBlockCard nextBlock={nextBlock} onResume={actions.resumeAdjustment} panorama={!!panorama} detailsOpen={detailsOpen} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
           reward={panorama ? nextReward : nextBlock.subsidy / 1e8} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}

@@ -5,6 +5,7 @@
  */
 
 import { ec as EC } from 'elliptic';
+import { meanSeconds, MIN_CHALLENGE, nextTarget, validBits } from './miningTarget';
 import { deriveWallet } from './wallet';
 import genesis from '../../../shared/genesis.json';
 import { bitsOfZeros, displayHash, headerHex, meetsTarget, merkleRoot, utf8Hex, zerosOfTarget } from '../../../shared/bitcoin-block.mjs';
@@ -14,7 +15,7 @@ import { createDescriber } from './tx/describe';
 import { MAX_MEMO_BYTES, opReturnScript, p2pkhScript, p2pkScript } from './tx/script';
 import { createCoinbase, Transaction } from './tx/transaction';
 import { MAX_MONEY, selectCoins, validateChain } from './tx/utxo';
-import { adjustedDifficulty, averagePace, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
+import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
 
 export { Transaction };
 
@@ -129,7 +130,7 @@ export const DEFAULT_HALVING_INTERVAL = 210000;
 // The target block time a learner may set, in seconds; the retarget steers towards it.
 export const DEFAULT_TARGET_SECONDS = 10;
 export const MIN_TARGET_SECONDS = 1;
-export const MAX_TARGET_SECONDS = 60;
+export const MAX_TARGET_SECONDS = 600;
 // Hashpower is a weight of 1–100; a learner sets a miner's share of the enabled miners'
 // hashpower in percent, between MIN_SHARE and MAX_SHARE.
 export const MAX_HASHPOWER = 100;
@@ -172,7 +173,7 @@ const isTargetSeconds = n => Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n 
 const retargetOf = record => {
   if (!(record && isDifficulty(record.from) && isDifficulty(record.to) && record.from !== record.to)) return null;
   const facts = isTargetSeconds(record.targetSeconds) && Number.isFinite(record.seconds) && record.seconds >= 0
-    ? { targetSeconds: record.targetSeconds, seconds: record.seconds } : {};
+    ? { targetSeconds: record.targetSeconds, seconds: record.seconds, ...(record.measured === true && { measured: true }) } : {};
   return { from: record.from, to: record.to, ...facts };
 };
 
@@ -215,6 +216,9 @@ export class Blockchain {
     this.halvingEvent = halvingEvent;
     // The target block time the retarget in acceptBlock steers towards, in seconds.
     this.targetSeconds = targetSeconds;
+    this.samples = [];
+    this.autoBits = bitsOfZeros(miningDifficulty);
+    this.challenge = false;
     this.participants = [];
     this.blockArray = [this.createGenesisBlock()];
     this.memPool = [];
@@ -580,10 +584,22 @@ export class Blockchain {
       height,
       subsidy: subsidyOf(rewardAt(this, height)),
       difficulty: this.miningDifficulty,
-      bits: bitsOfZeros(this.miningDifficulty),
+      bits: this.currentBits,
       halving: { at: halvingAt, in: halvingAt - tip, subsidy: subsidyOf(rewardAt(this, halvingAt)) },
       check: { at: checkAt, in: checkAt - tip }
     };
+  }
+
+  get currentBits() {
+    return this.challenge ? bitsOfZeros(this.miningDifficulty) : this.autoBits;
+  }
+
+  resumeAdjustment() {
+    if (!this.challenge) return false;
+    this.challenge = false;
+    this.miningDifficulty = zerosOfTarget(this.autoBits);
+    this.samples = [];
+    return true;
   }
 
   // Whether lowering the difficulty starts a new chain (ADR 0004): as soon as a block
@@ -597,8 +613,13 @@ export class Blockchain {
   requestDifficulty(value, { source = null } = {}) {
     const n = Number(value);
     if (!isDifficulty(n)) return { outcome: 'invalid' };
-    if (n === this.miningDifficulty) return { outcome: 'unchanged' };
-    if (n < this.miningDifficulty && source !== 'auto' && this.loweringStartsNewChain()) return { outcome: 'needs-reset' };
+    const challenge = source === 'challenge';
+    if (challenge && n < MIN_CHALLENGE) return { outcome: 'invalid' };
+    if (n === this.miningDifficulty && challenge === this.challenge) return { outcome: 'unchanged' };
+    if (bitsOfZeros(n) > this.currentBits && source !== 'auto' && this.loweringStartsNewChain()) return { outcome: 'needs-reset' };
+    this.challenge = challenge;
+    if (!challenge) this.autoBits = bitsOfZeros(n);
+    this.samples = [];
     this.miningDifficulty = n;
     return { outcome: 'applied' };
   }
@@ -617,6 +638,12 @@ export class Blockchain {
     const n = Number(value);
     if (!isTargetSeconds(n)) return { outcome: 'invalid' };
     if (n === this.targetSeconds) return { outcome: 'unchanged' };
+    // A shorter preset must not leave the learner waiting through ten slow blocks.
+    // Reuse the last measured rate, never making the target harder on a speed-up.
+    if (!this.challenge && n < this.targetSeconds && this.samples.length) {
+      this.autoBits = Math.max(this.autoBits, nextTarget(this.autoBits, this.samples, n));
+      this.miningDifficulty = zerosOfTarget(this.autoBits);
+    }
     this.targetSeconds = n;
     return { outcome: 'applied' };
   }
@@ -635,7 +662,7 @@ export class Blockchain {
     const fees = template.fees;
     const subsidy = subsidyOf(reward);
     const difficulty = this.miningDifficulty;
-    const bits = bitsOfZeros(difficulty);
+    const bits = this.currentBits;
     const coinbase = createCoinbase({ height, value: subsidy + fees, recipientScript: miner.scriptPubKey, extraNonce,
       ...(signature ? { tag: signature.name, commitment: signature.commitment } : {}) });
     const transactions = Object.freeze([coinbase, ...included]);
@@ -664,12 +691,13 @@ export class Blockchain {
   // and is recorded on this block as `retarget: { from, to, targetSeconds, seconds }`, with
   // the target block time and the measured pace the check used, null when it stays. A later
   // setting or re-mine leaves the record as it was (issue #110).
-  acceptBlock(candidate, nonce, hash) {
+  acceptBlock(candidate, nonce, hash, sample = null) {
     const problem = proofProblem(candidate, nonce, hash);
     if (problem) return { status: 'rejected', reason: problem };
     if (this.blockArray.length !== candidate.height || this.blockArray.at(-1).hash !== candidate.previousHash) {
       return { status: 'stale' };
     }
+    if (candidate.bits !== this.currentBits) return { status: 'stale' };
     const block = new Block(candidate.time, [...candidate.transactions], candidate.previousHash, candidate.bits);
     block.nonce = nonce;
     block.hash = hash;
@@ -685,8 +713,15 @@ export class Blockchain {
     this.incrementBlocksWon(candidate.minerPublicKey);
     this.miningLog.push({ blockNumber: candidate.height, nonce, hash });
     const from = this.miningDifficulty;
-    const to = retargetAt(this, candidate.height, from);
-    const retarget = to === from ? null : { from, to, targetSeconds: this.targetSeconds, seconds: checkPaceAt(this, candidate.height) };
+    if (sample) this.samples = [...this.samples.slice(1 - CHECK_EVERY), sample];
+    if (!this.challenge && isCheckHeight(candidate.height)) {
+      // A caller without search metrics (e.g. historical replay) only has header times.
+      this.autoBits = sample ? nextTarget(candidate.bits, this.samples, this.targetSeconds)
+        : bitsOfZeros(retargetAt(this, candidate.height, from));
+    }
+    const to = zerosOfTarget(this.currentBits);
+    const retarget = to === from ? null : { from, to, targetSeconds: this.targetSeconds,
+      ...(sample && { measured: true }), seconds: sample ? meanSeconds(this.samples) : checkPaceAt(this, candidate.height) };
     this.miningDifficulty = to;
     block.retarget = retarget;
     return { status: 'accepted', block, retarget };
@@ -714,7 +749,7 @@ export class Blockchain {
     const block = this.blockArray[index];
     const previousHash = this.blockArray[index - 1].hash;
     const txRoot = transactionRoot(block.transactions);
-    const bits = bitsOfZeros(difficulty);
+    const bits = difficulty === this.miningDifficulty ? this.currentBits : bitsOfZeros(difficulty);
     const time = block.time + timeRoll;
     return {
       success: true,
@@ -856,7 +891,7 @@ export class Blockchain {
     return {
       genesis: this.blockArray[0].hash,
       name: this.name, miningDifficulty: this.miningDifficulty, blockReward: this.blockReward, halvingEvent: this.halvingEvent,
-      targetSeconds: this.targetSeconds,
+      targetSeconds: this.targetSeconds, autoBits: this.autoBits, challenge: this.challenge, samples: this.samples,
       historyEdited: this.historyEdited,
       participants: this.participants.map(p => ({ name: p.name, colorKey: p.colorKey, seedPhrase: p.seedPhrase, isMiner: p.isMiner,
         hashpower: p.hashpower, minerEnabled: p.minerEnabled, blocksWon: p.blocksWon, activeMiner: p.activeMiner })),
@@ -886,6 +921,15 @@ export class Blockchain {
     if (typeof saved.name !== 'string' || !isDifficulty(saved.miningDifficulty) || !isTargetSeconds(targetSeconds)
       || !(saved.halvingEvent === DEFAULT_HALVING_INTERVAL || isHalvingInterval(saved.halvingEvent))) fail('settings');
     const chain = new Blockchain(saved.name, saved.miningDifficulty, genesis.coinbase.amount, saved.halvingEvent, targetSeconds);
+    if (saved.autoBits !== undefined) {
+      if (!validBits(saved.autoBits) || typeof saved.challenge !== 'boolean' ||
+          (saved.challenge ? saved.miningDifficulty < MIN_CHALLENGE : zerosOfTarget(saved.autoBits) !== saved.miningDifficulty)) fail('target');
+      chain.autoBits = saved.autoBits;
+      chain.challenge = saved.challenge;
+      if (!Array.isArray(saved.samples) || saved.samples.length > CHECK_EVERY || !saved.samples.every(s =>
+        isCount(s?.attempts) && s.attempts > 0 && Number.isFinite(s.ms) && s.ms > 0 && isCount(s.pause))) fail('timing');
+      chain.samples = saved.samples;
+    }
     if (saved.genesis !== chain.blockArray[0].hash) fail('another genesis');
     if (!Array.isArray(saved.participants) || !Array.isArray(saved.blocks) || !Array.isArray(saved.memPool) || !Array.isArray(saved.edits)) fail('shape');
     for (const record of saved.participants) {

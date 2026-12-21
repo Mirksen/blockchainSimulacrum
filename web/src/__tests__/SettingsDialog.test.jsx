@@ -14,7 +14,7 @@ const renderDialog = (props = {}) => {
   const handlers = {
     onClose: vi.fn(), onCoinName: vi.fn(), onDifficulty: vi.fn(), onHalvingInterval: vi.fn(), onTargetBlockTime: vi.fn(),
   };
-  render(<SettingsDialog open coinName="testCoin" difficulty={2} halvingInterval={10} targetBlockTime={10} busy={false}
+  render(<SettingsDialog open stepByStep coinName="testCoin" difficulty={2} halvingInterval={10} targetBlockTime={10} busy={false}
     {...handlers} {...props} />);
   return handlers;
 };
@@ -35,7 +35,21 @@ describe('SettingsDialog', () => {
     expect(screen.getByText('2 leading zeros')).toBeTruthy();
     expect(screen.getByText('blocks')).toBeTruthy();
     expect(screen.getByText('seconds')).toBeTruthy();
-    expect(screen.getByText(/Difficulty adapts every 10 mined blocks/)).toBeTruthy();
+    expect(screen.getByLabelText('Target block time').dataset.hint).toContain('1–600 seconds');
+    expect(screen.getByText('10 min').dataset.hint).toContain('Bitcoin');
+    expect(screen.queryByText(/· virtual|speech input|Choose a preset/)).toBeNull();
+  });
+
+  it('keeps presets and custom seconds together in Panorama without a second difficulty control', () => {
+    const handlers = renderDialog({ stepByStep: false });
+    expect(screen.queryByLabelText('Mining difficulty')).toBeNull();
+    expect(screen.getByText('10 s').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByText('10 min'));
+    expect(handlers.onTargetBlockTime).toHaveBeenCalledWith(600);
+    const field = screen.getByLabelText('Target block time');
+    fireEvent.change(field, { target: { value: '601' } });
+    fireEvent.blur(field);
+    expect(handlers.onTargetBlockTime).toHaveBeenCalledTimes(1);
   });
 
   it('allows ten leading zeros and explains how to stop expensive mining', () => {
@@ -59,9 +73,11 @@ describe('SettingsDialog', () => {
     fireEvent.change(screen.getByLabelText('Halving interval'), { target: { value: '20' } });
     expect(handlers.onHalvingInterval).toHaveBeenCalledWith(20);
     fireEvent.change(screen.getByLabelText('Target block time'), { target: { value: '15' } });
+    fireEvent.blur(screen.getByLabelText('Target block time'));
     expect(handlers.onTargetBlockTime).toHaveBeenCalledWith(15);
     fireEvent.change(screen.getByLabelText('Target block time'), { target: { value: '90' } });
-    expect(handlers.onTargetBlockTime).toHaveBeenLastCalledWith(60);
+    fireEvent.blur(screen.getByLabelText('Target block time'));
+    expect(handlers.onTargetBlockTime).toHaveBeenLastCalledWith(90);
   });
 
   it('locks the mining settings while busy and keeps the coin name editable', () => {

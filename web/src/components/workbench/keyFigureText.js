@@ -71,8 +71,8 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'p
   return {
     key: `difficulty-${event.index}`, kind: up ? 'up' : 'down', icon: up ? '↑' : '↓',
     title: t('Difficulty {p0} from {p1} to {p2} after #{p3}.', { p0: up ? t('rose') : t('fell'), p1: event.from, p2: event.to, p3: event.checked }),
-    lead: t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
-    text: t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
+    lead: event.measured ? t('Average block time: {time}', { time: formatSeconds(seconds) }) : t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
+    text: event.measured ? t('The target adjusts to the measured mining rate.') : t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
   };
 }
 
@@ -105,6 +105,9 @@ export function upcomingOf(keyFigures, events = []) {
   const changed = events.find(event => event.kind === 'difficulty');
   if (changed) {
     marks.push({ ...epochMark(changed), key: 'difficulty' });
+  } else if (keyFigures.mining) {
+    if (!keyFigures.mining.challenge) marks.push({ key: 'check', kind: 'check', text: t('check in {n}', { n: check.in }),
+      title: t('The target adjusts to the measured mining rate.') });
   } else {
     const forecast = check.next === difficulty ? t('stays {difficulty}', { difficulty })
       : check.next > difficulty ? t('rises to {next}', { next: check.next })
