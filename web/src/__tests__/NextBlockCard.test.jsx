@@ -89,7 +89,7 @@ describe('NextBlockCard', () => {
   });
 
   it('keeps one Create miner in the header across live rounds and repeat gaps', () => {
-    const view = props => <NextBlockCard {...base} panorama onCreateMiner={vi.fn()} {...props} />;
+    const view = props => <NextBlockCard {...base} panorama nextBlock={{ bits: 0x2000ffff, difficulty: 2 }} onCreateMiner={vi.fn()} {...props} />;
     const { rerender } = render(view({}));
     const create = () => screen.getByRole('button', { name: 'Create miner' });
     const button = create();

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Blockchain, candidateHash, createBlockchain, MAX_MINERS } from '../lib/blockchain';
 import { deserializeChain, serializeChain } from '../lib/chainStore';
-import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
+import { nextTarget, workOf } from '../lib/miningTarget';
+import { bitsOfZeros, meetsTarget, zerosOfTarget } from '../../../shared/bitcoin-block.mjs';
 
 // The chain module owns every rule the workbench applies (ARC-1): the retarget, ADR 0004,
 // the next block's subsidy, the saved form, the tamper result and the miner limit.
@@ -10,12 +11,12 @@ const T0 = Date.parse('2026-01-02T12:00:00Z') / 1000;
 const setup = (overrides = {}) => createBlockchain({ participants: ['Miner', 'Wallet'], miners: ['Miner'], miningDifficulty: 1, ...overrides });
 
 // Mines the next block `seconds` after the newest one and returns acceptBlock's answer.
-function mineNext(chain, seconds = 10) {
+function mineNext(chain, seconds = 10, sample = null) {
   const time = chain.blockArray.length === 1 ? T0 : chain.blockArray.at(-1).time + seconds;
   const candidate = chain.prepareCandidate(chain.getActiveMiner(), { time });
   let nonce = 0;
   while (!meetsTarget(candidateHash(candidate, nonce), candidate.bits)) nonce++;
-  const outcome = chain.acceptBlock(candidate, nonce, candidateHash(candidate, nonce));
+  const outcome = chain.acceptBlock(candidate, nonce, candidateHash(candidate, nonce), sample);
   expect(outcome.status).toBe('accepted');
   return outcome;
 }
@@ -25,6 +26,50 @@ const mineTo = (chain, height, seconds) => {
   return outcome;
 };
 const roundTrip = saved => deserializeChain(JSON.parse(JSON.stringify(saved)));
+
+describe('measured mining', () => {
+  it('uses the exact target even when the zero count is unchanged; ignores time outside mining', () => {
+    const chain = setup();
+    const sample = { attempts: 20, ms: 1000, pause: 1500 };
+    for (let i = 1; i <= 10; i++) mineNext(chain, 3600, sample);
+    const bits = chain.nextBlock().bits;
+    expect(zerosOfTarget(bits)).toBe(1);
+    expect(workOf(bits)).toBeCloseTo(170, 1);
+    const loaded = roundTrip(serializeChain(chain));
+    expect(loaded.prepareCandidate(loaded.getActiveMiner()).bits).toBe(bits);
+    const block = mineNext(loaded, 10, sample).block;
+    expect(block.bits).toBe(bits);
+    expect(meetsTarget(block.hash, bits)).toBe(true);
+    expect(loaded.isChainValid()).toBe(true);
+    loaded.setTargetSeconds(2);
+    expect(workOf(loaded.nextBlock().bits)).toBeLessThan(workOf(bits));
+    expect(loaded.isChainValid()).toBe(true);
+    expect(() => roundTrip({ ...serializeChain(chain), autoBits: 0xffffffff })).toThrow();
+  });
+
+  it('uses total attempts / total time and limits either direction to 16×', () => {
+    const bits = bitsOfZeros(4);
+    const samples = [{ attempts: 2000, ms: 100, pause: 0 }, { attempts: 8000, ms: 900, pause: 0 }];
+    expect(workOf(nextTarget(bits, samples, 10))).toBeCloseTo(100000, -1);
+    expect(workOf(nextTarget(bits, samples, 600)) / workOf(bits)).toBeCloseTo(16, 2);
+    expect(workOf(bits) / workOf(nextTarget(bits, [{ attempts: 1, ms: 10000, pause: 0 }], 2))).toBeCloseTo(16, 2);
+  });
+
+  it('reserves 6–10 for a fixed challenge, persists it and restores the exact automatic target', () => {
+    const chain = setup();
+    expect(chain.setTargetSeconds(600).outcome).toBe('applied');
+    expect(chain.setTargetSeconds(601).outcome).toBe('invalid');
+    const automatic = chain.nextBlock().bits;
+    expect(chain.requestDifficulty(5, { source: 'challenge' }).outcome).toBe('invalid');
+    expect(chain.requestDifficulty(6, { source: 'challenge' }).outcome).toBe('applied');
+    const loaded = roundTrip(serializeChain(chain));
+    expect(loaded.challenge).toBe(true);
+    expect(loaded.nextBlock().bits).toBe(bitsOfZeros(6));
+    expect(loaded.resumeAdjustment()).toBe(true);
+    expect(loaded.nextBlock().bits).toBe(automatic);
+    expect(loaded.targetSeconds).toBe(600);
+  });
+});
 
 describe('retarget on accepting a block', () => {
   it('raises the difficulty at height 10 after fast blocks and records it on that block', () => {
@@ -174,7 +219,7 @@ describe('saved form', () => {
     };
     // A save from before the pace and target time were recorded (issue #110) loads as it was.
     expect(withRetarget({ from: 1, to: 2 })).toEqual({ from: 1, to: 2 });
-    for (const facts of [{ targetSeconds: 0, seconds: 2 }, { targetSeconds: 61, seconds: 2 }, { targetSeconds: '10', seconds: 2 },
+    for (const facts of [{ targetSeconds: 0, seconds: 2 }, { targetSeconds: 601, seconds: 2 }, { targetSeconds: '10', seconds: 2 },
       { targetSeconds: 10, seconds: -1 }, { targetSeconds: 10, seconds: '2' }, { targetSeconds: 10, seconds: null }, { targetSeconds: 10 }, { seconds: 2 }]) {
       expect(withRetarget({ from: 1, to: 2, ...facts })).toEqual({ from: 1, to: 2 });
     }

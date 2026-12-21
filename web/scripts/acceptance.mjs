@@ -697,6 +697,7 @@ try {
   const previousTime = await targetTime.inputValue();
   const fractional = responseFor('settings_changed');
   await targetTime.fill('11.5');
+  await targetTime.blur();
   assert.equal((await fractional).request().postDataJSON().properties.value, 11.5);
   await targetTime.fill(previousTime);
   await settings.getByRole('button',{name:'Done'}).click();

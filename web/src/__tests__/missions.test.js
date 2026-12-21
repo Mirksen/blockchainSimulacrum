@@ -141,7 +141,7 @@ describe('mission track', () => {
     },
     'beat-difficulty-adjustment': {
       steps: { 'change-pace': 'Watch the pace. Mine to a check that adds or removes a zero.' },
-      hint: 'Here the check runs every 10 blocks. Set the target time to 60 seconds and use Auto. If the average is under 42 seconds, expect another zero (up to 10).',
+      hint: 'Choose 1 min in Settings and use Auto. Every 10 blocks the target adjusts. Watch for a change in the number of leading zeros.',
       result: 'The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'
     },
     'follow-stronger-chain': {

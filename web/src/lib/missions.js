@@ -290,8 +290,8 @@ export const MISSIONS = freeze([
       }
     ],
     hint: {
-      get plain() { return t('Here the check runs every 10 blocks. Set the target time to 60 seconds and use Auto. If the average is under 42 seconds, expect another zero (up to 10).'); },
-      get technical() { return t('Every tenth block, below 70% of target adds a zero, above 150% removes one (range 1–10). Changing difficulty by hand does not count.'); }
+      get plain() { return t('Choose 1 min in Settings and use Auto. Every 10 blocks the target adjusts. Watch for a change in the number of leading zeros.'); },
+      get technical() { return t('Every tenth block the measured mining rate sets a finer target. To complete this mission, wait for the leading zero count to change automatically.'); }
     },
     result: {
       get plain() { return t('The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'); },

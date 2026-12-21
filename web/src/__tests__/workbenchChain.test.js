@@ -261,7 +261,7 @@ describe('re-mining a historical block', () => {
   it('meets the current target and records it as the block difficulty', () => {
     const chain = minedChain();
     chain.tamperTransaction(1, 0, 1);
-    chain.miningDifficulty = 2;
+    chain.requestDifficulty(2);
     const { block } = remine(chain, 1);
     expect(block.difficulty).toBe(2);
     expect(block.hash.startsWith('00')).toBe(true);
@@ -275,7 +275,7 @@ describe('re-mining a historical block', () => {
     remine(chain, 3);
     expect(chain.blockArray[3].hash).toBe(hash);
     expect(statuses(chain)).toEqual(['valid', 'valid', 'valid', 'valid', 'valid']);
-    chain.miningDifficulty = 2;
+    chain.requestDifficulty(2);
     remine(chain, 4);
     expect(statuses(chain)).toEqual(['valid', 'valid', 'valid', 'valid', 'valid']);
     remine(chain, 3);
@@ -304,7 +304,7 @@ describe('re-mining a historical block', () => {
     chain.undoTamper(3);
     expect(chain.acceptRemine(candidate, nonce, hash)).toEqual({ status: 'stale' });
     chain.tamperTransaction(3, 0, 999);
-    chain.miningDifficulty = 2; // A new target gives #2 a new hash.
+    chain.requestDifficulty(2); // A new target gives #2 a new hash.
     remine(chain, 2);
     expect(chain.blockArray[2].hash).not.toBe(candidate.previousHash);
     const before = JSON.stringify(chain.blockArray[3]);
@@ -321,7 +321,7 @@ describe('canExtend', () => {
     expect(chain.canExtend()).toBe(false);
     chain.undoTamper(2);
     expect(chain.canExtend()).toBe(true);
-    chain.miningDifficulty = 2;
+    chain.requestDifficulty(2);
     remine(chain, 3); // A valid block with a new hash: #4 now has a broken link.
     expect(chain.canExtend()).toBe(false);
     remine(chain, 4);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { t } from '../../i18n.js';
+import { workOf } from '../../lib/miningTarget';
+import { locale, t } from '../../i18n.js';
 import { formatSeconds } from './blockView';
 import { CHECK_EVERY } from '../../lib/difficulty';
 import { forecastOf, formatReward, whole } from './keyFigureText';
@@ -81,6 +82,14 @@ function checkForecast(figures) {
 export function KeyFigures({ keyFigures, className = '', short = false, label = t('Key figures') }) {
   if (!keyFigures?.pace) return null;
   const { pace, targetSeconds, halving, halvingInterval } = keyFigures;
+  const { mining } = keyFigures;
+  if (mining) return <span className={`kf ${className}`.trim()} aria-label={label}>
+    <span>{mining.challenge ? t('Challenge · {n} zeros', { n: mining.difficulty }) : <>{t('target')} <b>{whole(targetSeconds)}</b></>}</span>
+    {mining.average != null && <span>{t('Average block time: {time}', { time: formatSeconds(mining.average) })}</span>}
+    {!short && <span>{t('Average attempts per block: {count}', { count: Math.round(workOf(mining.bits)).toLocaleString(locale()) })}</span>}
+    {!mining.challenge && <span>{t('Adjustment after #{n}', { n: mining.check.at })}</span>}
+    <span>{rewardText(keyFigures, short)}</span>
+  </span>;
   const paceHint = { blocks: pace.blocks, seconds: formatSeconds(pace.seconds), target: whole(targetSeconds), low: whole(pace.low), high: whole(pace.high) };
   const checkHint = { low: whole(pace.low), high: whole(pace.high), forecast: checkForecast(keyFigures) };
   const rewardHint = { every: halvingInterval, at: halving.at, reward: formatReward(halving.reward) };

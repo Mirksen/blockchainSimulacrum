@@ -41,9 +41,9 @@ export function evidenceOf(event, snapshot) {
       return event.demo ? [] : [{ type: 'block_mined', backedWon: event.backedWon, epoch: event.epoch },
         feeMarketEvidence(ledgerOf(snapshot), event.block)];
     // Difficulty adapts every 10 mined blocks towards the target block time: the chain's
-    // retarget on accepting the block ('auto'), or the learner's change ('manual').
+    // retarget on accepting the block ('auto'), or the learner's stepper or challenge.
     case 'difficulty-changed':
-      return [{ type: 'difficulty_changed', direction: event.to > event.from ? 'up' : 'down', ...(event.source === 'manual' ? { manual: true } : {}) }];
+      return [{ type: 'difficulty_changed', direction: event.to > event.from ? 'up' : 'down', ...(event.source !== 'auto' ? { manual: true } : {}) }];
     case 'block-remined': return [signatureEvidence(event)];
     case 'block-tampered': return tamperEvidence(event);
     case 'transaction-created':

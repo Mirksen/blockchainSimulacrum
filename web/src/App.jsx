@@ -260,7 +260,7 @@ function App() {
       }
       if (event.type === 'reset') setWinner(null);
       // A manual lowering waits for the learner to confirm the new chain (ADR 0004).
-      if (event.type === 'difficulty-needs-reset') setLowerTo(event.to);
+      if (event.type === 'difficulty-needs-reset') setLowerTo(event);
       if (!railCollapsed || event.type === 'reset' || event.type === 'edit-undone') {
         for (const evidence of evidenceOf(event, after)) report(evidence);
       }
@@ -362,9 +362,8 @@ function App() {
   };
 
   const confirmLower = () => {
-    const value = lowerTo;
     setLowerTo(null);
-    actions.reset({ difficulty: value });
+    actions.reset({ difficulty: lowerTo.to, ...(lowerTo.challenge && { challenge: true }) });
   };
 
   const wallet = walletDetails && participants.find(p => p.name === walletDetails);
@@ -470,10 +469,10 @@ function App() {
       {winner && (!atDesk || stepByStep) && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} {t('mined a block')}</span></div>}
       {record && <Suspense fallback={null}><RecordCelebration key={record.id} record={record} name={record.name} onClose={() => setRecord(null)}
         onOpenLeaderboard={() => openProfile(record.name)} /></Suspense>}
-      {showSettings && <Suspense fallback={null}><SettingsDialog open onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
+      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
-        targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy} /></Suspense>}
-      {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo} blockCount={blocks.length - 1}
+        targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
+      {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} />}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
         {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}

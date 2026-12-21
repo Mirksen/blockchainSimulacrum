@@ -1,8 +1,9 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { t } from '../../i18n.js';
 import './SettingsDialog.css';
-import { term } from '../../lib/hints';
+import { hint, term } from '../../lib/hints';
+import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS } from '../../lib/blockchain';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
 
@@ -12,10 +13,40 @@ import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
 // out through the callbacks; the simulation hook validates and records them.
 // Native <dialog> as in Modal.jsx: focus containment, Escape and focus return.
 
-const clampBlockTime = raw => Math.min(60, Math.max(1, Number(raw) || 10));
+function BlockTime({ seconds, change, busy, challenge, onResume, lockedBy }) {
+  const [draft, setDraft] = useState(null);
+  const label = t('Target block time');
+  const value = Number(draft ?? seconds);
+  const valid = value >= MIN_TARGET_SECONDS && value <= MAX_TARGET_SECONDS;
+  function commit(next) {
+    setDraft(null);
+    if (!busy && !challenge && next !== seconds) change?.(next);
+  }
+  return <div className="settings-dialog-field">
+    <label htmlFor="block-seconds" className="settings-dialog-label" {...term('settings.block-time')}>{label}</label>
+    <span className="settings-dialog-control">
+      <input id="block-seconds" type="number" min={MIN_TARGET_SECONDS} max={MAX_TARGET_SECONDS} step="any" value={draft ?? seconds}
+        disabled={busy || challenge} aria-describedby={lockedBy} aria-invalid={!valid} {...hint('settings.block-time')}
+        onChange={event => setDraft(event.target.value)} onBlur={() => commit(valid ? value : seconds)}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && valid) event.currentTarget.blur();
+          if (event.key === 'Escape' && draft !== null) { event.preventDefault(); setDraft(null); }
+        }} />
+      <span className="settings-dialog-unit">{t('seconds')}</span>
+    </span>
+    <div className="block-time-presets">
+      {[[2, t('2 s')], [10, t('10 s')], [60, t('1 min')], [600, t('10 min')]].map(([n, text]) =>
+        <button key={n} type="button" disabled={busy || challenge} aria-pressed={value === n}
+          {...(n === 600 && hint('settings.bitcoin-time'))} onMouseDown={event => event.preventDefault()} onClick={() => commit(n)}>{text}</button>)}
+    </div>
+    {!valid && <span className="settings-dialog-help" role="alert">{t('Enter 1–600 seconds.')}</span>}
+    {challenge && <button className="settings-dialog-help resume-time" disabled={busy} type="button" onClick={onResume}>
+      {t('End challenge and resume automatic adjustment')}</button>}
+  </div>;
+}
 
 function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvingInterval, onHalvingInterval,
-  targetBlockTime, onTargetBlockTime, busy }) {
+  targetBlockTime, onTargetBlockTime, busy, stepByStep, challenge, onResume }) {
   const ref = useRef(null);
   const shortcut = useMiningShortcut();
   const titleId = useId();
@@ -32,7 +63,6 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   const coinLabel = t('Coin name');
   const difficultyLabel = t('Mining difficulty');
   const halvingLabel = t('Halving interval');
-  const timeLabel = t('Target block time');
   return (
     <dialog ref={ref} className="settings-dialog" aria-labelledby={titleId} aria-describedby={helpId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose?.(); }}
@@ -51,10 +81,10 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
             <span className="settings-dialog-label" {...term('settings.coin')}>{coinLabel}</span>
             <span className="settings-dialog-control">
               <input aria-label={coinLabel} value={coinName} maxLength={16} onChange={event => onCoinName?.(event.target.value)} />
-              <span className="settings-dialog-unit">{t('· virtual')}</span>
             </span>
           </label>
-          <label className="settings-dialog-field">
+          <BlockTime seconds={targetBlockTime} change={onTargetBlockTime} busy={busy} lockedBy={lockedBy} challenge={challenge} onResume={onResume} />
+          {stepByStep && !challenge && <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.difficulty')}>{difficultyLabel}</span>
             <span className="settings-dialog-target">
               <b aria-hidden="true">{'0'.repeat(difficulty)}</b>
@@ -65,7 +95,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
             <span className="settings-dialog-help" id={difficultyId}>
               {t('Each extra zero takes about 16× as many attempts on average. Select Pause to stop mining. Lowering the difficulty by hand starts a new chain.')}
             </span>
-          </label>
+          </label>}
           <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.halving')}>{halvingLabel}</span>
             <span className="settings-dialog-control">
@@ -75,25 +105,12 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
             </span>
             <span className="settings-dialog-help">{t('Halving reduces future rewards only.')}</span>
           </label>
-          <label className="settings-dialog-field">
-            <span className="settings-dialog-label" {...term('settings.block-time')}>{timeLabel}</span>
-            <span className="settings-dialog-control">
-              <input aria-label={timeLabel} type="number" min="1" max="60" value={targetBlockTime} disabled={busy}
-                aria-describedby={lockedBy} onChange={event => {
-                  const value = clampBlockTime(event.target.value);
-                  if (value !== targetBlockTime) onTargetBlockTime?.(value);
-                }} />
-              <span className="settings-dialog-unit">{t('seconds')}</span>
-            </span>
-            <span className="settings-dialog-help">{t('Difficulty adapts every 10 mined blocks to aim for this pace.')}</span>
-          </label>
         </div>
 
         <label className="settings-dialog-shortcut" {...term('settings.shortcut')}>
           <input type="checkbox" checked={shortcut} onChange={event => setMiningShortcut(event.target.checked)} />
           {t('Enable M to mine or re-mine a block')}
         </label>
-        <p className="settings-dialog-intro">{t('Turn this off if single-letter shortcuts interfere with speech input or assistive technology.')}</p>
         {busy && <p className="settings-dialog-busy" id={busyId} role="status">{t('Mining is running. You can change difficulty, halving interval and target block time when it stops.')}</p>}
 
         <div className="settings-dialog-foot">

@@ -19,7 +19,7 @@ const lesson = (value, { view }) => typeof value === 'string' && value.length > 
     learningLink(`${view}/${value}`)?.id === value;
 const practice = value => MISSIONS.some(item => item.view === 'basics' && item.id === value);
 const settingValues = {
-    halving_interval: integerBetween(2, 100), target_block_time: between(1, 60), hashpower: integerBetween(0, 100),
+    halving_interval: integerBetween(2, 100), target_block_time: between(1, 600), hashpower: integerBetween(0, 100),
     miner_enabled: bool, theme: oneOf('light', 'dark'), sound: bool, auto_mine: bool, auto_transact: bool, slow_motion: bool
 };
 const view = oneOf('start', 'basics', 'page-challenge', 'workbench', 'hash-lab', 'chain-lab', 'pool', 'miner-profile');
