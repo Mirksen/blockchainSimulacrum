@@ -49,7 +49,7 @@ export function flightClock() {
   document.addEventListener('visibilitychange', hide);
   return {
     clear,
-    forge: supported ? (block) => forge(flights, block) : undefined,
+    forge: supported ? (block, index) => forge(flights, block, index) : undefined,
     reward: (origin) => { if (supported) rewardFlight(flights, origin); },
     payments: supported ? paymentFlights(flights) : () => {},
     dispose() {

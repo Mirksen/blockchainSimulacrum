@@ -61,9 +61,17 @@ export function sparkReflections(el, w, h, token) {
       g.globalAlpha = clamp(strength * p);
       g.drawImage(img, -rx, -ry, rx * 2, ry * 2);
     }
-    spot(spill, deep ? 17 : 13, deep ? 10 : 7, deep ? 0.7 : 0.56);
-    spot(warm, deep ? 9 : 7, deep ? 3.7 : 3.1, 0.86);
-    spot(core, deep ? 6.6 : 4, deep ? 1.27 : 1.04, 0.98);
+    // A thin specular line inside the wider warm image, stretched along the bevel.
+    const flank = deep && Math.abs(angle) > 1;
+    const length = (deep ? 6.2 : 3.85) * 1.32 * (flank ? 1.26 : 1);
+    strength *= g !== lid && g !== foot ? 1.67 : deep ? 0.89 : 0.82;
+    spot(spill, length * 2.55, (deep ? 6.6 : 4.6) * (slate ? 1.15 : 1), slate ? 0.51 : 0.44);
+    spot(warm, length * 1.18, deep ? 2.1 : 1.69, 0.75);
+    spot(core, length, deep ? 0.77 : 0.68, 1.14);
+    if (deep) {
+      g.translate(0, 1.77);
+      spot(warm, length * 0.64, 0.6, 0.54);
+    }
     g.restore();
   }
   function frame() {
