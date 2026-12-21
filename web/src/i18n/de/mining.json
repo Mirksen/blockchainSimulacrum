@@ -388,7 +388,6 @@
   "being mined for {seconds} seconds": "Mining seit {seconds} Sekunden",
   ", {tries} tries so far": ", bisherige Versuche: {tries}",
   "slow motion": "Zeitlupe",
-  "mining": "Mining",
   "Race below": "Rennen unten",
   "Candidate block {index}, {progress}, {transactions}{count}": "Blockkandidat {index}, {progress}, {transactions}{count}",
   "not mined": "noch offen",

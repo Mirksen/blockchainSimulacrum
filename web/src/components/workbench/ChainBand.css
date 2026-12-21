@@ -94,19 +94,18 @@
   position: absolute; left: 0; top: calc(var(--chain-band-above) * -1); line-height: 18px;
   font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; pointer-events: none;
 }
-.chain-band-tile.is-newest :is(.chain-band-num,.chain-band-mini-num)::before { content: ""; display: inline-block; vertical-align: middle; width: 5px; height: 5px; border-radius: 50%; background: var(--bitcoin); }
-.is-newest .chain-band-mini-num::before { margin-right: 4px; }
+.chain-band-num:not(:has(.chain-band-epoch), :has(~ .chain-band-ahead)) { right: 0; justify-content: center; }
 .chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) { --screen-top: calc(var(--screen-y) - 16px); --screen-line: 17px; }
 .chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) .chain-band-tile-hash { font-size: 13px; }
 .chain-band.is-condensed .chain-band-tile[data-status="valid"] .chain-band-age, .is-mini .chain-band-age { left: 0; right: 0; max-width: none; text-align: center; }
 .is-mini .chain-band-tile-prev { right: 0; bottom: 23px; text-align: center; }
-.chain-band-tile.is-newest .chain-band-num, .chain-band-tile.is-selected .chain-band-num { color: var(--text); }
+.chain-band-tile.is-selected .chain-band-num { color: var(--text); }
 .chain-band-tile-top {
   position: absolute; inset: 0 2px auto; display: flex; align-items: baseline; gap: 4px;
   font-size: 11px; line-height: 16px; white-space: nowrap; color: var(--text-2);
 }
 .chain-band-cand .chain-band-tile-top { top: -5px; }
-.chain-band-tag, .chain-band-time, .chain-band-mini-num {
+.chain-band-tag, .chain-band-time {
   padding: 0 4px; background: var(--bg); border-radius: 6px; overflow: hidden; text-overflow: ellipsis;
 }
 .chain-band-time { margin-left: auto; }
@@ -221,7 +220,7 @@
 .chain-band-cand .chain-band-tag { color: var(--coach); }
 .chain-band-cand { --screen-top: calc(var(--screen-y) - 20px); }
 .chain-band .chain-band-cand.is-mini { --screen-top: calc(var(--screen-y) - 16px); }
-.chain-band-cand.is-mini .chain-band-tile-top { top: -3px; }
+.chain-band-cand.is-mini .chain-band-tile-top { top: 0; }
 .chain-band-cand.is-mining .chain-band-tag { color: var(--polar-ink); background: var(--bitcoin); }
 .chain-band-cand.is-paused .chain-band-tag { color: var(--text-2); }
 .chain-band-down { display: flex; align-items: center; gap: 4px; color: var(--polar-print); font-size: 11px; }
@@ -343,7 +342,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   --slant: 7.857deg;
   --joint-w: 97px;
   --chain-band-link-w: 16px;
-  --chain-band-above: calc(var(--block-depth) + 2px);
+  --chain-band-above: 22px;
   --chain-band-below: 2px;
   --block-depth: 5px;
   background: var(--bg);
@@ -374,7 +373,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band.is-compact .chain-band-item.is-cand { scroll-snap-align: end; }
 
 .chain-band .is-mini { --screen-top: calc(var(--screen-y) - 13px); --screen-line: 13px; }
-.chain-band-mini-num { font-size: 12px; font-weight: 700; }
+.chain-band-mini-num { position: absolute; inset: calc(-1 * var(--chain-band-above)) 0 auto; text-align: center; font-size: 12px; }
 .chain-band .is-mini .chain-band-tile-by, .chain-band .is-mini .chain-band-tile-hash,
 .chain-band-cand.is-mini > .chain-band-time { font-size: 11px; }
 .chain-band-cand.is-mini > .chain-band-time { padding: 0; color: var(--polar-print); }
@@ -425,8 +424,8 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--text-2);
   font: 500 11px/1 var(--ui); cursor: pointer; white-space: nowrap;
 }
-.wb-network { color: var(--blue); margin-left: 0; min-height: 24px; }
-.chain-details-toggle { height: 28px; border-radius: 16px; font-size: 12px; border-color: var(--line-3); }
+.wb-network { margin-left: 0; }
+.chain-details-toggle, .wb-network { height: 28px; border-radius: 16px; font-size: 12px; border-color: var(--line-3); }
 .chain-view-switch + .chain-details-toggle { margin-left: 0; }
 .chain-details-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
 .chain-details-toggle[aria-expanded=true] { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-line); }
@@ -438,7 +437,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-details > span > b { font-family: var(--mono); color: var(--text); }
 @media (max-width: 1023.98px) {
   .chain-details:not([hidden]), .chain-details .kf { display: grid; justify-content: stretch; }
-  .chain-details-toggle { height: 32px; }
+  .chain-details-toggle, .wb-network { height: 32px; }
 }
 .chain-details-toggle:hover, .wb-network:hover, .chain-view-switch:hover { border-color: var(--line-3); background: var(--panel-3); color: var(--text); }
 .chain-details-toggle:focus-visible, .wb-network:focus-visible, .chain-view-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

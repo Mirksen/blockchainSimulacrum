@@ -138,7 +138,7 @@ function zeroStatus(zeros, difficulty, isWinner) {
 }
 
 export function NextBlockCard({
-  panorama = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
+  panorama = false, detailsOpen = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
   onStartDemo, onMine, onPause, onRemine, repair = null, miners = [], race = null, lastRound = null, payment = null,
   backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onRenameMiner, onShare, onOpenMiner, perMiner = {},
   slowMotion = false, onSlowMotion, loweringStartsNewChain = false, suggestion = null
@@ -231,7 +231,7 @@ export function NextBlockCard({
       {isRepair
         ? <RepairBody repair={repair} difficulty={difficulty} target={target} onRemine={onRemine} coach={coach} />
         : isMining
-          ? <LiveRace miners={miners} race={race} index={index} difficulty={difficulty} target={target} backedMiner={backedMiner} coach={coach}
+          ? <LiveRace showDetails={!panorama || detailsOpen} miners={miners} race={race} index={index} difficulty={difficulty} target={target} backedMiner={backedMiner} coach={coach}
             onShare={onShare} onOpenMiner={onOpenMiner} open={liveOpen} setOpen={setLiveOpen} wall={wall} setWall={setWall} />
           : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
@@ -402,14 +402,14 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
 
 // `open` (the miner whose popover is open) and `wall` live in the card, so they stay through
 // the blocks of an Auto-mine run, when each new race mounts LiveRace again.
-function LiveRace({ miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, open, setOpen, wall, setWall }) {
+function LiveRace({ showDetails, miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, open, setOpen, wall, setWall }) {
   const targetSeconds = race?.targetSeconds;
   const elapsed = race?.elapsedMs ?? 0;
   const goal = locale() === 'de' ? String(targetSeconds).replace('.', ',') : targetSeconds;
   const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
   return (
     <div className="next-block-body" data-round="live">
-      <div className="next-block-summary">{t('Live round #{index}: the first hash that starts with {target} wins · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>
+      {showDetails && <div className="next-block-summary">{t('Live round #{index}: the first hash that starts with {target} wins · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>}
       {/* While a race runs, the "watch the race" step points at the lanes, not at the disabled button. */}
       <CoachMark target="workbench.mine" coach={coach} className="next-block-coach-block">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
@@ -428,14 +428,14 @@ function LiveRace({ miners, race, index, difficulty, target, backedMiner, coach,
         </div>
       </CoachMark>
       </CoachMark>
-      <div className="next-block-foot">
+      {showDetails && <div className="next-block-foot">
         <span>{race?.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
           : t('{attempts} attempts · {time}', { attempts: <b>{count(race?.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}{targetSeconds ? t(' of the {goal} s target', { goal }) : null}</span>
         {targetSeconds ? <span className="next-block-timebar" role="img" aria-label={t('{elapsed} of {goal} seconds', { elapsed: fixed(elapsed / 1000), goal })}><i style={{ width: `${timePct}%` }} /></span> : null}
         <button type="button" className="next-block-new" aria-pressed={wall} onClick={() => setWall(on => !on)}
           {...hint('next.all-streams', wall)}>{wall ? t('Hide streams') : t('All streams')}</button>
-      </div>
-      {wall && <Suspense fallback={null}><StreamWall miners={miners} perMiner={race?.perMiner} difficulty={difficulty} onShare={onShare} onOpenDetails={onOpenMiner} /></Suspense>}
+      </div>}
+      {showDetails && wall && <Suspense fallback={null}><StreamWall miners={miners} perMiner={race?.perMiner} difficulty={difficulty} onShare={onShare} onOpenDetails={onOpenMiner} /></Suspense>}
     </div>
   );
 }

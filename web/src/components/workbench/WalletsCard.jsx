@@ -11,7 +11,7 @@ import { Avatar } from './blockParts';
 // onCreateWallet(name) returns { ok, error }; the error text is shown under the field.
 
 const PlusIcon = () => (
-  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.8" /></svg>
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
 );
 
 function balanceText(value) {
@@ -33,7 +33,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
         <h2 className="card-kit-title" {...term('wallets.title')}>{t('Wallets')}</h2>
         {onReplay && <button className="wallet-replay" type="button" aria-label={t('Replay last block')} title={t('Replay last block')} onClick={onReplay}>↻</button>}
         <span className="card-kit-aside wallets-card-aside">{wallets.length} {wallets.length === 1 ? t('wallet') : t('wallets')} · {coinName} {t('· virtual')}</span>
-        <button type="button" className="wallets-card-new" aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create wallet')}</button>
+        <button type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create wallet')}</button>
       </div>
       <ul className="wallets-card-list" aria-label={t('Wallets')}>
         {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select Create wallet to add one.')}</small></li>}

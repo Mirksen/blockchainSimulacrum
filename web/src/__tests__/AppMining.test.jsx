@@ -133,7 +133,10 @@ describe('mining controls and sound in App', () => {
     await release(1);
     expect(tiles()).toHaveLength(3);
     expect(document.querySelector('.candidate-start')).toBeNull();
+    const play = document.querySelector('.chain-band-cand .play-matrix');
+    expect(play).not.toBeNull();
     await wait(1500);
+    expect(document.querySelector('.chain-band-cand.is-mining .play-matrix')).toBe(play);
     expect(controlled.runs).toHaveLength(3);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pause' })));
     expect(screen.getByRole('button', { name: 'Press to mine · block #3' })).toBeTruthy();

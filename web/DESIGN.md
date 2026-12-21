@@ -345,8 +345,11 @@ decision, 2026-10-27):
 - Each newly accepted live block settles into the chain once (460 ms, a short
   10 px drop and slight overshoot), in the wide band, compact row and phone list.
   The model is assembled from three transparent Blender renders and a light pass. During the search,
-  the candidate has an open lid and no seal. Only the play dots pulse, from the
-  broad left edge to the tip, never back: activity, not a percentage. The front
+  the candidate has an open lid and no seal. Play is visible from the first frame,
+  even between automatic rounds. The wave runs from the broad left edge to the tip,
+  never back: activity, not a percentage. The front strip crosses in sync with
+  the first and last dot peaks on the same 1.533 s cycle (`PlayMatrix.css`,
+  `BlockAssembly.css`, `AppMining.test.jsx`, `scripts/panorama.acceptance.mjs`). The front
   display puts Attempts / Versuche above the localized count. On acceptance
   the body and lid settle; the seal from the stored hash covers the dots on contact.
   The orange ring, sparks and link briefly light up in sequence.
@@ -402,9 +405,9 @@ decision, 2026-10-27):
 ### Chain band
 
 - Reads **left to right as a timeline**: #0 Genesis on the left, the newest
-  block on the right, then the **open candidate** "#N · k tx waiting". One
-  orange dot beside the number marks the latest tile; no underline or repeated
-  “newest” or “next” label. Keep mining, pause and repair states visible.
+  block on the right, then the **open candidate** "#N · k tx waiting". No dot or
+  permanent highlight on the newest block. The working display shows mining
+  without a badge. Keep slow motion, pause and repair states visible.
 - **Press the open block to start.** Rotate the entire dot grid 15° in the lid
   plane before projecting it. Hover and keyboard focus light the inset orange.
   Reduced motion keeps the triangle still and goes straight to the seal on a find
@@ -416,14 +419,19 @@ decision, 2026-10-27):
   Sealed blocks still open for inspection. See `ChainBand.jsx`, `ChainTimeline.jsx`,
   `BlockAssembly.css` and `Workbench.jsx`; check with `AppMining.test.jsx` and
   `scripts/panorama.acceptance.mjs`, and review the press in both themes.
-- The **block number stands above its tile** ("#3"). Show the miner, tx count
+- The **block number stands above its tile** ("#3"), centered on the same axis
+  as the age in the compact presentation. Allow space beside it for rule changes
+  and forecasts in detailed views (`ChainBand.css`, `scripts/panorama.acceptance.mjs`). Show the miner, tx count
   on wide tiles and a hash with highlighted leading zeros. The bottom line is
   **age** from the header time: “18 s”, “5 min”, “2 h”, “1 d”. One shared clock
   updates seconds through 59, then whole minutes, hours or days (`blockView.js`,
   `blockParts.jsx`; `blockView.test.js`, `ChainBand.test.jsx`).
 - **Free play starts compact.** Details beside Network expands the key figures,
   exact next payout including fees, previous hashes, gaps between blocks and
-  tile pace bars. Keep the candidate's forecasts in the figures, not on the
+  tile pace bars. Both controls share the same pill dimensions. During mining,
+  Details also shows the live round explanation, attempts, elapsed time, target
+  bar and All streams. Keep the lanes visible either way, with status above the
+  hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Keep the candidate's forecasts in the figures, not on the
   housing. The wide hash grows from 10 + 2 digits to 18 + 19 on two lines;
   compact tiles keep 10 + 2. Hover or focus on a wide tile still shows the
   full hash with **Copy**. The list shares the disclosure, independently of
@@ -485,7 +493,7 @@ decision, 2026-10-27):
   the tiles; another click hides them. They open by themselves when a block
   is tampered with, and the pill closes them like any other time.
 - **The Block card follows the newest block.** A click on a tile holds that
-  block, also while new blocks are mined; a second click lets go. A held tile has a strong frame independent of the latest-block dot.
+  block, also while new blocks are mined; a second click lets go. A held tile has a strong frame.
   Tampering and re-mining show their block while the chain is invalid, without
   holding it: once the chain is valid again the card follows the newest block,
   or the block the learner holds.
@@ -557,7 +565,8 @@ decision, 2026-10-27):
   Wallets keep their lists at the reference size.
 - **Wallets:** a narrow column with name and balance, sized for the five sample
   wallets plus one the learner creates; more wallets scroll inside the card and
-  "Create wallet" stays in its header. Role, blocks won and hash rate appear
+  "Create wallet" stays in its header as a quiet tinted pill matching New transaction
+  (`WalletsCard.jsx`, `WalletsCard.css`, `cardKit.css`; `scripts/panorama.acceptance.mjs`). Role, blocks won and hash rate appear
   where the card is wider; blocks won and the share of a miner are in the wallet details.
 - **Mempool:** pending transactions with their coins, change, fee, size and fee rate, one line
   each where the card is narrow, in the order the next block's miner takes them, and the coinbase
@@ -852,7 +861,7 @@ Every flow covers its states, not only the success path.
 | State | Pattern |
 |---|---|
 | Idle | Mine block is the primary action; New transaction glows as the second invitation. |
-| Mining | The Next block card becomes the live race: per miner the current nonce and hash, leading characters checked against the target, attempts and elapsed time against the target time. The Play primary becomes Pause in the same place; the header says "Mining block #N…". The adjacent Repeat toggle stays available as a setting, and Pause also stays available between the blocks of a run that Auto-mine continues. The candidate tile says "mining". Mempool rows read "being mined into #N". New transaction stays available without glow. |
+| Mining | The Next block card becomes the live race: per miner the current nonce and hash, leading characters checked against the target, attempts and elapsed time against the target time. The Play primary becomes Pause in the same place; the header says "Mining block #N…". The adjacent Repeat toggle stays available as a setting, and Pause also stays available between the blocks of a run that Auto-mine continues. The candidate display counts attempts. In free play the summary and timing are under Details. Mempool rows read "being mined into #N". New transaction stays available without glow. |
 | Block found | The new tile appears on the right with a short calm highlight; the race line becomes "Last round". For the latest manually queued payment in this session, the round shows whether its TXID is in this block or still in the mempool. View transaction opens the included payment. No confetti. |
 | Tampered | The changed block turns red with "Hash mismatch" and its new hash (the stored one struck through). Descendants turn amber with "Built on a broken block"; their own links are intact and say so. The chain pill says "Chain invalid", the checks open, Mine pauses with "Paused while the chain is invalid", and the single primary becomes "Re-mine block #2". When the edit breaks a ledger rule (a signature, a spent coin, a coinbase claiming too much) re-mining cannot help, so the primary is "Undo edit in block #2" with the reason beside it. Red only for the broken block and its direct status. |
 | Empty | A sentence that says what is recorded ("No transactions waiting.") and the next step under it. |
@@ -916,7 +925,7 @@ and validity states are semantic tokens.
 |---|---|
 | Top bar | Brand, five navigation links, overflow menu (with the coin label); below 768 px the links fold into the menu |
 | Block tile | Number above, age ("2 min"), miner chip, tx count, short hash with highlighted zeros; gap and stored previous hash in detail; states `is-selected` (held), `is-current` (followed), `is-newest`, `is-broken`, `is-dependent`; full-hash tooltip with Copy on hover and keyboard focus |
-| Candidate tile | Unsealed Polar housing; idle with waiting count, mining "mining · 3.4 s", paused while invalid |
+| Candidate tile | Play on the open lid; idle with waiting count, mining with attempts, paused while invalid |
 | Link | 1 px hairline with a neutral 6 px dot; `is-broken` red, `is-dependent` amber; explaining tooltip |
 | Chain health | One line, collapsible strip of per-block checks on the tile column grid |
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |

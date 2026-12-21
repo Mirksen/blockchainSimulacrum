@@ -41,6 +41,48 @@ async function verifyNetworkDesk(page) {
   assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched');
 }
 
+async function verifyLiveDetails(page, disclosure) {
+  // Leave the search running while the disclosure changes, not between rounds.
+  const target = page.locator('.pan-target summary');
+  await target.click();
+  const raise = page.getByRole('button', { name: 'Raise difficulty' });
+  for (let difficulty = 2; difficulty < 10; difficulty++) await raise.click();
+  await target.click();
+  await page.locator('.candidate-start').click();
+  const live = page.locator('[data-round="live"]');
+  await live.locator('.next-block-lanes').waitFor();
+  const extras = live.locator('.next-block-summary, .next-block-foot, .miner-wall');
+  assert.equal(await extras.count(), 0);
+  assert.equal(await page.locator('.chain-band-cand .chain-band-tag').count(), 0);
+  const synced = await page.locator('.chain-band-cand').evaluate(async el => {
+    const animations = el.getAnimations({ subtree: true });
+    const pass = animations.find(a => a.animationName === 'guide-pass');
+    const dots = animations.filter(a => a.animationName === 'play-crest');
+    if (!pass || !dots.length) return false;
+    await Promise.all([pass, ...dots].map(a => a.ready));
+    const { duration } = pass.effect.getTiming();
+    const peaks = dots.map(a => 1 + a.effect.getTiming().delay / duration);
+    const travel = pass.effect.getKeyframes().filter(frame => frame.transform);
+    // Chrome reports slightly different sub-millisecond precision for SVG and compositor start times.
+    return dots.every(a => Math.abs(a.startTime - pass.startTime) < 1 && a.effect.getTiming().duration === duration) &&
+      Math.abs(travel[1].computedOffset - Math.min(...peaks)) < .001 &&
+      Math.abs(travel[2].computedOffset - Math.max(...peaks)) < .001;
+  });
+  assert.ok(synced, 'The strip crosses from the first play dot peak to the last on the same clock');
+  await disclosure.click();
+  await live.locator('.next-block-summary').waitFor();
+  await live.getByRole('button', { name: 'All streams' }).click();
+  await live.locator('.miner-wall').waitFor();
+  await disclosure.press('Escape');
+  assert.equal(await extras.count(), 0);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.locator('.chain-band-cand.is-mini .play-matrix').waitFor();
+  assert.ok(await live.locator('.next-block-lane').evaluateAll(lanes => lanes.every(lane =>
+    lane.querySelector('.next-block-lane-end').getBoundingClientRect().bottom <=
+    lane.querySelector('.next-block-live').getBoundingClientRect().top)), 'Status stays clear of the hash on narrow phones');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+}
+
 export async function verifyPanorama(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await isolateNetwork(page);
@@ -278,11 +320,29 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.locator('.pan-name').waitFor();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
+      assert.ok(await sealed.evaluate(tile => {
+        const number = tile.querySelector('.chain-band-num, .chain-band-mini-num');
+        const center = label => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const rect = range.getBoundingClientRect();
+          return rect.x + rect.width / 2;
+        };
+        return getComputedStyle(number, '::before').content === 'none' &&
+          Math.abs(center(number) - center(tile.querySelector('.chain-band-age'))) < 1;
+      }), `Plain number centered above the age at ${width}`);
+      assert.ok(await disclosure.evaluate(button => {
+        const network = document.querySelector('.wb-network');
+        const wallet = getComputedStyle(document.querySelector('.wallets-card-new'));
+        return button.offsetHeight === network.offsetHeight && parseFloat(wallet.borderRadius) >= parseFloat(wallet.height) / 2 &&
+          wallet.height === getComputedStyle(document.querySelector('.mempool-card-action .btn-tinted')).height;
+      }), `Matching header actions at ${width}`);
       if (width < 768) {
         await disclosure.click();
         await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
         const listHeader = page.locator('.chain-timeline-head');
         await listHeader.locator('.wb-network').waitFor();
+        await page.locator('.chain-timeline-row.is-cand .play-matrix').waitFor();
         assert.equal(await disclosure.getAttribute('aria-expanded'), 'true');
         await page.locator('.chain-timeline-extra').filter({ hasText: /gap \d+ s/ }).waitFor();
         await disclosure.click();
@@ -332,6 +392,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await page.getByRole('link', { name: 'Workbench' }).count(), 0);
     assert.deepEqual(await hashes(), chain);
     assert.deepEqual(await palette(), panorama);
+    await verifyLiveDetails(page, disclosure);
     assert.deepEqual(errors, []);
     return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];
   } finally {

@@ -11,7 +11,7 @@ describe('The play matrix', () => {
     const { container, rerender } = render(<BlockAssembly />);
     const matrix = () => container.querySelector('.play-matrix');
     expect(matrix()).toBeNull();
-    rerender(<BlockAssembly playable />);
+    rerender(<BlockAssembly showPlay />);
     const dots = [...matrix().querySelectorAll('.play-dots circle')];
     expect(dots).toHaveLength(41);
     for (const tries of [0, 41088, 1234567890]) {

@@ -1,7 +1,7 @@
 /* Project the rotated rows onto the same slope as the front display. */
 .play-matrix {
   position: absolute; top: var(--ring); left: 29.86%; width: 40.28%; aspect-ratio: 1;
-  translate: 0 -50%; scale: 1 calc(tan(var(--slant)) / tan(15deg)); overflow: visible; border-radius: 50%;
+  translate: 0 -50%; scale: 1 calc(tan(var(--slant, 7.54deg)) / tan(15deg)); overflow: visible; border-radius: 50%;
 }
 .play-rim { opacity: 0; filter: drop-shadow(0 0 4px var(--nova)); }
 .play-dots { fill: var(--lamp-label); }
@@ -27,7 +27,6 @@
     &:has(.candidate-start:active) .block-lid { transform: translateY(-3.5%); }
   }
   .is-mining .play-dots circle {
-    --sweep: 1.533s;
     animation: play-crest var(--sweep) linear calc((var(--phase) - 1) * var(--sweep)) infinite;
   }
   /* CSS-only seal: 320 ms delay + 72% of 560 ms. The steel drop overrides this. */

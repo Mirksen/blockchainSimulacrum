@@ -330,7 +330,7 @@ export function candidateCopy(candidate, { short = false } = {}) {
       ? t('being mined in slow motion for {seconds} seconds', { seconds })
       : t('being mined for {seconds} seconds', { seconds });
     const count = tries ? t(', {tries} tries so far', { tries }) : '';
-    return { tag: slow ? t('slow motion') : t('mining'), time: elapsed, what: t('{n} tx', { n: txCount }), tries, down: t('Race below'),
+    return { tag: slow ? t('slow motion') : null, time: elapsed, what: t('{n} tx', { n: txCount }), tries, down: t('Race below'),
       label: t('Candidate block {index}, {progress}, {transactions}{count}', { index, progress, transactions, count }) };
   }
   const time = t('not mined');
