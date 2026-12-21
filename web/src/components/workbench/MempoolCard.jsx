@@ -186,7 +186,7 @@ function BlockSpace({ space, nextIndex }) {
 
 export function MempoolCard({ settled, replay,
   people, traced,
-  transactions = [], space = null, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
+  transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
 }) {
   const [open, setOpen] = useState(false);
@@ -229,7 +229,7 @@ export function MempoolCard({ settled, replay,
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
       </p>}
       {open && <NewTransactionForm names={names} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
-      {space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
+      {showSpace && space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
       <ul className="mempool-card-list" aria-label={settled ? t('Confirmed transactions') : t('Pending transactions')}>
         {pending === 0 && (
           <li className="card-kit-empty mempool-card-empty">{t('No transactions waiting.')}

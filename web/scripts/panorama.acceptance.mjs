@@ -43,14 +43,14 @@ async function verifyNetworkDesk(page) {
 
 async function verifyLiveDetails(page, disclosure) {
   // Leave the search running while the disclosure changes, not between rounds.
-  const target = page.locator('.pan-target summary');
-  await target.click();
-  const raise = page.getByRole('button', { name: 'Raise difficulty' });
-  for (let difficulty = 2; difficulty < 10; difficulty++) await raise.click();
-  await target.click();
+  const target = page.locator('.pan-target-trigger');
+  await target.press('Enter');
+  await page.locator('[data-zeros="10"]').press('Enter');
+  assert.equal(await target.locator('b').textContent(), '0000000000');
   await page.locator('.candidate-start').click();
   const live = page.locator('[data-round="live"]');
   await live.locator('.next-block-hx-rest').first().waitFor();
+  assert.ok(await target.isDisabled());
   const hashesFit = () => live.locator('.next-block-hx').evaluateAll(hashes => hashes.length > 0 && hashes.every(el => {
     const middle = el.querySelector('.next-block-hx-rest');
     const end = el.lastElementChild;
@@ -109,7 +109,8 @@ export async function verifyPanorama(browser, baseURL, output) {
     const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
     assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
     await name.fill('Miner-42');
-    await intro.getByRole('button', { name: 'Explore first →' }).click();
+    assert.equal(await intro.getByRole('button', { name: 'Explore first →' }).count(), 0);
+    await intro.getByRole('button', { name: 'Close', exact: true }).click();
     await page.reload();
     assert.equal(await intro.getByRole('textbox').inputValue(), 'Miner-42');
     await intro.getByRole('checkbox').check();
@@ -121,9 +122,25 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await desk.locator('.repeat-toggle[aria-pressed=true]').count(), 2);
     assert.equal(await page.locator('.chain-band-tile').count(), 1);
     await desk.getByRole('button', { name: 'Auto-mine' }).click();
-    await desk.locator('.pan-target summary').click();
-    for (let i = 0; i < 2; i++) await desk.getByRole('button', { name: 'Lower difficulty' }).click();
-    await desk.locator('.pan-target summary').click();
+    const target = desk.locator('.pan-target-trigger');
+    await target.hover();
+    const closed = await target.boundingBox();
+    await page.mouse.down();
+    const two = desk.locator('[data-zeros="2"]');
+    await two.waitFor();
+    assert.deepEqual(await target.boundingBox(), closed);
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await two.waitFor({ state: 'hidden' });
+    assert.equal(await strip.locator('i').count(), 4, 'Releasing outside cancels');
+    await target.hover();
+    await page.mouse.down();
+    const key = await two.boundingBox();
+    await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
+    assert.equal(await desk.locator('.pan-target-options b').textContent(), '00');
+    assert.equal(await strip.locator('i').count(), 4, 'Dragging only previews the target');
+    await page.mouse.up();
+    await two.waitFor({ state: 'hidden' });
     assert.equal(await strip.locator('i').count(), 2);
     const mine = desk.getByRole('button', { name: 'Mine block', exact: true });
     const start = page.getByRole('button', { name: 'Press to mine · block #1' });
@@ -216,6 +233,18 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.deepEqual(angles.slice(-2), [0, 0], 'The angle is already final before the highlight clears');
     assert.equal(await page.locator('.pending-flights').count(), 0);
     await mine.waitFor();
+    await target.click();
+    await desk.locator('[data-zeros="1"]').click();
+    await page.getByRole('button', { name: 'Keep chain' }).click();
+    assert.equal(await target.locator('b').textContent(), '00');
+    const detailsToggle = page.getByRole('button', { name: 'Details for the chain' });
+    const space = desk.getByRole('meter', { name: 'Block space of #2' });
+    await desk.locator('.mempool-card-tx').first().waitFor();
+    assert.equal(await space.count(), 0);
+    await detailsToggle.click();
+    await space.waitFor();
+    await detailsToggle.click();
+    assert.equal(await space.count(), 0);
     await page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space');
     await page.locator('.pending-flights [data-confirmed]').first().waitFor();
     await page.locator('.pending-flights canvas[data-route="payment"]').first().waitFor();
