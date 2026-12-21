@@ -39,6 +39,7 @@ function miningFailure(error) {
   }
 }
 
+const BlockHeader = lazy(() => import('./BlockHeader'));
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
 const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
 // The secondary activity panel is only visible on tall desktop screens.
@@ -49,7 +50,7 @@ const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ defau
 // session (lib/workbenchSession.js) into the view models of the presentational components,
 // whose controls call the session's actions. It owns only view state: the selected or held
 // block, the block a repair is about, the open chain checks, dismissed notes, the arrival of
-// a found block and the chain view. `onOpen({ kind: 'block' | 'transaction' | 'wallet' |
+// a found block and the chain view. `onOpen({ kind: 'proof' | 'transaction' | 'wallet' |
 // 'miner', ... })` opens details, `onNavigate(view)` another view. `suggestion` ({ title,
 // onOpen } or null) is App's free-play pointer to the next mission, shown in the Next block card.
 
@@ -346,8 +347,11 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   const Pool = panorama?.Pool ?? MempoolCard;
   const selection = (
     <SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
-      edit={edits.length ? edits : null} onOpenDetails={index => onOpen?.({ kind: 'block', index })} onOpenChainLab={openChainLab}
+      edit={edits.length ? edits : null} onOpenChainLab={openChainLab}
       onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
+      <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>
+        <BlockHeader block={block} transactions={selectedTransactions} isGenesis={selected === 0} />
+      </Suspense>
       <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
         onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
         onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />

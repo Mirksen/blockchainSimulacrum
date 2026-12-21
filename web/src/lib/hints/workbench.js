@@ -227,10 +227,6 @@ export const WORKBENCH_HINTS = {
     title: t('Undo edit'),
     text: t('Puts the original amount back, as if nothing happened.')
   }; },
-  get 'block.details'() { return {
-    title: t('Details'),
-    text: t('Everything about this block in one view: hashes, nonce, the raw 80-byte header and all its transactions.')
-  }; },
   get 'block.change-amount'() { return {
     title: t('Change amount'),
     text: t('Saves your new amount into the already mined block. Its hash will no longer fit.')

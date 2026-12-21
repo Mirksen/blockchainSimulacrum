@@ -3,6 +3,9 @@
 .header-bytes-fields { width: 100%; margin: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-2); }
 .header-bytes-field { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--s-2); padding: 6px 10px; }
 .header-bytes-field + .header-bytes-field { border-top: 1px solid var(--line); }
+.header-bytes-field[data-hint-term] { text-decoration: none; justify-self: stretch; width: 100%; }
+.header-bytes-field[data-hint-term] dt { text-decoration: underline dotted var(--text-3); text-underline-offset: 3px; }
+.header-bytes-field:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .header-bytes-field dt { color: var(--text-2); }
 .header-bytes-field dt span { display: block; color: var(--text-3); font-size: 11px; }
 .header-bytes-field dd { margin: 0; min-width: 0; }

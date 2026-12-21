@@ -26,7 +26,7 @@ const EDGE = 8;
 
 const targetOf = node => (node instanceof Element ? node.closest('[data-hint]') : null);
 // A tap on these acts, so a term inside one does not open on touch.
-const ACTIVE = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])';
+const ACTIVE = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"], [data-hint-term])';
 function tappableTerm(node) {
   const term = node instanceof Element ? node.closest('[data-hint-term]') : null;
   return term && !node.closest(ACTIVE) ? term : null;

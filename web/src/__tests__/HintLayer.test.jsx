@@ -21,7 +21,7 @@ function Page() {
     <>
       <HintLayer />
       <button type="button" {...hint('next.back', 'Hal', false)}>Back Hal</button>
-      <span {...term('block.nonce')}>Nonce</span>
+      <span tabIndex={0} {...term('block.nonce')}>Nonce</span>
       <button type="button">Plain</button>
     </>
   );
