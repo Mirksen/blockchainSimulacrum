@@ -270,18 +270,6 @@
   .chain-band-inner {
     padding-block: 6px 5px;
   }
-  .wb-next .next-block-body[data-round='last'] {
-    position: relative;
-  }
-  .wb-next [data-round='last'] .next-block-summary {
-    margin-right: 109px;
-  }
-  .wb-next [data-round='last'] .next-block-foot {
-    position: absolute;
-    top: 3px;
-    right: 0;
-    margin: 0;
-  }
   .wb-next .next-block-body {
     margin-top: 5px;
     padding-top: 4px;
