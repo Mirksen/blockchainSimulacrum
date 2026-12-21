@@ -32,12 +32,12 @@
 .pan-name:hover { color: var(--blue); }
 .pan-tools, .pan-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pan-tools { justify-content: flex-end; padding: 10px var(--page-x); }
-.pan-tools button, .pan-buttons button, .pan-x, .pan-target summary {
+.pan-tools button, .pan-buttons button, .pan-x, .pan-target-trigger {
   font: 500 13px var(--ui); padding: 8px 13px; border-radius: 30px; border: 1px solid var(--line-3);
   background: transparent; color: var(--text-2); cursor: pointer;
 }
 .pan-tools button:first-child { color: var(--blue); border-color: var(--blue-line); margin-right: auto; overflow-wrap: anywhere; }
-.pan-tools button:hover, .pan-buttons button:hover, .pan-x:hover, .pan-target summary:hover { background: var(--panel-3); color: var(--text); }
+.pan-tools button:hover, .pan-buttons button:hover, .pan-x:hover, .pan-target-trigger:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
 .is-panorama .wb-main .wb-grid {
   display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1.15fr) minmax(0,1.12fr) minmax(0,.95fr);
   grid-template-rows: auto; gap: clamp(10px,1.3vw,22px); padding: 18px var(--page-x);
@@ -79,10 +79,28 @@
 .is-panorama .wb-grid .next-block-lane { min-height: 55px; border-radius: 12px; }
 .is-panorama .is-winner :is(.next-block-track-fill,.next-block-track-runner) { background: var(--bitcoin); box-shadow: 0 0 12px var(--lamp-win); }
 .pan-target { margin-left: auto; position: relative; }
-.pan-target summary { list-style: none; }
-.pan-target summary::-webkit-details-marker { display: none; }
-.pan-target summary b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
-.pan-target > :last-child { position: absolute; right: 0; top: 100%; z-index: 4; background: var(--panel-2); padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+@container next-block (max-width: 410px) {
+  .next-block-head { position: relative; }
+  .pan-target { position: static; }
+}
+.pan-target-trigger { display: block; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.pan-target-trigger:disabled { cursor: default; }
+.pan-target-trigger[aria-expanded=true] { border-color: var(--proof-color); }
+.pan-target b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
+.pan-target-options {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 4;
+  display: grid; grid-template-columns: repeat(5, 44px); padding: 8px;
+  border: 1px solid var(--line-3); border-radius: 16px; background: var(--panel-2);
+  box-shadow: 0 8px 24px var(--lamp-shadow); color: var(--text-2); font: 500 13px var(--ui);
+}
+.pan-target-options > div { grid-column: 1 / -1; display: flex; justify-content: space-between; padding: 4px 6px 8px; }
+.pan-target-options button {
+  height: 44px; border-radius: 12px; border: 0; background: transparent;
+  color: var(--text); font: 600 15px var(--mono); cursor: pointer;
+}
+.pan-target-options button[aria-pressed=true] { color: var(--proof-color); box-shadow: inset 0 0 0 1px currentColor; }
+.pan-target-options button.is-preview { background: var(--blue); color: var(--on-accent); box-shadow: none; }
+.pan-target button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .pan-welcome, .pan-dialog, .pan-inspector {
   position: relative; width: min(520px,100%); background: var(--panel); border-radius: 24px; padding: clamp(18px,3vw,36px);
   max-height: 94dvh; overflow: auto; border: 1px solid var(--line-3); box-shadow: 0 28px 70px var(--lamp-shadow);

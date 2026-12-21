@@ -68,7 +68,7 @@ missing:
    than the simulation does.
 
 Workbench difficulty is selectable from 1 to 10 leading hexadecimal zeros in
-both the card stepper and Settings. The upper settings are experiments, even
+both the card and Settings. The upper settings are experiments, even
 when a block is impractical to find. Each extra zero means 16 times the expected
 attempts. Pause stops the active search without committing an unfinished block.
 Raising the difficulty keeps the chain; lowering it by hand starts a new chain
@@ -529,7 +529,7 @@ decision, 2026-10-27):
   one line each. A click opens one in place: inputs, outputs and the whole TXID;
   scripts, signature and raw bytes stay one click further in the dialog.
 - **Next block:** the one primary action "Mine block" with Play, an adjacent Repeat toggle for Auto-mine,
-  difficulty stepper, and the last round as one lane per miner (Hal, Dorian, Laszlo by default)
+  a Target picker (stepper in Step by step), and the last round as one lane per miner (Hal, Dorian, Laszlo by default)
   with "Back Hal / Back Dorian / Back Laszlo". While mining it becomes the **live race** in
   place. The header names no predecessor and the stepper no `bits` (Mirko, 2026-11-03).
 - **Key M** (Mirko, 2026-11-03) presses the button that announces it (`aria-keyshortcuts="M"`):
@@ -578,7 +578,9 @@ decision, 2026-10-27):
   where the card is wider; blocks won and the share of a miner are in the wallet details.
 - **Mempool:** pending transactions with their coins, change, fee, size and fee rate, one line
   each where the card is narrow, in the order the next block's miner takes them, and the coinbase
-  line "added when #N is mined" with reward plus the fees of what fits. Under the header a quiet
+  line "added when #N is mined" with reward plus the fees of what fits. In free play, chain Details
+  reveals block space and the pending/waiting breakdown; Step by step keeps them visible
+  (`Workbench.jsx`, `MempoolCard.jsx`, `scripts/panorama.acceptance.mjs`). Under the header a quiet
   **block space** line shows the next block's room for payments as a meter ("Block space #7 ·
   1,262 B of 1,300 B · 3 wait"); the header says "5 of 8 fit into #7" instead of "goes into #7"
   when not all fit. The candidate and Next block count only selected payments. While mining,
@@ -937,7 +939,7 @@ and validity states are semantic tokens.
 | Link | 1 px hairline with a neutral 6 px dot; `is-broken` red, `is-dependent` amber; explaining tooltip |
 | Chain health | One line, collapsible strip of per-block checks on the tile column grid |
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |
-| Next block card | Miner name, primary action, Auto-mine, difficulty stepper, race lanes; live race state; repair state |
+| Next block card | Miner name, primary action, Auto-mine, difficulty control, race lanes; live race state; repair state |
 | Repeat toggle | "Auto" with the repeat icon, joined right of its action; pressed takes the look of that action (filled beside Mine block, tinted beside New transaction); the card gives height, border and outer corners |
 | Race lane | Miner (opens its popover), nonce, current hash with checked leading characters, progress, Back action, result |
 | Miner popover / drawer | Share slider, attempts per second, newest attempts; the drawer adds Freeze, Slow motion, best hash, zero histogram, luck and the header with its ticking nonce |
@@ -1065,6 +1067,13 @@ at least 11 px, even if the data below
 needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
+
+In free play the Target pill keeps its size when opened. Press, slide to a count
+and release to set it; releasing outside cancels. A click or keyboard activation
+opens the same ten buttons. The preview changes only in the picker. Mining and
+repair lock the control, and lowering still requires confirmation after a find
+(`NextBlockCard.jsx`, `TargetPicker.jsx`, `Panorama.css`; check `scripts/panorama.acceptance.mjs`,
+review touch dragging on phones).
 
 In free play both Auto settings start selected for an idle visit. The optional
 Step by step setting, missions and the tour start with repeats off and keep the
