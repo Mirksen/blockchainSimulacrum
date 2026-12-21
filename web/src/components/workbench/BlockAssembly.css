@@ -42,12 +42,12 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .chain-timeline-mark .block-stamp .seal-disc { box-shadow: none; }
 
 /* The circuit is the exposed part of the top 640 rows of a 1024px pass.
-   Paint it under the filament, only while the housing is open. */
-.chain-band-cand .block-body {
-  transform: translateY(-3%);
+   The found tile replaces the candidate before its lid closes. */
+:is(.chain-band-cand, .is-found) .block-body {
   background: url('./circuit.webp') center top / 100% 62.5% no-repeat,
     url('./body.webp') center / 100% 100% no-repeat;
 }
+.chain-band-cand .block-body { transform: translateY(-3%); }
 .chain-band-cand .block-lid { transform: translateY(-7%); }
 .chain-band-cand.is-paused .block-assembly { filter: saturate(.55) brightness(.85); }
 

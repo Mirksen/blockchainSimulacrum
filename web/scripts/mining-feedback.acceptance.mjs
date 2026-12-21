@@ -16,7 +16,11 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     globalThis.chainAnimations = [];
     document.addEventListener('animationstart', event => {
       globalThis.feedbackAnimations.push(event.animationName);
-      if (event.target.closest('.chain-band-item.is-found')) globalThis.chainAnimations.push(event.animationName);
+      if (!event.target.closest('.chain-band-item.is-found')) return;
+      globalThis.chainAnimations.push(event.animationName);
+      if (event.animationName === 'forge-close' && event.target.matches('.block-body')) {
+        globalThis.closingBody = getComputedStyle(event.target).backgroundImage;
+      }
     });
   });
   // Reproduce a cold first visit. Mining must not wait for the lazy effects
@@ -59,6 +63,8 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       });
       observer.observe(document.body, { subtree: true, attributeFilter: ['d'] });
     });
+    const openBody = await page.locator('.chain-band-cand .block-body').evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.match(openBody, /circuit-.*\.webp/);
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).waitFor();
     releaseEffects();
@@ -70,14 +76,20 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     const first = page.locator('.chain-band-item.is-found');
     await first.locator('.block-base, .block-body, .block-lid, .block-light').evaluateAll(async layers => {
       if (layers.length !== 4) throw new Error('Missing a Blender pass');
-      await Promise.all(layers.map(layer => {
-        const image = new Image();
-        image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
-        return image.decode();
+      await Promise.all(layers.flatMap(layer => {
+        const urls = [...getComputedStyle(layer).backgroundImage.matchAll(/url\("([^"]+)"\)/g)];
+        if (!urls.length) throw new Error(`Missing image for ${layer.className}`);
+        return urls.map(([, url]) => {
+          const image = new Image();
+          image.src = url;
+          return image.decode();
+        });
       }));
     });
     await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-wave', 'forge-sparks', 'forge-join'].every(name =>
       globalThis.chainAnimations.includes(name)));
+    assert.equal(await page.evaluate(() => globalThis.closingBody), openBody,
+      'The found block keeps the same circuit board as the lid starts closing');
     assert.equal(await first.evaluate(el => getComputedStyle(el).getPropertyValue('--bitcoin').trim()), '#f7931a');
     assert.equal(await page.locator('.chain-band-cand .block-stamp').count(), 0);
     await page.waitForFunction(() => globalThis.trails.reward && globalThis.trails.payments === 5);
