@@ -246,11 +246,13 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   .miner-frames { animation: miner-gesture 1.55s steps(62) both; }
 }
 /* The first and last centre dots peak at 6/120 and 86/120 (PlayMatrix.jsx).
-   Cross the strip linearly between them, then rest until the next crest. */
+   Animate the absolute position on the same clock as SVG radius/fill. A
+   composited transform can start a frame later under load. The 24% light
+   travels 3.38 of its widths from -2% to 79.12%. */
 @keyframes guide-pass {
-  0%, 5% { transform: translateX(0); }
+  0%, 5% { left: -2%; }
   5%, 71.667% { opacity: 1; }
-  71.667%, 100% { transform: translateX(338%); }
+  71.667%, 100% { left: 79.12%; }
   0%, 83%, 100% { opacity: 0; }
 }
 @keyframes light-lock { 0% { opacity: .35; } 26% { opacity: 1; filter: brightness(1.7); box-shadow: 0 0 7px 2px var(--lamp-flash); } 100% { opacity: .9; } }
