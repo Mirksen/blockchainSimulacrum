@@ -13,6 +13,36 @@
 .header-bytes-value { display: block; color: var(--text-3); font: 11px/16px var(--mono); overflow-wrap: anywhere; word-break: break-all; }
 .header-bytes-note { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
 .header-bytes-note code { display: inline; padding: 0; border: 0; background: none; font-family: var(--mono); color: var(--text); word-break: break-all; }
+/* Keep the arithmetic in view. Following the heading lights the size column
+   without moving the rows or changing the bytes used by Copy. */
+.header-bytes .header-bytes-heading {
+  display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between;
+  gap: 6px var(--s-3); width: 100%; margin: 0; text-decoration: none; font: 600 16px/22px var(--ui);
+}
+.header-bytes-heading > :first-child { text-decoration: underline dotted var(--text-3); text-underline-offset: 3px; }
+.header-bytes-sum { color: var(--byte-thread, var(--text-2)); font: 500 12px/18px var(--mono); }
+.header-bytes:has(.header-bytes-heading:is(:hover, :focus-visible, [aria-describedby])) { --byte-thread: var(--proof-color); }
+.header-bytes-heading + dl .header-bytes-field { grid-template-columns: 150px minmax(0, 1fr); gap: 4px; }
+.header-bytes-heading + dl dt { display: grid; grid-template-columns: 64px 1fr; gap: 6px; align-items: center; }
+.header-bytes-heading + dl dt span {
+  grid-area: 1 / 1; position: relative; padding-left: 10px; white-space: nowrap;
+  color: var(--byte-thread, var(--text-2)); font: 500 11px/17px var(--mono);
+}
+.header-bytes-heading + dl { position: relative; }
+.header-bytes-heading + dl::before {
+  content: ''; position: absolute; inset: 0 auto 0 12px; width: 1px; background: var(--byte-thread, var(--line));
+}
+.header-bytes-heading + dl dt span::before {
+  content: ''; position: absolute; left: 0; top: 6px; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--byte-thread, var(--text-3));
+}
+@container selected-block (max-width: 675px) {
+  .header-bytes-heading + dl .header-bytes-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .header-bytes-heading + dl dd { padding-left: 10px; }
+}
+@container selected-block (max-width: 300px) {
+  .header-bytes-sum { font-size: 11px; word-spacing: -1px; }
+}
 @media (max-width: 480px) {
   .header-bytes-field { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .header-bytes-field dt span { display: inline; }

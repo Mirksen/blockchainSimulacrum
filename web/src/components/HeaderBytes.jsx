@@ -12,7 +12,9 @@ function valueOf({ name, value }) {
 // The 80 bytes of a block header as stored and what each field means. Multi-byte values
 // are little-endian and hashes are reversed against their usual spelling, so anyone can
 // paste the bytes into a Bitcoin tool and get `hash`.
-export function HeaderBytes({ header, hash, fieldTerm }) {
+export function HeaderBytes({ header, hash, fieldTerm, headingTerm }) {
+  const fields = headerFields(header);
+  const sizes = fields.map(field => field.bytes.length / 2);
   const labels = {
     version: t('Version'), previousHash: t('Previous hash'),
     merkleRoot: t('Merkle root'), time: t('Time'),
@@ -20,10 +22,14 @@ export function HeaderBytes({ header, hash, fieldTerm }) {
   };
   return (
     <div className="header-bytes">
+      {headingTerm && <h3 className="header-bytes-heading" tabIndex={0} {...headingTerm}>
+        <span>{t('80-byte header')}</span>
+        <span className="header-bytes-sum">{sizes.join(' + ')} = {t('{n} bytes', { n: header.length / 2 })}</span>
+      </h3>}
       <dl className="header-bytes-fields">
-        {headerFields(header).map(field => (
+        {fields.map((field, index) => (
           <div key={field.name} className="header-bytes-field" {...fieldTerm?.(field.name)}>
-            <dt>{labels[field.name]} <span>{t('{n} bytes', { n: field.bytes.length / 2 })}</span></dt>
+            <dt>{labels[field.name]} <span>{t('{n} bytes', { n: sizes[index] })}</span></dt>
             <dd>
               <code className="header-bytes-raw">{field.bytes}</code>
               <span className="header-bytes-value">{valueOf(field)}</span>

@@ -67,14 +67,6 @@ export const DETAILS_HINTS = {
     title: t('Nonce'),
     text: t('A 32-bit counter in the header. Miners change it to try new hashes until one meets the target. Verification requires hashing the header twice with SHA-256.')
   }; },
-  get 'details.volume'() { return {
-    title: t('Volume'),
-    text: t('The main amount of every transaction added up: each payment plus the miner’s reward, which includes the fees. Change going back to senders is not counted.')
-  }; },
-  get 'details.mined-at'() { return {
-    title: t('Mined at'),
-    text: t('The time the miner wrote into the block header, in your local time. It is part of the hashed header, so changing it would break the hash.')
-  }; },
   get 'details.version'() { return {
     title: t('Version'),
     text: t('This number identifies the block format. Bitcoin miners can also use individual bits to signal support for new rules. The simulator uses version 1.')
@@ -89,7 +81,7 @@ export const DETAILS_HINTS = {
   }; },
   get 'details.header'() { return {
     title: t('80-byte header'),
-    text: t('The block’s summary as raw bytes: version, previous hash, Merkle root, time, bits (the compact target the hash must not exceed) and nonce. Its double SHA-256 is the block hash. Numbers are stored back to front (little-endian), as in Bitcoin.')
+    text: t('Add the six byte counts to get 80 bytes. Each row shows the stored bytes above the value they represent. Miners hash these 80 bytes twice with SHA-256.')
   }; },
 
   get 'details.balance'() { return {

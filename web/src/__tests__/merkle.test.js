@@ -157,8 +157,8 @@ describe('block header with a transaction root', () => {
 
 describe('block details transaction root row', () => {
   const renderDetails = chain => {
-    const { blocks, describeTx } = createWorkbenchSession({ chain }).getSnapshot();
-    return render(createElement(BlockHeader, { block: blocks[2], transactions: blocks[2].transactions.map(describeTx) }));
+    const { blocks } = createWorkbenchSession({ chain }).getSnapshot();
+    return render(createElement(BlockHeader, { block: blocks[2] }));
   };
 
   it('shows the stored root and labels a recomputed root in text after tampering', () => {
@@ -166,6 +166,7 @@ describe('block details transaction root row', () => {
     const stored = block.txRoot;
     const first = renderDetails(chain);
     const rows = first.container.querySelectorAll('.header-bytes-field');
+    expect(first.container.querySelector('.header-bytes-sum').textContent).toBe('4 + 32 + 32 + 4 + 4 + 4 = 80 bytes');
     expect([...rows].map(row => row.getAttribute('data-hint-title'))).toEqual(['Version', 'Previous hash', 'Merkle root', 'Time', 'Bits', 'Nonce']);
     for (const row of rows) {
       expect(row.tabIndex).toBe(0);

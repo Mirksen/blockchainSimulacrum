@@ -1,4 +1,5 @@
 {
+  "The fees from all payments in this block go to the miner. They are already included in the coinbase, so they do not add to the volume a second time. A dash means the fees could not be verified.": "Der Miner erhält die Gebühren aller Zahlungen in diesem Block. Sie stecken schon in der Coinbase und zählen deshalb beim Volumen nicht doppelt. Ein Strich bedeutet, dass die Gebühren nicht geprüft werden konnten.",
   "Click to see which coins it spends, who receives what, the change back to the sender and the fee.": "Klicke, um zu sehen, welche Coins ausgegeben werden, wer wie viel bekommt und wie hoch Wechselgeld und Gebühr sind.",
   "Show difficulty, rewards and gaps between blocks. During mining, see the round rules, attempts, elapsed time and all miners’ streams.": "Zeigt Schwierigkeit, Belohnungen und Abstände zwischen Blöcken. Beim Mining siehst du die Regeln der Runde, die Laufzeit und die Versuche aller Miner.",
   "Child pays for parent": "Die Folgezahlung zahlt mit",
