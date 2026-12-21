@@ -8,7 +8,7 @@ Transactions are real legacy Bitcoin transactions with inputs, outputs, scripts 
 
 [Bitcoin experiments](https://proofofwork.fyi/lessons/) · [Bitcoin-Experimente auf Deutsch](https://proofofwork.fyi/de/lessons/)
 
-Try [fees](https://proofofwork.fyi/lessons/fees/), [competing blocks](https://proofofwork.fyi/lessons/fork/), [mining power](https://proofofwork.fyi/lessons/power/) or [halving](https://proofofwork.fyi/lessons/halving/). Change which of three computers mines or receives a message next. The network is a local model with symbolic blocks of equal work, not a live network. The simulator and its twenty missions remain in English.
+Try [fees](https://proofofwork.fyi/lessons/fees/), [competing blocks](https://proofofwork.fyi/lessons/fork/), [mining power](https://proofofwork.fyi/lessons/power/) or [halving](https://proofofwork.fyi/lessons/halving/). Change which of three computers mines or receives a message next. The network is a local model with symbolic blocks of equal work, not a live network. The simulator, its twenty missions and these pages are available in English and German.
 
 The [challenge](https://proofofwork.fyi/lessons/challenge/) gives everyone the same four predictions. A [classroom view](https://proofofwork.fyi/lessons/classroom/) tallies reported answers without accounts. These independent pages do not load analytics, publish proofs, or persist work. Reloading or switching language restarts the exercise. See the [teacher guide](docs/classroom.md).
 
@@ -47,7 +47,7 @@ The leaderboard is shared by every visitor. You start with a generated name from
 
 Public names pass a moderation check: the server folds a name (case, accents, ß, digit look-alikes, separators) and refuses it if it contains a blocked term or equals a reserved one; an operator can hide a name later. The blocked terms in `server/data/blocked-names.txt` come from the English and German lists of [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) by the LDNOOBW contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); this project adds German umlaut spellings when it loads them.
 
-The server lives in `server/` (Node 24, no runtime dependencies, SQLite). `deploy/lab/` runs it as a self-contained Compose stack with its own Cloudflare tunnel; a merge to `master` goes live within minutes after the server tests pass on the host; see `deploy/lab/README.md`.
+The server lives in `server/` (Node 24, no runtime dependencies, SQLite). `deploy/lab/` runs it as a self-contained Compose stack with its own Cloudflare tunnel; a merge to `master` only publishes a checked release candidate, and the live API changes with a separate host update; see `deploy/lab/README.md`.
 
 ## Verify
 
