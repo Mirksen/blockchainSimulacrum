@@ -3,6 +3,7 @@ import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { CreateNameForm } from './CreateNameForm';
 import { RepeatToggle } from './RepeatToggle';
+import { TargetPicker } from './TargetPicker';
 import { usePeakHold } from '../../hooks/usePeakHold';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import './cardKit.css';
@@ -209,10 +210,7 @@ export function NextBlockCard({
       <div className="next-block-head">
         <h2 className="next-block-title" {...term('next.title')}>{t('Next block #{index}', { index })}</h2>
         <span className="next-block-meta">{meta}</span>
-        {panorama && <details className="pan-target">
-          <summary>{t('Target')} <b>{target}</b></summary>
-          {stepper}
-        </details>}
+        {panorama && <TargetPicker key={String(settingsLocked)} difficulty={difficulty} locked={settingsLocked} onDifficulty={onDifficulty} />}
         {onCreateMiner && (
           <span className="hint-wrap next-block-create-wrap" {...hint('next.create-miner', minersFull)}>
             <button type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
