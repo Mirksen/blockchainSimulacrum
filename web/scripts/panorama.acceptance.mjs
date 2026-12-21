@@ -90,7 +90,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.evaluate(() => {
       const prints = new Set(), angles = [];
       let pixelHandoff = false, impact = false, reward = false, tickerFlight = false;
-      let litBeforeStrike = false, coveredAfterStrike = false;
+      let litBeforeStrike = false, coveredAfterStrike = false, heart = null;
       function sample() {
         const tile = document.querySelector('.chain-band-item[data-index="1"]');
         const disc = tile?.querySelector('.seal-disc');
@@ -100,6 +100,11 @@ export async function verifyPanorama(browser, baseURL, output) {
           const burst = tile.querySelector('.block-assembly > canvas[data-route="block"]');
           const fall = tile.querySelector('.block-stamp').getAnimations().find(a => a.animationName === 'steel-drop');
           const matrix = tile.querySelector('.play-matrix');
+          const miner = tile.querySelector('[data-gesture^="heart"] .miner-frames');
+          if (miner && !heart && miner.getAnimations().some(a => a.currentTime > 500 && a.currentTime < 1550)) {
+            const offset = new DOMMatrix(getComputedStyle(miner).transform).m41;
+            if (offset < 0 && offset > -62 * 36) heart = miner.href.baseVal;
+          }
           if (fall && matrix) {
             const visible = getComputedStyle(matrix).visibility === 'visible';
             if (fall.currentTime < 545) litBeforeStrike ||= visible;
@@ -124,7 +129,7 @@ export async function verifyPanorama(browser, baseURL, output) {
               digits.some(zero => Number(getComputedStyle(zero).opacity) > 0);
           }
           if (!tile.classList.contains('is-found')) {
-            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, impact, reward, tickerFlight,
+            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, impact, reward, tickerFlight, heart,
               litBeforeStrike, coveredAfterStrike };
             return;
           }
@@ -136,7 +141,14 @@ export async function verifyPanorama(browser, baseURL, output) {
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
     const trace = await page.waitForFunction(() => globalThis.sealTrace);
-    const { prints, angles, pixelHandoff, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike } = await trace.jsonValue();
+    const { prints, angles, pixelHandoff, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike, heart } = await trace.jsonValue();
+    assert.ok(heart, 'The first mined block plays the heart before the pixel handoff');
+    assert.deepEqual(await page.evaluate(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      return [image.width, image.height];
+    }, heart), [63 * 36, 11 * 32], 'All miner frames and poses are available');
     assert.ok(litBeforeStrike && coveredAfterStrike, 'The seal covers the play matrix on landing');
     assert.equal(await page.locator('.chain-band-tile .play-matrix').count(), 0, 'No play marks on stored blocks');
     assert.ok(impact, 'The falling seal strikes a lit ring with reflected sparks on lid and base');

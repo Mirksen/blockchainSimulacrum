@@ -204,7 +204,11 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   transform: translate(-50%, -50%) skewY(var(--slant)); display: flex; align-items: center;
   gap: 5%; color: var(--lamp-label); font: 600 12px/1.35 var(--mono);
 }
-.block-display svg { flex: 0 0 32%; width: 32%; overflow: visible; }
+.block-display > svg { flex: 0 0 32%; width: 32%; overflow: visible; }
+/* Rest on the last frame. With motion, advance one 36px cell every 25ms
+   until PixelTrail takes over. The inner SVG clips the other rows. */
+.miner-frames { image-rendering: pixelated; transform: translateX(calc(-62 * 36px)); }
+@keyframes miner-gesture { from { transform: translateX(0); } }
 .block-display span { min-width: 0; }
 .block-display :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .block-display small { color: var(--lamp-caption); }
@@ -239,6 +243,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   .block-pick { animation: dig .98s steps(6) infinite; }
   .block-chips { animation: chips .98s steps(4) infinite; }
   .block-coin { animation: raise .68s .12s both; }
+  .miner-frames { animation: miner-gesture 1.55s steps(62) both; }
 }
 @keyframes guide-pass { 0%, 90%, 100% { opacity: 0; } 40% { opacity: 1; } 90%, 100% { transform: translateX(338%); } }
 @keyframes guide-light { 0%, 100% { filter: brightness(.85); } 50% { filter: brightness(1.15); } }

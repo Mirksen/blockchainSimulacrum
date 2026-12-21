@@ -1,18 +1,36 @@
 import { locale, t, useLanguage } from '../../i18n.js';
 import { memo, useEffect, useState } from 'react';
+import { preload } from 'react-dom';
 import SealDisc from '../SealDisc';
+import gestures from './miner-gestures.png';
 import { PixelTrail } from './PixelTrail';
 import { PlayMatrix } from './PlayMatrix';
 import './BlockAssembly.css';
 
-// The display is part of the housing. The strip shows the target while
-// searching and the actual proof (including any extra zeros) once sealed.
-function Display({ mining, winner, tries }) {
-  useLanguage();
-  if (!mining && !winner) return null;
-  const value = winner || (tries ?? 0).toLocaleString(locale());
-  return <span className="block-display">
-    {winner ? <svg viewBox="0 0 29 24" shapeRendering="crispEdges">
+// Rows of miner-gestures.png. The last hash digit keeps the gesture stable
+// through re-renders. Ten of its sixteen values retain the original lift.
+const rows = ['wink', 'toss', 'salute', 'curtsy', 'spin', 'wave',
+  'halving', 'extra-zero', 'heart', 'halving-surprise', 'heart-surprise'];
+
+function gestureFor(hash, height, halved, extra) {
+  if (halved) return extra ? 'halving-surprise' : 'halving';
+  if (height === 1) return extra ? 'heart-surprise' : 'heart';
+  if (extra) return 'extra-zero';
+  const digit = parseInt(hash?.slice(-1), 16);
+  return digit < 6 ? rows[digit] : 'lift';
+}
+
+// Each 36 × 32 cell pads the 29 × 24 display with room for the toss.
+function Miner({ gesture }) {
+  if (gesture !== 'lift') return (
+    <svg viewBox="0 0 29 24" data-gesture={gesture}>
+      <svg x="-4" y="-7" width="36" height="32" overflow="hidden">
+        <image className="miner-frames" href={gestures} width={63 * 36} height={rows.length * 32} y={-32 * rows.indexOf(gesture)} />
+      </svg>
+    </svg>
+  );
+  return (
+    <svg viewBox="0 0 29 24" shapeRendering="crispEdges" data-gesture="lift">
       <g fill="var(--lamp-helmet)">
         <path d="M3 10h11v1H3zM4 9h9V8h-2V7H6v1H4zM5 16h8v4H5zM4 20h4v3H4zm6 0h4v3h-4z" />
         <path fill="var(--lamp-skin)" d="M4 11h10v4h-2v2H6v-2H4zM3 17h2v3H3zM13 16v-2h3v2z" />
@@ -22,7 +40,17 @@ function Display({ mining, winner, tries }) {
           <path fill="var(--lamp-shine)" fillRule="evenodd" d="M18 3h5v1h1v2h-1v1h1v1h-1v1h-5zM20 4v1h2V4zM20 7v1h2V7zM8 1h1v2h2v1H9v2H8V4H6V3h2z" />
         </g>
       </g>
-    </svg> : <svg viewBox="0 0 20 16" shapeRendering="crispEdges">
+    </svg>
+  );
+}
+
+function Display({ mining, winner, tries, gesture }) {
+  useLanguage();
+  if (!mining && !winner) return null;
+  if (mining) preload(gestures, { as: 'image' });
+  const value = winner || (tries ?? 0).toLocaleString(locale());
+  return <span className="block-display">
+    {winner ? <Miner gesture={gesture} /> : <svg viewBox="0 0 20 16" shapeRendering="crispEdges">
       <path fill="var(--lamp-ore)" d="M0 15h20v1H0zm10-1h3v-1h1v-1h2v2h3v1h-9z" />
       <g className="block-pick">
         <path fill="var(--lamp-helmet)" d="M2 12h11v2H2z" />
@@ -39,7 +67,7 @@ function Display({ mining, winner, tries }) {
 
 // Three Blender layers and their light pass share a camera and origin. Only the seal
 // comes from the block, so a candidate never displays a made-up proof.
-function BlockAssembly({ hash, difficulty, winner, previousMiner, playable, mining, tries }) {
+function BlockAssembly({ hash, height, difficulty, halved, winner, previousMiner, playable, mining, tries }) {
   // Auto-mine can accept the next block after just 1.5 s. Let the original
   // tile finish its display without retaining the shared is-found effects.
   const [arrival, setArrival] = useState(winner ? hash : null);
@@ -57,7 +85,8 @@ function BlockAssembly({ hash, difficulty, winner, previousMiner, playable, mini
         {count > 0 && <span className="filament" data-lights={count} style={{ '--segments': count }}>
           {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--step': i }} />)}
         </span>}
-        <Display mining={mining} tries={tries} winner={shownWinner} />
+        <Display mining={mining} tries={tries} winner={shownWinner}
+          gesture={shownWinner && gestureFor(hash, height, halved, difficulty > 0 && count > difficulty)} />
       </span>
       <span className="block-lid">
         <span className="block-light" />
