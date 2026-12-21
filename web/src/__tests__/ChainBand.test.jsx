@@ -184,7 +184,7 @@ describe('ChainBand tiles and selection', () => {
     const { rerender } = renderBand({ views, candidate: { index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 148 } });
     const mining = screen.getByRole('group', { name: /being mined for 3.4 seconds, 2 transactions, 148 tries/ });
     expect(mining.className).toContain('is-mining');
-    expect(within(mining).getByText('148')).toBeTruthy();
+    expect(within(mining).getByText('148', { selector: '.chain-band-tile-by b' })).toBeTruthy();
     rerender(<ChainBand views={views} candidate={{ index: 5, txCount: 2, state: 'paused' }} keyFigures={keyFigures} />);
     expect(screen.getByRole('group', { name: /paused while the chain is invalid/ }).textContent).toContain('Repair below');
   });
