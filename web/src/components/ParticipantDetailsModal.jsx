@@ -246,7 +246,7 @@ export function ParticipantDetailsModal({
                             {participant.seedPhrase?.split(' ').map((word, idx) => (
                                 <div key={idx} className="details-modal-seed-word">
                                     <span className="details-modal-seed-number">{idx + 1}</span>
-                                    <span className="details-modal-seed-text">{word}</span>
+                                    <span className="details-modal-seed-text" lang="en" translate="no">{word}</span>
                                 </div>
                             )) || <span>{t('No seed phrase available')}</span>}
                         </div>
