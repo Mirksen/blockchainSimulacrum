@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } f
 import { t } from '../../i18n.js';
 import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, totalXp } from '../../lib/missions';
 import { hint } from '../../lib/hints';
+import { CloseButton } from '../CloseButton';
 import './MissionRail.css';
 
 // Mission rail (web/DESIGN.md, "Mission rail").
@@ -30,7 +31,6 @@ const Icon = {
   expand: <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5.5 3l4 4-4 4M2 2v10" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   arrow: <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h8M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   chevron: <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 8.5L7 5l3.5 3.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  close: <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
 };
 
 const STATUS_WORD = {
@@ -226,7 +226,7 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
         <div className="mission-rail-head">
           <span className="mission-rail-flag">{Icon.flag}</span>
           <h2 id={titleId}>{t('Missions')}</h2>
-          <button type="button" className="mission-rail-icon-btn" aria-label={t('Close missions')} onClick={onClose}>{Icon.close}</button>
+          <CloseButton aria-label={t('Close missions')} onClick={onClose} />
         </div>
         <Stats info={info} />
         <MissionList progress={progress} info={info} tone={tone} onSelectMission={onSelectMission}

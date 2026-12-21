@@ -2,10 +2,7 @@ import ValueFlow from './ValueFlow';
 import { Modal } from './Modal';
 import { hint, term } from '../lib/hints/details';
 import { t, locale } from '../i18n.js';
-
-const CloseIcon = () => (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-);
+import { CloseButton } from './CloseButton';
 
 const OUTPUT_KINDS = {
     payment: () => t('Payment'),
@@ -90,9 +87,7 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                                 : height === blockIndex ? t('1 confirmation') : t('{p0} confirmations', { p0: height - blockIndex + 1 })}
                         </span>
                     </h2>
-                    <button type="button" className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose}>
-                        <CloseIcon />
-                    </button>
+                    <CloseButton className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose} />
                 </div>
 
                 <div className="details-modal-body">

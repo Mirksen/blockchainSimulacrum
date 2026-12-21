@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { asReturningVisitor, isolateNetwork } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const base = process.env.BASE_URL || 'http://127.0.0.1:4187';
@@ -48,7 +48,8 @@ try {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
       assert.deepEqual(await auditPage(page), [], `Welcome ${theme} ${width}px`);
     }
-    await welcome.getByRole('button', { name: /Choose a starting point/ }).click();
+    await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+    await menu(page, 'Starting point');
     const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
     const notice = page.getByRole('region', { name: 'This site counts usage', exact: true });
     await question.waitFor();

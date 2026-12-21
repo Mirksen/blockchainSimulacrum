@@ -1,7 +1,10 @@
 import { t } from '../../i18n.js';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
+import { hint } from '../../lib/hints';
+import { ThemeButton } from '../ThemeButton';
+import { CloseButton } from '../CloseButton';
 import { Modal } from '../Modal';
 import { Workbench } from './Workbench';
 import { BlockInspector } from './BlockInspector';
@@ -12,12 +15,6 @@ import { sparks, slide } from './panoramaMotion';
 import './Panorama.css';
 
 const Welcome = lazy(() => import('./Welcome'));
-const desktop = () => Boolean(globalThis.matchMedia?.('(min-width: 1280px)').matches);
-function subscribe(notify) {
-  const media = globalThis.matchMedia?.('(min-width: 1280px)');
-  media?.addEventListener?.('change', notify);
-  return () => media?.removeEventListener?.('change', notify);
-}
 
 function Inspector({ block, onClose, children }) {
   return <BlockInspector label={`Block #${block.index}`} onClose={onClose}
@@ -57,7 +54,7 @@ function Success({ proof, identity, boardRows }) {
   return ticker ? createPortal(badge, ticker) : badge;
 }
 
-export default function Panorama({ session, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onReset, restarting, endRestart,
+export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onReset, restarting, endRestart,
   stepByStep, welcome, onWelcomeClose, ...props }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
@@ -122,15 +119,27 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
   }
   const dismiss = () => onWelcomeClose(skip);
   const title = <h2><button className="pan-name" onClick={name} title={t('Edit your miner name')}>{owner} <span>✎</span></button></h2>;
-  const wide = useSyncExternalStore(subscribe, desktop, () => false);
-  const dock = wide && document.getElementById('pan-controls');
   const controls = <div className="pan-tools">
-      <button onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
-      <button onClick={onSettings}>{t('Settings')}</button>
-      <button id="restart-chain" onClick={() => setSheet('reset')}>{t('Restart chain')}</button>
-      <button onClick={() => onMuted(!muted)} aria-pressed={!muted}>{t('Sound')} {muted ? t('off') : t('on')}</button>
-      <button onClick={() => onTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? t('Dark') : t('Light')}</button>
-    </div>;
+    <button className="pan-identity" onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
+    <div className="pan-actions">
+      <button type="button" className="round-button" aria-label={t('Settings')} {...hint('menu.settings')} onClick={onSettings}>
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="currentColor" aria-hidden="true">
+          <path d="M3 7h8m6 0h4M3 17h4m6 0h8" /><circle cx="14" cy="7" r="2.6" /><circle cx="10" cy="17" r="2.6" />
+        </svg>
+      </button>
+      <button type="button" className="round-button" id="restart-chain" aria-label={t('Restart chain')} {...hint('menu.reset')} onClick={() => setSheet('reset')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 10a9 9 0 1 1 1.6 7M3 4v6h6" />
+        </svg>
+      </button>
+      <button type="button" className="round-button" aria-label={t('Sound')} aria-pressed={!muted} {...hint('menu.sound', muted)} onClick={() => onMuted(!muted)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" /><path d={muted ? 'M16 9l6 6m0-6-6 6' : 'M16 7q5 5 0 10'} />
+        </svg>
+      </button>
+      <ThemeButton theme={theme} onTheme={onTheme} />
+    </div>
+  </div>;
   return <>
     {dock ? createPortal(controls, dock) : controls}
     {proof && !stepByStep && <Success proof={proof} identity={identity} boardRows={boardRows} />}
@@ -138,16 +147,16 @@ export default function Panorama({ session, identity, boardRows, theme, onTheme,
       title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
     {welcome && <Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
-        <button className="pan-x" aria-label={t('Close')} onClick={dismiss}>×</button>
+        <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />
         <Suspense fallback={<p role="status">{t('Loading Panorama…')}</p>}>
           <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} onMine={chainValid && !busy ? actions.mine : null}
-            onClose={dismiss} onLearn={() => props.onNavigate('start')} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
+            onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
         </Suspense>
       </div>
     </Modal>}
     {(sheet || restarting) && <Modal label={restarting || sheet === 'reset' ? t('Restart chain') : t('Your name')} onClose={close}>
       <div className="pan-dialog">
-        <button className="pan-x" aria-label={t('Close')} onClick={close}>×</button>
+        <CloseButton className="pan-x" aria-label={t('Close')} onClick={close} />
         {sheet === 'reset' || restarting ? <>
           <h2>{t('Restart chain?')}</h2>
           <p>{t('Clear this chain, balances and pending payments and start again at Genesis. Your leaderboard results stay public.')}</p>

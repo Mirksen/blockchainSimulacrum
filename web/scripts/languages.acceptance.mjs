@@ -114,7 +114,7 @@ async function run(width, theme) {
     await page.locator('.net-desk').waitFor();
     await both('network', '.net-desk');
     await page.locator('.net-dismiss').click();
-    await page.locator('.pan-tools').getByText('Settings', { exact: true }).click();
+    await page.locator('.pan-tools').getByRole('button', { name: 'Settings', exact: true }).click();
     await page.locator('.settings-dialog').waitFor();
     await both('settings', '.settings-dialog');
     await page.locator('.settings-dialog-close').click();

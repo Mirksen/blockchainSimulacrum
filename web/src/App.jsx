@@ -152,6 +152,7 @@ function App() {
   const [tourRun, setTourRun] = useState(0);
   const [tourView, setTourView] = useState(view);
   const compact = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const [panControls, setPanControls] = useState(null);
   const { session, snapshot } = useWorkbenchSession(INITIAL_CONFIG, { storage: browserStorage() });
   const { actions } = session;
   const [boardKey, setBoardKey] = useState(0);
@@ -416,7 +417,7 @@ function App() {
       onClickCapture={prepareSound} onKeyDownCapture={prepareSound}>
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>{t('Skip to content')}</a>
       <HintLayer />
-      <TopBar view={view} onNavigate={openView} coinName={coinName} theme={theme} onTheme={changeTheme}
+      <TopBar view={view} controlsRef={setPanControls} onNavigate={openView} coinName={coinName} theme={theme} onTheme={changeTheme}
         muted={muted} onMuted={changeMuted} onReset={() => atDesk ? setRestarting(true) : actions.reset()}
         steps={stepByStep} onToggleSteps={atDesk && railCollapsed && !touring ? toggleSteps : null}
         onWelcome={atDesk && !stepByStep ? () => { actions.pause(); setWelcome(true); } : null} onOpenSettings={() => setShowSettings(true)}
@@ -431,7 +432,7 @@ function App() {
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
           <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" touring={touring} collapsed={railCollapsed}
             onToggle={toggleRail} onShowMe={showMe} /></div>
-          {atDesk && <Panorama session={session} coinName={coinName} identity={identity} boardRows={boardRows}
+          {atDesk && <Panorama session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
               welcome={showWelcome} onWelcomeClose={hide => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }

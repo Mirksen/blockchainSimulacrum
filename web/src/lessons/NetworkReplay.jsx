@@ -5,6 +5,7 @@ import { caption, summary } from './networkCaption.js';
 import { NetworkMap } from './NetworkMap.jsx';
 import { NodeBlocks } from './NetworkBlocks.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { CloseButton } from '../components/CloseButton';
 import './NetworkReplay.css';
 
 function initial({ topic, demo, panorama }) {
@@ -217,7 +218,7 @@ export function NetworkReplay({ topic, demo, de = false, close, panorama = false
       {languageSwitch}
       {panorama && <button className="btn" onClick={() => reset(false)}>{de ? 'Freies Spiel' : 'Free play'}</button>}
       <button className="btn" onClick={() => reset(demo)}>{panorama ? 'Demo' : de ? 'Neu starten' : 'Restart'}</button>
-      {panorama ? <button className="net-dismiss" aria-label={de ? 'Zurück zum Panorama' : 'Back to Panorama'} title={de ? 'Zurück zum Panorama' : 'Back to Panorama'} onClick={leave}>×</button>
+      {panorama ? <CloseButton className="net-dismiss" aria-label={de ? 'Zurück zum Panorama' : 'Back to Panorama'} title={de ? 'Zurück zum Panorama' : 'Back to Panorama'} onClick={leave} />
         : <button className="btn" onClick={leave}>{de ? 'Zurück zum Ablauf' : 'Back to steps'}</button>}
     </div>
     <p>{panorama ? (de ? 'Lokales Modell · Deine Kette pausiert. Wähle einen Knoten oder öffne einen Block.' : 'Local model · Your chain is paused. Select a node or open a block.')

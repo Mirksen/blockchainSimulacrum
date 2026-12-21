@@ -1,0 +1,15 @@
+/* A 34px disc inside a 44px target. The parent owns placement. */
+.round-button {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-2); cursor: pointer;
+}
+.round-button::before {
+  content: ''; position: absolute; inset: 5px; border-radius: inherit;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.round-button > * { position: relative; display: block; }
+.round-button:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--text); }
+.round-button:is(:hover, :focus-visible, [aria-expanded="true"])::before { background: color-mix(in srgb, var(--text) 15%, transparent); }
+.round-button:active::before { background: color-mix(in srgb, var(--text) 22%, transparent); }
+.round-button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

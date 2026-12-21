@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { CloseButton } from '../CloseButton';
 import { t } from '../../i18n.js';
 import { Modal } from '../Modal';
 
@@ -36,7 +37,7 @@ export function BlockInspector({ label, origin, model, onClose, children }) {
   }
   return <Modal label={label} onClose={close}>
     <div className="pan-inspector" ref={box}>
-      <button className="pan-x" aria-label={t('Close block')} onClick={close}>×</button>
+      <CloseButton className="pan-x" aria-label={t('Close block')} onClick={close} />
       {model}
       <div className="wb-selected">{children}</div>
     </div>

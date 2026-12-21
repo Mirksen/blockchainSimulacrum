@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { t } from '../../i18n.js';
+import { CloseButton } from '../CloseButton';
 import './SettingsDialog.css';
 import { term } from '../../lib/hints';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
@@ -40,9 +41,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
       <div className="settings-dialog-panel">
         <div className="settings-dialog-head">
           <h2 id={titleId}>{t('Settings')}</h2>
-          <button type="button" className="settings-dialog-close" aria-label={t('Close settings')} onClick={() => onClose?.()}>
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          </button>
+          <CloseButton className="settings-dialog-close" aria-label={t('Close settings')} onClick={() => onClose?.()} />
         </div>
         <p className="settings-dialog-intro" id={helpId}>{t('Changes apply as you make them.')} <LanguageSwitch /></p>
 

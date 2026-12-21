@@ -8,12 +8,12 @@ dialog.modal-overlay:has(.pan-welcome) {
   padding: clamp(40px, 4.4vw, 68px); background: var(--panel-2); border-color: var(--line);
 }
 html[data-theme="light"] .pan-welcome { background: var(--bg-2); }
-.pan-welcome .pan-x { top: 18px; right: 18px; }
-.welcome-theme, .welcome-copy button {
+.pan-welcome { --tool-inset: 13px; }
+.pan-welcome .close-button.pan-x { top: var(--tool-inset); right: var(--tool-inset); }
+.welcome-copy button {
   background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
 }
-.welcome-tools { display: flex; align-items: center; gap: 14px; position: absolute; right: 66px; top: 18px; min-height: 34px; color: var(--text-2); font-size: 13px; }
-.welcome-theme:hover, .welcome-copy button:not(.welcome-mine):hover { text-decoration: underline; }
+.welcome-tools { display: flex; align-items: center; position: absolute; z-index: 2; right: calc(var(--tool-inset) + 44px); top: var(--tool-inset); }
 .welcome-kicker { color: var(--text-3); font: 600 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
 .welcome-copy h2 { margin: 22px 0 18px; font: normal clamp(46px, 4.6vw, 72px)/1.01 Georgia, serif; letter-spacing: -.064em; }
 .welcome-copy em { color: var(--blue); }
@@ -74,8 +74,7 @@ html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--lin
 }
 @media (max-width: 760px) {
   .modal-overlay .pan-welcome { display: flex; flex-direction: column; width: min(100%, 520px); padding: 22px; }
-  .pan-welcome .pan-x { top: 10px; right: 10px; }
-  .welcome-tools { top: 10px; right: 58px; font-size: 12px; }
+  .pan-welcome { --tool-inset: 5px; }
   .welcome-copy { display: contents; }
   .welcome-kicker { font-size: 10px; margin-top: 30px; }
   .welcome-copy h2 { margin: 15px 0 10px; font-size: clamp(34px, 10.6vw, 49px); }
@@ -92,6 +91,4 @@ html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--lin
   .welcome-actions .welcome-mine { min-height: 44px; padding: 0 14px; font-size: 14px; }
   .welcome-options { margin-top: 10px; font-size: 13px; gap: 0 12px; }
 }
-.welcome-tools .welcome-theme { font: inherit; color: inherit; }
-.welcome-tools button { min-height: 34px; }
 :lang(de) .welcome-copy h2 { font-size: clamp(32px, 4vw, 60px); }

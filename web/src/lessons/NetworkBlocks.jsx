@@ -2,6 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { Modal } from '../components/Modal.jsx';
 import { BlockModel } from '../components/workbench/BlockModel.jsx';
 import { nodes, pending, rates } from './network.js';
+import { CloseButton } from '../components/CloseButton';
 import './NetworkBlocks.css';
 
 // A model block has no hash or target. Use the Polar housing, but identify
@@ -54,7 +55,7 @@ function BlockDetail({ state, selected, block, source, de, dismiss }) {
   const title = `Block ${id} · ${de ? 'Rechner' : 'Node'} ${selected}`;
   return <Modal label={title} onClose={close}>
     <div className="net-detail">
-      <button className="net-dismiss" aria-label={de ? 'Block schließen' : 'Close block'} onClick={close}>×</button>
+      <CloseButton className="net-dismiss" aria-label={de ? 'Block schließen' : 'Close block'} onClick={close} />
       <div ref={model} className="net-display">
         <NetworkModel id={id} />
         <span aria-hidden="true"><b>Block {id}</b><span>{parent ? `${parent} → ${id}` : 'Genesis'}</span><span>{tx ? `1 tx · ${tx}` : '0 tx'}</span></span>

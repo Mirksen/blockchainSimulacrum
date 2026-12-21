@@ -37,8 +37,7 @@ const SAVE_NOTES = {
 };
 const Icon = {
   explain: <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" strokeWidth="1.4" fill="none" /><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" /><circle cx="8" cy="11.4" r=".9" fill="currentColor" /></svg>,
-  more: <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.4" fill="currentColor" /><circle cx="8" cy="8" r="1.4" fill="currentColor" /><circle cx="12.5" cy="8" r="1.4" fill="currentColor" /></svg>,
-  menu: <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
+  more: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>,
   reset: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   start: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><path d="M8 3h4.5l1.5 1.75-1.5 1.75H8zM8 8H3.5L2 9.75 3.5 11.5H8z" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinejoin="round" /></svg>,
   tour: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" strokeWidth="1.4" fill="none" /><path d="M10.6 5.4 9 9 5.4 10.6 7 7z" fill="currentColor" /></svg>,
@@ -70,7 +69,7 @@ function NavLinks({ view, onSelect, className }) {
 }
 
 export function TopBar({
-  view = 'workbench', onNavigate, coinName = 'powfyicoin', saveState = null,
+  view = 'workbench', controlsRef, onNavigate, coinName = 'powfyicoin', saveState = null,
   theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, onWelcome, steps, onToggleSteps, compact = false,
 }) {
   const [open, setOpen] = useState(false);
@@ -137,20 +136,20 @@ export function TopBar({
           <NavLinks view={view} onSelect={navigate} className="top-bar-tabs" />
         </nav>
       )}
-      {view === 'workbench' && <div id="pan-controls" />}
+      {view === 'workbench' && <div id="pan-controls" ref={controlsRef} />}
       <div className="top-bar-end" ref={rootRef} onKeyDown={onKeyDown} onBlur={onBlur}>
         <LanguageSwitch compact />
         {/* Shown on touch screens only (TopBar.css): there a hint cannot open on hover. */}
-        <button type="button" className="top-bar-more top-bar-explain" data-hint-help-toggle=""
+        <button type="button" className="round-button top-bar-explain" data-hint-help-toggle=""
           aria-label={t('Explain mode')} aria-pressed={explaining} {...hint('menu.explain', explaining)}
           onClick={() => setHelpMode(!explaining)}>
           {Icon.explain}
         </button>
-        <button ref={buttonRef} type="button" className="top-bar-more"
+        <button ref={buttonRef} type="button" className="round-button top-bar-more"
           aria-label={menuLabel} {...hint('menu.more')}
           aria-expanded={open} aria-controls={open ? menuId : undefined}
           onClick={() => (open ? close() : setOpen(true))}>
-          {compact ? Icon.menu : Icon.more}
+          {Icon.more}
         </button>
         {open && (
           <div className="top-bar-menu" id={menuId} ref={menuRef} role="group" aria-label={menuLabel}>

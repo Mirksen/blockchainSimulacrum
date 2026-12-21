@@ -141,7 +141,8 @@
   background: var(--bg-2); color: var(--text); box-shadow: 0 -18px 40px -10px var(--shadow);
 }
 .mission-rail-sheet::backdrop { background: var(--overlay); opacity: .7; }
-.mission-rail-sheet .mission-rail-icon-btn { width: 40px; height: 40px; }
+.mission-rail-sheet .mission-rail-head { height: 44px; }
+.mission-rail-sheet .close-button { margin-left: auto; }
 .mission-rail-sheet .mission-rail-show { min-height: 40px; }
 @media (min-width: 768px) {
   .mission-rail-sheet { margin: auto; border-bottom: 1px solid var(--line-3); border-radius: var(--r-lg); }

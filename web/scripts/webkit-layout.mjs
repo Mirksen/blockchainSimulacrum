@@ -4,7 +4,7 @@ import { verifyTour } from './tour.acceptance.mjs';
 // (scripts/acceptance.mjs) does not see engine-specific layout. Today: the blocks of the
 // chain band stand apart, with the link between them, on a phone and on a desktop.
 // Pool and telemetry requests are refused, so no live data changes.
-import { asReturningVisitor, isolateNetwork, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, workbench } from './workbench.helpers.mjs';
 import { webkit, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp } from 'node:fs/promises';
@@ -77,7 +77,8 @@ const firstVisit = async (context, label) => {
   page.on('pageerror', error => errors.push(error.message));
   await isolateNetwork(page);
   await page.goto(baseURL);
-  await page.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: /Choose a starting point/ }).click();
+  await page.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
+  await menu(page, 'Starting point');
   const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
   await question.waitFor();
   // A configured build asks about usage sharing first; answer it so it covers nothing.

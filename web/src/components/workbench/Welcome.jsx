@@ -1,4 +1,5 @@
 import { t } from '../../i18n.js';
+import { ThemeButton } from '../ThemeButton';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { UsageConsent } from '../UsageConsent';
 import { minerScript } from './blockView';
@@ -7,7 +8,7 @@ import { PanelBlock } from './PanelBlock';
 import { shortHash } from '../../lib/shortHash';
 import './Welcome.css';
 
-export default function Welcome({ snapshot, identity, boardRows, onMine, onClose, onLearn, theme, onTheme, skip, onSkip }) {
+export default function Welcome({ snapshot, identity, boardRows, onMine, onClose, theme, onTheme, skip, onSkip }) {
   const { blocks, participants, difficulty, settings, blockTemplate } = snapshot;
   const index = blocks.length - 1;
   const block = blocks[index];
@@ -17,11 +18,10 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
   const payments = blockTemplate.included.length;
   const sample = shortHash(storedHash, 12);
   const zeros = sample.match(/^0*/)[0];
-  const nextTheme = theme === 'light' ? 'dark' : 'light';
   return <>
     <div className="welcome-tools">
-      <LanguageSwitch />
-      <button className="welcome-theme" onClick={() => onTheme(nextTheme)}>{nextTheme === 'light' ? t('Switch to light') : t('Switch to dark')}</button>
+      <LanguageSwitch compact />
+      <ThemeButton theme={theme} onTheme={onTheme} />
     </div>
     <div className="welcome-copy">
       <div className="welcome-kicker">Proof of work &emsp;/&emsp; {t('Interactive lab')}</div>
@@ -40,7 +40,6 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
       </div>
       <div className="welcome-options">
         <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>
-        <button onClick={() => { onClose(); onLearn(); }}>{t('Choose a starting point →')}</button>
       </div>
     </div>
     <figure className="welcome-art">

@@ -7,7 +7,6 @@
   position: sticky; top: calc(-1 * clamp(16px, 2vw, 28px)); z-index: 3;
   padding: 8px 0; margin-top: -8px; background: var(--panel);
 }
-.net-desk > .net-row > .net-dismiss { position: static; flex: none; }
 .net-desk .net-controls { scroll-margin-top: 68px; }
 .net-desk > * + *, .net-desk details > * + * { margin-top: 12px; }
 .net-desk > .net-row + p { margin-top: 0; }

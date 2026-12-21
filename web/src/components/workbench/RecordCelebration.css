@@ -33,11 +33,7 @@
   background: var(--amber); color: var(--on-light); font: 600 13px/1 var(--ui);
 }
 .record-celebration-open:hover { filter: brightness(1.08); }
-.record-celebration-close {
-  margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-sm);
-  border: 1px solid var(--line-3); background: transparent; color: var(--text-2); cursor: pointer;
-}
-.record-celebration-close:hover { color: var(--text); background: var(--panel-2); }
+.record-celebration-close { margin-left: auto; }
 .record-celebration button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* confetti: pieces fly out of the badge, then fall and fade */

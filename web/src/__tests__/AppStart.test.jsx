@@ -79,7 +79,12 @@ describe('Panorama home', () => {
     expect(within(welcome).getByText(/verified work appear on the public leaderboard/)).toBeTruthy();
     expect(startQuestion()).toBeNull();
     expect(localStorage.getItem(START_KEY)).toBeNull();
-    fireEvent.click(within(welcome).getByRole('button', { name: /Choose a starting point/ }));
+    expect(within(welcome).queryByRole('button', { name: /Choose a starting point/ })).toBeNull();
+    const close = within(welcome).getByRole('button', { name: 'Close' });
+    expect(close.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    fireEvent.click(close);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(location.hash).toBe('#/start');
   });
@@ -90,7 +95,7 @@ describe('Panorama home', () => {
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
     fireEvent.click(await within(welcome).findByRole('checkbox', {}, LOAD));
     fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }));
     cleanup();
     render(<App />);
     expect(document.documentElement.dataset.theme).toBe('light');
