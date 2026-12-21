@@ -565,6 +565,9 @@ decision, 2026-10-27):
   could rewrite the chain and opens Competing branches in the Chain lab. During a race **All
   streams** under the lanes shows every miner's attempts side by side, each with its slider. The
   wallet details show the share and link to the drawer instead of a second slider.
+- **Panorama headers:** In the three-column layout, Next block, Mempool and Wallets share a
+  title line. Target and the three action buttons share top and bottom edges (`Panorama.css`,
+  checked by `scripts/panorama.acceptance.mjs` at 1440 px). Narrow headers may wrap.
 - **Create miner** stays in the Next block header as a quiet tinted pill like "Create wallet"
   (`NextBlockCard.jsx` and `.css`, checked by `NextBlockCard.test.jsx`). It opens a name form under the lanes. The new miner is also a wallet, shares
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it

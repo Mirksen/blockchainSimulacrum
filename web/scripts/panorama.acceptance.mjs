@@ -123,6 +123,22 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await page.locator('.chain-band-tile').count(), 1);
     await desk.getByRole('button', { name: 'Auto-mine' }).click();
     const target = desk.locator('.pan-target-trigger');
+    const headers = await desk.evaluate(grid => {
+      const box = selector => {
+        const { top, bottom } = grid.querySelector(selector).getBoundingClientRect();
+        return [top, bottom];
+      };
+      return [
+        ['.next-block-title', '.mempool-card .card-kit-title', '.wallets-card .card-kit-title'].map(box),
+        ['.pan-target-trigger', '.next-block-create-wrap button', '.mempool-card-action .btn-tinted', '.wallets-card-new'].map(box),
+      ];
+    });
+    for (const [first, ...others] of headers) {
+      for (const box of others) {
+        assert.ok(box.every((edge, i) => Math.abs(edge - first[i]) < 1),
+          `Panorama titles and action edges align across all three cards: ${JSON.stringify(headers)}`);
+      }
+    }
     await target.hover();
     const closed = await target.boundingBox();
     await page.mouse.down();
