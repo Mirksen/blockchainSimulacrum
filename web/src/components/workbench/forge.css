@@ -51,6 +51,9 @@ html[data-theme='light'] .forge-reflection {
     .block-light {
       filter: opacity(0.08);
     }
+    .play-matrix {
+      animation-duration: 545ms;
+    }
     .block-stamp {
       animation: steel-drop 2s linear both;
       z-index: 3;

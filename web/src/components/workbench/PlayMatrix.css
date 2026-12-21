@@ -1,0 +1,44 @@
+/* Project the rotated rows onto the same slope as the front display. */
+.play-matrix {
+  position: absolute; top: var(--ring); left: 29.86%; width: 40.28%; aspect-ratio: 1;
+  translate: 0 -50%; scale: 1 calc(tan(var(--slant)) / tan(15deg)); overflow: visible; border-radius: 50%;
+}
+.play-rim { opacity: 0; filter: drop-shadow(0 0 4px var(--nova)); }
+.play-dots { fill: var(--lamp-label); }
+.chain-band-cand:has(.candidate-start) {
+  --play-cool: 1.1s;
+  .block-light { opacity: 0; }
+  &:has(.candidate-start:is(:hover, :focus-visible, :active)) {
+    --play-cool: .145s;
+    .block-light { opacity: .31; }
+    .play-matrix { box-shadow: inset 0 0 10px 6px var(--nova), 0 0 18px var(--nova-wash); }
+    .play-rim { opacity: 1; }
+    .play-dots { fill: var(--lamp-glint); filter: drop-shadow(0 0 7px var(--nova)); }
+  }
+}
+.is-mining .play-dots { filter: drop-shadow(0 0 2.2px var(--lamp-wash)); }
+.is-found .play-matrix { visibility: hidden; }
+.is-found .play-dots { fill: var(--lamp-glint); }
+@media (prefers-reduced-motion: no-preference) {
+  .chain-band-cand:has(.candidate-start) {
+    .block-light, .play-rim { transition: opacity var(--play-cool); }
+    .play-matrix { transition: box-shadow var(--play-cool); }
+    .play-dots { transition: fill var(--play-cool), filter var(--play-cool); }
+    &:has(.candidate-start:active) .block-lid { transform: translateY(-3.5%); }
+  }
+  .is-mining .play-dots circle {
+    --sweep: 1.533s;
+    animation: play-crest var(--sweep) linear calc((var(--phase) - 1) * var(--sweep)) infinite;
+  }
+  /* CSS-only seal: 320 ms delay + 72% of 560 ms. The steel drop overrides this. */
+  .is-found .play-matrix { animation: play-until-contact .723s; }
+}
+@keyframes play-until-contact { from { visibility: visible; } to { visibility: hidden; } }
+/* Narrow leading edge, longer amber wake. Nothing travels back across the glass. */
+@keyframes play-crest {
+  0%, 100% { r: 4.92px; fill: var(--lamp-glint); opacity: 1; }
+  8% { r: 4.62px; fill: var(--lamp-core); opacity: .93; }
+  17% { r: 3.95px; fill: var(--lamp-label); opacity: .77; }
+  34%, 81% { r: 3.32px; fill: var(--lamp-fire); opacity: .62; }
+  92% { r: 4.06px; fill: var(--lamp-label); opacity: .8; }
+}

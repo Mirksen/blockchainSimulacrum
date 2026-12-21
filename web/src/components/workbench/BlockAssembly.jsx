@@ -2,6 +2,7 @@ import { locale, t, useLanguage } from '../../i18n.js';
 import { memo, useEffect, useState } from 'react';
 import SealDisc from '../SealDisc';
 import { PixelTrail } from './PixelTrail';
+import { PlayMatrix } from './PlayMatrix';
 import './BlockAssembly.css';
 
 // The display is part of the housing. The strip shows the target while
@@ -9,6 +10,7 @@ import './BlockAssembly.css';
 function Display({ mining, winner, tries }) {
   useLanguage();
   if (!mining && !winner) return null;
+  const value = winner || (tries ?? 0).toLocaleString(locale());
   return <span className="block-display">
     {winner ? <svg viewBox="0 0 29 24" shapeRendering="crispEdges">
       <g fill="var(--lamp-helmet)">
@@ -28,13 +30,16 @@ function Display({ mining, winner, tries }) {
       </g>
       <path className="block-chips" fill="var(--lamp-chips)" d="M15 9h1v1h-1zm3 2h1v1h-1zm-6-4h1v1h-1z" />
     </svg>}
-    <span><b>{winner ? t('Found!') : t('Mining')}</b><small>{winner || t('{p0} tries', { p0: (tries ?? 0).toLocaleString(locale()) })}</small></span>
+    <span>
+      <b>{winner ? t('Found!') : t('Attempts')}</b>
+      <small style={winner ? undefined : { '--digits': value.length }}>{value}</small>
+    </span>
   </span>;
 }
 
 // Three Blender layers and their light pass share a camera and origin. Only the seal
 // comes from the block, so a candidate never displays a made-up proof.
-function BlockAssembly({ hash, difficulty, winner, previousMiner, ...display }) {
+function BlockAssembly({ hash, difficulty, winner, previousMiner, playable, mining, tries }) {
   // Auto-mine can accept the next block after just 1.5 s. Let the original
   // tile finish its display without retaining the shared is-found effects.
   const [arrival, setArrival] = useState(winner ? hash : null);
@@ -52,9 +57,12 @@ function BlockAssembly({ hash, difficulty, winner, previousMiner, ...display }) 
         {count > 0 && <span className="filament" data-lights={count} style={{ '--segments': count }}>
           {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--step': i }} />)}
         </span>}
-        <Display {...display} winner={shownWinner} />
+        <Display mining={mining} tries={tries} winner={shownWinner} />
       </span>
-      <span className="block-lid"><span className="block-light" /></span>
+      <span className="block-lid">
+        <span className="block-light" />
+        {(playable || mining || winner) && <PlayMatrix />}
+      </span>
       {shownWinner && count > 0 && <PixelTrail key={hash} count={count} />}
       {/^[0-9a-f]{64}$/.test(hash) && <span className="block-stamp"><SealDisc hash={hash} /></span>}
     </span>

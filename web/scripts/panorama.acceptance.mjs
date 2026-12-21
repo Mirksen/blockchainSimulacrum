@@ -74,9 +74,13 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await strip.locator('i').count(), 2);
     const mine = desk.getByRole('button', { name: 'Mine block', exact: true });
     const start = page.getByRole('button', { name: 'Press to mine · block #1' });
-    await start.hover();
-    await page.mouse.down();
     const lid = page.locator('.chain-band-cand .block-lid');
+    const rim = lid.locator('.play-rim');
+    await rim.waitFor();
+    await start.hover();
+    await rim.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.equal(await rim.evaluate(el => getComputedStyle(el).opacity), '1');
+    await page.mouse.down();
     const pressed = await lid.boundingBox();
     await page.mouse.move(1, 1);
     await page.mouse.up();
@@ -86,6 +90,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.evaluate(() => {
       const prints = new Set(), angles = [];
       let pixelHandoff = false, impact = false, reward = false, tickerFlight = false;
+      let litBeforeStrike = false, coveredAfterStrike = false;
       function sample() {
         const tile = document.querySelector('.chain-band-item[data-index="1"]');
         const disc = tile?.querySelector('.seal-disc');
@@ -94,6 +99,12 @@ export async function verifyPanorama(browser, baseURL, output) {
           reward ||= !!document.querySelector('.nova-flight canvas[data-route="reward"]');
           const burst = tile.querySelector('.block-assembly > canvas[data-route="block"]');
           const fall = tile.querySelector('.block-stamp').getAnimations().find(a => a.animationName === 'steel-drop');
+          const matrix = tile.querySelector('.play-matrix');
+          if (fall && matrix) {
+            const visible = getComputedStyle(matrix).visibility === 'visible';
+            if (fall.currentTime < 545) litBeforeStrike ||= visible;
+            else if (fall.currentTime < 900) coveredAfterStrike ||= !visible;
+          }
           if (burst && fall && fall.currentTime > 580 && !impact) {
             const ctx = burst.getContext('2d');
             const ring = ctx.getImageData(burst.width * .35, burst.height * .32, 16, burst.height * .06);
@@ -113,7 +124,8 @@ export async function verifyPanorama(browser, baseURL, output) {
               digits.some(zero => Number(getComputedStyle(zero).opacity) > 0);
           }
           if (!tile.classList.contains('is-found')) {
-            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, impact, reward, tickerFlight };
+            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, impact, reward, tickerFlight,
+              litBeforeStrike, coveredAfterStrike };
             return;
           }
         }
@@ -124,7 +136,9 @@ export async function verifyPanorama(browser, baseURL, output) {
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
     const trace = await page.waitForFunction(() => globalThis.sealTrace);
-    const { prints, angles, pixelHandoff, impact, reward, tickerFlight } = await trace.jsonValue();
+    const { prints, angles, pixelHandoff, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike } = await trace.jsonValue();
+    assert.ok(litBeforeStrike && coveredAfterStrike, 'The seal covers the play matrix on landing');
+    assert.equal(await page.locator('.chain-band-tile .play-matrix').count(), 0, 'No play marks on stored blocks');
     assert.ok(impact, 'The falling seal strikes a lit ring with reflected sparks on lid and base');
     assert.ok(reward && !tickerFlight, 'Only the reward flies out of the first find');
     assert.equal(await page.locator('.spark-layer, .forge-reflection').count(), 0, 'No leftover canvases');
