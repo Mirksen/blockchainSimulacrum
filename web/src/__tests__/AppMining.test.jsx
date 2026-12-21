@@ -236,7 +236,7 @@ describe('mining controls and sound in App', () => {
     expect(screen.getByRole('button', { name: /^Open Hal, balance 0\.00000000/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Mine block', exact: true }));
     expect(controlled.runs[1].entrants).toEqual(['Miner One', 'Hal']);
-    expect(screen.queryByRole('button', { name: 'Create miner', exact: true })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create miner', exact: true }).disabled).toBe(true);
   });
 
   it('shows the newest block until one is clicked and lets go on a second click', async () => {

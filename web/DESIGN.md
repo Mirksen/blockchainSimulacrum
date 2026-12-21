@@ -560,11 +560,11 @@ decision, 2026-10-27):
   could rewrite the chain and opens Competing branches in the Chain lab. During a race **All
   streams** under the lanes shows every miner's attempts side by side, each with its slider. The
   wallet details show the share and link to the drawer instead of a second slider.
-- **Create miner** (Mirko, 2026-11-02): a quiet "Create miner" link at the right under the lanes
-  opens a name form under the lanes, like "Create wallet". The new miner is also a wallet, shares
+- **Create miner** stays in the Next block header as a quiet tinted pill like "Create wallet"
+  (`NextBlockCard.jsx` and `.css`, checked by `NextBlockCard.test.jsx`). It opens a name form under the lanes. The new miner is also a wallet, shares
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it
-  shows a lane and a wallet row at once. It is offered between races only, never during a live
-  race or a repair. At most six miners race; from three on the lanes get slimmer so Mempool and
+  shows a lane and a wallet row at once. The button is disabled during a race, between auto-mined blocks,
+  during repair or when the race is full. At most six miners race; from three on the lanes get slimmer so Mempool and
   Wallets keep their lists at the reference size.
 - **Wallets:** a narrow column with name and balance, sized for the five sample
   wallets plus one the learner creates; more wallets scroll inside the card and

@@ -32,8 +32,7 @@ const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default
 // repair:    { next, order, undoOnly?, stuck?, reason? }  order = the re-mine path in order, `next` the block to re-mine now
 //            (with undoOnly the edited block; `stuck` and `reason` name the block and the rule re-mining cannot fix);
 //            blocks before `next` in `order` count as done
-// onCreateMiner(name) returns { ok, error }; "Create miner" sits under the lanes between
-// races (a miner joins from the next block) and is disabled with `minersFull`.
+// onCreateMiner(name) returns { ok, error }; the header action stays mounted across rounds.
 // A click on a miner opens its popover (MinerDetails.jsx), between races and during one:
 // onShare(name, percent) sets its share of the hashpower, which is its chance to find the next
 // block; onOpenMiner(name) opens the miner drawer. Between races the popover also renames it:
@@ -180,6 +179,9 @@ export function NextBlockCard({
   );
 
   const running = isMining || (repeating && !isRepair);
+  const [creating, setCreating] = useState(false);
+  const createDisabled = running || isRepair || minersFull;
+  if (creating && createDisabled) setCreating(false);
   const startsDemo = isFresh;
   const repairNext = repair?.next ?? repair?.order?.[0];
   const shortcut = useMineKey(isRepair
@@ -211,6 +213,13 @@ export function NextBlockCard({
           <summary>{t('Target')} <b>{target}</b></summary>
           {stepper}
         </details>}
+        {onCreateMiner && (
+          <span className="hint-wrap next-block-create-wrap" {...hint('next.create-miner', minersFull)}>
+            <button type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
+              aria-expanded={creating} disabled={createDisabled}
+              onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create miner')}</button>
+          </span>
+        )}
         {headStatus}
         {headAside}
       </div>
@@ -229,7 +238,14 @@ export function NextBlockCard({
             onShare={onShare} onOpenMiner={onOpenMiner} open={liveOpen} setOpen={setLiveOpen} wall={wall} setWall={setWall} />
           : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
-            onCreateMiner={onCreateMiner} minersFull={minersFull} onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
+            onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
+      {creating && onCreateMiner && (
+        <div className="next-block-create">
+          <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
+            hint={t('Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits.')}
+            onCreate={onCreateMiner} onCancel={() => setCreating(false)} />
+        </div>
+      )}
       {suggestion && <div className="next-block-suggestion">
         <span>{t('Want a goal? Next mission: {title}.', { title: suggestion.title })}</span>
         <button type="button" className="card-kit-btn is-sm" {...hint('next.start-mission', suggestion.title)} onClick={suggestion.onOpen}>{t('Start mission')}</button>
@@ -278,8 +294,7 @@ function MinerNameField({ miner, onRename, onDone }) {
   );
 }
 
-function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onCreateMiner, minersFull, onRenameMiner, onShare, onOpenMiner, perMiner }) {
-  const [creating, setCreating] = useState(false);
+function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onRenameMiner, onShare, onOpenMiner, perMiner }) {
   // The miner whose editor is open, by its position: a rename keeps the editor on it.
   const [editing, setEditing] = useState(null);
   const editable = Boolean(onRenameMiner || onShare || onOpenMiner);
@@ -353,21 +368,6 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
           })}
         </div>
       </CoachMark>
-      {creating && !minersFull && (
-        <div className="next-block-create">
-          <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
-            hint={t('Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits.')}
-            onCreate={onCreateMiner} onCancel={() => setCreating(false)} />
-        </div>
-      )}
-      <div className="next-block-foot">
-        {onCreateMiner && (
-          <span className="hint-wrap next-block-new-wrap" {...hint('next.create-miner', minersFull)}>
-            <button type="button" className="next-block-new" aria-expanded={creating && !minersFull} disabled={minersFull}
-              onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create miner')}</button>
-          </span>
-        )}
-      </div>
     </div>
   );
 }

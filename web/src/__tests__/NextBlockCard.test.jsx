@@ -88,9 +88,22 @@ describe('NextBlockCard', () => {
     expect(screen.queryByRole('form', { name: 'Create miner' })).toBeNull();
   });
 
-  it.each([['mining', { race }], ['repair', { repair: { next: 3, order: [3] } }]])('offers no Create miner while %s', (mode, props) => {
-    render(<NextBlockCard {...base} mode={mode} {...props} onCreateMiner={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Create miner' })).toBeNull();
+  it('keeps one Create miner in the header across live rounds and repeat gaps', () => {
+    const view = props => <NextBlockCard {...base} panorama onCreateMiner={vi.fn()} {...props} />;
+    const { rerender } = render(view({}));
+    const create = () => screen.getByRole('button', { name: 'Create miner' });
+    const button = create();
+    expect(button.closest('.next-block-head')).toBeTruthy();
+    fireEvent.click(button);
+    for (const props of [{ mode: 'mining', race }, { repeating: true, lastRound }, { mode: 'mining', race }, { mode: 'repair' }]) {
+      rerender(view(props));
+      expect(create()).toBe(button);
+      expect(button.disabled).toBe(true);
+    }
+    rerender(view({ lastRound }));
+    expect(create()).toBe(button);
+    expect(button.disabled).toBe(false);
+    expect(screen.queryByRole('form', { name: 'Create miner' })).toBeNull();
   });
 
   it('a backed miner is pressed and backing it again clears the backing', () => {
