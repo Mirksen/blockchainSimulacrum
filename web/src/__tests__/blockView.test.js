@@ -85,6 +85,24 @@ describe('buildBlockViews', () => {
     expect(views.every(view => view.status === 'valid')).toBe(true);
   });
 
+  it('adds payments and the actual coinbase once, not change or fees a second time', () => {
+    const chain = minedChain();
+    chain.createTransaction('Hal', 'Dana7', 1, 0.00000001);
+    chain.createTransaction('Hal', 'Dana7', 0.25, 0.00000002);
+    const candidate = chain.prepareCandidate(chain.getActiveMiner(), { time: T0 + 15 });
+    const nonce = findNonce(candidate);
+    expect(chain.acceptBlock(candidate, nonce, candidateHash(candidate, nonce)).status).toBe('accepted');
+    const views = snapshotViews(chain);
+    expect(views[4]).toMatchObject({ fees: 0, volume: 3.125 });
+    expect(views[5]).toMatchObject({ nonce, fees: 0.00000003, volume: 4.37500003 });
+  });
+
+  it('does not present unresolved inputs or an overspend as a fee', () => {
+    const blocks = [{}, { transactions: [{ outputs: [] }] }, {}];
+    const blockStatus = [{ fees: 0 }, { fees: null }, { fees: -5 }];
+    expect(buildBlockViews({ blocks, blockStatus }).map(view => view.fees)).toEqual([0, null, null]);
+  });
+
   it('keeps the color key of a renamed miner and gives a miner without one the plain key', () => {
     const chain = minedChain();
     expect(chain.renameParticipant('Hal', 'Quill').success).toBe(true);

@@ -437,7 +437,12 @@ decision, 2026-10-27):
   hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Keep the candidate's forecasts in the figures, not on the
   housing. The wide hash grows from 10 + 4 digits to 18 + 19 on two lines;
   compact tiles keep 10 + 4. Hover or focus on a wide tile still shows the
-  full hash with **Copy**. The list shares the disclosure, independently of
+  full **Hash** with **Copy**. That popover and the open list row also show
+  nonce, volume (payments plus coinbase, no change) and the block’s total fees.
+  The coinbase already includes those fees. Keep warnings and the genesis anchor,
+  not a second confirmation of a valid link (`ChainBand.jsx`, `ChainTimeline.jsx`,
+  `blockParts.jsx`, `blockView.js`; check their component and model tests).
+  The list shares the disclosure, independently of
   inspecting one block and checking the chain. Escape on the button closes it;
   a reset collapses it. Step by step keeps its inline figures. See `Workbench.jsx`,
   `ChainBand.jsx`, `ChainTimeline.jsx` and their styles, `Panorama.css`; check

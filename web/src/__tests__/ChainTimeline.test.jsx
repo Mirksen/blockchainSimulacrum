@@ -12,10 +12,10 @@ const NOW2 = '7c41e235e2f72f5e4541c5f66eec0ce5e06e28d53ef19595758471564a74a5b0';
 function makeViews(statuses = {}) {
   const blocks = Array.from({ length: 5 }, (_, i) => ({
     hash: hashOf(i), previousHash: i ? hashOf(i - 1) : '0', difficulty: i ? 2 : 0, time: T0 + i * 2,
-    transactions: i ? [{ isCoinbase: true, outputs: [{ scriptPubKey: i % 2 ? 'pk-minas' : 'pk-lars' }] }] : []
+    nonce: i, transactions: i ? [{ isCoinbase: true, outputs: [{ value: 312500000, scriptPubKey: i % 2 ? 'pk-minas' : 'pk-lars' }] }] : []
   }));
   const blockStatus = blocks.map((b, i) => {
-    const base = { index: i, storedHash: b.hash, computedHash: b.hash, hashMatches: true, meetsTarget: true, linkIntact: true, signaturesValid: true, status: 'valid' };
+    const base = { index: i, fees: 0, storedHash: b.hash, computedHash: b.hash, hashMatches: true, meetsTarget: true, linkIntact: true, signaturesValid: true, status: 'valid' };
     if (statuses[i] === 'hash-mismatch') return { ...base, computedHash: NOW2, hashMatches: false, status: 'hash-mismatch' };
     return statuses[i] ? { ...base, status: statuses[i] } : base;
   });
@@ -57,7 +57,9 @@ describe('ChainTimeline', () => {
     expect(row(2).getAttribute('aria-expanded')).toBe('true');
     const details = document.getElementById(row(2).getAttribute('aria-controls'));
     expect(details.textContent).toContain(hashOf(2).slice(0, 32));
-    expect(details.textContent).toContain('Starts with 00 · link intact to #1');
+    expect(details.querySelector('.chain-timeline-det-head').textContent).toBe('HashCopy');
+    expect(details.textContent).not.toContain('Starts with');
+    expect([...details.querySelectorAll('dd')].map(el => el.textContent)).toEqual(['2', '3.125', '0.00']);
     await act(async () => { fireEvent.click(within(details).getByRole('button', { name: 'Copy full hash of block 2' })); });
     expect(writeText).toHaveBeenCalledWith(hashOf(2));
     fireEvent.click(within(details).getByRole('button', { name: 'Open in Chain lab' }));

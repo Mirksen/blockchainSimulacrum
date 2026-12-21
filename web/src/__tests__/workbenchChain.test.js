@@ -105,7 +105,7 @@ describe('inspectBlocks', () => {
   it('reports genesis alone as valid with an intact link and met target', () => {
     const [genesis] = setup().inspectBlocks();
     expect(genesis).toEqual({ index: 0, storedHash: genesis.computedHash, computedHash: genesis.computedHash,
-      hashMatches: true, meetsTarget: true, linkIntact: true, signaturesValid: true, builtOnBroken: false, status: 'valid', issue: null });
+      hashMatches: true, meetsTarget: true, linkIntact: true, signaturesValid: true, builtOnBroken: false, status: 'valid', issue: null, fees: 0 });
   });
 
   it('reports every block of an untouched chain as valid', () => {

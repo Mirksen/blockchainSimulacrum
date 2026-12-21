@@ -768,7 +768,7 @@ export class Blockchain {
       const hashMeetsTarget = meetsTarget(storedHash, block.bits);
       // Genesis has no predecessor; its link is intact by definition.
       const linkIntact = index === 0 || block.previousHash === this.blockArray[index - 1].hash;
-      const { issues } = ledger.blocks[index];
+      const { issues, fees } = ledger.blocks[index];
       const signaturesValid = !issues.some(issue => issue.reason === 'signature');
       const builtOnBroken = brokenBefore;
       const status = !hashMatches || !hashMeetsTarget ? 'hash-mismatch'
@@ -778,7 +778,7 @@ export class Blockchain {
               : builtOnBroken ? 'built-on-broken' : 'valid';
       if (status !== 'valid') brokenBefore = true;
       return { index, storedHash, computedHash, hashMatches, meetsTarget: hashMeetsTarget, linkIntact, signaturesValid, builtOnBroken, status,
-        issue: issues[0] ?? null };
+        issue: issues[0] ?? null, fees };
     });
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
-import { formatAge, linkInto, shortHash, statusLabel, targetZeros, zerosOf } from './blockView';
+import { formatAge, formatAmount, linkInto, shortHash, statusLabel, targetZeros, zerosOf } from './blockView';
 import { colorFor } from './minerDetailsModel';
 import { hint } from '../../lib/hints';
 
@@ -114,6 +114,16 @@ export function HashText({ hash, miss = 0, zeroClass = 'chain-band-zero', missCl
   if (miss > 0) return <><b className={missClass}>{hash.slice(0, miss)}</b>{hash.slice(miss)}</>;
   const zeros = zerosOf(hash);
   return <><b className={zeroClass}>{hash.slice(0, zeros)}</b>{hash.slice(zeros)}</>;
+}
+
+export function BlockFacts({ view }) {
+  return (
+    <dl className="chain-block-facts">
+      <dt>{t('Nonce')}</dt><dd>{view.nonce?.toLocaleString(locale()) ?? '—'}</dd>
+      <dt>{t('Volume incl. coinbase')}</dt><dd>{formatAmount(view.volume)}</dd>
+      <dt>{t('Total fees')}</dt><dd>{view.fees == null ? '—' : formatAmount(view.fees)}</dd>
+    </dl>
+  );
 }
 
 // Short hash (6 + 4) with highlighted leading zeros.

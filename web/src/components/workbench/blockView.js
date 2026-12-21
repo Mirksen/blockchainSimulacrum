@@ -115,6 +115,10 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
       get minerName() { return minerName ?? t('Unknown miner'); },
       minerKey,
       txCount: (block.transactions ?? []).length,
+      nonce: block.nonce,
+      // Output zero is the payment or coinbase; change is not volume. Sum in satoshis.
+      volume: (block.transactions ?? []).reduce((sum, tx) => sum + (tx.outputs[0]?.value ?? 0), 0) / 1e8,
+      fees: check.fees == null || check.fees < 0 ? null : check.fees / 1e8,
       seconds,
       time: Number.isFinite(block.time) ? block.time : null,
       storedHash,
