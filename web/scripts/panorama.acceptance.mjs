@@ -71,9 +71,9 @@ async function verifyLiveDetails(page, disclosure) {
     await Promise.all([pass, ...dots].map(a => a.ready));
     const { duration } = pass.effect.getTiming();
     const peaks = dots.map(a => 1 + a.effect.getTiming().delay / duration);
-    const travel = pass.effect.getKeyframes().filter(frame => frame.transform);
-    // Chrome reports slightly different sub-millisecond precision for SVG and compositor start times.
-    return dots.every(a => Math.abs(a.startTime - pass.startTime) < 1 && a.effect.getTiming().duration === duration) &&
+    const travel = pass.effect.getKeyframes().filter(frame => frame.left);
+    return travel[1].left === '-2%' && travel[2].left === '79.12%' &&
+      dots.every(a => Math.abs(a.startTime - pass.startTime) < 1 && a.effect.getTiming().duration === duration) &&
       Math.abs(travel[1].computedOffset - Math.min(...peaks)) < .001 &&
       Math.abs(travel[2].computedOffset - Math.max(...peaks)) < .001;
   });
