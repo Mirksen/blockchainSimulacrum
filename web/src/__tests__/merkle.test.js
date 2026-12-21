@@ -2,9 +2,9 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { createElement } from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BlockDetailsModal } from '../components/BlockDetailsModal';
+import BlockHeader from '../components/workbench/BlockHeader';
 import { createWorkbenchSession } from '../lib/workbenchSession';
 import { Block, candidateHash, createBlockchain, transactionRoot } from '../lib/blockchain';
 import { createCoinbase } from '../lib/tx/transaction';
@@ -156,28 +156,30 @@ describe('block header with a transaction root', () => {
 });
 
 describe('block details transaction root row', () => {
-  // The modal reads the block views of a workbench session's snapshot.
   const renderDetails = chain => {
-    const { blocks, participants, describeTx } = createWorkbenchSession({ chain }).getSnapshot();
-    return render(createElement(BlockDetailsModal, { block: blocks[2], blockIndex: 2, blocks, participants, describeTx, onClose: () => {} }));
+    const { blocks, describeTx } = createWorkbenchSession({ chain }).getSnapshot();
+    return render(createElement(BlockHeader, { block: blocks[2], transactions: blocks[2].transactions.map(describeTx) }));
   };
 
   it('shows the stored root and labels a recomputed root in text after tampering', () => {
     const { chain, block } = chainWithThreeTransactionBlock();
     const stored = block.txRoot;
     const first = renderDetails(chain);
-    const dialog = within(screen.getByRole('dialog', { name: 'Block details' }));
-    expect(dialog.getAllByText(/^Merkle root/).length).toBeGreaterThan(0);
-    expect(dialog.getByText('Merkle root', { selector: '.details-modal-label' }).getAttribute('data-hint')).toBe(DETAILS_HINTS['details.merkle-root'].text);
-    expect(dialog.getAllByText(stored).length).toBeGreaterThan(0);
-    expect(dialog.queryByText(/Changed after mining/)).toBeNull();
+    const rows = first.container.querySelectorAll('.header-bytes-field');
+    expect([...rows].map(row => row.getAttribute('data-hint-title'))).toEqual(['Version', 'Previous hash', 'Merkle root', 'Time', 'Bits', 'Nonce']);
+    for (const row of rows) {
+      expect(row.tabIndex).toBe(0);
+      expect(row.hasAttribute('data-hint-term')).toBe(true);
+    }
+    expect(rows[2].getAttribute('data-hint')).toBe(DETAILS_HINTS['details.merkle-root'].text);
+    expect(first.getByText(stored)).toBeTruthy();
+    expect(first.queryByText(/Changed after mining/)).toBeNull();
     first.unmount();
 
     chain.tamperTransaction(2, 0, 1.75);
     const recomputed = transactionRoot(block.transactions);
     expect(recomputed).not.toBe(stored);
-    renderDetails(chain);
-    const tampered = within(screen.getByRole('dialog', { name: 'Block details' }));
+    const tampered = renderDetails(chain);
     expect(tampered.getAllByText(stored).length).toBeGreaterThan(0);
     expect(tampered.getByText('Changed after mining:')).toBeTruthy();
     expect(tampered.getByText(recomputed)).toBeTruthy();

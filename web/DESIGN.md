@@ -300,7 +300,7 @@ decision, 2026-10-27):
   inputs and outputs balance. Block details keep the stored seal beside the
   full hash, even when the current content no longer matches it. See
   `ParticipantDetailsModal.jsx`, `TransactionDetailsModal.jsx` and
-  `BlockDetailsModal.jsx`; checked by `TransactionDetailsModal.test.jsx` and
+  `workbench/SelectedBlockCard.jsx`; checked by `TransactionDetailsModal.test.jsx` and
   `scripts/panorama.acceptance.mjs`.
 - **Fresh start in Step by step:** before the demo is set up, the chain band shows only
   Genesis and the candidate, and the single primary in the Next block card
@@ -519,8 +519,11 @@ decision, 2026-10-27):
   narrow column next to Mempool.
 - **Block:** one card for the block shown in the chain: the whole hash with
   Copy, the whole previous hash, nonce, miner with time, tries and reward, the
-  whole Merkle root; "Open in Chain lab", "Tamper with this block". Details show
-  the block's 80 header bytes, field by field. All hashes keep their 64
+  whole Merkle root; "Open in Chain lab", "Tamper with this block". The same card
+  shows volume, local mining time and the six fields of the 80-byte header above
+  the transactions, without another dialog. Each header row explains its bytes
+  on hover, focus or tap (`workbench/BlockHeader.jsx`, `HeaderBytes.jsx`;
+  `scripts/languages.acceptance.mjs`, `merkle.test.js`). All hashes keep their 64
   characters. The line can break in the middle and wrap further on narrow screens.
   Their length is part of the lesson. After an edit, the card compares **Hash now** with
   **As mined**. It reports whether the new hash meets the mining target and

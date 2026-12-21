@@ -18,6 +18,8 @@ it('verifies recovery locally without changing the participant or its miner sett
   const recover = vi.spyOn(Participant, 'fromSeedPhrase');
   render(<ParticipantDetailsModal participant={participant} blocks={[]} onClose={() => {}} isMining={false} />);
   expect(screen.getByText('Demo recovery phrase (BIP39)')).toBeTruthy();
+  expect(screen.getByText('about').lang).toBe('en');
+  expect(screen.getByText('about').getAttribute('translate')).toBe('no');
   fireEvent.click(screen.getByRole('button', { name: 'Verify recovery' }));
   expect(recover).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('status').textContent).toBe('Verified: this phrase recovers the same demo public key.');

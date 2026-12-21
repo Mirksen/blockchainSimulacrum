@@ -32,7 +32,6 @@ const RecordCelebration = lazy(() => import('./components/workbench/RecordCelebr
 const SettingsDialog = lazy(() => import('./components/workbench/SettingsDialog').then(module => ({ default: module.SettingsDialog })));
 const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
 const TransactionDetailsModal = lazy(() => import('./components/TransactionDetailsModal').then(module => ({ default: module.TransactionDetailsModal })));
-const BlockDetailsModal = lazy(() => import('./components/BlockDetailsModal').then(module => ({ default: module.BlockDetailsModal })));
 const ParticipantDetailsModal = lazy(() => import('./components/ParticipantDetailsModal').then(module => ({ default: module.ParticipantDetailsModal })));
 const loadHashLab = () => import('./components/HashLab');
 const HashLab = lazy(() => loadHashLab().then(module => ({ default: module.HashLab })));
@@ -134,7 +133,6 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   // A manual lowering waits here until the learner confirms the new chain.
   const [lowerTo, setLowerTo] = useState(null);
-  const [details, setDetails] = useState(null);
   const [pendingTx, setPendingTx] = useState(null);
   const [blockTx, setBlockTx] = useState(null);
   const [walletDetails, setWalletDetails] = useState(null);
@@ -196,7 +194,7 @@ function App() {
   // The arrival tour opens by itself once, for a guided learner on the workbench with the
   // missions open and no dialog in the way; the menu starts it any time. It belongs to the
   // workbench: leaving the view ends it. Each run has its own number, so the menu restarts it.
-  const dialogOpen = showSettings || lowerTo !== null || details !== null || Boolean(pendingTx) || Boolean(blockTx) || Boolean(walletDetails);
+  const dialogOpen = showSettings || lowerTo !== null || Boolean(pendingTx) || Boolean(blockTx) || Boolean(walletDetails);
   if (tourView !== view) {
     setTourView(view);
     if (tourRun && view !== 'workbench') { setTourRun(0); setTourSeen(true); }
@@ -371,7 +369,7 @@ function App() {
 
   const wallet = walletDetails && participants.find(p => p.name === walletDetails);
   const openMiner = name => setMinerKey(participants.find(p => p.name === name && p.isMiner)?.publicKey ?? null);
-  // What the workbench opens: a block's details, a transaction, a wallet or a miner's drawer.
+  // What the workbench opens: a proof, a transaction, a wallet or a miner's drawer.
   const open = target => {
     if (target.kind === 'proof') {
       const block = blocks[target.blockIndex];
@@ -379,8 +377,7 @@ function App() {
       setProofSource(captureBlockProof(block, target.blockIndex, describeTx, target.transactionIndex));
       setChainExperiment('merkle');
       navigate('chain-lab');
-    } else if (target.kind === 'block') setDetails(target.index);
-    else if (target.kind === 'transaction') {
+    } else if (target.kind === 'transaction') {
       if (target.blockIndex === null) setPendingTx(target.tx);
       else setBlockTx({ transaction: target.view, blockIndex: target.blockIndex });
     } else if (target.kind === 'wallet') setWalletDetails(target.name);
@@ -478,12 +475,6 @@ function App() {
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy} /></Suspense>}
       {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} />}
-      {details !== null && blocks[details] && (
-        <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>
-          <BlockDetailsModal block={blocks[details]} blockIndex={details} blocks={blocks}
-            onClose={() => setDetails(null)} participants={participants} describeTx={describeTx} coinName={coinName} />
-        </Suspense>
-      )}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
         {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
           onClose={() => setPendingTx(null)} coinName={coinName} />}

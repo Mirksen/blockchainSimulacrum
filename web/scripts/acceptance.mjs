@@ -449,15 +449,13 @@ try {
 
  // A mined block can be recomputed from the bytes it shows, without the app.
  await wb.select(2);
- await page.getByRole('button',{name:'Details',exact:true}).click();
- const blockDetails = page.getByRole('dialog',{name:'Block details'});
- await blockDetails.waitFor();
+ const blockDetails = page.locator('.selected-block');
+ await blockDetails.locator('.header-bytes').waitFor();
  const headerBytes = (await blockDetails.locator('.header-bytes-raw').allTextContents()).join('');
  assert.equal(headerBytes.length,160);
  assert.equal(await blockDetails.locator('.header-bytes-note code').innerText(),headerHash(headerBytes));
+ await blockDetails.locator('.header-bytes').scrollIntoViewIfNeeded();
  await page.screenshot({path:join(output,'block-details.png')});
- await page.keyboard.press('Escape');
- await blockDetails.waitFor({state:'hidden'});
  results.push('A mined block is recomputed from its 80 displayed bytes with node:crypto');
  // The card follows the newest block unless one is held; a held block outlives new blocks.
  const held = await wb.tile(2).getAttribute('aria-pressed');

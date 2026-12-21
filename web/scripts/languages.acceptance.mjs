@@ -81,7 +81,20 @@ async function run(width, theme) {
     for (const lang of ['en', 'de']) {
       if (lang === 'de') await toggle('de');
       await page.locator('.chain-band-tile-face').first().click();
-      await page.locator('.pan-inspector').waitFor();
+      const inspector = page.locator('.pan-inspector');
+      await inspector.waitFor();
+      assert.equal(await inspector.locator('.selected-block-details').count(), 0);
+      await inspector.locator('.header-bytes-field').last().waitFor();
+      assert.equal(await inspector.locator('.header-bytes-field[data-hint]').count(), 6);
+      if (width > 600) {
+        const fields = await inspector.locator('.header-bytes-field').all();
+        await fields[0].press('Tab');
+        await page.getByRole('tooltip').getByText(await fields[1].getAttribute('data-hint'), { exact: true }).waitFor();
+        for (const field of fields) {
+          await field.locator('code').hover();
+          await page.getByRole('tooltip').getByText(await field.getAttribute('data-hint'), { exact: true }).waitFor();
+        }
+      }
       await audit('panorama-block', lang);
       await page.locator('.pan-inspector .pan-x').click();
     }
@@ -113,7 +126,7 @@ async function run(width, theme) {
       if (lang === 'de') await toggle('de');
       await audit('payments', lang);
       assert.deepEqual(await ids(), pending);
-      for (const [view, selector] of [['wallet', '.wallets-card-row'], ['transaction', '.mempool-card-open'], ['block', '.selected-block-details']]) {
+      for (const [view, selector] of [['wallet', '.wallets-card-row'], ['transaction', '.mempool-card-open']]) {
         await page.locator(selector).first().click();
         await page.locator('.details-modal').waitFor();
         await audit(view, lang);

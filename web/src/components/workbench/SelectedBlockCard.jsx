@@ -128,7 +128,7 @@ function TamperEditor({ block, onSubmit, onCancel }) {
   );
 }
 
-export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails, onOpenChainLab, onTamper, onUndo, coach = null, children = null }) {
+export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLab, onTamper, onUndo, coach = null, children = null }) {
   // The editor belongs to one block; selecting another block closes it.
   const [editorFor, setEditorFor] = useState(null);
 
@@ -174,7 +174,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
 
   const hashRow = kind === 'hash-mismatch' ? (
     <>
-      <div className="card-kit-kv is-wrap"><dt {...term('block.hash-now')}>{t('Hash now')}<HashPrint hash={computedHash} /></dt><dd>
+      <div className="card-kit-kv is-wrap"><dt tabIndex={0} {...term('block.hash-now')}>{t('Hash now')}<HashPrint hash={computedHash} /></dt><dd>
         <FullHash hash={computedHash} /><CopyButton key={`${block.index}:${computedHash}`} text={computedHash} {...copyHash} />
         <span className="card-kit-t3">{t('{count}/{total} zeros', { count: Math.min(zerosOf(computedHash), difficulty), total: difficulty })}</span>
         <span className={currentHashMeetsTarget ? 'card-kit-ok' : 'card-kit-bad'}>
@@ -182,19 +182,19 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
         </span>
         {computedHash !== storedHash && <span className="card-kit-t3">{t('Differs from the stored hash.')}</span>}
       </dd></div>
-      <div className="card-kit-kv is-wrap"><dt {...term('block.as-mined')}>{t('As mined')}<HashPrint hash={storedHash} /></dt><dd>
+      <div className="card-kit-kv is-wrap"><dt tabIndex={0} {...term('block.as-mined')}>{t('As mined')}<HashPrint hash={storedHash} /></dt><dd>
         <FullHash hash={storedHash} struck />
         <span className="card-kit-t3">{block.isNewest ? t('the hash stored when it was mined') : t('what #{n} still stores as its previous hash', { n: block.index + 1 })}</span>
       </dd></div>
     </>
   ) : (
-    <div className="card-kit-kv"><dt {...term('block.hash')}>Hash<HashPrint hash={block.hash} /></dt><dd>
+    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.hash')}>Hash<HashPrint hash={block.hash} /></dt><dd {...hint('block.hash')}>
       <FullHash hash={block.hash} /><CopyButton key={`${block.index}:${block.hash}`} text={block.hash} {...copyHash} />
     </dd></div>
   );
 
   const previousRow = (
-    <div className={`card-kit-kv${linkIntact && !block.anchor ? '' : ' is-wrap'}`}><dt {...term('block.previous', isGenesis)}>{t('Previous')}<HashPrint hash={isGenesis ? block.anchor?.hash : block.previousHash} /></dt><dd>
+    <div className={`card-kit-kv${linkIntact && !block.anchor ? '' : ' is-wrap'}`}><dt tabIndex={0} {...term('block.previous', isGenesis)}>{t('Previous')}<HashPrint hash={isGenesis ? block.anchor?.hash : block.previousHash} /></dt><dd {...hint('block.previous', isGenesis)}>
       {isGenesis ? (block.anchor
         ? <><FullHash hash={block.anchor.hash} /><span className="card-kit-t3">{t('= Bitcoin block #{height}', { height: block.anchor.height })}</span></>
         : <span className="card-kit-t3">{t('none · Genesis is the first block')}</span>) : linkIntact ? (
@@ -215,7 +215,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
   );
 
   const nonceRow = kind === 'hash-mismatch' ? null : (
-    <div className="card-kit-kv"><dt {...term('block.nonce')}>Nonce</dt><dd>
+    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.nonce')}>Nonce</dt><dd {...hint('block.nonce')}>
       <span>{Number(block.nonce ?? 0).toLocaleString(numberLocale)}</span>
       <span className="card-kit-t3">{t('· makes the double SHA-256 of 80 bytes start with {target}', { target })}</span>
     </dd></div>
@@ -228,7 +228,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
     block.reward != null ? t('reward {amount}', { amount: formatAmount(block.reward) }) : null
   ].filter(Boolean);
   const minerRow = (
-    <div className="card-kit-kv"><dt {...term('block.miner')}>Miner</dt><dd>
+    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.miner')}>Miner</dt><dd {...hint('block.miner')}>
       {minerName ? (
         <><Avatar name={minerName} colorKey={block.minerKey} className="card-kit-av is-xs" /><span>{minerName}</span>{minerFacts.length > 0 && <span className="card-kit-t3">· {minerFacts.join(' · ')}</span>}</>
       ) : <span className="card-kit-t3">{isGenesis ? t('none · Genesis was mined once before launch') : t('unknown')}</span>}
@@ -238,13 +238,13 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
   const firstEdit = edits[0];
   const editedTx = firstEdit ? transactions[firstEdit.txIndex] : null;
   const lastRow = firstEdit ? (
-    <div className="card-kit-kv"><dt {...term('block.your-edit')}>{t('Your edit')}</dt><dd>
+    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.your-edit')}>{t('Your edit')}</dt><dd>
       <span className="selected-block-edit">{editedTx ? txLabel(editedTx) : t('tx {n}', { n: firstEdit.txIndex + 1 })}{' '}
         <span className="card-kit-t3">{formatAmount(firstEdit.from)}</span> → <b>{formatAmount(firstEdit.to)}</b></span>
       <span className="card-kit-t3">· {t('tx {n} of {total}', { n: firstEdit.txIndex + 1, total: transactions.length })}{edits.length > 1 ? t(' · {n} more', { n: edits.length - 1 }) : ''}</span>
     </dd></div>
   ) : (
-    <div className="card-kit-kv"><dt {...term('block.merkle-root')}>{t('Merkle root')}</dt><dd>
+    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.merkle-root')}>{t('Merkle root')}</dt><dd {...hint('block.merkle-root')}>
       <FullHash hash={block.txRoot} />
       <span className="card-kit-ok" {...hint('block.tx-count')}>{t('{n} tx', { n: transactions.length })}</span>
     </dd></div>
@@ -291,7 +291,6 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenDetails
               </span>
             </CoachMark>
           )}
-          <button type="button" className="card-kit-btn is-ghost selected-block-details" {...hint('block.details')} onClick={() => onOpenDetails?.(block.index)}>{t('Details')}</button>
         </div>
       )}
       {children}

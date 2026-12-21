@@ -50,19 +50,6 @@ export const DETAILS_HINTS = {
     title: t('Close'),
     text: t('Close this window. Nothing changes.')
   }; },
-  'details.validity': invalid => (invalid
-    ? {
-        title: t('Hash or link mismatch'),
-        text: t('The current contents produce a different hash, or the previous-block link no longer matches. See the details below.')
-      }
-    : {
-        title: t('Hash and link match'),
-        text: t('The contents match the stored hash, and the previous-block link matches. These checks alone do not validate transactions or the whole chain.')
-      }),
-  get 'details.block-hash'() { return {
-    title: t('Block hash'),
-    text: t('The block’s fingerprint: double SHA-256 of its 80-byte header, displayed byte-reversed. A valid proof of work must meet the target; the highlighted zeros help you spot it.')
-  }; },
   'details.previous-hash': isGenesis => (isGenesis
     ? {
         title: t('Previous hash'),
@@ -80,10 +67,6 @@ export const DETAILS_HINTS = {
     title: t('Nonce'),
     text: t('A 32-bit counter in the header. Miners change it to try new hashes until one meets the target. Verification requires hashing the header twice with SHA-256.')
   }; },
-  get 'details.tx-count'() { return {
-    title: t('Transactions'),
-    text: t('How many transactions this block confirms. The first is the coinbase, which pays the miner the subsidy and fees.')
-  }; },
   get 'details.volume'() { return {
     title: t('Volume'),
     text: t('The main amount of every transaction added up: each payment plus the miner’s reward, which includes the fees. Change going back to senders is not counted.')
@@ -92,27 +75,22 @@ export const DETAILS_HINTS = {
     title: t('Mined at'),
     text: t('The time the miner wrote into the block header, in your local time. It is part of the hashed header, so changing it would break the hash.')
   }; },
+  get 'details.version'() { return {
+    title: t('Version'),
+    text: t('This number identifies the block format. Bitcoin miners can also use individual bits to signal support for new rules. The simulator uses version 1.')
+  }; },
+  get 'details.time'() { return {
+    title: t('Time'),
+    text: t('The miner records a timestamp in seconds since January 1, 1970 UTC. The date beside it shows that same moment in UTC, not your local time.')
+  }; },
+  get 'details.bits'() { return {
+    title: t('Bits'),
+    text: t('These four bytes encode the mining target. The block hash, read as a number, must be at most that target. A smaller target makes mining harder.')
+  }; },
   get 'details.header'() { return {
     title: t('80-byte header'),
     text: t('The block’s summary as raw bytes: version, previous hash, Merkle root, time, bits (the compact target the hash must not exceed) and nonce. Its double SHA-256 is the block hash. Numbers are stored back to front (little-endian), as in Bitcoin.')
   }; },
-  get 'details.tamper'() { return {
-    title: t('Tamper analysis'),
-    text: t('What broke and where: a hash mismatch means the block’s contents changed after mining; a broken link means the block before it changed and got a new hash.')
-  }; },
-  get 'details.transactions'() { return {
-    title: t('Transactions'),
-    text: t('The transactions this block confirms, the coinbase first. Select one to see the coins it spends, what it pays, the change and the fee.')
-  }; },
-  'details.tx-row': coinbase => (coinbase
-    ? {
-        title: t('Mining reward'),
-        text: t('The coinbase spends no earlier outputs. It pays the miner the block subsidy plus fees. Select it for details.')
-      }
-    : {
-        title: t('Payment'),
-        text: t('Click to see which coins it spends, who receives what, the change back to the sender and the fee.')
-      }),
 
   get 'details.balance'() { return {
     title: t('Balance'),

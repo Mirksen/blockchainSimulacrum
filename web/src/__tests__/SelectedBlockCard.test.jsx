@@ -178,14 +178,12 @@ describe('SelectedBlockCard', () => {
     expect(screen.getByRole('button', { name: 'hash copied' })).toBeTruthy();
   });
 
-  it('calls Open in Chain lab and Details with the block index', () => {
+  it('opens Chain lab without offering a second block dialog', () => {
     const onOpenChainLab = vi.fn();
-    const onOpenDetails = vi.fn();
-    render(<SelectedBlockCard block={block()} prevHash={PREV} onOpenChainLab={onOpenChainLab} onOpenDetails={onOpenDetails} />);
+    render(<SelectedBlockCard block={block()} prevHash={PREV} onOpenChainLab={onOpenChainLab} />);
     fireEvent.click(screen.getByRole('button', { name: /Open in Chain lab/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
     expect(onOpenChainLab).toHaveBeenCalledWith(4);
-    expect(onOpenDetails).toHaveBeenCalledWith(4);
   });
 
   it('tamper opens an inline editor that validates and changes one amount', () => {

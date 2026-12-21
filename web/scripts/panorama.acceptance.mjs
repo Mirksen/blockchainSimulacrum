@@ -344,19 +344,16 @@ export async function verifyPanorama(browser, baseURL, output) {
       if (event.propertyName === 'box-shadow' && event.target === el) globalThis.afterglow = event.elapsedTime;
     }));
     assert.equal(await sealed.locator('.seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
-    const details = inspector.getByRole('button', { name: 'Details', exact: true });
-    await details.click();
-    const proof = page.locator('.details-modal-proof');
-    await proof.waitFor();
-    const hash = await proof.locator('.details-modal-hash').textContent();
+    assert.equal(await inspector.getByRole('button', { name: 'Details', exact: true }).count(), 0);
+    const proof = inspector.locator('.selected-block-rows .card-kit-kv').first();
+    const hash = await proof.locator('.selected-block-hash').textContent();
     assert.equal(hash.length, 64);
     assert.ok(hash.startsWith(zeros.slice(0, 10)));
     assert.ok(hash.endsWith(zeros.slice(-4)));
     assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
       await sealed.locator('.block-stamp svg').getAttribute('aria-label'));
-    await page.keyboard.press('Escape');
-    await proof.waitFor({ state: 'detached' });
-    assert.ok(await details.evaluate(button => button === document.activeElement));
+    assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
+    assert.equal(await inspector.locator('.block-tx-list').count(), 1);
     await disc.evaluate(el => {
       function sample() {
         if (!el.isConnected) return;
