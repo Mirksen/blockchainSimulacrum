@@ -96,9 +96,10 @@ export function useFlights(session, moment, panorama = false) {
       if (origin) clock.current.reward(origin);
     }
     // Never queue a second landing if the lazy renderer misses the start of the CSS drop.
-    if (panorama) return clock.current.forge?.(document.querySelector(
-      `.chain-band-item.is-found[data-index="${moment.index}"] .block-assembly`,
-    ));
+    if (panorama) {
+      const block = document.querySelector(`.chain-band-item.is-found[data-index="${moment.index}"] .block-assembly`);
+      return clock.current.forge?.(block, moment.index);
+    }
   }, [moment, panorama]);
   return useCallback((tx, row) => clock.current?.payments([tx], 55, row), []);
 }
