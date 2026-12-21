@@ -3,13 +3,12 @@ import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import {
-  Age, CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
+  Age, BlockFacts, CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
 } from './blockParts';
 import { KeyFigures } from './KeyFigures';
 import { editText, repairText, triesText, zeroText } from './keyFigureText';
 import {
-  brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink, shortHash, stateOf, statusLabel,
-  targetZeros
+  brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink, shortHash, stateOf, statusLabel
 } from './blockView';
 import './ChainTimeline.css';
 
@@ -47,8 +46,6 @@ function FullHashLines({ hash, miss = 0 }) {
 
 function Details({ view, views, id, onOpenChainLab }) {
   const mismatch = view.status === 'hash-mismatch';
-  const zeros = targetZeros(view);
-  const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
   // The status by its one name, in bold, then what that means for this block.
   const status = <b className={view.status === 'built-on-broken' ? 'is-dep' : 'chain-band-bad'}>{statusLabel(view.status)}</b>;
   let foot;
@@ -59,12 +56,10 @@ function Details({ view, views, id, onOpenChainLab }) {
   else if (view.status === 'built-on-broken') foot = <>{status} · {t('sits on #{n}', { n: brokenBefore(views, view.index) })}</>;
   else if (view.status === 'signature-invalid' || view.status === 'transaction-invalid') foot = <>{status} · {t('hash and link intact')}</>;
   else if (view.status === 'link-broken') foot = <>{status} · {t('prev is not the hash of #{n}', { n: view.index - 1 })}</>;
-  else foot = <><b>{zeros ? t('Starts with {zeros}', { zeros }) : t('No target')}</b> · {t('{link} to #{n}',
-    { link: locale() === 'de' ? link?.word : link?.title.toLowerCase(), n: view.index - 1 })}</>;
   return (
     <div className="chain-timeline-det" id={id}>
       <div className="chain-timeline-det-head">
-        {t('Block #{n} · full hash', { n: view.index })}
+        {t('Hash')}
         <CopyButton text={mismatch ? view.computedHash : view.storedHash} label={t('Copy full hash of block {n}', { n: view.index })} />
       </div>
       {mismatch ? (
@@ -75,11 +70,12 @@ function Details({ view, views, id, onOpenChainLab }) {
       ) : (
         <FullHashLines hash={view.storedHash} />
       )}
+      <BlockFacts view={view} />
       {view.edited && (
         <div className="chain-timeline-det-edit">{editText(view.edits)}</div>
       )}
       <div className="chain-timeline-det-foot">
-        <span className="chain-timeline-det-check">{foot}</span>
+        {foot && <span className="chain-timeline-det-check">{foot}</span>}
         {onOpenChainLab && (
           <button type="button" className="chain-timeline-lab" onClick={() => onOpenChainLab(view.index)}>{t('Open in Chain lab')}</button>
         )}

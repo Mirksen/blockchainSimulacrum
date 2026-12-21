@@ -14,10 +14,10 @@ const NOW2 = '7c41e235e2f72f5e4541c5f66eec0ce5e06e28d53ef19595758471564a74a5b0';
 function makeViews(count = 5, statuses = {}) {
   const blocks = Array.from({ length: count }, (_, i) => ({
     hash: hashOf(i), previousHash: i ? hashOf(i - 1) : '0', difficulty: i ? 2 : 0, time: T0 + i * 2,
-    transactions: i ? [{ isCoinbase: true, outputs: [{ scriptPubKey: i % 2 ? 'pk-minas' : 'pk-lars' }] }] : []
+    nonce: i, transactions: i ? [{ isCoinbase: true, outputs: [{ value: 312500000, scriptPubKey: i % 2 ? 'pk-minas' : 'pk-lars' }] }] : []
   }));
   const blockStatus = blocks.map((b, i) => {
-    const base = { index: i, storedHash: b.hash, computedHash: b.hash, hashMatches: true, meetsTarget: true, linkIntact: true, signaturesValid: true, status: 'valid' };
+    const base = { index: i, fees: 0, storedHash: b.hash, computedHash: b.hash, hashMatches: true, meetsTarget: true, linkIntact: true, signaturesValid: true, status: 'valid' };
     const status = statuses[i];
     if (status === 'hash-mismatch') return { ...base, computedHash: NOW2, hashMatches: false, status };
     if (status === 'link-broken') return { ...base, linkIntact: false, status };
@@ -303,7 +303,12 @@ describe('ChainBand full-hash tooltip', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     const { onSelect } = renderBand();
     const copy = screen.getByRole('button', { name: 'Copy full hash of block 2' });
-    expect(copy.closest('[role="group"]').textContent).toContain('Starts with 00 · prev = hash of #1');
+    const tip = copy.closest('[role="group"]');
+    expect(tip.querySelector('.chain-band-tip-head').textContent).toBe('HashCopy');
+    expect(tip.querySelector('.chain-band-tip-meta')).toBeNull();
+    expect([...tip.querySelectorAll('dt,dd')].map(el => el.textContent)).toEqual([
+      'Nonce', '2', 'Volume incl. coinbase', '3.125', 'Total fees', '0.00'
+    ]);
     expect(tile(2).getAttribute('aria-describedby')).toBe(copy.closest('[role="group"]').id);
     await act(async () => { fireEvent.click(copy); });
     expect(writeText).toHaveBeenCalledWith(hashOf(2));

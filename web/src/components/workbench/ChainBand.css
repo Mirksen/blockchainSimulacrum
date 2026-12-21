@@ -19,7 +19,7 @@
   --chain-band-link-w: 32px;
   /* room above the tiles for their numbers, below them for the full-hash tooltip */
   --chain-band-above: 26px;
-  --chain-band-below: 220px;
+  --chain-band-below: 280px;
   --chain-band-order-size: 22px;
   --chain-band-link-y: calc(var(--chain-band-tile-h) * .49);
   --chain-band-chk-h-tall: 36px;
@@ -258,7 +258,11 @@
 .chain-band-tip-row + .chain-band-tip-row { margin-top: 6px; }
 .chain-band-tip-was, .chain-band-tip-was .chain-band-tip-full, .chain-band-tip-was .chain-band-zero { color: var(--text-3); }
 .chain-band-tip-meta { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--text-3); white-space: nowrap; }
-.chain-band-tip-meta b { color: var(--green); font-weight: 500; }
+.chain-block-facts {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 8px 0 0;
+  font-size: 12px; line-height: 18px; color: var(--text-3);
+}
+.chain-block-facts dd { margin: 0; text-align: right; font-family: var(--mono); color: var(--text); }
 .chain-band-tip-meta b.chain-band-bad { color: var(--red); font-weight: 700; }
 
 .chain-band-copy {
