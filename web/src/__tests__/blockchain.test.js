@@ -69,10 +69,15 @@ describe('default participants', () => {
   });
 });
 describe('created participants', () => {
-  it('gives a created miner the spare color and a created wallet none', () => {
+  it('cycles wallet colors independently of names, renames and miner colors', () => {
     const chain = createBlockchain();
+    const first = chain.addWallet('Fiona').participant;
+    chain.renameParticipant('Fiona', 'Rowan');
     expect(chain.addMiner('Quill').participant.colorKey).toBe('spare');
-    expect(chain.addWallet('Rowan').participant.colorKey).toBe('rowan');
+    const more = ['Violet', 'Hiro', 'Rose', 'Sea', 'Max', 'Ada', 'Sam', 'Fiona'];
+    const keys = more.map(name => chain.addWallet(name).participant.colorKey);
+    expect(first.colorKey).toBe('wallet-1');
+    expect(keys).toEqual(['wallet-2', 'wallet-3', 'wallet-4', 'wallet-5', 'wallet-6', 'wallet-7', 'wallet-8', 'wallet-1']);
   });
   it('gives a created miner an equal share: the average hashpower of the racing miners', () => {
     const chain = createBlockchain();

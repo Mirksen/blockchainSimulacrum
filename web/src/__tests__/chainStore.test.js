@@ -37,6 +37,17 @@ const view = chain => ({
 const roundTrip = chain => deserializeChain(JSON.parse(JSON.stringify(serializeChain(chain))));
 
 describe('chain store', () => {
+  it('colors legacy wallets and keeps their colors through renames and reloads', () => {
+    const chain = createBlockchain();
+    chain.addWallet('Fiona');
+    chain.renameParticipant('Fiona', 'Violet');
+    const saved = serializeChain(chain);
+    saved.participants.at(-1).colorKey = 'fiona';
+    const restored = deserializeChain(saved);
+    expect(restored.getParticipantByName('Violet').colorKey).toBe('wallet-1');
+    expect(restored.addWallet('Hiro').participant.colorKey).toBe('wallet-2');
+    expect(view(roundTrip(restored))).toEqual(view(restored));
+  });
   it('restores blocks, mempool, participants and settings exactly', () => {
     const chain = playedChain();
     const restored = roundTrip(chain);

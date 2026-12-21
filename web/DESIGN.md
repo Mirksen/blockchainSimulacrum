@@ -928,7 +928,7 @@ and validity states are semantic tokens.
 | Text | `--text`, `--text-2`, `--text-3`, `--on-accent` | `#faf8f5`, `#cbc9c6`, `#aaa9ac` |
 | Action | `--blue`, `--blue-bg`, `--blue-line`, `--glow-action`, `--focus` | `#ffac50`; one shared glow for Mine block and New transaction |
 | Status | `--green`, `--amber`, `--red` with `-bg` tints | always paired with text |
-| Miners and wallets | `--hal` (amber), `--dorian` (violet), `--laszlo` (pink), `--spare` (teal, a created miner), `--alice`, `--bob`, `--chris` | fixed per participant at creation, kept through a rename |
+| Miners and wallets | `--hal`, `--dorian`, `--laszlo`, `--spare`, `--sea`, `--rose` (created miners), `--alice`, `--bob`, `--chris`, `--wallet-1` through `--wallet-8` (created wallets) | Wallets cycle independently of miners in creation order. Payment flights take the sender avatar color. Keys survive rename and reload (`lib/walletColors.js`, `paymentFlights.js`; `blockchain.test.js`, `chainStore.test.js`, `minerColors.test.js`; flight color checked visually). |
 | Coach | `--coach`, `--coach-ring`, `--coach-glow` | same accent as the action it points to |
 | Block housing | `--polar-*`, `--seal-*`, `--lamp-*` | shared Polar layers, chalk on dark and slate on light |
 | Proof digits | `--proof-color` | leading zeros, distinct from green validation |
