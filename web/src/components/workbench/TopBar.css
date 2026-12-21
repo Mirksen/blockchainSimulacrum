@@ -21,19 +21,12 @@
 .top-bar-tabs a:hover { background: var(--panel); color: var(--text); }
 .top-bar-tabs a.is-current { color: var(--text); background: var(--panel-2); }
 
-.top-bar-end { position: relative; margin-left: auto; display: flex; align-items: center; gap: var(--s-3); }
-.top-bar.is-compact .top-bar-end { gap: var(--s-2); }
-
-.top-bar-more {
-  width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: var(--r-sm);
-  border: 1px solid var(--line); background: transparent; color: var(--text-2); cursor: pointer;
-}
-.top-bar-more:hover, .top-bar-more[aria-expanded="true"] { background: var(--panel-2); color: var(--text); }
+.top-bar-end { position: relative; margin-left: auto; display: flex; align-items: center; }
 /* Explain mode exists for screens without hover (web/DESIGN.md, "Hints"). */
-.top-bar-explain[aria-pressed="true"] { background: var(--panel-2); color: var(--text); border-color: var(--focus); }
+.top-bar-explain[aria-pressed="true"] { color: var(--focus); }
 @media (hover: hover) and (pointer: fine) { .top-bar-explain:not([aria-pressed="true"]) { display: none; } }
 
-.top-bar a:focus-visible, .top-bar button:focus-visible, .top-bar summary:focus-visible, .top-bar input:focus-visible {
+.top-bar a:focus-visible, .top-bar button:not(.round-button):focus-visible, .top-bar summary:focus-visible, .top-bar input:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 
@@ -96,9 +89,9 @@
 }
 
 .language-switch { font: inherit; cursor: pointer; }
-.language-switch:not(.top-bar-more) { border: 0; background: transparent; padding: 0; color: var(--blue); }
-.language-switch:hover { text-decoration: underline; }
-.top-bar-more.language-switch { font-weight: 600; font-size: 12px; }
+.language-switch:not(.round-button) { border: 0; background: transparent; padding: 0; color: var(--blue); }
+.language-switch:not(.round-button):hover { text-decoration: underline; }
+.round-button.language-switch { font: 600 12px/1 var(--ui); }
 @media (max-width: 359px) {
   .top-bar.is-compact { padding-inline: 8px; gap: 4px; }
   .top-bar.is-compact .top-bar-logo { display: none; }

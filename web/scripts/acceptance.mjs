@@ -133,9 +133,10 @@ try {
   assert.equal(await usageNotice.count(), 0, 'No notice without a token: nothing is shared');
  }
 
- // Home is Panorama, not the course chooser. Open the chooser from the welcome.
+ // Home is Panorama, not the course chooser. The chooser lives in the menu.
  const welcome = page.getByRole('dialog',{name:'Welcome to Panorama'});
- await welcome.getByRole('button',{name:/Choose a starting point/}).click();
+ await welcome.getByRole('button',{name:'Close',exact:true}).click();
+ await menu(page, 'Starting point');
  const question = page.getByRole('region',{name:'Where do you want to start?'});
  await question.waitFor();
  assert.equal(await question.getByRole('heading',{name:'Where do you want to start?',exact:true}).count(), 1);

@@ -40,8 +40,8 @@ vi.mock('../components/workbench/Workbench', async importOriginal => {
   const { Workbench } = await importOriginal();
   return { Workbench: props => <><span data-testid="workbench-coach" hidden>{props.coach?.target ?? 'Free play'}</span><Workbench {...props} /></> };
 });
-vi.mock('../components/workbench/TopBar', () => ({ TopBar: ({ onNavigate }) =>
-  <nav><button onClick={() => onNavigate('hash-lab')}>Hash lab</button>
+vi.mock('../components/workbench/TopBar', () => ({ TopBar: ({ onNavigate, onOpenStart }) =>
+  <nav><button onClick={onOpenStart}>Starting point</button><button onClick={() => onNavigate('hash-lab')}>Hash lab</button>
     <button onClick={() => onNavigate('workbench')}>Workbench</button></nav> }));
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 // The evidence a stubbed screen reports when the test presses its Send evidence button.
@@ -243,7 +243,8 @@ describe('optional missions in App', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError'); });
     render(<App />);
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
-    fireEvent.click(await within(welcome).findByRole('button', { name: /Choose a starting point/ }, LOAD));
+    fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Just let me play/ }));
     expect(startQuestion()).toBeNull();

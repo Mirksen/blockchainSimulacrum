@@ -98,6 +98,22 @@ async function verifyLiveDetails(page, disclosure) {
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
 }
 
+async function checkTools(scope, count) {
+  const boxes = await scope.locator('.round-button:visible').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().toJSON()).sort((a, b) => a.x - b.x));
+  assert.equal(boxes.length, count);
+  assert.ok(boxes.every((box, i) => box.width === 44 && box.height === 44 && box.y === boxes[0].y &&
+    (!i || box.x === boxes[i - 1].right)), 'One aligned row of round controls');
+  const centered = await scope.locator('.theme-button').evaluate(button => {
+    const box = button.getBoundingClientRect();
+    const half = button.querySelector('path');
+    const { left, right } = half.getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+    return getComputedStyle(half).stroke === 'none' && (left === middle || right === middle);
+  });
+  assert.ok(centered, 'The filled half ends at the exact center without a stroke across the diameter');
+}
+
 export async function verifyPanorama(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await isolateNetwork(page);
@@ -109,6 +125,10 @@ export async function verifyPanorama(browser, baseURL, output) {
     await intro.getByRole('heading', { name: 'Who will mine the next block?' }).waitFor();
     const welcomeBlock = intro.locator('.block-assembly');
     await welcomeBlock.waitFor();
+    await checkTools(intro, 3);
+    await intro.locator('.theme-button').click();
+    await checkTools(intro, 3);
+    await intro.locator('.theme-button').click();
     const name = intro.getByRole('textbox', { name: 'Enter your name' });
     const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
     assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
@@ -120,6 +140,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await intro.getByRole('checkbox').check();
     await intro.getByRole('button', { name: 'Close', exact: true }).click();
     const desk = page.locator('.wb-grid');
+    await checkTools(page.locator('.top-bar'), 6);
     const strip = page.locator('.chain-band-cand .filament');
     await strip.waitFor();
     assert.equal(await strip.locator('i').count(), 4);
@@ -403,6 +424,7 @@ export async function verifyPanorama(browser, baseURL, output) {
       await page.setViewportSize({ width, height: 800 });
       await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();
       await page.locator('.pan-name').waitFor();
+      await checkTools(page.locator('.top-bar'), 6);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
       assert.ok(await sealed.evaluate(tile => {

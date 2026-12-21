@@ -30,14 +30,14 @@
 }
 .pan-name span { font-size: 15px; color: var(--text-3); }
 .pan-name:hover { color: var(--blue); }
-.pan-tools, .pan-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.pan-tools { justify-content: flex-end; padding: 10px var(--page-x); }
-.pan-tools button, .pan-buttons button, .pan-x, .pan-target-trigger {
+.pan-tools, .pan-actions { display: flex; align-items: center; }
+.pan-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pan-identity, .pan-buttons button, .pan-target-trigger {
   font: 500 13px var(--ui); padding: 8px 13px; border-radius: 30px; border: 1px solid var(--line-3);
   background: transparent; color: var(--text-2); cursor: pointer;
 }
-.pan-tools button:first-child { color: var(--blue); border-color: var(--blue-line); margin-right: auto; overflow-wrap: anywhere; }
-.pan-tools button:hover, .pan-buttons button:hover, .pan-x:hover, .pan-target-trigger:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
+.pan-identity { color: var(--blue); border-color: var(--blue-line); margin-right: 8px; min-width: 0; max-width: 18ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pan-identity:hover, .pan-buttons button:hover, .pan-target-trigger:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
 .is-panorama .wb-main .wb-grid {
   display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1.15fr) minmax(0,1.12fr) minmax(0,.95fr);
   grid-template-rows: auto; gap: clamp(10px,1.3vw,22px); padding: 18px var(--page-x);
@@ -113,8 +113,7 @@
 .pan-buttons button { min-height: 42px; padding: 0 20px; }
 .pan-buttons button:last-child { background: var(--blue); color: var(--on-accent); font-weight: 600; margin-left: auto; }
 .pan-buttons button:disabled { opacity: .6; }
-.pan-x { position: absolute; top: 12px; right: 12px; z-index: 2; font-size: 20px; }
-.pan-x { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; line-height: 1; }
+.close-button.pan-x { position: absolute; top: 4px; right: 4px; z-index: 2; }
 .pan-inspector { width: min(1120px,100%); display: grid; grid-template-columns: 35% minmax(0,1fr); align-items: center; padding-top: 52px; }
 .pan-inspector .wb-selected { grid-area: auto; min-width: 0; height: auto; }
 .pan-model { position: relative; width: 100%; aspect-ratio: 1; }
@@ -141,8 +140,6 @@
   .is-panorama .wb-grid > .wb-wallets { order: 3; }
   .pan-inspector { display: block; padding: 16px; }
   .pan-model { width: min(100%, 282px); margin: auto; }
-  .pan-tools { gap: 5px; }
-  .pan-tools button { font-size: 12px; padding: 6px 9px; }
   .is-panorama .chain-band-header .chain-band-stats { display: none; }
   .is-panorama .chain-band-header h2 { max-width: 35%; }
   .is-panorama .chain-band-header { flex-wrap: wrap; height: auto; }
@@ -230,21 +227,24 @@
   .is-panorama .next-block-lane .next-block-live { grid-area: 2 / 1 / 3 / -1; }
   .is-panorama .next-block-lane.is-live .next-block-lane-end { grid-row: 1; }
 }
-@media (min-width: 1280px) {
-  .is-panorama .pan-tools { padding-block: 0; }
-  .is-panorama .top-bar { gap: 16px; }
-  .is-panorama .top-bar .pan-tools { margin-left: auto; padding: 0; }
-  .is-panorama .top-bar-end { margin-left: 0; }
-  .is-panorama .wb-main .wb-band { margin-top: 12px; }
+.is-panorama .top-bar { gap: 0; }
+.is-panorama .top-bar-nav { margin-left: 16px; }
+.is-panorama #pan-controls { margin-left: auto; min-width: 0; }
+.is-panorama .top-bar-end { margin-left: 0; }
+.is-panorama .wb-main .wb-band { margin-top: 12px; }
+/* Keep the action row together, including the extra help button on touch. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .is-panorama .top-bar { flex-wrap: wrap; height: auto; padding-block: 4px; }
+  .is-panorama .top-bar-nav { flex: 1 0 calc(100% - 210px); }
 }
-@media (max-width: 510px) {
-  .is-panorama .pan-tools { justify-content: flex-start; }
-  .is-panorama .wb-main:has(.pan-name) .pan-tools button:first-child { display: none; }
-  .is-panorama .pan-tools button { flex: auto; font-size: 11px; padding-inline: 5px; }
+@media (max-width: 767px) {
+  .is-panorama .top-bar.is-compact { display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 0; padding: 4px 6px; height: auto; }
+  .is-panorama #pan-controls, .is-panorama .pan-tools { display: contents; }
+  .is-panorama .top-bar-brand { grid-column: 1 / 3; }
+  .is-panorama .pan-identity { grid-column: 3 / 5; justify-self: end; max-width: 100%; margin-right: 0; }
+  .is-panorama .pan-actions { grid-column: 2; }
+  .is-panorama .top-bar-end { grid-column: 3; }
 }
-
-
-.is-panorama #pan-controls { margin-left: auto; }
 
 @media (max-width: 360px) {
   .is-panorama .wb-main .wb-band { margin-inline: 4px; }

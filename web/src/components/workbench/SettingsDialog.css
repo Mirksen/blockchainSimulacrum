@@ -11,11 +11,7 @@
 .settings-dialog-panel { padding: clamp(16px, 4vw, 28px); display: flex; flex-direction: column; gap: var(--s-3); }
 .settings-dialog-head { display: flex; align-items: center; gap: var(--s-2); }
 .settings-dialog-head h2 { margin: 0; font: 600 24px/1.2 var(--ui); letter-spacing: -.04em; }
-.settings-dialog-close {
-  margin-left: auto; width: 34px; height: 34px; display: grid; place-items: center; padding: 0;
-  border-radius: 50%; border: 1px solid var(--line-3); background: transparent; color: var(--text-2); cursor: pointer;
-}
-.settings-dialog-close:hover { background: var(--panel-2); color: var(--text); }
+.settings-dialog-close { margin-left: auto; }
 .settings-dialog-intro, .settings-dialog-help, .settings-dialog-busy { margin: 0; font-size: 12px; line-height: 17px; color: var(--text-2); }
 .settings-dialog-help { grid-column: 1/-1; }
 .block-time-presets { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-block: 4px; }

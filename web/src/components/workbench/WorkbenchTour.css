@@ -2,6 +2,9 @@
    small card beside it. Neither blocks the page: the ring lets every pointer through and the
    card is non-modal. Above the cards, toasts (40) and the usage notice (50), below the top bar
    menu (60) and dialogs. */
+/* The tour scrolls to the active stop. Do not let late block details pull
+   the viewport back to the previous stop and hide the Start demo button. */
+html:has(.workbench-tour) { overflow-anchor: none; }
 .workbench-tour-ring {
   position: fixed; z-index: 45; box-sizing: border-box; pointer-events: none;
   border-radius: var(--r-lg);

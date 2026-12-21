@@ -942,7 +942,10 @@ and validity states are semantic tokens.
 - **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. The rendered housing supplies block depth; do not add a second CSS bevel.
 - **Contrast:** body text ≥ 4.5:1 in both themes, including text on block
   blocks and on the candidate.
-- **Icons:** inline SVG; no emoji.
+- **Icons:** inline SVG; no emoji. Icon-only close actions use `src/components/CloseButton.jsx`
+  and `RoundButton.css`: a centered cross in a soft 34 px disc on a 44 px target.
+  Keep each contextual accessible name. Review alignment and spacing in both themes
+  at 320 px and desktop; `AppStart.test.jsx` checks the welcome icon.
 
 ## Components
 
@@ -1054,7 +1057,13 @@ looking.
 play the welcome pairs “Who will mine the next block?” and a full-width name
 field with the last sealed block, its display and a sample of its stored hash.
 Use a two-column spread up to 1100 px, with the block below the headline on
-phones. Close dismisses the welcome without mining; Starting point opens the lessons.
+phones. Close dismisses the welcome without mining. Starting point stays in the
+menu, not on the welcome (`AppStart.test.jsx`). The welcome ends its toolbar with
+language, theme and close. Panorama keeps the name in an accent pill, followed by
+settings, restart, sound, theme, language and more, with Explain on touch screens
+(`Panorama.jsx`, `TopBar.jsx`, `Welcome.jsx`). These actions share the close disc.
+`ThemeButton.jsx` fills exactly half the circle without stroking the diameter.
+Check alignment in `scripts/panorama.acceptance.mjs`; review the glyphs in both themes.
 The theme switch changes the whole desk. Don’t show again
 persists locally; the menu can reopen it. Nothing mines on arrival. Check
 `AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.

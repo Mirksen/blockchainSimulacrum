@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './RoundButton.css';
 import { setLanguage, t, useLanguage } from '../i18n.js';
 
 export function LanguageSwitch({ compact = false }) {
@@ -7,7 +8,7 @@ export function LanguageSwitch({ compact = false }) {
   const target = de ? 'en' : 'de';
   const label = t('Switch to {language}', { language: de ? 'English' : 'Deutsch' });
   return <>
-    <button type="button" className={compact ? 'top-bar-more language-switch' : 'language-switch'}
+    <button type="button" className={compact ? 'round-button language-switch' : 'language-switch'}
       aria-label={label} data-hint={t('Change language without restarting the simulation.')} onClick={async () => {
         setFailed(false);
         try { await setLanguage(target); } catch { setFailed(true); }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { t } from '../../i18n.js';
+import { CloseButton } from '../CloseButton';
 import './RecordCelebration.css';
 
 // A short celebration when an accepted block sets a record (web/DESIGN.md, "Record
@@ -115,9 +116,7 @@ export function RecordCelebration({ record, name, onClose, onOpenLeaderboard, du
         </span>
         <span className="record-celebration-actions">
           <button type="button" className="record-celebration-open" onClick={() => { onOpenLeaderboard?.(); onClose?.(); }}>{t('Leaderboard')}</button>
-          <button type="button" className="record-celebration-close" aria-label={t('Close')} onClick={() => onClose?.()}>
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          </button>
+          <CloseButton className="record-celebration-close" aria-label={t('Close')} onClick={() => onClose?.()} />
         </span>
       </div>
     </div>

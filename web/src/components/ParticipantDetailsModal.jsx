@@ -6,12 +6,8 @@ import { WALLET_DERIVATION_PATH } from '../lib/wallet';
 import { Avatar, CopyButton } from './workbench/blockParts';
 import { hint, term } from '../lib/hints/details';
 import { t, locale } from '../i18n.js';
+import { CloseButton } from './CloseButton';
 
-// Wallet and miner colors that have a token in styles/tokens.css.
-
-const CloseIcon = () => (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-);
 // Mined block: a small cube.
 const RewardIcon = () => (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.8l4.8 2.6v5.2L7 12.2 2.2 9.6V4.4z M2.2 4.4L7 7l4.8-2.6M7 7v5.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /></svg>
@@ -101,9 +97,7 @@ export function ParticipantDetailsModal({
                             </span>
                         )}
                     </h2>
-                    <button type="button" className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose}>
-                        <CloseIcon />
-                    </button>
+                    <CloseButton className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose} />
                 </div>
 
                 <div className="details-modal-body">
