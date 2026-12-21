@@ -254,6 +254,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   0%, 83%, 100% { opacity: 0; }
 }
 @keyframes light-lock { 0% { opacity: .35; } 26% { opacity: 1; filter: brightness(1.7); box-shadow: 0 0 7px 2px var(--lamp-flash); } 100% { opacity: .9; } }
-@keyframes dig { 0%, 100% { transform: rotate(-48deg); } 24% { transform: rotate(-73deg); } 63%, 72% { transform: rotate(-4deg); } }
-@keyframes chips { 0%, 58%, 100% { opacity: 0; } 60% { transform: translateY(3px); opacity: 1; } 95% { transform: translateY(-4px); } }
+/* At impact the tip (11, 18) lands in the ore at y=14.23, above the floor at 15. */
+@keyframes dig { 0%, 100% { transform: rotate(-48deg); } 24% { transform: rotate(-73deg); } 63%, 72% { transform: rotate(-24deg); } }
+@keyframes chips { 0%, 62%, 100% { opacity: 0; } 63% { transform: translateY(3px); opacity: 1; } 95% { transform: translateY(-4px); } }
 @keyframes raise { from { transform: translateY(6px); } 65% { transform: translateY(-1px); } }
