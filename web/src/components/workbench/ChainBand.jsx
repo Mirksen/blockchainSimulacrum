@@ -337,7 +337,8 @@ export function ChainBand({
   useEffect(() => {
     const el = scrollRef.current;
     if (pinned || !el || typeof ResizeObserver !== 'function') return undefined;
-    const observer = new ResizeObserver(() => { if (atEnd.current) toEnd(false); });
+    // The edge fade follows the scroll position: scroll after delivery, not inside WebKit's resize loop.
+    const observer = new ResizeObserver(() => { if (atEnd.current) requestAnimationFrame(() => toEnd(false)); });
     observer.observe(el);
     return () => observer.disconnect();
   }, [pinned]);
