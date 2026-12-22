@@ -163,15 +163,15 @@ for fun: nothing is at stake", not "Back this miner".
   the workbench and need a screen with nothing else on it.
 - Hash lab and Chain lab stay separate tools.
 - Both labs use the [stage frame](#stage-frame). Hash lab offers **Text** and
-  **Block header**. Chain lab offers six experiments: **Repair a chain**,
+  **Block header**. Chain lab offers six experiments: **Change the past**,
   **Competing branches**, **Prove a payment**, **Two nodes**, **Double spend** and
   **Sign a payment**.
-- **Repair a chain** shows three housings joined by their links. Each caption
+- **Change the past** shows three housings joined by their links. Each caption
   names the state: sealed, hash mismatch, broken link, or built on a broken block.
   A press opens the block in the inspector with its checks, nonce, stored hash and
   80 header bytes. One card per block holds the data and **Re-mine Block N**; the
   first broken block has the filled action. Re-mining starts at nonce 0, so an
-  invalid nonce never blocks the repair (`ChainLab.test.jsx`).
+  invalid nonce never blocks re-mining (`ChainLab.test.jsx`).
 - **Competing branches** has Competition and Rewrite history scenarios, a
   nominal hash-power split and one fork picture. The shared prefix is drawn once
   and both paths remain visible after a switch; a check identifies the selected
@@ -700,7 +700,7 @@ uses fixtures for populated records.
 - **Starts collapsed for free play.** The learner can expand it at any
   time; the browser remembers the expanded or collapsed state. With the
   rail collapsed, Hash lab and Chain lab open without the mission lesson;
-  tasks, XP and coach marks stay hidden. The entry is labelled Missions in
+  tasks, XP and coach marks stay hidden (Basics marks its own next step). The entry is labelled Missions in
   the 56 px desktop rail, or shown as a neutral Missions bar on smaller
   screens. On smaller screens, Hide missions returns to free play; closing
   the task sheet alone keeps guidance enabled. Opening or closing missions
@@ -774,8 +774,8 @@ the fork mission. A learner who finished the old track finds them open.
 Six scenes answer, in this order, the questions a newcomer has before any
 block makes sense (Mirko, 2026-11-16). Each scene is one screen with one
 idea, one thing to do and one sentence to keep; the sentence appears as
-"What you learned" once the scene is done, with Continue as the filled
-action.
+"What you learned" once the scene is done, with the way on ("Next: Sealed
+pages") as the filled action.
 
 | Scene | Question | The picture |
 |---|---|---|
@@ -784,7 +784,7 @@ action.
 | One letter, everything changes | Can a change hide? | Two fingerprints and a counter of differing characters |
 | Guess a fingerprint | Why does finding one take trying? | A 16-sided die: each new text is a fresh roll |
 | Why would anyone guess? | What is the guessing for? | A draw that picks who writes the next page; the roll is the postage |
-| Sealed pages | Why chain, and why work? | Seals that break forward; repair with and without guessing |
+| Sealed pages | Why chain, and why work? | Seals that break forward; re-sealing with and without guessing |
 
 - **A hash is first a picture.** To someone who has never seen one, every
   hex string looks the same, so the fingerprint is drawn from the hash and
@@ -792,11 +792,18 @@ action.
 - **A seal carries its stored fingerprint.** Take a fingerprint and the Block
   card use the same print as Sealed pages. Hash and Previous keep the full
   values. Sealed pages and the page challenge draw one notebook as three linked
-  housings with live SVG prints (`SealChain.jsx`), the same picture as Repair a chain. A
+  housings with live SVG prints (`SealChain.jsx`), the same picture as Change the past. A
   mismatched seal lifts. Dependent pages keep their seals until a new
   predecessor makes their own reference stale; then the link breaks. The caption
   under each housing says so in words.
-- **Replay explains one committed repair.** Only replaced seals move, in order.
+- **A forged copy is never called valid.** Nobody repairs old pages in Bitcoin; only a
+  forger would re-seal them. So the scene says **Re-seal**, the pill says "Fits only in
+  your copy", and **Would Bitcoin accept this?** sets the learner's page beside everyone
+  else's, directly under the stage: No, every computer checks for itself and stays with
+  the valid chain that holds the most work. The card stays while the text is edited again,
+  so the fields never jump. The takeaway repeats the point. Elsewhere the product says
+  "re-mine" or "valid again", not "repair" (`SealedPagesScene.jsx`, `BasicsCourse.test.jsx`).
+- **Replay explains one committed re-sealing.** Only replaced seals move, in order.
   Seeking, pausing and slowing down never advance a mission.
   Replay and details show the same step. Reduced motion starts at the result
   and allows manual steps. The work bars compare the same edits against the
@@ -823,9 +830,18 @@ action.
 - An explicit navigation action selects the scene. The result remains on screen
   when a mission completes. **Show me** opens the active scene and focuses its
   control after the scene loads. Step labels occupy space alongside the ring.
-  In guided mode **Continue** passes over skipped scenes. Free play offers a
-  quiet next action without awarding progress. The recap may warm the next
-  guided Hash lab when data saving is off.
+  In guided mode the way on passes over skipped scenes. The recap may warm the
+  next guided Hash lab when data saving is off.
+- **One bar says how it goes on** (Mirko, 2026-12-22). It sits at the foot of every
+  scene and stays in view on a desktop; on a phone it does so once the scene is done.
+  In free play it names the current step ("Step 2 of 3") beside a quiet Next scene.
+  With an open question it holds **Answer the question**, which focuses the first
+  answer. A finished scene fills it with "What you learned" and the glowing way on,
+  which pulses three times when the scene was finished just now and rests with reduced
+  motion. Finished task buttons turn quiet, so it is the only filled action.
+- **Free play shows the way too.** The scene follows the mission steps for this visit
+  only: a coach ring marks a next control that is not a filled button, and the stepper
+  ticks finished scenes. Nothing is saved and no XP is awarded (`BasicsCourse.jsx`).
 - In the copy exercise the ledger rejects the second payment. The learner sees
   this as a successful prevention and can continue immediately. In the next
   scene the live hash changes with every edit. **Use this text** saves the

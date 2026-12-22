@@ -196,7 +196,7 @@ describe('ChainBand tiles and selection', () => {
     expect(mining.className).toContain('is-mining');
     expect(within(mining).getByText('148', { selector: '.chain-band-tile-by b' })).toBeTruthy();
     rerender(<ChainBand views={views} candidate={{ index: 5, txCount: 2, state: 'paused' }} keyFigures={keyFigures} />);
-    expect(screen.getByRole('group', { name: /paused while the chain is invalid/ }).textContent).toContain('Repair below');
+    expect(screen.getByRole('group', { name: /paused while the chain is invalid/ }).textContent).toContain('Continue below');
   });
 });
 

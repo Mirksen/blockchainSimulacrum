@@ -121,6 +121,9 @@ describe('PageChallenge', () => {
     expect(sheets.every(sheet => sheet.dataset.check === 'fits')).toBe(true);
     expect(stage()[2].querySelector('.stage-link[data-broken="true"]')).toBeNull();
 
+    // The way on is the one filled action; another round stays quiet.
+    expect([...document.querySelectorAll('.btn-emphasized')].map(node => node.textContent)).toEqual(['See the recap']);
+    expect(screen.getByRole('link', { name: 'See the recap' }).getAttribute('href')).toBe('#/basics/bridge');
     fireEvent.click(button('Try again'));
     expect(seals()).toEqual(initial);
     expect(links()).toEqual(initial.slice(0, 2));

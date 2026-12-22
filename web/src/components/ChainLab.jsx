@@ -23,7 +23,7 @@ import './ChainLab.css';
 
 // The tab names the experiment; its stage asks the question.
 const EXPERIMENTS = [
-  { id: 'repair', get name() { return t('Repair a chain'); } },
+  { id: 'repair', get name() { return t('Change the past'); } },
   { id: 'fork', get name() { return t('Competing branches'); } },
   { id: 'merkle', get name() { return t('Prove a payment'); } },
   { id: 'nodes', get name() { return t('Two nodes'); } },
@@ -249,7 +249,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
       </li>)}
     </ol>
     <details className="stage-notes"><summary>{t('How this model works')}</summary>
-      <p>{t('Each hash must start with 0. Re-mining searches nonces from zero, up to {limit} of them, and replaces only this block. The next link then needs repair.', { limit: SEARCH_LIMIT.toLocaleString(locale()) })}</p>
+      <p>{t('Each hash must start with 0. Re-mining searches nonces from zero, up to {limit} of them, and replaces only this block. The next link then no longer matches.', { limit: SEARCH_LIMIT.toLocaleString(locale()) })}</p>
       <p>{t('This toy chain checks hashes, links and proof of work. Passing these checks does not validate signatures, balances or network agreement. Your simulator stays unchanged.')}</p>
     </details>
     {opened && <RepairInspector {...opened} block={blocks[opened.index]} check={checks[opened.index]} lifted={!!displays[opened.index].lifted}

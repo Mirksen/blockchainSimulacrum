@@ -1,6 +1,10 @@
 /* Basics course (BasicsCourse.jsx, scenes/, PageChallenge.jsx). The frame comes from
    Stage.css; here is only what a scene draws on its stage. */
-.basics { --basics-fp-ink: var(--red); }
+.basics {
+  --basics-fp-ink: var(--red);
+  --glow-next: 0 0 0 4px var(--blue-bg), 0 0 26px var(--blue-line);
+  --glow-next-peak: 0 0 0 9px var(--blue-bg), 0 0 46px var(--blue);
+}
 
 /* ---------- six numbered steps: the title of every scene where it fits, else only the open one ---------- */
 .basics-stepper ol { display: flex; gap: 2px; width: max-content; max-width: 100%; margin: 0; padding: 3px; list-style: none; border-radius: 24px; background: var(--panel-2); }
@@ -213,12 +217,36 @@
 .basics-words td { font-size: clamp(16px, 1.4cqi, 20px); color: var(--text-2); }
 .basics-words td:last-child { color: var(--text); font-weight: 650; }
 
-/* ---------- result and next step ---------- */
-.basics-result { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 24px; border-color: var(--green-line); background: var(--green-bg); }
-.stage-view .basics-result h3 { flex: 0 0 auto; color: var(--green); }
-.basics-result p { flex: 1 1 340px; color: var(--text); max-width: 90ch; }
+/* ---------- the way on: one bar at the foot of every scene, always in view on a desktop ---------- */
+.basics-next {
+  position: sticky; bottom: 12px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px 28px;
+  padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 36px; background: var(--panel-2); color: var(--text-2);
+  box-shadow: 0 10px 26px 6px var(--bg);
+}
+.basics-next p { margin: 0; text-wrap: pretty; }
+.basics-next b { margin-right: 8px; color: var(--text); font-weight: 650; }
+.basics-next .btn { flex: none; }
+.basics-next .btn-emphasized { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-left: auto; padding-inline: 24px 20px; box-shadow: var(--glow-next); }
+.basics-next.is-ready { color: var(--text); font-weight: 600; }
+.basics-next.is-done { border-color: var(--green-line); background: linear-gradient(var(--green-bg), var(--green-bg)), var(--panel-2); color: var(--text); }
+.basics-next.is-done > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 24px; }
+.stage-view .basics-next h3 { margin: 0; color: var(--green); font: 600 18px/1.3 var(--ui); letter-spacing: -.03em; }
+.basics-next.is-done p { max-width: 96ch; font-size: 14px; }
 .basics-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.basics-foot:empty { display: none; }
+
+/* ---------- 6: a forged copy beside everyone else's ---------- */
+.basics-others { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
+.basics-others dl { display: grid; gap: 6px; margin: 0; }
+.basics-others dl > div { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 8px 12px; border-radius: 12px; background: var(--panel-3); }
+.basics-others dt { color: var(--text-2); }
+.basics-others dd { margin: 0; font-weight: 600; }
+.basics-others dl > div:first-child dd { color: var(--amber); }
+.basics-others > div { display: grid; gap: 8px; }
+.basics-others p { max-width: 96ch; }
+@container stage-view (min-width: 1000px) {
+  .basics-others { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 28px; align-items: start; }
+  .basics-others h3 { grid-column: 1 / -1; }
+}
 
 @container stage-view (max-width: 900px) {
   .basics-readout { flex-wrap: wrap; }
@@ -242,7 +270,13 @@
   .basics-words :is(tbody, thead) { grid-template-columns: minmax(0, 1fr); }
   .basics-words thead tr:nth-child(2) { display: none; }
   .basics-words :is(th, td) { padding: 9px 4px; }
-  .basics-foot .btn, .basics-result .btn { width: 100%; }
+  .basics-foot .btn { width: 100%; }
+  .basics-next { flex-direction: column; align-items: stretch; padding: 12px 14px; border-radius: 22px; }
+  .basics-next:not(.is-done, .is-ready) { position: static; }
+  .basics-next.is-done > div { grid-template-columns: minmax(0, 1fr); }
+  .basics-next .btn-emphasized { width: 100%; margin: 0; }
+  .basics-others dl > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .basics-others dt { grid-column: 1 / -1; }
 }
 @media (max-height: 780px) {
   @container copy (min-width: 760px) {
@@ -251,6 +285,10 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .basics-next.is-arriving { animation: basics-next-in .32s ease-out; }
+  .basics-next.is-arriving .btn-emphasized { animation: basics-next-glow 1.1s ease-in-out .2s 3; }
+  @keyframes basics-next-in { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes basics-next-glow { 50% { box-shadow: var(--glow-next-peak); } }
   .basics-chip.is-new { animation: basics-chip-in .32s ease-out both; }
   .basics-die svg { animation: basics-die-in .28s ease-out; }
   .seal-work-row i { transition: width .3s ease-out; }

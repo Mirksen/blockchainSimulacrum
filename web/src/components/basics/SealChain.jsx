@@ -40,12 +40,12 @@ function Playback({ replay }) {
       <button type="button" className="btn" onClick={toggle}>
         {running ? t('Pause') : step === count ? t('Replay') : motion ? t('Resume') : t('Next step')}
       </button>
-      <input aria-label={t('Repair step')} type="range" min="0" max={count} value={step}
-        aria-valuetext={step ? t('Re-sealed page {p0}', { p0: last + 1 }) : t('Before repair')}
+      <input aria-label={t('Re-sealing step')} type="range" min="0" max={count} value={step}
+        aria-valuetext={step ? t('Re-sealed page {p0}', { p0: last + 1 }) : t('Before re-sealing')}
         onChange={event => seek(Number(event.target.value))}/>
       {motion && <button type="button" className="btn" aria-pressed={slow} onClick={() => setSlow(!slow)}>{t('Slow motion')}</button>}
     </div>
-    <p aria-live="polite">{t('Repair replay ·')} {step} {t('of')} {count}. {summary}</p>
+    <p aria-live="polite">{t('Replay ·')} {step} {t('of')} {count}. {summary}</p>
     {oldLink && <p className="seal-difference">
       {t('Stored')} <code>{short(shown[next].previous)}</code> {t('≠ new')} <code>{short(shown[next - 1].seal)}</code>
     </p>}

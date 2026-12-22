@@ -26,7 +26,7 @@ describe('seal picture', () => {
     expect(stamps()).toEqual(initial);
     expect(chain().getAllByText('Seal no longer fits')).toHaveLength(1);
     expect(chain().getAllByText('Earlier page broken')).toHaveLength(1);
-    click('Repair');
+    click('Re-seal');
     expect(stamps()).toEqual(initial);
     advance();
     expect(stamps()[0]).toBe(initial[0]);
@@ -60,9 +60,9 @@ describe('seal picture', () => {
     const events = vi.fn();
     render(<SealedPagesScene head={() => null} onEvent={events} />);
     edit(1, 'First revision');
-    click('Repair');
+    click('Re-seal');
     edit(3, 'Last revision');
-    click('Repair');
+    click('Re-seal');
     const final = stamps();
     expect(chain().getAllByText('Re-sealed')).toHaveLength(1);
     expect(chain().getByRole('slider').value).toBe('1');
@@ -81,8 +81,8 @@ describe('seal picture', () => {
     expect(chain().getByRole('slider').value).toBe('0');
     click('Next step');
     expect(chain().getByRole('slider').value).toBe('1');
-    click('Repair');
-    expect(screen.queryByRole('region', { name: 'Repair work' })).toBeNull();
+    click('Re-seal');
+    expect(screen.queryByRole('region', { name: 'Work to re-seal' })).toBeNull();
     expect(screen.queryByRole('slider')).toBeNull();
   });
 });

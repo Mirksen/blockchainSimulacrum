@@ -68,7 +68,7 @@ function minedAt(seconds) {
 // What an edit of this transaction will do, before the learner makes it.
 function editConsequence(tx) {
   if (tx?.from != null) return t('Signed by its sender: any change breaks the signature, and re-mining cannot fix that.');
-  if (tx?.spentIn != null) return t('Block #{n} spends this coin. Your edit changes its ID, so block #{n} no longer finds it. Only Undo repairs that.', { n: tx.spentIn });
+  if (tx?.spentIn != null) return t('Block #{n} spends this coin. Your edit changes its ID, so block #{n} no longer finds it. Only Undo fixes that.', { n: tx.spentIn });
   if (tx?.spentIn === null) return t('Waiting payments already spend this reward. Your edit changes its ID, so they become invalid until you undo it.');
   return t('This mining reward is still unspent. You can reduce it and re-mine the block because the coinbase needs no sender signature. Claiming more than the new coins plus fees is invalid.');
 }
@@ -288,10 +288,10 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
         {lastRow}
       </dl>
       {kind === 'signature-invalid' && (
-        <p className="selected-block-note" role="note">{t('Re-mining fixes the hash, not the signature. Undo the edit to repair.')}</p>
+        <p className="selected-block-note" role="note">{t('Re-mining fixes the hash, not the signature. Undo the edit.')}</p>
       )}
       {kind === 'transaction-invalid' && (
-        <p className="selected-block-note" role="note">{issueText(check.issue?.reason, block.index)} {t('Undo the edit to repair.')}</p>
+        <p className="selected-block-note" role="note">{issueText(check.issue?.reason, block.index)} {t('Undo the edit.')}</p>
       )}
       {editorOpen ? (
         <TamperEditor key={block.index} block={{ ...block, transactions }}

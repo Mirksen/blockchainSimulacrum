@@ -59,7 +59,7 @@ describe('ChainLab interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Prove a payment', exact: true }));
     fireEvent.click(screen.getByRole('button', { name: /^Tx 5 / }));
     expect(progress.step).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Repair a chain', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change the past', exact: true }));
     expect(progress.step).toBe(1);
     expect(screen.getByLabelText('Block 1 data').value).toBe('Edited fixture record');
   });
@@ -73,7 +73,7 @@ describe('ChainLab interaction', () => {
     expect(onLessonEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'merkle_checked' }));
     onLessonEvent.mockClear();
     // Leaving the mission's experiment reports the switch, and the Merkle proof withdraws its evidence.
-    fireEvent.click(screen.getByRole('button', { name: 'Repair a chain', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change the past', exact: true }));
     expect(onLessonEvent.mock.calls.map(([event]) => event.type)).toEqual(['fork_reset', 'lesson_reset']);
     onLessonEvent.mockClear();
     fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'Edited fixture record' } });
@@ -150,7 +150,7 @@ describe('ChainLab interaction', () => {
     if (action === 'unmount') view.unmount();
     expect(signal.aborted).toBe(true);
     await act(async () => { resolve({ status: 'found', attempts: 1, block: { ...sampleChain()[0], data: 'Stale result' } }); });
-    if (action === 'switch') fireEvent.click(screen.getByRole('button', { name: 'Repair a chain', exact: true }));
+    if (action === 'switch') fireEvent.click(screen.getByRole('button', { name: 'Change the past', exact: true }));
     if (action === 'unmount') expect(screen.queryByRole('status')).toBeNull();
     else expect(screen.getByLabelText('Block 1 data').value).not.toBe('Stale result');
   });

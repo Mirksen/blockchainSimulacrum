@@ -131,13 +131,13 @@ export const MISSIONS = freeze([
     id: 'sealed-pages', get title() { return t('Sealed pages'); }, chapter: 'basics', view: 'basics',
     steps: [
       { id: 'break-seal', get coach() { return t('break seal'); }, get text() { return t('With Guessing off, change the text on page 1. Which seal stops fitting?'); }, target: 'basics.page-1' },
-      { id: 'repair-free', get coach() { return t('repair free'); }, get text() { return t('Repair with Guessing still off. Count the tries.'); }, target: 'basics.repair' },
-      { id: 'repair-work', get coach() { return t('repair work'); }, get text() { return t('Set Guessing to 3 zeros, change page 1, then choose Repair.'); }, target: 'basics.repair' }
+      { id: 'repair-free', get coach() { return t('re-seal free'); }, get text() { return t('Re-seal with Guessing still off. Count the tries.'); }, target: 'basics.repair' },
+      { id: 'repair-work', get coach() { return t('re-seal work'); }, get text() { return t('Set Guessing to 3 zeros, change page 1, then choose Re-seal.'); }, target: 'basics.repair' }
     ],
     get hint() { return t('Every seal includes the seal of the page before it, so a change travels forward.'); },
     result: {
-      get plain() { return t('An edit breaks the chain until someone replaces the seals. Guessing (proof of work) makes that expensive: the changed page and all later ones need new seals. In Bitcoin, others keep adding pages meanwhile.'); },
-      get technical() { return t('A hash chain alone is tamper-evident but cheap to recompute. Proof of work makes rewriting cost the work of every later block again.'); }
+      get plain() { return t('Nobody repairs pages in Bitcoin. Only a forger would re-seal them, and guessing (proof of work) makes that expensive: the changed page and all later ones. Everyone checks for themselves and stays with the valid chain that holds the most work.'); },
+      get technical() { return t('A hash chain alone is cheap to recompute. Proof of work makes rewriting cost the work of every later block again. Nodes check for themselves and stay with the valid chain that holds the most work.'); }
     },
     reward: { xp: 30, get badge() { return t('Basics'); } }
   },
@@ -177,7 +177,7 @@ export const MISSIONS = freeze([
         target: 'chain-lab.block-1'
       },
       {
-        id: 'repair-chain', get coach() { return t('repair chain'); },
+        id: 'repair-chain', get coach() { return t('re-mine blocks'); },
         text: {
           get plain() { return t('Keep the change, then re-mine Blocks 1, 2 and 3 in order: each needs a new lucky number.'); },
           get technical() { return t('Keep your edit, then re-mine Blocks 1, 2 and 3 in order.'); }
@@ -190,8 +190,8 @@ export const MISSIONS = freeze([
       get technical() { return t('Each re-mine changes a hash, so the next block’s link breaks until you re-mine that block too.'); }
     },
     result: {
-      get plain() { return t('The same lesson as Sealed pages, now with real block headers: a change breaks the chain, and the repair has to be paid block by block. This toy chain shows links and work, not signatures or a network.'); },
-      get technical() { return t('Changing an earlier block invalidates the chain. Repairing its hash changes what the next block must link to, so the repair travels forward. This toy chain shows links and work, not signatures or network consensus.'); }
+      get plain() { return t('The same lesson as Sealed pages, now with real block headers: a change breaks the chain, and hiding it has to be paid block by block. This toy chain shows links and work, not signatures or a network.'); },
+      get technical() { return t('Changing an earlier block invalidates the chain. Re-mining it changes what the next block must link to, so the work travels forward. This toy chain shows links and work, not signatures or network consensus.'); }
     },
     reward: { xp: 60, get badge() { return t('Chain mender'); } }
   },
@@ -392,8 +392,8 @@ export const MISSIONS = freeze([
       { id: 'redo-work', get coach() { return t('redo work'); }, get text() { return t('Choose Test proof of work anyway. See the signature stay invalid after re-mining.'); }, target: 'workbench.signature-test' }
     ],
     hint: {
-      get plain() { return t('Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining repairs the hash, but only the sender’s key can sign the changed payment. Undo starts over.'); },
-      get technical() { return t('Use the newest block, so there are no later blocks to repair. Choose a transfer, not the coinbase. Re-mining can repair its hash, but only the sender’s key can sign the changed payment. Undo starts over.'); }
+      get plain() { return t('Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining fixes the hash, but only the sender’s key can sign the changed payment. Undo starts over.'); },
+      get technical() { return t('Use the newest block, so there are no later blocks to re-mine. Choose a transfer, not the coinbase. Re-mining can fix its hash, but only the sender’s key can sign the changed payment. Undo starts over.'); }
     },
     get result() { return t('Every stored hash meets its target and every link matches, yet the signed payment is invalid. Proof of work can be redone; the sender’s signature cannot be reused for a changed amount. This is a local experiment with virtual coins, not a network attack.'); },
     reward: { xp: 80, get badge() { return t('Signature checker'); } }

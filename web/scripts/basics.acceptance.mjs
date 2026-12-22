@@ -93,8 +93,14 @@ export async function verifyBasics(browser, baseURL, output) {
         await page.evaluate(() => scrollTo(0, 0));
         await page.screenshot({ path: join(output, `basics-${index + 1}-${theme}-${width}.png`), fullPage: true });
         if (SCENES[index].id === 'sealed-pages') {
-          await button('Repair').click();
-          const step = page.getByRole('slider', { name: 'Repair step' });
+          await button('Re-seal').click();
+          // The forged copy is never called valid, and Bitcoin's answer stands above the pages.
+          await page.locator('.stage-pill').filter({ hasText: 'Fits only in your copy' }).waitFor();
+          const answer = page.getByRole('region', { name: 'Would Bitcoin accept this?' });
+          await answer.getByText(/Only a forger would re-seal them/).waitFor();
+          assert.ok((await answer.boundingBox()).y < (await page.locator('.basics-pages').boundingBox()).y);
+          await page.screenshot({ path: join(output, `basics-forged-${theme}-${width}.png`), fullPage: true });
+          const step = page.getByRole('slider', { name: 'Re-sealing step' });
           assert.equal(await step.inputValue(), '3', 'Reduced motion starts at the result');
           await step.press('Home');
           await step.press('ArrowRight');
@@ -102,7 +108,7 @@ export async function verifyBasics(browser, baseURL, output) {
           const drawn = await page.locator('.seal-chain .stage-trace > li').evaluateAll(items => items.map(item => item.dataset.seal));
           assert.deepEqual(drawn, await page.locator('.basics-page').evaluateAll(cards => cards.map(card => card.querySelectorAll('.basics-seal code')[2].title)));
           await button('Show result').click();
-          await page.getByRole('region', { name: 'Repair work' }).getByRole('button', { name: '2 zeros' }).click();
+          await page.getByRole('region', { name: 'Work to re-seal' }).getByRole('button', { name: '2 zeros' }).click();
           assert.equal(await page.getByRole('radio', { name: 'off', exact: true }).isChecked(), true, 'Comparing leaves the notebook alone');
         }
         if (SCENES[index].id === 'change-fingerprint' && width === 1440) {
@@ -152,6 +158,21 @@ export async function verifyBasics(browser, baseURL, output) {
     assert.equal(await challenge.getByLabel('Page 1', { exact: true }).isChecked(), false);
     await challenge.getByRole('link', { name: 'Back to Sealed pages' }).click();
     await page.getByRole('heading', { name: 'Sealed pages', exact: true }).waitFor();
+    // Finishing a scene in free play lights the way on, in view, as the only filled action.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await settle(page);
+    await page.getByRole('button', { name: /^Scene 5: / }).click();
+    await page.getByText('Step 1 of', { exact: false }).waitFor();
+    for (let draw = 1; draw <= 3; draw++) await button('Run the draw').click();
+    const way = page.getByRole('button', { name: `Next: ${SCENES[5].title}` });
+    await way.waitFor();
+    assert.deepEqual(await page.locator('.basics .btn-emphasized:visible').allInnerTexts(), [`Next: ${SCENES[5].title}`]);
+    const place = await way.boundingBox();
+    assert.ok(place.y >= 0 && place.y + place.height <= 900, 'The way on is in view');
+    assert.match(await steps.nth(4).getAttribute('aria-label'), /, done$/);
+    await page.screenshot({ path: join(output, 'basics-way-on-1440.png') });
+    await way.click();
+    await page.getByRole('heading', { level: 2, name: SCENES[5].title, exact: true }).waitFor();
     // Free play in the course leaves the missions untouched.
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed), []);
 
@@ -177,7 +198,7 @@ export async function verifyBasics(browser, baseURL, output) {
     await button('Send coin to Bob').click();
     await button('Send same coin to Carol').click();
     await applyIdea(page, 'copy-problem');
-    await page.getByRole('region', { name: 'What you learned' }).getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('region', { name: 'What you learned' }).getByRole('button', { name: `Next: ${SCENES[3].title}` }).click();
     const next = page.getByRole('heading', { level: 2, name: SCENES[3].title, exact: true });
     await next.waitFor();
     assert.equal(await page.locator('.basics-step[aria-current="step"]').getAttribute('aria-label'),

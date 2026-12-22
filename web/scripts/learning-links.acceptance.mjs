@@ -113,8 +113,8 @@ export async function verifyLearningLinks(browser, baseURL, output) {
     await applyIdea(page, 'copy-problem');
     await page.waitForLoadState('networkidle');
     if (process.env.EXPECT_POSTHOG === '1') assert.deepEqual(starts(), ['copy-problem']);
-    const box = await button('Continue').boundingBox();
-    assert.ok(box.y >= 0 && box.y + box.height <= 844, 'Continue is in view after rejecting the duplicate');
+    const box = await page.getByRole('button', { name: /^Next: / }).boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 844, 'The way on is in view after rejecting the duplicate');
     await page.screenshot({ path: join(output, 'copy-stopped-390.png') });
     await page.locator('.mission-rail-bar:visible').click();
     await button('Show me').click();
