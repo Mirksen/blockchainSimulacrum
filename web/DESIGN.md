@@ -490,6 +490,8 @@ decision, 2026-10-27):
     miners and the requested time less the repeat pause to set compact header bits.
     Limit changes to 16× either way. Leading zeros are a necessary condition, not
     the entire target (`lib/miningTarget.js`, `KeyFigures.jsx`, `chainRules.test.js`).
+    Every adjustment leaves a note and a mark, also when the count of zeros stays: it
+    names the average attempts per block before and after (Mirko, 2026-12-22).
   - **Reward:** exact to the satoshi without trailing zeros, with the next halving as a
     countdown: "reward 1.5625 → 0.78125 in 3 blocks".
   - **On the detailed chain:** each measured tile ends in a thin pace bar (its time against the target,

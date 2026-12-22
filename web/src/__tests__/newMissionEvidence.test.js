@@ -152,6 +152,12 @@ describe('new missions use real results', () => {
     expect(ofType(take(), 'difficulty_changed')).toEqual([{ type: 'difficulty_changed', direction: 'up' }]);
   });
 
+  it('counts an automatic adjustment that keeps the count of zeros, with its direction', () => {
+    const change = { type: 'difficulty-changed', from: 4, to: 4, source: 'auto' };
+    expect(evidenceOf({ ...change, harder: true }, null)).toEqual([{ type: 'difficulty_changed', direction: 'up' }]);
+    expect(evidenceOf({ ...change, harder: false }, null)).toEqual([{ type: 'difficulty_changed', direction: 'down' }]);
+  });
+
   it('keeps all nine old completions of a version 1 save and restarts new runtime evidence on reload', () => {
     // The track as version 1 stored it, before the Basics course and the move of Change the past.
     const old = ['change-fingerprint', 'earn-proof-of-work', 'send-first-coin', 'win-mining-race', 'change-the-past',

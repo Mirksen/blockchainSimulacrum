@@ -8,6 +8,9 @@ export const CHECK_EVERY = 10;
 export const FASTER_THAN = 0.7;
 export const SLOWER_THAN = 1.5;
 
+/** Whether a recorded adjustment made mining harder: a lower target (smaller bits), or, in a save without bits, more zeros. */
+export const isHarder = ({ from, to, fromBits, toBits }) => (toBits ? toBits < fromBits : to > from);
+
 /** The band of average block times that keeps the difficulty, in seconds. */
 export function paceBand(targetSeconds) {
   return { low: targetSeconds * FASTER_THAN, high: targetSeconds * SLOWER_THAN };

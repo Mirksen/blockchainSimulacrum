@@ -26,7 +26,7 @@ export function keyFiguresOf({ blocks, difficulty, blockReward, nextBlock, halvi
 const subsidyOf = block => (Number.isFinite(block?.subsidy) ? block.subsidy / 1e8 : null);
 
 // Where the rules changed along the chain, keyed by the first block they apply to:
-// a new difficulty (from a check or set by the learner) and a halved reward. A
+// a new target (from a check, often with the same zeros, or set by the learner) and a halved reward. A
 // difficulty changed after the newest block shows on the candidate, `height + 1`.
 // A change counts as the check's when the block at the check height records it as its
 // `retarget` (acceptBlock in lib/blockchain.js), whatever the target block time is now.
@@ -40,14 +40,15 @@ export function chainEventsOf({ blocks, difficulty }) {
     const before = blocks[index - 1];
     const block = blocks[index];
     const to = block ? block.difficulty : difficulty;
-    if (index > 1 && Number.isFinite(before?.difficulty) && Number.isFinite(to) && to > 0 && before.difficulty > 0 && to !== before.difficulty) {
+    const byCheck = !!before?.retarget && before.retarget.from === before.difficulty && before.retarget.to === to;
+    if (index > 1 && Number.isFinite(before?.difficulty) && Number.isFinite(to) && to > 0 && before.difficulty > 0 && (byCheck || to !== before.difficulty)) {
       const checked = index - 1;
-      const byCheck = before.retarget?.from === before.difficulty && before.retarget.to === to;
       const start = checkWindowStart(checked);
       const recorded = byCheck && Number.isFinite(before.retarget.seconds) && Number.isFinite(before.retarget.targetSeconds);
       const seconds = recorded ? before.retarget.seconds : averagePace(blocks, start, checked);
       add(index, byCheck
-        ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, ...(before.retarget.measured && { measured: true }), window: { first: start + 1, last: checked, seconds },
+        ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, ...(before.retarget.measured && { measured: true }),
+          ...(before.retarget.toBits && { fromBits: before.retarget.fromBits, toBits: before.retarget.toBits }), window: { first: start + 1, last: checked, seconds },
           ...(recorded ? { targetSeconds: before.retarget.targetSeconds } : {}) }
         : { kind: 'difficulty', from: before.difficulty, to, source: 'set' });
     }

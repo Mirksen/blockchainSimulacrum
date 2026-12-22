@@ -141,8 +141,8 @@ describe('mission track', () => {
       result: 'A halving cuts the new coins per block, called the subsidy, in half. Fees, existing balances and the difficulty stay.'
     },
     'beat-difficulty-adjustment': {
-      steps: { 'change-pace': 'Watch the pace. Mine to a check that adds or removes a zero.' },
-      hint: 'In Settings choose 2 s, then 1 min, and use Auto. Every 10 blocks the simulator checks the pace and makes the search harder or easier. Watch for a change in the number of leading zeros.',
+      steps: { 'change-pace': 'Watch the pace. Mine until a check makes the search harder or easier.' },
+      hint: 'In Settings choose 2 s and use Auto. Every 10 blocks the simulator checks the pace and makes the search harder or easier. A note then shows how many attempts a block takes.',
       result: 'The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'
     },
     'follow-stronger-chain': {

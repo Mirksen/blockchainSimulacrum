@@ -44,6 +44,10 @@ describe('measured mining', () => {
     expect(block.bits).toBe(bits);
     expect(meetsTarget(block.hash, bits)).toBe(true);
     expect(loaded.isChainValid()).toBe(true);
+    // The adjustment is on record although the zeros stay at one, also after a load.
+    const record = { from: 1, to: 1, fromBits: bitsOfZeros(1), toBits: bits, targetSeconds: 10, measured: true, seconds: 2.5 };
+    expect(chain.blockArray[10].retarget).toEqual(record);
+    expect(loaded.blockArray[10].retarget).toEqual(record);
     loaded.setTargetSeconds(2);
     expect(workOf(loaded.nextBlock().bits)).toBeLessThan(workOf(bits));
     expect(loaded.isChainValid()).toBe(true);
@@ -82,7 +86,7 @@ describe('retarget on accepting a block', () => {
     expect(chain.miningDifficulty).toBe(1);
     const tenth = mineNext(chain, 2);
     // The check measures blocks #1–#10, 2 s apart, against the default 10 s target.
-    expect(tenth.retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
+    expect(tenth.retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), targetSeconds: 10, seconds: 2 });
     expect(tenth.block.retarget).toBe(tenth.retarget);
     expect(chain.miningDifficulty).toBe(2);
     expect(chain.nextBlock().difficulty).toBe(2);
@@ -90,8 +94,8 @@ describe('retarget on accepting a block', () => {
 
   it('lowers it after slow blocks and keeps it inside the band', () => {
     const slow = setup({ miningDifficulty: 2 });
-    expect(mineTo(slow, 10, 20).retarget).toEqual({ from: 2, to: 1, targetSeconds: 10, seconds: 20 });
-    expect(slow.blockArray[10].retarget).toEqual({ from: 2, to: 1, targetSeconds: 10, seconds: 20 });
+    expect(mineTo(slow, 10, 20).retarget).toEqual({ from: 2, to: 1, fromBits: bitsOfZeros(2), toBits: bitsOfZeros(1), targetSeconds: 10, seconds: 20 });
+    expect(slow.blockArray[10].retarget).toEqual({ from: 2, to: 1, fromBits: bitsOfZeros(2), toBits: bitsOfZeros(1), targetSeconds: 10, seconds: 20 });
     expect(slow.miningDifficulty).toBe(1);
     const steady = setup({ miningDifficulty: 1 });
     expect(mineTo(steady, 10, 10).retarget).toBeNull();
@@ -102,7 +106,7 @@ describe('retarget on accepting a block', () => {
     const chain = setup({ miningDifficulty: 2 });
     expect(chain.setTargetSeconds(30)).toEqual({ outcome: 'applied' });
     // 20 s per block is fast for a 30 s target (below 21 s), slow for the default 10 s.
-    expect(mineTo(chain, 10, 20).retarget).toEqual({ from: 2, to: 3, targetSeconds: 30, seconds: 20 });
+    expect(mineTo(chain, 10, 20).retarget).toEqual({ from: 2, to: 3, fromBits: bitsOfZeros(2), toBits: bitsOfZeros(3), targetSeconds: 30, seconds: 20 });
     expect(chain.setTargetSeconds(0)).toEqual({ outcome: 'invalid' });
     expect(chain.setTargetSeconds(30)).toEqual({ outcome: 'unchanged' });
   });
@@ -201,9 +205,9 @@ describe('saved form', () => {
   it('keeps recorded retargets, and marks them on a save written before they were recorded', () => {
     const chain = setup({ miningDifficulty: 1 });
     mineTo(chain, 11, 2);
-    expect(chain.blockArray[10].retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
+    expect(chain.blockArray[10].retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), targetSeconds: 10, seconds: 2 });
     const saved = serializeChain(chain);
-    expect(roundTrip(saved).blockArray[10].retarget).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
+    expect(roundTrip(saved).blockArray[10].retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), targetSeconds: 10, seconds: 2 });
     const old = structuredClone(saved);
     old.blocks.forEach(record => { delete record.retarget; });
     const restored = roundTrip(old);
@@ -228,6 +232,12 @@ describe('saved form', () => {
     }
     expect(withRetarget({ from: 1, to: 2, targetSeconds: 4, seconds: 0 })).toEqual({ from: 1, to: 2, targetSeconds: 4, seconds: 0 });
     expect(withRetarget({ from: 1, to: 2, targetSeconds: 10, seconds: 2, extra: true })).toEqual({ from: 1, to: 2, targetSeconds: 10, seconds: 2 });
+    // Unchanged zeros count only with two different targets that have those zeros.
+    const one = bitsOfZeros(1), finer = nextTarget(one, [{ attempts: 20, ms: 1000, pause: 0 }], 10);
+    expect(withRetarget({ from: 1, to: 1, fromBits: one, toBits: finer })).toEqual({ from: 1, to: 1, fromBits: one, toBits: finer });
+    for (const bits of [{}, { fromBits: one, toBits: one }, { fromBits: one, toBits: bitsOfZeros(2) }, { fromBits: one, toBits: 'x' }]) {
+      expect(withRetarget({ from: 1, to: 1, ...bits })).toBeNull();
+    }
   });
 
   it('keeps private bookkeeping inside the chain module', () => {

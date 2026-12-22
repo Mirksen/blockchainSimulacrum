@@ -119,11 +119,11 @@ function ChainEventNote({ note, onDismiss }) {
         <span className="kf-sparks">{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</span>
       </span>
       <span className="kf-note-body">
-        {note.change?.kind === 'difficulty' && <span className="kf-zero-change" aria-hidden="true">
+        {note.change?.kind === 'difficulty' && note.change.from !== note.change.to && <span className="kf-zero-change" aria-hidden="true">
           <span>{'0'.repeat(Math.min(note.change.from, note.change.to))}</span>
           <b className={note.kind === 'down' ? 'is-removed' : ''}>0</b>
         </span>}
-        <b>{note.title}</b>{note.lead}
+        <b>{note.title}</b> {note.lead}
         <span className="kf-note-text">{note.text}</span>
       </span>
       {onDismiss && <button type="button" className="kf-note-ok" onClick={() => onDismiss(note.key)}>{t('Got it')}</button>}

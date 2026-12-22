@@ -9,7 +9,7 @@ function Peer({ id, state, de }) {
   return <section className="peer">
     <h3>{de ? 'Rechner' : 'Node'} {id}</h3>
     <NodeBlocks state={state} selected={id} de={de} />
-    <div>{de ? 'Warteliste' : 'Mempool'} · <strong>{waiting.length}</strong></div>
+    <div>{de ? 'Warteliste' : 'Waiting list'} · <strong>{waiting.length}</strong></div>
     <div className="waiting">{waiting.map(tx => <code key={tx}>{tx} · {rates[tx]} sat/B</code>)}</div>
   </section>;
 }

@@ -170,13 +170,17 @@ const isDifficulty = n => Number.isInteger(n) && n >= MIN_DIFFICULTY && n <= MAX
 // The halving interval a learner may set, in blocks; one predicate for the setter and fromSaved.
 const isHalvingInterval = n => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
 const isTargetSeconds = n => Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
-// A recorded retarget as saved: `{ from, to }`, with the target block time and the pace the
-// check used when both are plausible (a save from before they were recorded carries neither).
+// A recorded retarget as saved: `{ from, to }`, with the targets before and after, and the target
+// block time and pace the check used, when plausible (an older save carries neither).
 const retargetOf = record => {
-  if (!(record && isDifficulty(record.from) && isDifficulty(record.to) && record.from !== record.to)) return null;
+  if (!(record && isDifficulty(record.from) && isDifficulty(record.to))) return null;
+  const { from, to, fromBits, toBits } = record;
+  const bits = validBits(fromBits) && validBits(toBits) && fromBits !== toBits
+    && zerosOfTarget(fromBits) === from && zerosOfTarget(toBits) === to ? { fromBits, toBits } : null;
+  if (from === to && !bits) return null;
   const facts = isTargetSeconds(record.targetSeconds) && Number.isFinite(record.seconds) && record.seconds >= 0
     ? { targetSeconds: record.targetSeconds, seconds: record.seconds, ...(record.measured === true && { measured: true }) } : {};
-  return { from: record.from, to: record.to, ...facts };
+  return { from, to, ...bits, ...facts };
 };
 
 // The block reward, in coins, of a block at `height` after the newest one and up to the
@@ -690,9 +694,10 @@ export class Blockchain {
 
   // Append a solved candidate. Nothing changes unless the proof is valid and
   // the candidate still extends the current tip. At a check height the block ends a
-  // difficulty check (retargetAt): a changed difficulty applies from the next block on
-  // and is recorded on this block as `retarget: { from, to, targetSeconds, seconds }`, with
-  // the target block time and the measured pace the check used, null when it stays. A later
+  // difficulty check (retargetAt): a changed target applies from the next block on and is
+  // recorded on this block as `retarget: { from, to, fromBits, toBits, targetSeconds, seconds }`:
+  // leading zeros (often the same) and target before and after, with the target block time
+  // and the measured pace the check used; null when the target stays. A later
   // setting or re-mine leaves the record as it was (issue #110).
   acceptBlock(candidate, nonce, hash, sample = null) {
     const problem = proofProblem(candidate, nonce, hash);
@@ -727,7 +732,8 @@ export class Blockchain {
         : bitsOfZeros(retargetAt(this, candidate.height, from));
     }
     const to = zerosOfTarget(this.currentBits);
-    const retarget = to === from ? null : { from, to, targetSeconds: this.targetSeconds,
+    const toBits = this.currentBits;
+    const retarget = toBits === candidate.bits ? null : { from, to, fromBits: candidate.bits, toBits, targetSeconds: this.targetSeconds,
       ...(sample && { measured: true }), seconds: sample ? meanSeconds(this.samples) : checkPaceAt(this, candidate.height) };
     this.miningDifficulty = to;
     block.retarget = retarget;

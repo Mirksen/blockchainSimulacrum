@@ -289,15 +289,15 @@ export const MISSIONS = freeze([
       {
         id: 'change-pace', get coach() { return t('change pace'); },
         text: {
-          get plain() { return t('Watch the pace. Mine to a check that adds or removes a zero.'); },
+          get plain() { return t('Watch the pace. Mine until a check makes the search harder or easier.'); },
           get technical() { return t('Mine to an automatic retarget that changes difficulty.'); }
         },
         target: 'workbench.mine'
       }
     ],
     hint: {
-      get plain() { return t('In Settings choose 2 s, then 1 min, and use Auto. Every 10 blocks the simulator checks the pace and makes the search harder or easier. Watch for a change in the number of leading zeros.'); },
-      get technical() { return t('Every tenth block the measured mining rate sets a finer target. The mission needs a new count of leading zeros: in Settings choose 2 s, then 1 min, and mine to the next check.'); }
+      get plain() { return t('In Settings choose 2 s and use Auto. Every 10 blocks the simulator checks the pace and makes the search harder or easier. A note then shows how many attempts a block takes.'); },
+      get technical() { return t('Every tenth block the measured mining rate sets a finer target. Its count of leading zeros may stay the same. In Settings choose 2 s and mine to the next check.'); }
     },
     result: {
       get plain() { return t('The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'); },

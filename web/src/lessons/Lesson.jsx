@@ -14,7 +14,7 @@ function Exercise({ lang, page }) {
     <CopyLink path={url(lang, page)} de={de} />
     {catalog[lang][page].steps && <details>
       <summary>{de ? 'Ablauf als Video und Text' : 'Watch the steps or read the transcript'}</summary>
-      <video controls playsInline preload="none" width="920" height="480"
+      <video controls playsInline preload="none" width="920" height="500"
         aria-label={catalog[lang][page].title} src={`/clips/${page}-${lang}.mp4`} />
       <ol>{catalog[lang][page].steps.map(step => <li key={step}>{step}</li>)}</ol>
     </details>}
