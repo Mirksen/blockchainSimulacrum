@@ -18,7 +18,7 @@
 .basics-step.is-skipped .basics-step-number { border-style: dashed; }
 .basics-step.is-done .basics-step-number { border-color: var(--green-line); background: var(--green-bg); color: var(--green); }
 .basics-step[aria-current="step"] { background: var(--panel-3); color: var(--text); font-weight: 650; box-shadow: inset 0 0 0 1px var(--blue-line); }
-@container stage-view (max-width: 1180px) {
+@container stage-view (max-width: 1300px) {
   .basics-step:not([aria-current]) { padding: 4px 8px; }
   .basics-step:not([aria-current]) .basics-step-title { display: none; }
 }

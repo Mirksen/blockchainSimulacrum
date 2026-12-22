@@ -143,8 +143,11 @@ for fun: nothing is at stake", not "Back this miner".
   where the track starts and the tone of its texts, not a separate interface,
   and can be changed any time under Starting point: a new answer replaces the
   skips of the earlier one, completed missions stay done. With guided Basics partially completed,
-  **Resume Basics** and the next scene title appear above the starting choices. **Try a question** offers
-  direct links without changing the learner’s starting choice or skips.
+  **Resume Basics** and the next scene title appear above the starting choices and carry the filled
+  action. Each choice shows a picture of what it opens: a copied coin, a fingerprint, the open
+  housing. **Try a question** below offers direct links without changing the learner’s starting
+  choice or skips. The page has no Panorama entry of its own; tab and logo lead there
+  (`StartChoice.test.jsx`, `missions-visibility.acceptance.mjs`).
 - **Basics is the course before the simulator** (see
   [Basics course](#basics-course)): six scenes in their own view.
 - **Panorama is the only simulator.** It shows the
@@ -236,12 +239,17 @@ decision, 2026-10-27):
   whichever simulated miner wins (ADR 0003). The selected block says "signed
   <name>" beside its miner. A proof counts while its Bitcoin block is one of
   the last 144 (about a day); the tab lists "Last 144 blocks" and "All time",
-  ranked by the smallest hash, then a continuous search for one more zero.
-  Every row has Verify.
+  ranked by the smallest hash. Every row has Verify.
+- **Leaderboard page:** the stage shows the best block ever found: its seal, name, zeros
+  and whole hash. The continuous search for one more zero follows directly below,
+  then both lists side by side with ten rows each and **Show all**, then the finished
+  rounds. The visitor's own row is highlighted, and their all-time rank stands on the
+  stage even when the row is folded away. The rules are a closed disclosure at the end (`PoolPanel.test.jsx`, `pool.acceptance.mjs`).
 - **Miner profile** (2026-11-03): a name on the board opens that miner's
   profile inside the Leaderboard tab at `#/pool/<name>`, a shareable link
   ("Copy link"); browser back and a "Leaderboard" link return to the lists.
-  A quiet "Your personal bests" link opens the current name from the board.
+  A "Your personal bests" button opens the current name from the board. The
+  profile's stage shows the best seal and its whole hash, the cards below the totals and rounds.
   Summary totals and the best hash cover all retained rounds, even beyond the
   newest 200 displayed; each round shows its rank. "Share best find" opens the
   native share sheet or copies text and a profile link; cancellation stays quiet.
@@ -252,7 +260,7 @@ decision, 2026-10-27):
   leading zeros, and one row per round (Bitcoin block linked to
   mempool.space, zeros, difficulty, blocks, time) with Verify. A name without
   blocks says "No blocks for this name yet."; the visitor's own name gets a
-  quiet "you". The search below keeps running while a profile is open.
+  quiet "you". A running search stays in view and keeps running while a profile is open.
 - **Leaderboard ticker** (Mirko): a slim band directly under the top bar
   runs the all-time leaderboard of all visitors from right to left (rank,
   name, zeros, difficulty, best hash), then the special finds: best today,
@@ -623,10 +631,12 @@ decision, 2026-10-27):
 
 ### Stage frame
 
-Every lab experiment has the same frame (`Stage.jsx`, `Stage.css`), top to bottom:
+Every view outside Panorama has the same frame (`Stage.jsx`, `Stage.css`): the starting point,
+each Basics scene, the page challenge, every lab experiment, the leaderboard and miner
+profiles. From top to bottom, leaving out what a view does not need:
 
-1. **Tabs** in one pill row (`.stage-seg`) for the experiments of a lab. On a phone
-   the row scrolls sideways and shows the chosen tab.
+1. **Tabs** in one pill row (`.stage-seg`) for the experiments of a lab or the scenes of the course. On a phone
+   the row of a lab scrolls sideways and shows the chosen tab; the six scenes fit as numbers.
 2. **Stage:** the question as the title, one verdict pill, reset and share as round
    icon buttons, one lead sentence, then the picture. The picture is the largest
    thing on the page and shows the mechanism itself, before anything has run too.
@@ -641,9 +651,6 @@ Choices between few options are a pill row, not a select. The view scrolls as on
 page; only a long picture scrolls inside its own box. Unit tests check states and
 names, `learning-views.acceptance.mjs` the page width from 390 to 2560 px, and the
 lab scripts from 320 px. Judge the picture's weight and the wording by eye.
-**Target picture – remaining views:** Starting point, Basics, the page challenge,
-the leaderboard and miner profiles get the same frame; Basics and the
-leaderboard keep their **Back to Panorama** button until then.
 
 ### Learning views
 
@@ -756,12 +763,13 @@ action.
   the characters stand beside it. The drawing never replaces the value.
 - **A seal carries its stored fingerprint.** Take a fingerprint and the Block
   card use the same print as Sealed pages. Hash and Previous keep the full
-  values. In Sealed pages, Blocks, Layers and Prints show one notebook. A
+  values. Sealed pages and the page challenge draw one notebook as three linked
+  housings with live SVG prints (`SealChain.jsx`), the same picture as Repair a chain. A
   mismatched seal lifts. Dependent pages keep their seals until a new
-  predecessor makes their own reference stale. Show the difference in words.
-  The two block views use transparent renders with live SVG prints.
+  predecessor makes their own reference stale; then the link breaks. The caption
+  under each housing says so in words.
 - **Replay explains one committed repair.** Only replaced seals move, in order.
-  Seeking, pausing, slowing down and changing view never advance a mission.
+  Seeking, pausing and slowing down never advance a mission.
   Replay and details show the same step. Reduced motion starts at the result
   and allows manual steps. The work bars compare the same edits against the
   same starting texts at each target, excluding setup attempts. The comparison
@@ -778,10 +786,12 @@ action.
 - **Honest about the model, here too.** The copy scene is a picture of the
   idea, not a ledger; the last screen names the pillar this site does not
   simulate: the network.
-- Below 768 px, Course outline starts collapsed. It shows the same six titles
-  and status words as the desktop navigation. Selecting a scene closes the list
-  and focuses its heading. Escape closes the list and returns focus to the toggle
+- All six scenes stay one press away at every width. Where the titles do not fit, only the open
+  scene keeps its title; on a phone the row shows numbers. The accessible name always holds
+  number, title and status. Selecting a scene focuses its heading
   (`BasicsCourse.jsx`, `Basics.css`, checked in `scripts/basics.acceptance.mjs`).
+- **Every scene opens with a picture.** The example text is already filled in, so the
+  stage shows a fingerprint before the first press (`BasicsCourse.test.jsx`).
 - An explicit navigation action selects the scene. The result remains on screen
   when a mission completes. **Show me** opens the active scene and focuses its
   control after the scene loads. Step labels occupy space alongside the ring.

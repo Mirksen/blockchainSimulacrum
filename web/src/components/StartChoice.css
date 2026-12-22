@@ -8,7 +8,7 @@
 }
 .start-choice-option:hover { border-color: var(--blue); background: var(--panel-2); }
 .start-choice-option.is-primary { border-color: var(--blue); background: linear-gradient(155deg, var(--blue-bg), var(--panel)); }
-.start-choice-picture { grid-area: picture; display: grid; place-items: center; height: clamp(150px, 32vh, 400px); }
+.start-choice-picture { grid-area: picture; display: grid; place-items: center; height: min(clamp(150px, 32vh, 400px), 24cqi); }
 .start-choice-model { position: relative; }
 /* The candidate rests open. Its display carries the site mark, not a proof or a running search. */
 .start-choice-model .block-lid { transform: translateY(-10%); filter: drop-shadow(0 3px 4px var(--lamp-spill)); }

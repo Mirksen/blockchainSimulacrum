@@ -57,7 +57,7 @@ const accept = async (signature, proof) => {
   return { accepted: true, hash, zeros: leadingZeros(hash), difficulty: proofScore(hash), round: signature.round };
 };
 const best = hash => `${leadingZeros(hash)} · ${formatDifficulty(proofScore(hash))}`;
-const stat = label => screen.getByText(label, { selector: 'dt' }).nextElementSibling.textContent;
+const stat = label => screen.getByText(label, { selector: 'dt > span' }).parentElement.nextElementSibling.textContent;
 const status = () => screen.getAllByRole('status')[0].textContent;
 const settle = ms => act(() => new Promise(resolve => setTimeout(resolve, ms)));
 // The board section and its scrollable table share one heading; the section holds both.
@@ -107,7 +107,7 @@ describe('PoolPanel', () => {
     vi.mocked(submitProof).mockImplementation(accept);
     vi.mocked(getLeaderboard).mockResolvedValueOnce(EMPTY).mockResolvedValueOnce({ recent: recentOf(round), allTime: [leader] })
       .mockResolvedValue({ recent: recentOf(round, [mine]), allTime: [leader, mine] });
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     await screen.findByText('No entries in this window yet. Mine a block to take first place.');
     expect(screen.getByText('No blocks yet.')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
@@ -163,7 +163,7 @@ describe('PoolPanel', () => {
     vi.mocked(getChallenge).mockResolvedValueOnce(challenge).mockResolvedValueOnce(challenge).mockImplementation(parked);
     vi.mocked(submitProof).mockImplementation(accept);
     const onAccepted = vi.fn();
-    render(<Panel onClose={() => {}} onAccepted={onAccepted} />);
+    render(<Panel onAccepted={onAccepted} />);
     join();
     await waitFor(() => expect(getChallenge).toHaveBeenCalledTimes(3));
     expect(vi.mocked(runSearch).mock.calls.map(([options]) => options.entrants[0].startNonce)).toEqual([START_NONCE, proofs[0].nonce + 1]);
@@ -187,7 +187,7 @@ describe('PoolPanel', () => {
     const nextBoard = { recent: recentOf(next.round), allTime: [] };
     vi.mocked(getLeaderboard).mockResolvedValueOnce(EMPTY).mockResolvedValueOnce(EMPTY).mockResolvedValueOnce(EMPTY)
       .mockResolvedValue(nextBoard);
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join();
     await waitFor(() => expect(getChallenge).toHaveBeenCalledTimes(3));
     expect(vi.mocked(runSearch).mock.calls.map(([options]) => options.entrants[0]))
@@ -208,7 +208,7 @@ describe('PoolPanel', () => {
     const newer = makeChallenge(roundOf(900260));
     vi.mocked(getChallenge).mockResolvedValueOnce(first).mockResolvedValueOnce(newer).mockImplementation(parked);
     vi.mocked(submitProof).mockImplementation(accept);
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join();
     await waitFor(() => expect(getChallenge).toHaveBeenCalledTimes(3));
     expect(submitted().every(([height]) => height === 900250)).toBe(true);
@@ -228,7 +228,7 @@ describe('PoolPanel', () => {
       options.signal.addEventListener('abort', () => resolve({ status: 'stopped', winner: null, nonce: null, hash: null,
         attempts: 500, entrants: {} }), { once: true });
     }));
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join();
     await advance(0);
     expect(searches).toHaveLength(1);
@@ -260,7 +260,7 @@ describe('PoolPanel', () => {
       .mockImplementationOnce(() => new Promise(resolve => { release = resolve; }))
       .mockImplementation(parked);
     vi.mocked(submitProof).mockImplementation(accept);
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join();
     await waitFor(() => expect(getChallenge).toHaveBeenCalledTimes(2));
     expect(stat('Accepted blocks')).toBe('1');
@@ -284,7 +284,7 @@ describe('PoolPanel', () => {
     const [secondProof] = proofsFrom(second, 1, newRound ? START_NONCE : firstProof.nonce + 1);
     vi.mocked(getChallenge).mockResolvedValueOnce(first).mockResolvedValueOnce(second).mockImplementation(parked);
     vi.mocked(submitProof).mockRejectedValueOnce(httpError(code)).mockImplementation(accept);
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join();
     await waitFor(() => expect(submitProof).toHaveBeenCalledTimes(2));
     expect(submitted()).toEqual([[first.round.height, firstProof.header], [second.round.height, secondProof.header]]);
@@ -295,7 +295,7 @@ describe('PoolPanel', () => {
 
   it('shows the unavailable state when the server is down and stops mining on 5xx or 429', async () => {
     vi.mocked(getLeaderboard).mockRejectedValue(Object.assign(new Error('unreachable'), { status: 0, code: 'network' }));
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     await waitFor(() => expect(status()).toBe(UNAVAILABLE));
     expect(screen.getAllByText(UNAVAILABLE)).toHaveLength(2);
     expect(screen.queryByRole('table')).toBeNull();
@@ -316,7 +316,7 @@ describe('PoolPanel', () => {
   ])('stops mining and shows unavailable when a proof meets %s', async (_label, failure) => {
     vi.mocked(getChallenge).mockResolvedValueOnce(makeChallenge(roundOf(900600))).mockImplementation(parked);
     vi.mocked(submitProof).mockRejectedValueOnce(failure).mockImplementation(accept);
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join();
     await waitFor(() => expect(status()).toBe(UNAVAILABLE));
     expect(screen.getByRole('button', { name: 'Start mining' })).toBeTruthy();
@@ -339,7 +339,7 @@ describe('PoolPanel', () => {
     // Honest work claimed for someone else: the coinbase commits to the honest miner.
     const stolen = rowOf('stolen-name', round, proof);
     vi.mocked(getLeaderboard).mockResolvedValue({ recent: recentOf(round, [real, tampered]), allTime: [real, tampered, stolen] });
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     const allTime = await findRegion('All time · top 20');
 
     const verifyReal = within(allTime).getByRole('button', { name: 'Verify the proof of honest-miner' });
@@ -378,7 +378,7 @@ describe('PoolPanel', () => {
       blocks: [{ ...other, inWindow: true }] });
     const onOpenProfile = vi.fn();
     const onCloseProfile = vi.fn();
-    const { rerender } = render(<Panel onClose={() => {}} onOpenProfile={onOpenProfile} onCloseProfile={onCloseProfile} />);
+    const { rerender } = render(<Panel onOpenProfile={onOpenProfile} onCloseProfile={onCloseProfile} />);
     const allTime = await findRegion('All time · top 20');
     const record = screen.getByRole('region', { name: 'Rank #1 of all time' });
     expect(within(record).getByRole('link', { name: 'other-miner' }).getAttribute('href')).toBe('#/pool/other-miner');
@@ -387,29 +387,45 @@ describe('PoolPanel', () => {
     fireEvent.click(link);
     expect(onOpenProfile).toHaveBeenCalledWith('other-miner');
 
-    rerender(<Panel onClose={() => {}} profile="other-miner" onOpenProfile={onOpenProfile} onCloseProfile={onCloseProfile} />);
+    rerender(<Panel profile="other-miner" onOpenProfile={onOpenProfile} onCloseProfile={onCloseProfile} />);
     expect(await screen.findByRole('heading', { name: 'other-miner' })).toBeTruthy();
     expect(getMiner).toHaveBeenCalledWith('other-miner', expect.anything());
     expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'All time · top 20' })).toBeNull();
     expect(screen.queryByRole('region', { name: recentTitle(round) })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start mining' })).toBeTruthy();
+    // Mining stays with the board and your own profile.
+    expect(screen.queryByRole('button', { name: 'Start mining' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Leaderboard' }));
     expect(onCloseProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens each board with ten rows, marks your own row and shows your rank', async () => {
+    const round = roundOf(900820);
+    const [proof] = proofsFrom(makeChallenge(round, 1, 'miner-a'), 1);
+    const names = Array.from({ length: 12 }, (_, index) => index === 2 ? NAME : `miner-${index}`);
+    vi.mocked(getLeaderboard).mockResolvedValue({ recent: null, allTime: names.map(name => rowOf(name, round, proof)) });
+    render(<Panel initial={NAME} />);
+    const allTime = await findRegion('All time · top 20');
+    expect(within(allTime).getAllByRole('row')).toHaveLength(11);
+    expect(within(allTime).getByText(NAME).closest('tr').dataset.own).toBe('true');
+    expect(screen.getByText('Rank #3')).toBeTruthy();
+    fireEvent.click(within(allTime).getByRole('button', { name: 'Show all 12' }));
+    expect(within(allTime).getAllByRole('row')).toHaveLength(13);
+    expect(within(allTime).queryByRole('button', { name: /^Show all/ })).toBeNull();
   });
 
   it('keeps names as plain text without a profile handler', async () => {
     const round = roundOf(900810);
     const [proof] = proofsFrom(makeChallenge(round, 1, 'other-miner'), 1);
     vi.mocked(getLeaderboard).mockResolvedValue({ recent: null, allTime: [rowOf('other-miner', round, proof)] });
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     const allTime = await findRegion('All time · top 20');
     expect(within(allTime).getByText('other-miner')).toBeTruthy();
     expect(within(allTime).queryByRole('link', { name: 'other-miner' })).toBeNull();
   });
 
   it('names the genesis and says when a bridge genesis ends', async () => {
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     await settle(20);
     const line = document.querySelector('.pool-panel-genesis').textContent;
     expect(line).toContain(`Genesis ${GENESIS.hash.slice(0, 16)}…${GENESIS.hash.slice(-4)}, points to Bitcoin block ${GENESIS.anchor.height}.`);
@@ -417,7 +433,7 @@ describe('PoolPanel', () => {
   });
 
   it('blocks Join for an invalid name and explains the rule', async () => {
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     fireEvent.click(screen.getByRole('button', { name: 'Start mining' }));
     expect(screen.getByRole('alert').textContent).toBe('Use 3–20 characters: letters, digits or hyphens.');
     for (const name of ['ab', 'bad name!', 'under_score']) {
@@ -435,7 +451,7 @@ describe('PoolPanel', () => {
     const refused = Object.assign(new Error('This name is not available. Please choose another.'),
       { status: 400, code: 'name-unavailable' });
     vi.mocked(getChallenge).mockRejectedValueOnce(refused).mockImplementation(parked);
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     join('refused-name');
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('This name is not available. Please choose another.');
@@ -457,29 +473,25 @@ describe('PoolPanel', () => {
   });
 
   it('shows the name the app holds', () => {
-    render(<Panel initial="stored-miner" onClose={() => {}} />);
+    render(<Panel initial="stored-miner" />);
     expect(screen.getByLabelText('Name on the leaderboard').value).toBe('stored-miner');
   });
 
   it('explains Join and the round through hints', () => {
-    render(<Panel onClose={() => {}} />);
+    render(<Panel />);
     expect(screen.getByRole('button', { name: 'Start mining' }).getAttribute('data-hint')).toBe(POOL_HINTS['pool.join'].text);
     expect(screen.getByText('Round').getAttribute('data-hint')).toBe(POOL_HINTS['pool.round'].text);
     expect(screen.getByText('Round').hasAttribute('data-hint-term')).toBe(true);
   });
 
-  it.each(['close', 'unmount'])('stops mining on %s', async action => {
+  it('stops mining when the page closes', async () => {
     vi.mocked(getChallenge).mockImplementation(parked);
-    const onClose = vi.fn();
-    const view = render(<Panel onClose={onClose} />);
+    const view = render(<Panel />);
     join();
     await waitFor(() => expect(getChallenge).toHaveBeenCalledTimes(1));
     const { signal } = vi.mocked(getChallenge).mock.calls[0][1];
     expect(signal.aborted).toBe(false);
-    if (action === 'close') {
-      fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' }));
-      expect(onClose).toHaveBeenCalledTimes(1);
-    } else view.unmount();
+    view.unmount();
     expect(signal.aborted).toBe(true);
     await settle(20);
     expect(getChallenge).toHaveBeenCalledTimes(1);

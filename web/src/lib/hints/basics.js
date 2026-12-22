@@ -8,17 +8,9 @@ export const BASICS_HINTS = {
   'basics.pin': { get title() { return t('Use this text'); }, get text() { return t('Keep this example for comparison while you edit. Reset the scene to choose a new example.'); } },
   'basics.restore': { get text() { return t('Return your copy to the original text. Your previous single edits still count.'); } },
   // ---------- course host ----------
-  get 'basics.back'() { return {
-    title: t('Back to Panorama'),
-    text: t('Return to Panorama. Completed scenes stay complete, and your chain and wallets are unchanged.')
-  }; },
   get 'basics.reset'() { return {
     title: t('Reset scene'),
     text: t('Restore this scene’s starting values and stop any running search or draw. Completed scenes stay complete.')
-  }; },
-  get 'basics.outline'() { return {
-    title: t('Course outline'),
-    text: t('Show or hide the list of lessons. Choose any lesson by its title.')
   }; },
   'basics.scene': (number, title, status) => ({
     title: t('Scene {number}: {title}', { number, title }),

@@ -62,7 +62,7 @@ function NotebookPage({ page, index, before, check, revealed }) {
   const observation = stale ? t('This page still points to the old seal on page {p0}.', { p0: index })
     : replaced ? t('The replacement seal fits.') : observationText(check.status);
 
-  return <li><div className="stage-card challenge-sheet" data-check={revealed ? check.status : undefined} data-state={CONDITION[check.status]}>
+  return <li data-check={revealed ? check.status : undefined}><div className="stage-card challenge-sheet" data-state={CONDITION[check.status]}>
     <h3>{t('Page')} {index + 1}</h3>
     <strong>{pageText(page.text)}</strong>
     <dl className="basics-seals">

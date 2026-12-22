@@ -22,7 +22,7 @@ function renderCourse({ progress = initialProgress(), tone = 'plain', coach = nu
   function Harness() {
     const [current, setCurrent] = useState(progress);
     useEffect(() => { state.progress = current; }, [current]);
-    return <BasicsCourse progress={current} tone={tone} coach={coach} onContinue={props.onContinue} onClose={props.onClose}
+    return <BasicsCourse progress={current} tone={tone} coach={coach} onContinue={props.onContinue}
       onLessonEvent={event => { events.push(event); setCurrent(previous => reduce(previous, event)); }} />;
   }
   const view = render(<Harness />);
@@ -42,8 +42,8 @@ describe('BasicsCourse host', () => {
     const steps = within(nav).getAllByRole('button', { name: /^Scene / });
     expect(steps).toHaveLength(6);
     expect(steps.map(step => step.textContent)).toEqual([
-      '1Scene 1: The copy problemdone', '2Scene 2: Take a fingerprintnow', '3Scene 3: One letter, everything changeslater',
-      '4Scene 4: Guess a fingerprintlater', '5Scene 5: Why would anyone guess?later', '6Scene 6: Sealed pageslater'
+      '✓The copy problem', '2Take a fingerprint', '3One letter, everything changes',
+      '4Guess a fingerprint', '5Why would anyone guess?', '6Sealed pages'
     ]);
     const names = ['Scene 1: The copy problem, done', 'Scene 2: Take a fingerprint, now', 'Scene 3: One letter, everything changes, later',
       'Scene 4: Guess a fingerprint, later', 'Scene 5: Why would anyone guess?, later', 'Scene 6: Sealed pages, later'];
@@ -51,20 +51,17 @@ describe('BasicsCourse host', () => {
     expect(heading()).toBe('Take a fingerprint');
     expect(steps[1].getAttribute('aria-current')).toBe('step');
     expect(screen.getByText('A hash is a fingerprint of data. Type anything and watch.')).toBeTruthy();
-    const track = nav.querySelector('.basics-outline-track');
-    expect(track.getAttribute('aria-hidden')).toBe('true');
-    expect(track.children).toHaveLength(6);
-    expect(track.querySelector('.is-current')).toBe(track.children[1]);
     fireEvent.click(steps[4]);
-    expect(track.querySelector('.is-current')).toBe(track.children[4]);
-    expect(steps[1].textContent.endsWith('now')).toBe(true);
+    expect(steps.map(step => step.getAttribute('aria-current'))).toEqual([null, null, null, null, 'step', null]);
+    // The mission's scene stays marked while another one is open.
+    expect(steps[1].classList.contains('is-now')).toBe(true);
   });
 
   it('opens the first scene when the active mission is outside Basics and marks skipped scenes', () => {
     renderCourse({ progress: { ...initialProgress(), skipped: [...BASICS] } });
     expect(heading()).toBe('The copy problem');
     const nav = screen.getByRole('navigation', { name: 'Basics scenes' });
-    expect(within(nav).getAllByRole('button', { name: /^Scene / }).every(step => step.textContent.endsWith('skipped'))).toBe(true);
+    expect(within(nav).getAllByRole('button', { name: /^Scene / }).every(step => step.getAttribute('aria-label').endsWith(', skipped'))).toBe(true);
     expect(within(nav).getByRole('button', { name: 'Scene 3: One letter, everything changes, skipped' })).toBeTruthy();
   });
 
@@ -114,17 +111,16 @@ describe('BasicsCourse host', () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
-  it('resets a scene with lesson_reset and goes back with onClose', () => {
-    const onClose = vi.fn();
-    const { events, state } = renderCourse({ onClose });
+  it('resets a scene with lesson_reset', () => {
+    const { events, state } = renderCourse();
     click('Send photo to Bob');
     expect(state.progress.step).toBe(1);
     click('Reset scene');
     expect(events.at(-1)).toEqual({ type: 'lesson_reset' });
     expect(state.progress.step).toBe(0);
     expect(screen.getByRole('button', { name: 'Send photo to Bob' }).disabled).toBe(false);
-    click('Back to Panorama');
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // The top bar leads back to Panorama; the course has no second way out.
+    expect(screen.queryByRole('button', { name: 'Back to Panorama' })).toBeNull();
   });
 
   it('works for free viewing without onLessonEvent', () => {
@@ -160,6 +156,7 @@ describe('Basics scenes complete their missions', () => {
     expect(filled().map(button => button.textContent)).toEqual(['Send same coin to Carol']);
     click('Send same coin to Carol');
     expect(screen.getByText('Bob and Carol both got a copy, and Alice still has hers. The same coin was spent twice.')).toBeTruthy();
+    expect(screen.getByText('Spent twice')).toBeTruthy();
     expect(screen.getAllByText('Holds: Photo, Coin')).toHaveLength(2);
     // The holdings are drawn as chips: one coin became three.
     const chips = kind => document.querySelectorAll(`.basics-person .basics-chip.is-${kind}`);
@@ -177,6 +174,7 @@ describe('Basics scenes complete their missions', () => {
     expect(chips('coin')).toHaveLength(1);
     click('Send same coin to Carol');
     expect(screen.getByText('Rejected: the list says Alice already paid this coin to Bob.')).toBeTruthy();
+    expect(screen.getByText('Spent once')).toBeTruthy();
     expect(routes()).toEqual(['received', 'blocked']);
     expect(within(people[1]).getByText('Holds: Photo, Coin')).toBeTruthy();
     expect(within(people[2]).getByText('Holds nothing')).toBeTruthy();
@@ -204,6 +202,9 @@ describe('Basics scenes complete their missions', () => {
   it('2 take a fingerprint: type, change, type the first text again', () => {
     const { events, state } = renderCourse({ progress: progressAt('see-a-fingerprint') });
     const input = screen.getByLabelText('Your text');
+    // The scene opens with an example, so its fingerprint is there from the start.
+    expect(input.value).toBe('Hello');
+    fireEvent.change(input, { target: { value: '' } });
     expect(screen.getByRole('button', { name: 'Use this text' }).disabled).toBe(true);
     for (const value of ['H', 'He', 'Hel', 'Hell', 'Hello']) fireEvent.change(input, { target: { value } });
     expect(events).toEqual([]);
@@ -213,9 +214,11 @@ describe('Basics scenes complete their missions', () => {
     expect(screen.getByText('Your first fingerprint')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'Hello!' } });
     expect(screen.queryByText('Same text, same fingerprint.')).toBeNull();
+    expect(screen.getByText('Different fingerprint')).toBeTruthy();
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.change(input, { target: { value: 'Hello' } });
     expect(screen.getByText('Same text, same fingerprint.')).toBeTruthy();
+    expect(screen.getByText('Same fingerprint')).toBeTruthy();
     expect(screen.getByText('Always 64 characters, for one letter or a whole book.')).toBeTruthy();
     expect(events).toEqual([
       { type: 'fingerprint_made', baseline: true, hash: digest('Hello') },
@@ -331,7 +334,7 @@ describe('Basics scenes complete their missions', () => {
     });
     expect(events).toEqual(expected.map(draw => ({ type: 'draw_finished', ...draw })));
     const postage = expected.reduce((sum, draw) => sum + draw.rolls, 0);
-    expect(document.querySelector('.basics-draw .basics-count').textContent).toBe(`Postage paid: ${postage} rolls in total`);
+    expect(document.querySelector('.basics-count').textContent).toBe(`Postage paid: ${postage} rolls in total`);
     const wins = writers.map(writer => expected.filter(draw => draw.winner === writer).length);
     expect([...document.querySelectorAll('.basics-writer-wins')].map(node => node.textContent)).toEqual(wins.map(count => `Wins: ${count}`));
     expect(missionStatus(state.progress, 'why-guess')).toBe('done');
@@ -354,15 +357,14 @@ describe('Basics scenes complete their missions', () => {
     const { events, state } = renderCourse({ progress: progressAt('sealed-pages') });
     expect(screen.getAllByText('Seal fits')).toHaveLength(3);
     // Each seal goes into the next page; the tie is stated in words on pages 2 and 3.
-    expect(screen.getAllByText('seal goes into')).toHaveLength(2);
     const ties = () => [...document.querySelectorAll('.basics-tie')].map(node => node.textContent);
     expect(ties()).toEqual(['Matches the seal of page 1', 'Matches the seal of page 2']);
     fireEvent.change(screen.getByLabelText('Page 1 text'), { target: { value: 'Alice pays Bob 100' } });
-    // The seal picture and the page both say it.
-    expect(screen.getAllByText('Seal no longer fits')).toHaveLength(2);
+    expect(screen.getAllByText('Seal no longer fits')).toHaveLength(1);
+    expect(screen.getByText('Notebook broken')).toBeTruthy();
     // Page 2 still stores page 1's stored seal; it is page 1's text that no longer fits.
     expect(ties()).toEqual(['Matches the seal of page 1', 'Matches the seal of page 2']);
-    expect(screen.getAllByText('Own seal fits, but an earlier page is broken')).toHaveLength(2);
+    expect(screen.getAllByText('Earlier page broken')).toHaveLength(2);
     expect(events.at(-1)).toEqual({
       type: 'seals_checked', valid: false, edited: true, page: 1, zeros: 0, pageOneBroken: true
     });
@@ -370,9 +372,10 @@ describe('Basics scenes complete their missions', () => {
     expect(events.at(-1)).toEqual({
       type: 'seals_repaired', zeros: 0, hashes: 3, valid: true, pageOneWasBroken: true
     });
-    expect(screen.getAllByText('Seal fits')).toHaveLength(3);
+    expect(screen.getAllByText('Re-sealed')).toHaveLength(3);
     expect(screen.getByText('Repaired: 3 tries in total (1 + 1 + 1). All seals fit.')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Guessing'), { target: { value: '3' } });
+    expect(screen.getByText('Notebook valid')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: '3 zeros' }));
     expect(screen.getAllByText('Seal fits')).toHaveLength(3);
     expect(screen.getByLabelText('Page 1 text').value).toBe(ORIGINAL);
     fireEvent.change(screen.getByLabelText('Page 1 text'), { target: { value: 'Alice pays Bob 100' } });

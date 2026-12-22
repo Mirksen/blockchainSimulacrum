@@ -71,7 +71,7 @@
 .pool-panel-explainer li + li { margin-top: 8px; }
 
 /* Keep table semantics and all values as each row becomes a labelled grid. */
-@container board (max-width: 580px) {
+@container board (max-width: 550px) {
   .pool-panel-table table, .pool-panel-table tbody { display: block; }
   .pool-panel-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pool-panel-entry, .pool-panel-finished { display: grid; align-items: center; gap: 2px 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
