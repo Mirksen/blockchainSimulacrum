@@ -45,6 +45,16 @@ async function check(page, view, lang, theme, width) {
         issues.push(`overflow ${element.className || element.tagName}: ${element.scrollWidth}/${element.clientWidth} ${element.innerText?.slice(0, 45)}`);
       }
     }
+    // A narrow table may break between words, never inside one.
+    const range = document.createRange();
+    for (const element of document.querySelectorAll('th, td button')) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) for (const word of walker.currentNode.data.matchAll(/[\p{L}\d]+/gu)) {
+        range.setStart(walker.currentNode, word.index);
+        range.setEnd(walker.currentNode, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map(box => Math.round(box.top))).size > 1) issues.push(`broken word in a table: ${word[0]}`);
+      }
+    }
     return [...new Set(issues)];
   }, lang);
   for (const issue of issues) errors.add(`${id} ${issue}`);

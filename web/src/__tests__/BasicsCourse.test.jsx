@@ -231,6 +231,7 @@ describe('Basics scenes complete their missions', () => {
   it('counts only single edits to the original and ignores repeated variants', () => {
     const { events, state } = renderCourse({ progress: progressAt('change-one-letter') });
     const input = screen.getByLabelText('Your copy');
+    expect(screen.queryByText('Restore original')).toBeNull();
     const edit = value => fireEvent.change(input, { target: { value } });
     for (const suffix of ['1', '12', '123', '1234']) edit(ORIGINAL + suffix);
     expect(events).toHaveLength(1);

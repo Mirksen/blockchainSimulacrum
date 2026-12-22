@@ -46,6 +46,9 @@
 .pool-panel-table, .miner-profile-table { container: board / inline-size; position: relative; min-width: 0; }
 .pool-panel-table table, .miner-profile-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
 :is(.pool-panel-table, .miner-profile-table) :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+/* Only a name gives way; heads, values and Verify keep their words whole. */
+:is(.pool-panel-table, .miner-profile-table) th, .pool-panel-entry > td, .pool-panel-finished > td, .pool-panel .miner-profile-check { white-space: nowrap; }
+.pool-panel-table .pool-panel-cell-name { white-space: normal; overflow-wrap: anywhere; }
 :is(.pool-panel-table, .miner-profile-table) tr > :first-child { padding-left: 0; }
 :is(.pool-panel-table, .miner-profile-table) tr > :last-child { padding-right: 0; }
 :is(.pool-panel-table, .miner-profile-table) th { font: 600 14px/1.4 var(--ui); color: var(--text-2); }

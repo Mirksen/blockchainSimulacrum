@@ -72,7 +72,7 @@ export function OneLetterScene({ head, coach, onEvent, comparisons }) {
       </div>
       <p className="stage-say" role="status">{single ? '' : t('Only one change counts. Start from the original and change one character.')}</p>
     </div>
-    <div className="stage-cards">
+    {(right !== ORIGINAL || lowest !== null || comparisons > 0) && <div className="stage-cards">
       <section className="stage-card basics-bar">
         <p>{comparisons > 0 && <span>{comparisons} {t('of 4 different single edits tried')}</span>}
           {lowest !== null && <span>{t('Lowest so far:')} {lowest} {t('of 64')}</span>}</p>
@@ -80,6 +80,6 @@ export function OneLetterScene({ head, coach, onEvent, comparisons }) {
           {t('Restore original')}
         </button>
       </section>
-    </div>
+    </div>}
   </>;
 }
