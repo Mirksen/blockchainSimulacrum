@@ -42,8 +42,8 @@ export const WORKBENCH_HINTS = {
     text: t('Open the explanation of the result you observed. Completed missions and rewards stay in this browser after reload.')
   }; },
   get 'next.signature-test'() { return {
-    title: t('Work cannot repair a signature'),
-    text: t('Re-mine this newest block to repair its hash. Its edited payment still has the old signature, so the chain stays invalid. No later blocks need repair; Undo restores the payment.')
+    title: t('Work cannot fix a signature'),
+    text: t('Re-mine this newest block to fix its hash. Its edited payment still has the old signature, so the chain stays invalid. No later blocks are affected; Undo restores the payment.')
   }; },
 
   // ---------- top bar ----------
@@ -58,7 +58,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'nav.chain-lab'() { return {
     title: t('Chain lab'),
-    text: t('Three toy blocks you edit by hand. Change old data, watch the links break and repair them by re-mining. Also: competing branches, two nodes, double spends, payment proofs and signatures.')
+    text: t('Three toy blocks you edit by hand. Change old data, watch the links break and re-mine block after block. Also: competing branches, two nodes, double spends, payment proofs and signatures.')
   }; },
   get 'nav.pool'() { return {
     title: t('Leaderboard'),
@@ -275,10 +275,10 @@ export const WORKBENCH_HINTS = {
     title: t('Difficulty'),
     text: t('How many zeros the block hash must start with. Each extra zero makes mining about 16 times slower.')
       + (lock === 'mining' ? ' ' + t('Locked while a block is being mined.')
-        : lock === 'repair' ? ' ' + t('Locked until the chain is repaired.') : '')
+        : lock === 'repair' ? ' ' + t('Locked until the chain is valid again.') : '')
   }),
   get 'next.mine-locked'() { return {
-    title: t('Repair first'),
+    title: t('Chain invalid'),
     text: t('New blocks wait while the chain is invalid: a block on a broken chain would be worthless. Re-mine the affected blocks or undo the edit below first.')
   }; },
   'next.lower': startsNewChain => ({
@@ -360,11 +360,11 @@ export const WORKBENCH_HINTS = {
   }),
   get 'next.undo-edit'() { return {
     title: t('Undo edit'),
-    text: t('Put the original payment back. A broken signature or rule cannot be repaired by re-mining, only by undoing the change.')
+    text: t('Put the original payment back. A broken signature or rule cannot be fixed by re-mining, only by undoing the change.')
   }; },
   get 'next.repair-order'() { return {
     title: t('Re-mine order'),
-    text: t('The blocks that need a new nonce, in order. Each re-mine changes a hash that the next block stores, so the repair walks forward one block at a time.')
+    text: t('The blocks that need a new nonce, in order. Each re-mine changes a hash that the next block stores, so the work walks forward one block at a time.')
   }; },
 
   // ---------- mempool ----------

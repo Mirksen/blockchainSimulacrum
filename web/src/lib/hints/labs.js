@@ -230,7 +230,7 @@ export const LAB_HINTS = {
     text: t('Every block before this one passes its checks.')
   } : {
     title: t('Earlier block invalid'),
-    text: t('A block before this one fails a check. A block is only valid on top of valid blocks, so repair the earlier one first.')
+    text: t('A block before this one fails a check. A block is only valid on top of valid blocks, so re-mine the earlier one first.')
   }),
   'lab.chain.remine': number => ({
     title: t('Re-mine Block {number}', { number }),

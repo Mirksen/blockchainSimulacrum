@@ -72,7 +72,7 @@ const LEDES = {
     ? t('Who appends the next block when there is no leader?')
     : t('The shared list is a notebook everyone may copy. Who writes the next page when nobody is in charge?'),
   'sealed-pages': technical => technical
-    ? t('Each block commits to the hash of its predecessor.')
+    ? t('Each block commits to the hash of its predecessor. Can you rewrite block 1 unnoticed?')
     : t('Each page gets a seal: a fingerprint of its text and the seal before it. Can you forge page 1 unnoticed?')
 };
 

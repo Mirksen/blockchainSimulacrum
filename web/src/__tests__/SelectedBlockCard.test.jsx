@@ -309,7 +309,7 @@ describe('SelectedBlockCard', () => {
     rerender(<SelectedBlockCard block={block({ index: 2 })} status="signature-invalid" prevHash={PREV}
       edit={{ txIndex: 0, from: 0.2, to: 2 }} onUndo={() => {}} />);
     expect(card().textContent).toContain('Signature invalid');
-    expect(screen.getByText('Re-mining fixes the hash, not the signature. Undo the edit to repair.')).toBeTruthy();
+    expect(screen.getByText('Re-mining fixes the hash, not the signature. Undo the edit.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Undo edit' })).toBeTruthy();
   });
 });

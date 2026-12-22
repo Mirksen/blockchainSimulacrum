@@ -718,7 +718,7 @@ try {
   assert.equal(labPayload.experiment, 'confirmations');
   assert.equal(labPayload.action, 'double_spend_run');
   assert.equal(labPayload.attempt_count, 100);
-  await experiments.getByRole('button', { name: 'Repair a chain', exact: true }).click();
+  await experiments.getByRole('button', { name: 'Change the past', exact: true }).click();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Panorama', exact: true }).click();
   const demoRace = summaries[0].properties;
   assert.equal(demoRace.mode, 'demo');

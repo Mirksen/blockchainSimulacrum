@@ -52,6 +52,7 @@ export function SealedPagesScene({ head, coach, onEvent, step = 0, done = false 
   const { repair, shown, pending } = replay;
   const [free, setFree] = useState(null);
   const [work, setWork] = useState(null);
+  const [compared, setCompared] = useState(false);
   const check = inspectPages(shown, zeros);
   const firstBroken = check.pages.findIndex(page => page.status !== 'fits');
 
@@ -70,6 +71,7 @@ export function SealedPagesScene({ head, coach, onEvent, step = 0, done = false 
     setPages(result.pages);
     setOriginal(result.pages);
     replay.start(result, original, zeros);
+    setCompared(result.pages.some((page, at) => page.seal !== createPages(zeros)[at].seal));
     if (result.total > 0) {
       if (zeros === 0) setFree(result.total);
       else setWork({ zeros, total: result.total });
@@ -82,18 +84,21 @@ export function SealedPagesScene({ head, coach, onEvent, step = 0, done = false 
     const fresh = createPages(value);
     setPages(fresh);
     setOriginal(fresh);
+    setCompared(false);
     replay.clear();
   }
 
   // What every other copy of this notebook still says: the unedited pages at this setting.
   const others = createPages(zeros);
-  const forged = check.valid && !pending.length && shown.some((page, at) => page.seal !== others[at].seal);
-  const forgedAt = forged ? shown.findIndex((page, at) => page.seal !== others[at].seal) : 0;
+  const foreign = (list, at) => list[at].text !== others[at].text || list[at].seal !== others[at].seal;
+  const differs = Math.max(0, pages.findIndex((_, at) => foreign(pages, at)));
+  const forged = check.valid && !pending.length && foreign(pages, differs);
   const settled = check.valid && !pending.length && !done;
   const needsGuessing = step === 2 && zeros !== 3;
 
   const status = pending.length ? t('Re-sealing one page at a time.')
     : repair?.total === 0 ? t('All seals already fit. No new seals needed.')
+    : repair && !forged ? t('Re-sealed: {p0} in total. Your copy matches everyone else’s again.', { p0: tryCount(repair.total) })
     : repair ? t('Re-sealed: {p0} in total ({p1}). Your copy fits again, but everyone else still has the original.', { p0: tryCount(repair.total), p1: repair.hashes.map(count => count.toLocaleString(locale())).join(' + ') })
     : check.valid ? t('All three seals fit.')
     : t('Page {p0} no longer fits its seal, and every page after it builds on it.', { p0: firstBroken + 1 });
@@ -120,6 +125,18 @@ export function SealedPagesScene({ head, coach, onEvent, step = 0, done = false 
         </CoachMark>
       </div>
     </div>
+    {/* Stays while the text is edited again, so the fields below never jump under the pointer. */}
+    {compared && <section className="stage-card basics-others" aria-labelledby={`${baseId}-others`}>
+      <h3 id={`${baseId}-others`}>{t('Would Bitcoin accept this?')}</h3>
+      <dl>
+        <div><dt>{t('Your copy')}</dt><dd>{pages[differs].text}</dd><dd><code title={pages[differs].seal}>{short(pages[differs].seal)}</code></dd></div>
+        <div><dt>{t('Everyone else’s copy')}</dt><dd>{others[differs].text}</dd><dd><code title={others[differs].seal}>{short(others[differs].seal)}</code></dd></div>
+      </dl>
+      <div>
+        <p><strong>{t('No.')}</strong> {t('Every computer keeps its own copy, checks it for itself and stays with the valid chain that holds the most work.')}</p>
+        <p>{t('Nobody repairs old pages in Bitcoin. Only a forger would re-seal them: the changed page and every later one, while overtaking everyone who keeps adding new pages.')}</p>
+      </div>
+    </section>}
     <ol className="stage-cards is-linked basics-pages">
       {shown.map((page, index) => {
         const { status: pageStatus, current } = check.pages[index];
@@ -148,15 +165,6 @@ export function SealedPagesScene({ head, coach, onEvent, step = 0, done = false 
         </li>;
       })}
     </ol>
-    {forged && <section className="stage-card basics-others" aria-labelledby={`${baseId}-others`}>
-      <h3 id={`${baseId}-others`}>{t('Would Bitcoin accept this?')}</h3>
-      <dl>
-        <div><dt>{t('Your copy')}</dt><dd>{shown[forgedAt].text}</dd><dd><code>{short(shown[forgedAt].seal)}</code></dd></div>
-        <div><dt>{t('Everyone else’s copy')}</dt><dd>{others[forgedAt].text}</dd><dd><code>{short(others[forgedAt].seal)}</code></dd></div>
-      </dl>
-      <p><strong>{t('No.')}</strong> {t('Nobody repairs old blocks in Bitcoin. Re-sealing is what a forger would have to do. Every computer keeps its own copy and stays with the chain that holds the most work.')}</p>
-      <p>{t('To win, the forger must redo this page and every later one, and overtake everyone who keeps adding new pages.')}</p>
-    </section>}
     {repair?.total > 0 && <RepairWork repair={repair}>
       {free !== null && work !== null && <p className="basics-count">
         {t('Guessing off: re-sealed in {hashes}. With guessing: {tries}.', {

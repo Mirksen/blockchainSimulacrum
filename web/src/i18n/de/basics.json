@@ -7,7 +7,7 @@
   "Can you find a text whose fingerprint starts with 0? Try different texts, like rolling a die.": "Findest du einen Text, dessen Fingerabdruck mit 0 beginnt? Probiere verschiedene Texte aus. Das ist wie Würfeln.",
   "Who appends the next block when there is no leader?": "Wer hängt den nächsten Block an, wenn niemand das Sagen hat?",
   "The shared list is a notebook everyone may copy. Who writes the next page when nobody is in charge?": "Die gemeinsame Liste ist ein Notizbuch, das alle kopieren dürfen. Wer schreibt die nächste Seite, wenn niemand das Sagen hat?",
-  "Each block commits to the hash of its predecessor.": "Jeder Block enthält den Hash seines Vorgängers.",
+  "Each block commits to the hash of its predecessor. Can you rewrite block 1 unnoticed?": "Jeder Block enthält den Hash seines Vorgängers. Kannst du Block 1 unbemerkt umschreiben?",
   "Each page gets a seal: a fingerprint of its text and the seal before it. Can you forge page 1 unnoticed?": "Jede Seite bekommt ein Siegel: einen Fingerabdruck aus ihrem Text und dem vorigen Siegel. Kannst du Seite 1 unbemerkt fälschen?",
   "done": "erledigt",
   "skipped": "übersprungen",
@@ -179,7 +179,7 @@
   "Page {n} text": "Text auf Seite {n}",
   "Previous seal": "Voriges Siegel",
   "Seal of the edited page": "Siegel der geänderten Seite",
-  "Guessing off: re-sealed in {hashes}. With guessing: {tries}.": "Ohne Raten: neu versiegelt mit {hashes}. Mit Raten: {tries}.",
+  "Guessing off: re-sealed in {hashes}. With guessing: {tries}.": "Neu versiegeln ohne Raten: {hashes}. Mit Raten: {tries}.",
   "Re-sealing one page at a time.": "Die Seiten werden der Reihe nach neu versiegelt.",
   "All seals already fit. No new seals needed.": "Alle Siegel passen bereits. Du brauchst keine neuen.",
   "Re-sealed: {p0} in total ({p1}). Your copy fits again, but everyone else still has the original.": "Neu versiegelt: insgesamt {p0} ({p1}). Deine Kopie passt wieder, aber alle anderen haben noch das Original.",
@@ -188,7 +188,7 @@
   "Show result": "Ergebnis anzeigen",
   "Re-seal": "Neu versiegeln",
   "Original seal kept.": "Ursprüngliches Siegel behalten.",
-  "Re-sealed in {p0}.": "Neu versiegelt nach {p0}.",
+  "Re-sealed in {p0}.": "Neu versiegelt: {p0}.",
   "No winning roll found.": "Kein Gewinnwurf gefunden.",
   "Choosing a writer for page {page}…": "Verlosung für Seite {page} läuft…",
   "{name} wins page {page} after {rolls} rolls in total and writes it. Reward: 1 new coin.": "{name} gewinnt die Verlosung und schreibt Seite {page}. Würfe insgesamt: {rolls}. Belohnung: 1 neue Münze.",
@@ -229,6 +229,7 @@
   "Would Bitcoin accept this?": "Würde Bitcoin das akzeptieren?",
   "Everyone else’s copy": "Kopie aller anderen",
   "No.": "Nein.",
-  "Nobody repairs old blocks in Bitcoin. Re-sealing is what a forger would have to do. Every computer keeps its own copy and stays with the chain that holds the most work.": "In Bitcoin repariert niemand alte Blöcke. Neu versiegeln müsste nur, wer fälschen will. Jeder Computer hat seine eigene Kopie und bleibt bei der Kette, in der die meiste Arbeit steckt.",
-  "To win, the forger must redo this page and every later one, and overtake everyone who keeps adding new pages.": "Um zu gewinnen, müsste der Fälscher diese und alle späteren Seiten neu versiegeln und dabei alle überholen, die währenddessen neue Seiten anhängen."
+  "Every computer keeps its own copy, checks it for itself and stays with the valid chain that holds the most work.": "Jeder Computer hat seine eigene Kopie, prüft selbst und bleibt bei der gültigen Kette, in der die meiste Arbeit steckt.",
+  "Nobody repairs old pages in Bitcoin. Only a forger would re-seal them: the changed page and every later one, while overtaking everyone who keeps adding new pages.": "In Bitcoin repariert niemand alte Seiten. Nur ein Fälscher würde sie neu versiegeln: die geänderte und alle späteren. Dabei müsste er alle überholen, die währenddessen neue Seiten anhängen.",
+  "Re-sealed: {p0} in total. Your copy matches everyone else’s again.": "Neu versiegelt: insgesamt {p0}. Deine Kopie stimmt wieder mit allen anderen überein."
 }

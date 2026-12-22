@@ -22,14 +22,14 @@ export async function verifyMissions(page, output) {
   const status = page.locator('.stage > .stage-say');
   const completed = () => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed);
   const firstIds = count => MISSIONS.slice(0, count).map(mission => mission.id);
-  // A done scene shows what it taught and waits for Continue; the course never moves on by itself.
+  // A done scene shows what it taught and waits for the learner; the course never moves on by itself.
   const finishScene = async (count, title) => {
     await applyIdea(page, MISSIONS[count - 1].id);
     await done(count).waitFor();
     await learned.waitFor();
-    assert.equal(await scene(title).count(), 1, `${title} stays open until Continue`);
+    assert.equal(await scene(title).count(), 1, `${title} stays open until the learner goes on`);
     assert.deepEqual(await completed(), firstIds(count), `Stored progress after ${title}`);
-    await button('Continue').click();
+    await page.locator('.basics-next.is-done .btn').click();
   };
   await page.waitForURL(/#\/basics$/);
   await done(0).waitFor();
@@ -108,36 +108,36 @@ export async function verifyMissions(page, output) {
   assert.equal(wins.reduce((sum, line) => sum + Number(line.replace('Wins: ', '')), 0), 3, `Three pages written: ${wins}`);
   await finishScene(5, 'Why would anyone guess?');
 
-  // Scene 6: a change breaks every later seal; repair is cheap without guessing and costly with it.
+  // Scene 6: a change breaks every later seal; re-sealing is cheap without guessing and costly with it.
   await scene('Sealed pages').waitFor();
   await activeCoach('basics.page-1').waitFor();
   const page2 = page.getByLabel('Page 2 text', { exact: true });
   await page2.fill('A changed middle entry');
-  await button('Repair').click();
-  await status.filter({ hasText: 'Repaired: 2 tries in total (0 + 1 + 1). All seals fit.' }).waitFor();
+  await button('Re-seal').click();
+  await status.filter({ hasText: 'Re-sealed: 2 tries in total (0 + 1 + 1). Your copy fits again, but everyone else still has the original.' }).waitFor();
   await page.getByText('Original seal kept.', { exact: true }).waitFor();
   const page1 = page.getByLabel('Page 1 text', { exact: true });
   await page1.fill('Alice pays Bob 1000');
   await status.filter({ hasText: 'Page 1 no longer fits its seal' }).waitFor();
   await activeCoach('basics.repair').waitFor();
-  await button('Repair').click();
-  await status.filter({ hasText: /^Repaired: .* All seals fit\.$/ }).waitFor();
+  await button('Re-seal').click();
+  await status.filter({ hasText: /^Re-sealed: .* everyone else still has the original\.$/ }).waitFor();
   const guessing = page.getByRole('group', { name: 'Guessing', exact: true });
   const guess = zeros => guessing.getByText(zeros, { exact: true }).click();
   await guess('3 zeros');
   await page1.fill('Alice pays Bob 2000');
   await guess('2 zeros');
   await guess('3 zeros');
-  await button('Repair').click();
+  await button('Re-seal').click();
   await status.filter({ hasText: /^All seals already fit. No new seals needed\.$/ }).waitFor();
   assert.deepEqual(await completed(), firstIds(5), 'A guessing reset discards the page edit');
   await page1.fill('Alice pays Bob 2000');
-  await button('Repair').click();
-  // Shown once both repairs ran: without guessing and with 3 zeros.
+  await button('Re-seal').click();
+  // Shown once both re-sealings ran: without guessing and with 3 zeros.
   const costLine = page.locator('.seal-work .basics-count');
   await costLine.waitFor();
   const costs = await costLine.innerText();
-  const [, free, work] = costs.match(/^Guessing off: repaired in ([\d,]+) tr(?:y|ies)\. With guessing: ([\d,]+) tr(?:y|ies)\.$/) ?? [];
+  const [, free, work] = costs.match(/^Guessing off: re-sealed in ([\d,]+) tr(?:y|ies)\. With guessing: ([\d,]+) tr(?:y|ies)\.$/) ?? [];
   assert.ok(free && Number(work.replace(/,/g, '')) > Number(free.replace(/,/g, '')), `Work costs more than the chain alone: ${costs}`);
   await finishScene(6, 'Sealed pages');
 

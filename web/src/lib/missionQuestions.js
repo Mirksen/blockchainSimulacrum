@@ -63,10 +63,10 @@ export const questions = {
     predict: t('If only page 1 changes, how many seals must you replace in this three-page notebook?'),
     options: [t('Just one'), t('All three')], expected: 1,
     reason: t('Page 2 still points to the old seal. Fixing that changes what page 3 must point to.'),
-    observed: hashes => t('Last repair: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
+    observed: hashes => t('Last re-sealing: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
     ask: t('In a five-page notebook you edit page 4. Which seals must you redo?'),
     choices: [
-      [t('4 and 5'), t('A page includes the previous seal. The repair travels forward, never backward.')],
+      [t('4 and 5'), t('A page includes the previous seal. The re-sealing travels forward, never backward.')],
       [t('Only 4'), t('After replacing seal 4, page 5 still points at the old one.')],
       [t('1 through 4'), t('Page 3 does not contain seal 4. Look at which way the references point.')]
     ]
@@ -87,7 +87,7 @@ export const questions = {
     predict: t('Now the blocks are linked. If you edit block 1, does block 2’s hash stop fitting block 2’s own content right away?'),
     options: [t('No'), t('Yes')], expected: 0,
     reason: t('Block 2 still holds the old reference. Its own bytes have not changed, but its history is invalid.'),
-    ask: t('You repair only block 1. Why does block 2 now need work?'),
+    ask: t('You re-mine only block 1. Why does block 2 now need work?'),
     choices: [
       [t('Its payments changed'), t('Read its text again. A reference can be stale even with unchanged payments.')],
       [t('Its previous hash is stale'), t('Replacing the reference changes block 2’s header. Its old work was for different bytes.')],

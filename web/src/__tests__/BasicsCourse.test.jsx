@@ -89,15 +89,16 @@ describe('BasicsCourse host', () => {
     expect(screen.getByText(/Without a shared, ordered ledger the same coin can be spent twice/)).toBeTruthy();
   });
 
-  it('walks Continue from scene to scene, then the Bridge, then leaves with onContinue', () => {
+  it('walks from scene to scene, then the Bridge, then leaves with onContinue', () => {
     const onContinue = vi.fn();
     renderCourse({ progress: allBasicsDone(), onContinue });
     const titles = MISSIONS.filter(mission => mission.view === 'basics').map(mission => textOf(mission.title, 'plain'));
-    for (const title of titles) {
+    for (const [at, title] of titles.entries()) {
+      const way = titles[at + 1] ? `Next: ${titles[at + 1]}` : 'See the recap';
       expect(heading()).toBe(title);
       expect(screen.getByRole('heading', { name: 'What you learned' })).toBeTruthy();
-      expect(filled().map(button => button.textContent)).toEqual(['Continue']);
-      click('Continue');
+      expect(filled().map(button => button.textContent)).toEqual([way]);
+      click(way);
     }
     expect(heading()).toBe("Your words, Bitcoin's words");
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
@@ -183,7 +184,7 @@ describe('Basics scenes complete their missions', () => {
       { type: 'copy_tried', kind: 'photo' }, { type: 'copy_tried', kind: 'double-spend' }, { type: 'copy_tried', kind: 'rejected' }
     ]);
     expect(missionStatus(state.progress, 'copy-problem')).toBe('done');
-    expect(filled().map(button => button.textContent)).toEqual(['Continue']);
+    expect(filled().map(button => button.textContent)).toEqual(['Next: Take a fingerprint']);
   });
 
   it('recovers when the learner pays both people and flips the list before sending the photo', () => {
@@ -369,27 +370,118 @@ describe('Basics scenes complete their missions', () => {
     expect(events.at(-1)).toEqual({
       type: 'seals_checked', valid: false, edited: true, page: 1, zeros: 0, pageOneBroken: true
     });
-    click('Repair');
+    click('Re-seal');
     expect(events.at(-1)).toEqual({
       type: 'seals_repaired', zeros: 0, hashes: 3, valid: true, pageOneWasBroken: true
     });
     expect(screen.getAllByText('Re-sealed')).toHaveLength(3);
-    expect(screen.getByText('Repaired: 3 tries in total (1 + 1 + 1). All seals fit.')).toBeTruthy();
-    expect(screen.getByText('Notebook valid')).toBeTruthy();
+    expect(screen.getByText('Re-sealed: 3 tries in total (1 + 1 + 1). Your copy fits again, but everyone else still has the original.')).toBeTruthy();
+    // A forged notebook is never called valid; Bitcoin's answer stands under the stage.
+    expect(screen.queryByText('Notebook valid')).toBeNull();
+    expect(screen.getByText('Fits only in your copy')).toBeTruthy();
+    const answer = screen.getByRole('region', { name: 'Would Bitcoin accept this?' });
+    expect(answer.textContent).toContain('Alice pays Bob 100');
+    expect(answer.textContent).toMatch(/Everyone else’s copyAlice pays Bob 10[^0]/);
+    expect(answer.textContent).toContain('checks it for itself and stays with the valid chain that holds the most work');
+    expect(answer.textContent).toContain('Only a forger would re-seal them: the changed page and every later one');
+    expect(answer.compareDocumentPosition(screen.getByLabelText('Page 1 text')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: '3 zeros' }));
+    expect(screen.queryByRole('region', { name: 'Would Bitcoin accept this?' })).toBeNull();
     expect(screen.getAllByText('Seal fits')).toHaveLength(3);
     expect(screen.getByLabelText('Page 1 text').value).toBe(ORIGINAL);
     fireEvent.change(screen.getByLabelText('Page 1 text'), { target: { value: 'Alice pays Bob 100' } });
     expect(events.at(-1)).toMatchObject({ type: 'seals_checked', page: 1, zeros: 3, pageOneBroken: true });
-    click('Repair');
+    click('Re-seal');
     const repaired = events.at(-1);
     expect(repaired).toMatchObject({ type: 'seals_repaired', zeros: 3, valid: true, pageOneWasBroken: true });
     expect(repaired.hashes).toBeGreaterThan(3);
-    expect(screen.getByText(`Guessing off: repaired in 3 tries. With guessing: ${repaired.hashes.toLocaleString('en-US')} tries.`)).toBeTruthy();
+    expect(screen.getByText(`Guessing off: re-sealed in 3 tries. With guessing: ${repaired.hashes.toLocaleString('en-US')} tries.`)).toBeTruthy();
     const seals = [...document.querySelectorAll('.basics-seal')].filter(row => row.querySelector('dt').textContent === 'Seal');
     expect(seals).toHaveLength(3);
     expect(seals.every(row => row.querySelector('code').title.startsWith('000'))).toBe(true);
     expect(missionStatus(state.progress, 'sealed-pages')).toBe('done');
     expect(state.progress.completed).toEqual(BASICS);
+  });
+});
+
+describe('Basics in free play', () => {
+  const free = (scene, props = {}) => render(<BasicsCourse scene={scene} progress={initialProgress()} onSceneChange={() => {}} {...props} />);
+  const rings = () => [...document.querySelectorAll('.coach-mark.is-active')].map(node => node.dataset.coachTarget);
+  const step = number => screen.getByText(`Step ${number} of 3`);
+
+  it('says which step is next, then lights the way on as the only filled action', () => {
+    const onSceneChange = vi.fn();
+    free('copy-problem', { onSceneChange });
+    expect(step(1)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next scene' }).classList.contains('btn-emphasized')).toBe(false);
+    click('Send photo to Bob');
+    expect(step(2)).toBeTruthy();
+    click('Send coin to Bob');
+    click('Send same coin to Carol');
+    expect(step(3)).toBeTruthy();
+    expect(rings()).toEqual(['basics.copy-list']);
+    fireEvent.click(screen.getByRole('switch', { name: 'Shared list' }));
+    click('Send coin to Bob');
+    click('Send same coin to Carol');
+    expect(rings()).toEqual([]);
+    const result = screen.getByRole('region', { name: 'What you learned' });
+    expect(result.classList.contains('is-arriving')).toBe(true);
+    expect(filled().map(button => button.textContent)).toEqual(['Next: Take a fingerprint']);
+    expect(screen.getByRole('button', { name: 'Scene 1: The copy problem, done' })).toBeTruthy();
+    click('Next: Take a fingerprint');
+    expect(onSceneChange).toHaveBeenCalledWith('see-a-fingerprint');
+  });
+
+  it('keeps a finished scene finished without lighting it up again, and starts an unfinished one over', () => {
+    const view = free('copy-problem');
+    const show = scene => view.rerender(<BasicsCourse scene={scene} progress={initialProgress()} onSceneChange={() => {}} />);
+    click('Send photo to Bob');
+    click('Reset scene');
+    expect(step(1)).toBeTruthy();
+    click('Send photo to Bob');
+    click('Send coin to Bob');
+    click('Send same coin to Carol');
+    fireEvent.click(screen.getByRole('switch', { name: 'Shared list' }));
+    click('Send coin to Bob');
+    click('Send same coin to Carol');
+    show('see-a-fingerprint');
+    expect(screen.getByRole('button', { name: 'Scene 2: Take a fingerprint, now' })).toBeTruthy();
+    show('copy-problem');
+    expect(screen.getByRole('region', { name: 'What you learned' }).classList.contains('is-arriving')).toBe(false);
+  });
+
+  it('points at Guessing, then at page 1, and quiets Re-seal once the seals fit', () => {
+    free('sealed-pages');
+    const edit = value => fireEvent.change(screen.getByLabelText('Page 1 text'), { target: { value } });
+    expect(rings()).toEqual(['basics.page-1']);
+    edit('Alice pays Bob 100');
+    expect(filled().map(button => button.textContent)).toEqual(['Re-seal']);
+    click('Re-seal');
+    expect(filled()).toEqual([]);
+    expect(rings()).toEqual(['basics.guessing']);
+    fireEvent.click(screen.getByRole('radio', { name: '3 zeros' }));
+    expect(rings()).toEqual(['basics.page-1']);
+    edit('Alice pays Bob 100');
+    click('Re-seal');
+    expect(filled().map(button => button.textContent)).toEqual(['See the recap']);
+    // Bitcoin's answer stays while the text is edited again; the original text brings everyone back together.
+    edit(ORIGINAL);
+    expect(screen.getByRole('region', { name: 'Would Bitcoin accept this?' })).toBeTruthy();
+    click('Re-seal');
+    expect(screen.queryByRole('region', { name: 'Would Bitcoin accept this?' })).toBeNull();
+    expect(screen.getByText('Notebook valid')).toBeTruthy();
+    expect(screen.getByText(/Your copy matches everyone else’s again\.$/)).toBeTruthy();
+  });
+
+  it('jumps to the open question of a guided scene', () => {
+    render(<>
+      <BasicsCourse scene="copy-problem" progress={{ ...initialProgress(), review: 'copy-problem' }} onSceneChange={() => {}} onLessonEvent={() => {}} />
+      <div className="mission-question"><button type="button">Hidden copy</button></div>
+      <div className="mission-question"><button type="button">First answer</button></div>
+    </>);
+    Object.defineProperty(screen.getByRole('button', { name: 'First answer' }), 'offsetWidth', { value: 120 });
+    expect(filled().map(button => button.textContent)).toEqual(['Answer the question']);
+    click('Answer the question');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First answer' }));
   });
 });

@@ -380,7 +380,7 @@
   "Look inside Block {number}": "In Block {number} hineinsehen",
   "Open this block to see its checks, nonce, stored hash and the hash of the block before it.": "Öffne den Block und sieh dir seine Prüfungen, die Nonce, den gespeicherten Hash und den Hash des vorigen Blocks an.",
   "How this model works": "So funktioniert dieses Modell",
-  "Each hash must start with 0. Re-mining searches nonces from zero, up to {limit} of them, and replaces only this block. The next link then needs repair.": "Jeder Hash muss mit 0 beginnen. Beim neuen Suchen werden ab null bis zu {limit} Nonces geprüft. Ersetzt wird nur dieser Block, danach passt die nächste Verknüpfung nicht mehr.",
+  "Each hash must start with 0. Re-mining searches nonces from zero, up to {limit} of them, and replaces only this block. The next link then no longer matches.": "Jeder Hash muss mit 0 beginnen. Beim neuen Suchen werden ab null bis zu {limit} Nonces geprüft. Ersetzt wird nur dieser Block, danach passt die nächste Verknüpfung nicht mehr.",
   "{n} more": "{n} weitere",
   "When is it safe to ship?": "Wann kannst du sicher versenden?",
   "An attacker pays the merchant, then secretly mines a second chain from the same start that pays the coin back. If it gets more work than the honest chain, the payment disappears.": "Ein Angreifer bezahlt den Händler und baut vom selben Start aus heimlich eine zweite Kette, in der er den Coin selbst zurückbekommt. Steckt darin mehr Arbeit als in der ehrlichen Kette, entfällt die Zahlung.",

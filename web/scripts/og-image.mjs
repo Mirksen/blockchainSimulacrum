@@ -53,7 +53,7 @@ try {
   </style></head><body>
     <div class="text"><div class="brand">proofofwork.fyi</div>
       <h1>Mine a block in your browser</h1>
-      <p>Break a chain, repair it and see which checks fail. Virtual coins.</p></div>
+      <p>Break a chain, re-mine it and see which checks fail. Virtual coins.</p></div>
     <div class="band"><img src="data:image/png;base64,${band.toString('base64')}" alt=""></div>
   </body></html>`, { waitUntil: 'load' });
   await card.screenshot({ path: output, type: 'png' });
