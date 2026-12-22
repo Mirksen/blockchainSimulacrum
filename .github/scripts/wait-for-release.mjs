@@ -6,6 +6,10 @@
 // This check asks for the start page and every asset of the build, each over a new connection
 // (so not always from the same server), and needs several complete rounds in a row.
 //
+// The start page counts by the assets it loads, not by its bytes: in some regions Cloudflare
+// adds its analytics script to the HTML. The entry script holds the release, so its name
+// changes with every commit.
+//
 //   node .github/scripts/wait-for-release.mjs https://proofofwork.fyi web/dist
 import { readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
@@ -30,13 +34,19 @@ export function get(url) {
   });
 }
 
+// The hashed assets a page loads, in order.
+const assetsOf = (html) => html.toString('utf8').match(/\/assets\/[\w.-]+/g) ?? [];
+const sameBytes = (expected) => (body) => body.equals(expected);
+
 // The start page and the hashed assets; source maps are never loaded by a visitor.
 export function releaseFiles(dist) {
   const assets = readdirSync(path.join(dist, 'assets')).filter((name) => !name.endsWith('.map')).sort();
   if (assets.length === 0) throw new Error(`${dist} holds no assets`);
+  const loaded = assetsOf(readFileSync(path.join(dist, 'index.html'))).join();
+  if (!loaded) throw new Error(`${dist}/index.html loads no assets`);
   return [
-    ...Array.from({ length: INDEX_REQUESTS }, () => ({ url: '/', body: readFileSync(path.join(dist, 'index.html')) })),
-    ...assets.map((name) => ({ url: `/assets/${name}`, body: readFileSync(path.join(dist, 'assets', name)) })),
+    ...Array.from({ length: INDEX_REQUESTS }, () => ({ url: '/', matches: (body) => assetsOf(body).join() === loaded })),
+    ...assets.map((name) => ({ url: `/assets/${name}`, matches: sameBytes(readFileSync(path.join(dist, 'assets', name))) })),
   ];
 }
 
@@ -47,7 +57,7 @@ async function missesOf(files, baseURL, fetchFile) {
     for (let file = queue.shift(); file; file = queue.shift()) {
       const { status, body } = await fetchFile(new URL(file.url, baseURL).href);
       if (status !== 200) misses.push(`${file.url} answered ${status}`);
-      else if (!body.equals(file.body)) misses.push(`${file.url} differs`);
+      else if (!file.matches(body)) misses.push(`${file.url} differs`);
     }
   }));
   return misses;
