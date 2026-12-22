@@ -9,7 +9,7 @@ import { meanSeconds, MIN_CHALLENGE, nextTarget, validBits } from './miningTarge
 import { deriveWallet } from './wallet';
 import genesis from '../../../shared/genesis.json';
 import { bitsOfZeros, displayHash, headerHex, meetsTarget, merkleRoot, utf8Hex, zerosOfTarget } from '../../../shared/bitcoin-block.mjs';
-import { BLOCK_VERSION, hashAtNonce, headerPrefix, isNonce, sha256d } from './blockHeader';
+import { BLOCK_VERSION, hashAtNonce, headerPrefix, isNonce, lastResult, sha256d } from './blockHeader';
 import { addressOf, hash160 } from './tx/encoding';
 import { createDescriber } from './tx/describe';
 import { MAX_MEMO_BYTES, opReturnScript, p2pkhScript, p2pkScript } from './tx/script';
@@ -68,13 +68,8 @@ export function transactionRoot(transactions) {
 // compact bits, nonce) committing to its transactions through the root. `difficulty` is
 // the number of leading hex zeros `bits` demands, the unit the UI speaks in.
 export class Block {
-  // The txids and header bytes createHash last hashed, with their root and hash. Private and
-  // compared on every call, like the txid of a Transaction: an edit in place never returns a
-  // stale hash, and an unchanged block costs no SHA-256.
-  #leaves = null;
-  #root = null;
-  #hashedHeader = null;
-  #headerHash = null;
+  // Private like the txid of a Transaction: an unchanged block costs no SHA-256.
+  #hash = lastResult();
 
   constructor(time, transactions, previousHash, bits) {
     this.version = BLOCK_VERSION;
@@ -98,17 +93,9 @@ export class Block {
   // transaction after mining changes this hash.
   createHash() {
     const txids = this.transactions.map(tx => tx.createHash());
-    const leaves = txids.join('');
-    if (leaves !== this.#leaves) {
-      this.#root = merkleRoot(txids, sha256d);
-      this.#leaves = leaves;
-    }
-    const header = headerHex({ ...this.header(), merkleRoot: this.#root });
-    if (header !== this.#hashedHeader) {
-      this.#headerHash = displayHash(header, sha256d);
-      this.#hashedHeader = header;
-    }
-    return this.#headerHash;
+    const header = this.header();
+    return this.#hash(txids + headerHex(header),
+      () => displayHash(headerHex({ ...header, merkleRoot: merkleRoot(txids, sha256d) }), sha256d));
   }
 
   isValid() {
@@ -909,11 +896,6 @@ export class Blockchain {
     const names = new Map(this.participants.map(p => [p.scriptPubKey, p.name]));
     names.set(p2pkScript(genesis.coinbase.pubkey), genesis.coinbase.recipient);
     return createDescriber({ blocks: this.blockArray, memPool: this.memPool, ledger: this.ledger(), names, verified: this.verified });
-  }
-
-  // Get block details
-  getBlockDetails(index) {
-    return this.blockArray[index] || null;
   }
 
   // The saved form of this chain, a plain JSON object: everything it cannot recompute, the

@@ -28,3 +28,18 @@ export function labHeaderPrefix({ data, previousHash = ZERO_HASH, number = 0, bi
   return headerPrefix({ version: BLOCK_VERSION, previousHash, merkleRoot: displayHash(utf8Hex(data), sha256d),
     time: LAB_TIME + number * 600, bits });
 }
+
+/**
+ * Remembers one result of `compute` and the bytes it belongs to. The bytes are compared on
+ * every call, so an edit in place never returns a stale hash.
+ */
+export function lastResult() {
+  let seen, result;
+  return (bytes, compute) => {
+    if (bytes !== seen) {
+      result = compute();
+      seen = bytes;
+    }
+    return result;
+  };
+}
