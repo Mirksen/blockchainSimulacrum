@@ -24,7 +24,7 @@ describe('seal picture', () => {
     const initial = stamps();
     edit(2, 'Edited middle');
     expect(stamps()).toEqual(initial);
-    expect(chain().getAllByText('Seal mismatch')).toHaveLength(1);
+    expect(chain().getAllByText('Seal no longer fits')).toHaveLength(1);
     expect(chain().getAllByText('Earlier page broken')).toHaveLength(1);
     click('Layers');
     click('Repair');

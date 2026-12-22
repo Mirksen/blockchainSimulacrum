@@ -30,7 +30,7 @@ After changing a network trace or its visible text, regenerate the silent walk-t
 
 The site opens Panorama. Close its welcome to explore without mining, or choose **Mine block** to begin. The menu can reopen the welcome and switch to **Step by step** with automatic repeats off and block details below the cards.
 
-**Starting point** (`#/start`) asks "Where do you want to start?". "Hashes are new to
+**Starting point** (`#/start`) asks "Where do you want to start?". "Bitcoin is new to
 me" and "I know what a hash is" open the Basics course with the missions; "Just let me
 play" opens the simulator with the missions hidden behind the Missions entry. The
 question stays available from the welcome and the menu. Collapse the desktop rail or use Hide missions
@@ -65,4 +65,4 @@ The phrase is converted to a BIP39 seed with an **empty passphrase**, then [BIP3
 
 The participant details' **Verify recovery** button derives a fresh in-memory key from its displayed phrase and compares its public key with the current participant. This leaves the participant, settings and ledger unchanged. It is a recovery demonstration, not a wallet-import flow.
 
-Phrases and private keys are never sent to telemetry or the leaderboard. The phrases are saved with the simulator chain in this browser (`localStorage`, key `proofofwork-chain`), so a reload restores participants and history. **Reset** replaces both; a phrase alone recovers the key, not that history. Old decorative demo words cannot recover old keys. Use this application only for simulation, never with real funds or a real wallet's recovery phrase.
+Phrases and private keys are never sent to telemetry or the leaderboard. The phrases are saved with the simulator chain in this browser (`localStorage`, key `proofofwork-chain`), so a reload restores participants and history. **Restart chain** replaces both; a phrase alone recovers the key, not that history. Old decorative demo words cannot recover old keys. Use this application only for simulation, never with real funds or a real wallet's recovery phrase.

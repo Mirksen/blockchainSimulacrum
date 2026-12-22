@@ -105,7 +105,7 @@ export async function verifyLearningLinks(browser, baseURL, output) {
     await page.getByLabel('Your text', { exact: true }).waitFor();
     assert.equal(await page.locator('.coach-mark.is-active').count(), 0);
     await direct('start');
-    await page.getByRole('button', { name: /^Hashes are new/ }).click();
+    await page.getByRole('button', { name: /^Bitcoin is new/ }).click();
     for (const action of ['Send photo to Bob', 'Send coin to Bob', 'Send same coin to Carol']) await button(action).click();
     await page.getByRole('switch', { name: 'Shared list' }).click();
     await button('Send coin to Bob').click();

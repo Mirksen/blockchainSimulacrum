@@ -236,7 +236,7 @@ export function ParticipantDetailsModal({
 
                     <div className="details-modal-section">
                         <div className="details-modal-label" {...term('details.recovery-phrase')}>{t('Demo recovery phrase (BIP39)')}</div>
-                        <p className="details-modal-note">{t('These words restore this demo key. A reset still deletes the simulated chain and its coins. Never use this simulation for real money.')}</p>
+                        <p className="details-modal-note">{t('These words restore this demo key. Restarting the chain still deletes all simulated coins. Never use this simulation for real money.')}</p>
                         <div className="details-modal-seed">
                             {participant.seedPhrase?.split(' ').map((word, idx) => (
                                 <div key={idx} className="details-modal-seed-word">

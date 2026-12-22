@@ -24,17 +24,18 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   learner chooses a number of leading hexadecimal zeros (`block.difficulty`, the unit of the UI);
   `bitsOfZeros` turns it into the easiest target that still demands those zeros, and
   `meetsTarget` decides. Each extra zero makes a valid hash about 16 times rarer. Raising the
-  difficulty keeps the chain; lowering it by hand starts a new chain (a Reset at the new difficulty),
+  difficulty keeps the chain; lowering it by hand starts a new chain (as **Restart chain** does, at the new difficulty),
   so a longer chain always took more work (ADR 0004): `chain.requestDifficulty(n)` answers
   `needs-reset` instead of lowering a chain with a block after genesis. The **retarget** (automatic
-  adjustment) is a rule of accepting a block: at every tenth height `acceptBlock` compares the pace of
-  the last ten blocks with the **target block time** and moves the difficulty by one zero from the
-  next block on; the block records it as `block.retarget` (`{ from, to, targetSeconds, seconds }`),
+  adjustment) is a rule of accepting a block: at every tenth height `acceptBlock` sets the target from
+  the attempts per second of the last ten races and the **target block time**, by at most 16 times
+  either way (`lib/miningTarget.js`). The new target is rarely a whole number of zeros, so its zeros
+  are necessary, not sufficient: texts say "starts with at least". The block records it as `block.retarget` (`{ from, to, targetSeconds, seconds }`),
   so views read the fact instead of recomputing it. The block records the check with the pace and
   the target block time it used; a save from before these were recorded carries only
-  `{ from, to }`. It may lower without a Reset.
+  `{ from, to }`. It may lower without a restart.
 - **Target block time** — the pace the retarget steers towards (`chain.targetSeconds`, 10 s by
-  default): a setting of the chain, saved with it and kept by a Reset.
+  default): a setting of the chain, saved with it and kept by a restart.
 - **extraNonce** — a counter in the coinbase. When all 2^32 nonces of a candidate are tried, the
   next round mines with extraNonce + 1, which changes the coinbase, the merkle root and with them
   the header.
@@ -125,7 +126,7 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   (**Block status**: every status `valid`, targets included). The sole exception to the setter ranges
   is the factory-default halving interval of `210000` blocks, which is accepted based on the stored
   value alone. A refused save is dropped and the simulator starts fresh; an edited save still loads
-  while invalid, exactly as it was left. Saved after every change; Reset replaces it.
+  while invalid, exactly as it was left. Saved after every change; Restart chain replaces it.
 
 ## Search
 

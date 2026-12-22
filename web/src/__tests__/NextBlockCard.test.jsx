@@ -275,6 +275,9 @@ describe('NextBlockCard', () => {
     expect(screen.queryByRole('button', { name: /^Re-mine/ })).toBeNull();
     expect(card().textContent).toContain('no longer matches its signature');
     expect(card().textContent).toContain('Re-mining leaves transactions unchanged');
+    // Only Undo helps, so nothing talks about an order or a race to come.
+    expect(card().textContent).not.toContain('Each re-mine is a full race');
+    expect(screen.queryByLabelText(/^Re-mine order/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Undo edit in block #2' }));
     expect(onUndo).toHaveBeenCalledWith(2);
     expect(onRemine).not.toHaveBeenCalled();

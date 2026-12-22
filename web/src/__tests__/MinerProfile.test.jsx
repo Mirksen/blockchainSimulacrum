@@ -75,7 +75,7 @@ describe('MinerProfile', () => {
     await screen.findByRole('region', { name: 'Rounds' });
     expect(vi.mocked(getMiner).mock.calls[0][0]).toBe(NAME);
     expect(screen.getByRole('heading', { name: NAME })).toBeTruthy();
-    expect(stat('Rank · last 144 blocks')).toBe('#4');
+    expect(stat('Rank · last 144 Bitcoin blocks')).toBe('#4');
     expect(stat('Rank · all time')).toBe('#12');
     expect(stat('Rounds')).toBe('2');
     expect(stat('Blocks sent')).toBe('1,237');
@@ -138,7 +138,7 @@ describe('MinerProfile', () => {
     vi.mocked(getMiner).mockResolvedValue({ ...PROFILE, rank: { window: null, allTime: 12 } });
     render(<MinerProfile name={NAME} ownName={NAME} />);
     await screen.findByRole('region', { name: 'Rounds' });
-    expect(stat('Rank · last 144 blocks')).toBe('—');
+    expect(stat('Rank · last 144 Bitcoin blocks')).toBe('—');
     expect(screen.getByText('you').className).toBe('miner-profile-you');
   });
 

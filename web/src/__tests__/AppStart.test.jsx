@@ -443,7 +443,7 @@ describe('counting the start and the missions', () => {
     render(<StrictMode><App /></StrictMode>);
     expect(stored().completed.length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'More' })).getByRole('button', { name: 'Restart chain' }));
     cleanup();
     render(<StrictMode><App /></StrictMode>);
     expect(counted('mission_completed')).toEqual([]);
