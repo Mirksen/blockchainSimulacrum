@@ -612,9 +612,13 @@ decision, 2026-10-27):
   Header, rows and forms of a card share one left and one right edge.
 - **A round moves nothing:** Lanes, tracks, wallets and payments keep their place and
   size when a search starts or ends. The round text and the state of a payment sit under
-  the lanes. In free play from 741 px on, lanes are 58 px, wallets 54 px and payments 48 px
-  tall in every state; the last lane column is always 96 px, so all tracks have one length
-  (`NextBlockCard.jsx`, `Panorama.css`; `scripts/panorama.acceptance.mjs`).
+  the lanes. In free play from 741 px on, wallets and payments are 58 px tall in every
+  state. A lane is 58 px in one row, or stacks the hash under the miner where the card is
+  narrow or the target has six zeros and more; two lines stay free for the round text. The last lane column has one width per
+  language, so all tracks have one length. The Mempool header keeps its rows while its
+  status changes: one, or always two in a card up to 450 px; in between, Auto-transact
+  shows only its icon (`NextBlockCard.jsx`, `NextBlockCard.css`, `Panorama.css`;
+  `scripts/panorama.acceptance.mjs`).
 - **Nothing said twice in a lane:** In free play the boxes and the track show the zeros,
   the small line only the nonce and "backed". Before the first attempt the boxes wait
   empty with a dashed edge (`NextBlockCard.jsx`, `NextBlockCard.test.jsx`).
@@ -624,8 +628,7 @@ decision, 2026-10-27):
   (`NextBlockCard.jsx` and `.css`, checked by `NextBlockCard.test.jsx`). It opens a name form under the lanes. The new miner is also a wallet, shares
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it
   shows a lane and a wallet row at once. The button is disabled during a race, between auto-mined blocks,
-  during repair or when the race is full. At most six miners race; from three on the lanes get slimmer so Mempool and
-  Wallets keep their lists at the reference size.
+  during repair or when the race is full. At most six miners race.
 - **Wallets:** a narrow column with name and balance, sized for the five sample
   wallets plus one the learner creates; more wallets scroll inside the card and
   "+ Wallet" (Create wallet) stays in its header as a quiet tinted pill matching "+ Transaction"
@@ -1007,12 +1010,18 @@ and validity states are semantic tokens.
   and amounts; tabular figures. Shared roles in `src/styles/tokens.css`:
   14 meta · 15 control · 18 body · 20 section · 24 title. Participant initials
   use a 28 px tile. Keep the miniature display tied to the physical model.
-  The block inspector uses these roles first. **Target picture – type rollout:**
-  use the same role for the same object across the three Panorama cards, wallet
-  and transaction details, lessons, leaderboard and settings; the labs use it. In miner lanes
-  give the checked digits, remaining hash and last four digits the same pitch;
-  elide the middle, not the suffix. Review narrow controls and long translations
-  before replacing the older 11–16 px scale on each remaining surface.
+  The block inspector, the labs and the three Panorama cards use these roles: card
+  titles 24, names, amounts and Mine block 18, other buttons 15, status, nonce and notes 14.
+  Up to 740 px the cards step down to 21, 16, 14 and 13 px with 24 px initials
+  (`Panorama.css`). **Target picture – type rollout:** use the same role for the same
+  object in wallet and transaction details, lessons, leaderboard and settings. Review
+  narrow controls and long translations before replacing the older 11–16 px scale on
+  each remaining surface.
+- **Mining hash:** the checked boxes, the rest and the last four digits share one type
+  size, weight and pitch of about 19 px; only hits are orange. The grid holds whole
+  columns, so a narrow lane drops digits in the middle and the end closes with the track.
+  Keep the rest one text node: it changes many times a second (`NextBlockCard.jsx`,
+  `NextBlockCard.css`; `scripts/panorama.acceptance.mjs`).
 - **Spacing:** 4/8 grid (`--s-1` 4 px … `--s-7` 28 px).
 - **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. The rendered housing supplies block depth; do not add a second CSS bevel.
 - **Contrast:** body text ≥ 4.5:1 in both themes, including text on block

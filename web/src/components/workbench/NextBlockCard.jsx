@@ -69,8 +69,8 @@ function useMineKey(action) {
 }
 
 const count = value => Number(value ?? 0).toLocaleString(locale());
-// From three miners on the lanes get slimmer, so the cards below keep their lists.
-const lanesClass = miners => `next-block-lanes${miners.length > 2 ? ' is-compact' : ''}`;
+// From six boxes on the hash needs the full row, so the lanes stack in a wider card already.
+const lanesClass = difficulty => `next-block-lanes${difficulty > 5 ? ' is-long' : ''}`;
 const seconds = ms => `${fixed(Math.max(0, Number(ms) || 0) / 1000)} s`;
 const zeroCount = (n, goal) => goal === 1
   ? t('{n}/1 zero', { n })
@@ -118,7 +118,7 @@ function Track({ zeros, difficulty, label, hintProps = null }) {
 function CheckedHash({ hash, difficulty }) {
   // Before the first attempt the same boxes wait empty, so the lane keeps its shape.
   if (!hash) return (
-    <span className="next-block-hx" role="img" aria-label={t('no hash yet')}>
+    <span className="next-block-hx" style={{ '--d': difficulty }} role="img" aria-label={t('no hash yet')}>
       {Array.from({ length: difficulty }, (_, i) => <span key={i} className="next-block-hx-c is-empty" />)}
     </span>
   );
@@ -129,7 +129,7 @@ function CheckedHash({ hash, difficulty }) {
     hash: shortHash(hash, Math.max(8, difficulty)), checks: head.map(c => c === '0' ? t('{c} meets the target', { c }) : t('{c} does not', { c })).join(', ')
   });
   return (
-    <span className="next-block-hx" aria-label={label} data-hits={hits}>
+    <span className="next-block-hx" style={{ '--d': difficulty }} aria-label={label} data-hits={hits}>
       {head.map((c, i) => <span key={i} className={`next-block-hx-c${c === '0' ? ' is-hit' : ''}`}>{c}</span>)}
       <span className="next-block-hx-rest">{rest.slice(0, -4)}</span><span>{rest.slice(-4)}</span>
     </span>
@@ -323,7 +323,7 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
   return (
     <div className="next-block-body" data-round="last">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
-        <div className={lanesClass(miners)}>
+        <div className={lanesClass(difficulty)}>
           {miners.map((miner, index) => {
             const result = race?.perMiner?.[miner.name] ?? lastRound?.perMiner?.[miner.name] ?? null;
             const isWinner = !race && lastRound?.winner === miner.name;
@@ -416,7 +416,7 @@ function LiveRace({ showDetails, miners, race, index, difficulty, bits, target, 
       {/* While a race runs, the "watch the race" step points at the lanes, not at the disabled button. */}
       <CoachMark target="workbench.mine" coach={coach} className="next-block-coach-block">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
-        <div className={lanesClass(miners)}>
+        <div className={lanesClass(difficulty)}>
           {miners.map(miner => (
             <div key={miner.name} className="next-block-lane-wrap">
               <LiveMinerLane miner={miner} p={race?.perMiner?.[miner.name]} difficulty={difficulty} isWinner={race?.winner === miner.name}

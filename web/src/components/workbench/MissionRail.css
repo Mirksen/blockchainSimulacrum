@@ -84,7 +84,6 @@
 .mission-rail-hint {
   margin-top: var(--s-2); font-size: 12px; line-height: 17px; color: var(--text-2);
 }
-.mission-rail-reward { margin-top: var(--s-2); font-size: 12px; line-height: 16px; color: var(--text-3); }
 .mission-rail-complete {
   display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); padding: var(--s-2) 10px;
   border-radius: var(--r-sm); background: var(--green-bg); color: var(--green); font-size: 12px; line-height: 17px; font-weight: 500;

@@ -68,15 +68,31 @@ async function verifyLiveDetails(page, disclosure) {
   await page.getByText('Pause mining to change the target.').waitFor();
   assert.equal(await page.locator('[data-zeros]').count(), 0);
   await page.mouse.move(1, 1);
+  // Boxes, visible middle and the last four digits share one pitch and one type size; the end
+  // of the hash closes with the track.
   const hashesFit = () => live.locator('.next-block-hx').evaluateAll(hashes => hashes.length > 0 && hashes.every(el => {
-    const middle = el.querySelector('.next-block-hx-rest');
-    const end = el.lastElementChild;
-    return el.textContent.length === 64 && end.textContent.length === 4 &&
-      el.scrollWidth <= el.clientWidth && getComputedStyle(middle).textOverflow === 'ellipsis' &&
-      middle.clientWidth >= 17 && (middle.scrollWidth <= middle.clientWidth ||
-        Math.abs(el.getBoundingClientRect().right - end.getBoundingClientRect().right) < 1);
+    const [middle, end] = [...el.children].slice(-2);
+    const boxes = [...el.querySelectorAll('.next-block-hx-c')];
+    const digits = part => [...part.firstChild.data].map((_, i) => {
+      const range = document.createRange();
+      range.setStart(part.firstChild, i);
+      range.setEnd(part.firstChild, i + 1);
+      return range.getBoundingClientRect().left;
+    });
+    const edge = middle.getBoundingClientRect().right;
+    const shown = digits(middle).filter(left => left < edge - 1);
+    const starts = [...boxes.flatMap(digits), ...shown];
+    const last = digits(end);
+    const pitch = last[1] - last[0];
+    const even = list => list.every((left, i) => !i || Math.abs(left - list[i - 1] - pitch) < 1);
+    const { fontSize, fontWeight } = getComputedStyle(end);
+    // One column between the middle and the last four digits holds the ellipsis.
+    return el.textContent.length === 64 && last.length === 4 && even(starts) && even(last) &&
+      Math.abs(last[0] - starts.at(-1) - 2 * pitch) < 1 && pitch > 12 && pitch < 38 &&
+      [...boxes, middle].every(part => getComputedStyle(part).fontSize === fontSize && getComputedStyle(part).fontWeight === fontWeight) &&
+      Math.abs(last[3] + pitch - el.getBoundingClientRect().right) < pitch / 2 && el.scrollWidth <= el.clientWidth;
   }));
-  assert.ok(await hashesFit(), 'Mining hashes use the lane, with the final four digits outside the ellipsis');
+  assert.ok(await hashesFit(), 'Mining hashes keep one pitch from the boxes to the final four digits');
   const extras = live.locator('.next-block-summary, .next-block-foot, .miner-wall');
   assert.equal(await extras.count(), 0);
   assert.equal(await page.locator('.chain-band-cand .chain-band-tag').count(), 0);
@@ -472,6 +488,18 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.notEqual(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
     for (const width of [320, 390, 920, 1080, 1280]) {
       await page.setViewportSize({ width, height: 800 });
+      const rows = await page.locator('.mempool-card .card-kit-head').evaluate(head => {
+        const pill = head.querySelector('.card-kit-pill');
+        const [text] = [...pill.childNodes].filter(node => node.nodeType === 3);
+        const before = text.data;
+        const heights = ['5', 'Confirmed in #12'].map(label => {
+          text.data = label;
+          return head.offsetHeight;
+        });
+        text.data = before;
+        return heights;
+      });
+      assert.equal(rows[0], rows[1], `The Mempool header keeps its rows at ${width}`);
       if (width >= 1080) assert.equal(await page.locator('.top-bar').evaluate(el => el.offsetHeight), 52, `One header row at ${width}`);
       await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();
       await page.locator('.pan-name').waitFor();

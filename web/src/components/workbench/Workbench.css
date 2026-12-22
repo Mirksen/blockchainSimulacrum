@@ -29,10 +29,6 @@
 
 .wb-grid > * { min-width: 0; min-height: 0; }
 
-.wb-grid :is(.card-kit, .next-block) { border-radius: 20px; }
-.wb-grid :is(.card-kit-title, .next-block-title) { letter-spacing: -.025em; }
-.wb-grid :is(.next-block-action, .mempool-card-action) { --r-sm: 24px; --r-md: 24px; }
-
 /* The single filled action of the view belongs to the Next block card; a short
    live region announces found blocks without stealing focus. */
 .wb-announce {
