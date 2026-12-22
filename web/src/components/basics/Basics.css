@@ -117,6 +117,8 @@
 /* The fingerprint is the picture of the course: large in "Take a fingerprint", a pair of
    equal prints in "One letter". The svg keeps its aspect ratio from the viewBox. */
 .basics .basics-fingerprint-main { width: 180px; height: auto; }
+.basics-drawing { margin: 0; text-align: center; font-size: 13px; color: var(--text-2); }
+.basics-winning-text { overflow-wrap: anywhere; }
 .basics-fingerprint-pair { width: 150px; height: auto; justify-self: center; }
 .basics-hash-grid span { text-align: center; border-bottom: 2px solid transparent; }
 .basics-hash-grid .is-changed { background: var(--blue-bg); border-bottom-color: var(--blue); }

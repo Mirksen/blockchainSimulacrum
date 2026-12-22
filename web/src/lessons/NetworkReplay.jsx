@@ -76,13 +76,13 @@ function Transport({ run, dispatch, de }) {
       <button className="btn" disabled={previous === undefined} aria-label={de ? 'Voriges Ereignis' : 'Previous event'} onClick={() => seek(previous)}>←</button>
       <button className="btn" disabled={next === undefined} aria-label={de ? 'Nächstes Ereignis' : 'Next event'} onClick={() => seek(next)}>→</button>
       <select aria-label={de ? 'Tempo' : 'Speed'} value={speed} onChange={event => setSpeed(Number(event.target.value))}>
-        {[0.5, 1, 2].map(n => <option key={n} value={n}>{n}×</option>)}
+        {[0.5, 1, 2].map(n => <option key={n} value={n}>{de ? String(n).replace('.', ',') : n}×</option>)}
       </select>
-      <span>{seconds(Math.floor(time))} / {seconds(last)} s</span>
+      <span>{seconds(Math.floor(time), de)} / {seconds(last, de)} s</span>
     </div>
     <div className="net-track">
       <input type="range" min="0" max={last} step="1" value={Math.floor(time)} disabled={!last}
-        aria-label={de ? 'Modellzeit' : 'Model time'} aria-valuetext={`${seconds(Math.floor(time))} s`}
+        aria-label={de ? 'Modellzeit' : 'Model time'} aria-valuetext={`${seconds(Math.floor(time), de)} s`}
         onChange={event => seek(Number(event.target.value))} />
       <div aria-hidden="true">{marks.map(t => <i key={t} style={{ left: `${100 * t / (last || 1)}%` }} />)}</div>
     </div>
@@ -138,7 +138,7 @@ const Traffic = memo(function Traffic({ state, time, dispatch, de }) {
       <strong>{de ? 'Laufzeit pro Nachricht' : 'Delay per message'}</strong>
       {links.map(link => <label key={link}>{link[0]}–{link[1]}
         <select value={state.delay[link]} onChange={event => dispatch({ type: 'delay', link, ticks: Number(event.target.value) })}>
-          {delays.map(ticks => <option key={ticks} value={ticks}>{seconds(ticks)} s</option>)}
+          {delays.map(ticks => <option key={ticks} value={ticks}>{seconds(ticks, de)} s</option>)}
         </select>
       </label>)}
     </div>
@@ -147,7 +147,7 @@ const Traffic = memo(function Traffic({ state, time, dispatch, de }) {
         : 'Times show when messages will arrive. Bring one forward on any connected link.'}</p>
       <div className="net-tools">{state.queue.map((m, index) => <button key={`${m.to}-${payload(m)}`} className="btn" disabled={m.due === null}
         onClick={() => dispatch({ type: 'deliver', index })}>
-        {m.from} → {m.to} · {payload(m)} · {m.due === null ? (de ? 'getrennt' : 'held') : `${seconds(m.due)} s`}
+        {m.from} → {m.to} · {payload(m)} · {m.due === null ? (de ? 'getrennt' : 'held') : `${seconds(m.due, de)} s`}
         {m.start !== null && m.start <= time && (de ? ' · unterwegs' : ' · in transit')}
       </button>)}</div>
     </details>
@@ -167,7 +167,7 @@ const Compare = memo(function Compare({ original, split, example, demo, frame, d
     <button className="btn" onClick={() => dispatch({ type: 'compare' })}>{de ? 'Ab hier vergleichen' : 'Compare from here'}</button>
   </div>;
   return <div className="net-compare">
-    <h3>{de ? 'Gleicher Start' : 'Same start'} · {seconds(Math.floor(split))} s</h3>
+    <h3>{de ? 'Gleicher Start' : 'Same start'} · {seconds(Math.floor(split), de)} s</h3>
     <p>{example ? (de ? 'Nur der dritte Fund wechselt von B zu A. Was passiert mit X?' : 'Only the third find changes from B to A. What happens to X?')
       : (de ? 'Ändere die Variante auf der Karte. Die Uhr steuert beide Verläufe.' : 'Change the variant on the map. One clock controls both runs.')}</p>
     <table><caption>{de ? 'Spitze · Mempool je Rechner' : 'Tip · mempool at each node'}</caption>
@@ -188,7 +188,7 @@ const Compare = memo(function Compare({ original, split, example, demo, frame, d
 const EventLog = memo(function EventLog({ frames, frame, dispatch, de }) {
   return <details><summary>{de ? 'Zu einem Ereignis springen' : 'Jump to an event'} · {frames.length}</summary>
     <div className="net-log">{frames.map(f => <button key={f.time} aria-current={f === frame ? 'step' : undefined}
-      onClick={() => dispatch({ type: 'seek', time: f.time })}><b>{seconds(f.time)} s</b>{caption(f, de)}</button>)}</div>
+      onClick={() => dispatch({ type: 'seek', time: f.time })}><b>{seconds(f.time, de)} s</b>{caption(f, de)}</button>)}</div>
   </details>;
 });
 
@@ -221,7 +221,8 @@ export function NetworkReplay({ topic, demo, de = false, close, panorama = false
       {panorama ? <CloseButton className="net-dismiss" aria-label={de ? 'Zurück zum Panorama' : 'Back to Panorama'} title={de ? 'Zurück zum Panorama' : 'Back to Panorama'} onClick={leave} />
         : <button className="btn" onClick={leave}>{de ? 'Zurück zum Ablauf' : 'Back to steps'}</button>}
     </div>
-    <p>{panorama ? (de ? 'Lokales Modell · Deine Kette pausiert. Wähle einen Knoten oder öffne einen Block.' : 'Local model · Your chain is paused. Select a node or open a block.')
+    <p>{panorama && run.demo && !run.original ? (de ? 'Drei Rechner, jeder mit seiner eigenen Kopie der Kette. Drücke auf „Abspielen“ und verfolge Zahlung X, während A getrennt ist. Das ist ein lokales Modell. Deine eigene Kette pausiert.' : 'Three computers (nodes), each with its own copy of the chain. Press Play and watch payment X while A is cut off. This is a local model. Your own chain is paused.')
+      : panorama ? (de ? 'Lokales Modell. Deine eigene Kette pausiert. Wähle einen Rechner oder öffne einen Block.' : 'Local model. Your own chain is paused. Select a node or open a block.')
       : de ? 'Wähle einen Rechner oder öffne einen Block. Du kannst jederzeit eingreifen.'
         : 'Select a node or open a block. You can step in at any time.'}</p>
     <Transport run={run} dispatch={dispatch} de={de} />
@@ -238,8 +239,8 @@ export function NetworkReplay({ topic, demo, de = false, close, panorama = false
     <details><summary>{de ? 'Was vereinfacht das Modell?' : 'What does the model simplify?'}</summary>
       <p>{de ? 'Alle drei Rechner sind auch Miner. G ist der Startblock. Die Nummer zählt Funde, nicht die Höhe. Jeder gültige Block bringt eine Einheit Arbeit. Nur mehr Gesamtarbeit verdrängt die lokale Kette. Bei einer Reorganisation können Zahlungen wieder warten.'
         : 'All three nodes also mine. G is the starting block. Numbers count finds, not height. Each valid block adds one unit of work. Only greater total work replaces the local chain. A reorg can return payments to the mempool.'}</p>
-      <p>{de ? 'Der orange Punkt auf dem Deckel markiert den Finder auf der Karte. Unter dem Block steht seine Zahlung oder ein Strich. Von drei gleich großen, unabhängigen Zahlungen passt eine pro Block. Die höchste lokale Gebühr pro Byte gewinnt. Auch aus Nebenblöcken lernen die Rechner Zahlungen. Bitcoin prüft Gültigkeit und lokale Aufnahmeregeln separat.'
-        : 'The orange dot on the lid marks the miner’s position on the map. Under a block is its payment or a dash. One of three independent, equal-size payments fits per block. The highest local fee rate wins. Nodes learn payments even from side blocks. Bitcoin separately checks validity and local mempool policy.'}</p>
+      <p>{de ? 'Der orange Punkt auf dem Deckel markiert den Finder auf der Karte. Unter dem Block steht seine Zahlung oder ein Strich. Von drei gleich großen, unabhängigen Zahlungen passt eine pro Block. Die höchste lokale Gebühr pro Byte gewinnt. Hier lernen die Rechner Zahlungen auch aus Nebenblöcken. Bitcoin Core nimmt sie von dort nicht in den Mempool auf. Bitcoin prüft Gültigkeit und lokale Aufnahmeregeln separat. Jeder echte Block enthält außerdem eine Coinbase-Transaktion, die den Miner bezahlt.'
+        : 'The orange dot on the lid marks the miner’s position on the map. Under a block is its payment or a dash. One of three independent, equal-size payments fits per block. The highest local fee rate wins. Here, nodes also learn payments from side blocks. Bitcoin Core does not add those to its mempool. Bitcoin separately checks validity and local mempool policy. Every real block also holds a coinbase transaction that pays the miner.'}</p>
       <p>{de ? 'Jeder sendet direkt an beide Nachbarn, ein Paket pro Strecke gleichzeitig. Blöcke tragen ihre ganze Vorgeschichte. Nach Trennung oder Zeitänderung starten betroffene Übertragungen neu. Modellsekunden sind keine Messwerte. Keine echten Hashes, Signaturen oder Verbindungen zu Bitcoin. Alles bleibt in diesem Tab.'
         : 'Each node sends directly to both neighbours, one packet at a time per link. Blocks carry their full history. Affected transfers restart after reconnection or a delay change. Model seconds are not measurements. No real hashes, signatures or Bitcoin connections. Everything stays in this tab.'}</p>
     </details>

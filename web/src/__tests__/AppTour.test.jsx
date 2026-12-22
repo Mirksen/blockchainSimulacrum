@@ -71,7 +71,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('the arrival tour opens by itself', () => {
-  it('once for "Hashes are new to me", in plain words, without the coach mark while it runs', async () => {
+  it('once for "Bitcoin is new to me", in plain words, without the coach mark while it runs', async () => {
     guided('new');
     render(<App />);
     const card = await screen.findByRole('dialog', { name: 'The notebook' }, LOAD);

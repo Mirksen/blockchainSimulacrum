@@ -47,7 +47,7 @@ export function NetworkMap({ state, time, selected, select, de }) {
           aria-label={`${de ? 'Rechner' : 'Node'} ${id}, ${de ? 'Spitze' : 'tip'} ${head}, Mempool ${pool}`}>
           <span className="net-address">{id}</span>
           <span className="net-housing" key={head}><NetworkModel id={head} /><b>{head}</b></span>
-          <small key={pool}>Pool · {pool}</small>
+          <small key={pool}>{de ? 'Wartet' : 'Waiting'} · {pool}</small>
         </button>;
       })}
     </div>

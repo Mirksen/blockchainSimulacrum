@@ -75,7 +75,7 @@ export async function menu(page, item) {
   const toggle = page.getByRole('button', { name: /^(More|Menu)$/ });
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   await page.locator('.top-bar-menu').getByRole('button', { name: new RegExp(`^${item}`) }).click();
-  if (item === 'Reset' && await page.locator('.app-shell.is-panorama').count()) {
+  if (item === 'Restart chain' && await page.locator('.app-shell.is-panorama').count()) {
     await page.getByRole('dialog', { name: 'Restart chain' }).getByRole('button', { name: 'Restart chain' }).click();
   }
   // Theme and sound keep the menu open; close it so later steps start from a clean view.

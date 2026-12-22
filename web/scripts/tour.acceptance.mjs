@@ -152,7 +152,7 @@ export async function verifyTour(browser, baseURL, output) {
       await details.getByText(`#${block}`, { exact: true }).waitFor();
     };
 
-    // A guided visitor ("Hashes are new to me") walks all five stops in plain words.
+    // A guided visitor ("Bitcoin is new to me") walks all five stops in plain words.
     {
       const page = await visit();
       await page.getByRole('dialog', { name: PLAIN[0].title, exact: true }).waitFor();

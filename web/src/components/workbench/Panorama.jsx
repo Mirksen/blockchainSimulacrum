@@ -118,7 +118,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     setSheet('name');
   }
   const dismiss = () => onWelcomeClose(skip);
-  const title = <h2><button className="pan-name" onClick={name} title={t('Edit your miner name')}>{owner} <span>✎</span></button></h2>;
+  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}>✎</span></button></h2>;
   const controls = <div className="pan-tools">
     <button className="pan-identity" onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
     <div className="pan-actions">
@@ -159,7 +159,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={close} />
         {sheet === 'reset' || restarting ? <>
           <h2>{t('Restart chain?')}</h2>
-          <p>{t('Clear this chain, balances and pending payments and start again at Genesis. Your leaderboard results stay public.')}</p>
+          <p>{t('This deletes the chain, all balances, pending payments and the wallets and miners you added. You start again at the genesis block. Your settings stay, and your leaderboard results stay public.')}</p>
           <div className="pan-buttons"><button onClick={close}>{t('Cancel')}</button><button onClick={restart}>{t('Restart chain')}</button></div>
         </> : <>
           <MinerName identity={identity} rows={boardRows} locked={busy} />

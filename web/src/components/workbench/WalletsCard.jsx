@@ -5,6 +5,7 @@ import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './WalletsCard.css';
 import { Avatar } from './blockParts';
+import { localDecimal } from './blockView';
 
 // Wallets card (web/DESIGN.md, "Card grid").
 // wallets: [{ name, balance, isMiner?, blocksWon?, hashrate? }]  hashrate in H/s, shown for miners
@@ -17,7 +18,7 @@ const PlusIcon = () => (
 function balanceText(value) {
   if (!Number.isFinite(value)) return String(value ?? '');
   const balance = value.toFixed(8);
-  return locale() === 'de' ? balance.replace('.', ',') : balance;
+  return localDecimal(balance);
 }
 
 function minerRole(blocks = 0) {
@@ -55,7 +56,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
               <span className="wallets-card-hp">{wallet.isMiner && wallet.hashrate != null ? `${Math.round(wallet.hashrate).toLocaleString(locale())} H/s` : ''}</span>
               <span className="wallets-card-bal">{balanceText(wallet.balance)}
                 {wallet.shift ? <span key={pulse} className="flow-delta" aria-hidden="true"
-                  data-delta={(wallet.shift > 0 ? '+' : '−') + Number((Math.abs(wallet.shift) / 1e8).toFixed(8))} /> : null}
+                  data-delta={(wallet.shift > 0 ? '+' : '−') + localDecimal(String(Number((Math.abs(wallet.shift) / 1e8).toFixed(8))))} /> : null}
               </span>
             </button>
           </li>

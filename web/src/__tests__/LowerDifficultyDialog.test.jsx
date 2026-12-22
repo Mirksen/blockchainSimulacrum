@@ -21,7 +21,7 @@ describe('LowerDifficultyDialog', () => {
     const { dialog } = open();
     expect(dialog.open).toBe(true);
     expect(dialog.textContent).toMatch(/Going from 4 to 3 leading zeros removes the 12 mined blocks/);
-    expect(dialog.textContent).toMatch(/the longest chain would no longer be the one with the most work/);
+    expect(dialog.textContent).toMatch(/The simulator starts again from the genesis block at difficulty 3/);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep chain' }));
   });
 

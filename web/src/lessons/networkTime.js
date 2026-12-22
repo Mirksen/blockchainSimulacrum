@@ -8,7 +8,7 @@ export const route = ({ from, to }) => [from, to].sort().join('');
 export const payload = message => message.tx ?? tip(message);
 export const frameAt = (frames, time) => frames.findLast(frame => frame.time <= time);
 export const end = frames => frames.at(-1).time;
-export const seconds = ticks => (ticks / 10).toFixed(1);
+export const seconds = (ticks, de) => (ticks / 10).toFixed(1).replace('.', de ? ',' : '.');
 
 function schedule(state, time, restart = []) {
   const free = {};

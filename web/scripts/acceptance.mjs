@@ -140,12 +140,12 @@ try {
  const question = page.getByRole('region',{name:'Where do you want to start?'});
  await question.waitFor();
  assert.equal(await question.getByRole('heading',{name:'Where do you want to start?',exact:true}).count(), 1);
- const choices = ['Hashes are new to me','I know what a hash is','Just let me play'];
+ const choices = ['Bitcoin is new to me','I know what a hash is','Just let me play'];
  assert.deepEqual(await question.locator('.start-choice-title').allInnerTexts(), choices, 'Three choices in this order');
  for (const choice of choices) assert.equal(await question.getByRole('button',{name:new RegExp(`^${choice}`)}).count(), 1, choice);
  const filled = page.getByRole('main').locator('.is-primary, .btn-primary, .btn-emphasized');
  assert.equal(await filled.count(), 1, 'Exactly one filled button');
- assert.match(await filled.innerText(), /^Hashes are new to me/, 'The beginner path is the filled one');
+ assert.match(await filled.innerText(), /^Bitcoin is new to me/, 'The beginner path is the filled one');
  assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0, 'No leaderboard ticker on the start question');
  assert.equal(await page.locator('.mission-rail.is-collapsed').count(), 1);
  assert.equal(await wb.tiles().count(), 0, 'The question replaces the simulator');
@@ -235,19 +235,19 @@ try {
   assert.ok(numBox.y + numBox.height <= tileBox.y + 1, `#${index} sits above its tile: ${JSON.stringify({numBox,tileBox})}`);
   // The age sits in the tile's bottom line; the top row holds only the tag and the interval.
   const age = await item.locator('.chain-band-tile-foot .chain-band-age').innerText();
-  assert.match(age, /^\d+ (s|min|h|d)$/, `Age on tile #${index}`);
+  assert.match(age, /^\d+ (s|min|h|d) ago$/, `Age on tile #${index}`);
   assert.equal(await item.locator('.chain-band-tile-top .chain-band-age').count(), 0, `No age in the top row of tile #${index}`);
   const topParts = await item.locator('.chain-band-tile-top > *').evaluateAll(parts => parts.map(part => part.className));
   for (const part of topParts) assert.ok(['chain-band-tag','chain-band-time'].includes(part), `Top row of tile #${index} holds only tag and interval: ${topParts}`);
   assert.doesNotMatch(await item.locator('.chain-band-tile-face').innerText(), /meets/, `No "meets" on tile #${index}`);
  }
- assert.match(await band.locator('.chain-band-item[data-index="0"] .chain-band-age').innerText(), /^\d+ d$/, 'Genesis predates this visit');
+ assert.match(await band.locator('.chain-band-item[data-index="0"] .chain-band-age').innerText(), /^\d+ d ago$/, 'Genesis predates this visit');
  const ageOf = index => band.locator(`.chain-band-item[data-index="${index}"] .chain-band-age`);
  await page.clock.fastForward(20000);
  await page.waitForTimeout(200);
- for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+ s$/, `Tile #${index} after 20 s`);
+ for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+ s ago$/, `Tile #${index} after 20 s`);
  await page.clock.fastForward(60000);
- for (const index of [1, 2]) await ageOf(index).filter({hasText:/^1 min$/}).waitFor();
+ for (const index of [1, 2]) await ageOf(index).filter({hasText:/^1 min ago$/}).waitFor();
  // The pill is the only chain status; a click opens the check line and the checks per block.
  const pill = wb.chainPill();
  const checks = band.getByRole('list',{name:'Checks per block'});
@@ -346,7 +346,7 @@ try {
  assert.equal(await page.getByRole('list',{name:'Wallets'}).innerText(), balancesBefore, 'Balances survive a reload');
  assert.equal(await page.getByRole('button',{name:'Start demo',exact:true}).count(), 0);
  await page.getByRole('button',{name:/^(More|Menu)$/}).click();
- await page.locator('.top-bar-menu').getByText('Chain saved in this browser · Reset starts over').waitFor();
+ await page.locator('.top-bar-menu').getByText('Chain saved in this browser').waitFor();
  await page.keyboard.press('Escape');
  results.push('A reload restores the saved chain, its balances and the next block; the menu says the chain is saved');
  await referenceViews('workbench');
@@ -355,9 +355,9 @@ try {
  const dialog=page.getByRole('dialog',{name:'Participant details'});
  await dialog.waitFor();
  await dialog.getByText('Demo recovery phrase (BIP39)',{exact:true}).waitFor();
- assert.ok((await dialog.innerText()).includes('These words recover this demo key.'));
+ assert.ok((await dialog.innerText()).includes('These words restore this demo key.'));
  assert.ok((await dialog.innerText()).includes("m/44'/0'/0'/0/0"));
- assert.ok((await dialog.innerText()).includes('empty passphrase'));
+ assert.ok((await dialog.innerText()).includes('no extra passphrase'));
  await dialog.getByRole('button',{name:'Verify recovery',exact:true}).click();
  assert.equal(await dialog.getByRole('status').innerText(),'Verified: this phrase recovers the same demo public key.');
  results.push('BIP39 recovery derives the same demo public key at the documented path');
@@ -367,7 +367,7 @@ try {
  const nested = page.getByRole('dialog',{name:'Transaction details',exact:true});
  await nested.waitFor();
  assert.match(await nested.innerText(), /Fee = inputs − outputs/);
- assert.match(await nested.innerText(), /Every input passes its script/);
+ assert.match(await nested.innerText(), /The owner’s signature fits every input/);
  await page.keyboard.press('Escape');
  await nested.waitFor({state:'hidden'});
  assert.ok(await dialog.isVisible());
@@ -563,7 +563,7 @@ try {
  results.push(`Clicks below the chain band reach the cards: ${below.buttons.length} buttons in the tooltip room are hit directly`);
 
  await fitsWidths('Workbench with history');
- await menu(page, 'Reset');
+ await menu(page, 'Restart chain');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
  assert.equal(await wb.tiles().count(), 1);
  await menu(page, 'Light theme');
@@ -652,7 +652,7 @@ try {
  assert.equal(await wb.minerEditor('Newminer4').locator('output.miner-share-value').innerText(), '25 %', 'A new miner joins with an equal share');
  await wb.minerEditor('Newminer4').getByRole('button',{name:'Done',exact:true}).click();
  await wb.minerEditor('Newminer4').waitFor({state:'detached'});
- await menu(page, 'Reset');
+ await menu(page, 'Restart chain');
  assert.equal(await page.locator('.next-block-lane[data-miner="Newminer4"]').count(), 0, 'Reset removes a created miner');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
  results.push('Settings change the difficulty; Auto-mine on is filled like Mining; auto-mine continues a run started with Play and stops; a created miner gets a lane, a wallet and its share; reset clears the result');
@@ -732,7 +732,7 @@ try {
   await openSharing();
   await sharing().uncheck();
   await page.keyboard.press('Escape');
-  await menu(page, 'Reset');
+  await menu(page, 'Restart chain');
   await page.getByRole('button',{name:'Start demo',exact:true}).click();
   await wb.mine(2).waitFor({timeout:30000});
   await wb.mine(2).click();
@@ -747,7 +747,7 @@ try {
   await page.keyboard.press('Escape');
   results.push('No-config build keeps usage sharing disabled and simulation usable');
  }
- await menu(page, 'Reset');
+ await menu(page, 'Restart chain');
  await page.getByRole('button',{name:'Start demo',exact:true}).click();
  await wb.mine(2).waitFor({timeout:30000});
  await wb.mine(2).click();

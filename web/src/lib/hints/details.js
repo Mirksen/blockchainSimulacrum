@@ -17,7 +17,7 @@ const OUTPUT_KIND_TEXT = {
   }),
   reward: () => ({
     title: t('Reward'),
-    text: t('The miner’s pay for finding the block: the block subsidy (new coins) plus transaction fees.')
+    text: t('The miner’s pay for finding the block: new coins (the block subsidy) plus transaction fees. In Bitcoin it can be spent only about 100 blocks later, here right away.')
   }),
   commitment: () => ({
     title: t('Leaderboard'),
@@ -81,7 +81,7 @@ export const DETAILS_HINTS = {
   }; },
   get 'details.header'() { return {
     title: t('80-byte header'),
-    text: t('Add the six byte counts to get 80 bytes. Each row shows the stored bytes above the value they represent. Miners hash these 80 bytes twice with SHA-256.')
+    text: t('The six fields add up to 80 bytes. The upper line shows the stored bytes, the lower line their value. Bitcoin stores the bytes back to front, so a hash reads reversed. Miners hash these 80 bytes twice with SHA-256.')
   }; },
 
   get 'details.balance'() { return {
@@ -123,7 +123,7 @@ export const DETAILS_HINTS = {
   }; },
   get 'details.address'() { return {
     title: t('Address'),
-    text: t('Where others send coins to this wallet: a hash of its public key in Bitcoin’s Base58 format. It is safe to share; nobody can spend with it.')
+    text: t('Where others send coins to this wallet: a hash of its public key. Sharing it is safe; nobody can spend with it. It has the format of a real Bitcoin address, so never send real bitcoin to it.')
   }; },
   get 'details.public-key'() { return {
     title: t('Demo public key'),
@@ -131,7 +131,7 @@ export const DETAILS_HINTS = {
   }; },
   get 'details.recovery-phrase'() { return {
     title: t('Recovery phrase (BIP39)'),
-    text: t('Words that encode the wallet’s secret. The private key is derived from them again, so the words alone restore the wallet. In real life whoever knows them owns the coins: never show them to anyone.')
+    text: t('Twelve words from a standard list (BIP39) that encode the wallet’s secret. The private key is calculated from them, so the words alone restore the wallet. In real life whoever knows them can take the coins: never show them to anyone.')
   }; },
   get 'details.verify-recovery'() { return {
     title: t('Verify recovery'),
@@ -165,9 +165,13 @@ export const DETAILS_HINTS = {
     text: t('The new coins this transaction creates, each locked to a recipient. Unspent outputs are what wallets own; a later payment spends them as its inputs.')
   }; },
   'details.output-kind': kind => (OUTPUT_KIND_TEXT[kind] ?? OUTPUT_KIND_TEXT.payment)(),
+  get 'details.confirmations'() { return {
+    title: t('Confirmations'),
+    text: t('How many blocks confirm this payment: the one that contains it and every block after it. Each further block makes the payment harder to reverse. One confirmation is a good sign, not a guarantee.')
+  }; },
   get 'details.fee'() { return {
     title: t('Fee'),
-    text: t('The fee is the input total minus the output total. The miner collects it in the coinbase. When space is limited, this simulator prioritizes transaction packages by fee per byte.')
+    text: t('The fee is what is left: inputs minus outputs. The miner collects it in the coinbase, the first transaction of the block. When space is short, higher fees per byte go first.')
   }; },
   get 'details.txid'() { return {
     title: t('Transaction ID (TXID)'),
@@ -192,7 +196,7 @@ export const DETAILS_HINTS = {
   }; },
   get 'details.size'() { return {
     title: t('Bytes'),
-    text: t('The transaction’s size. Block space is limited, so miners compare fees per byte.')
+    text: t('The transaction’s size. Block space is limited, so miners compare fees per byte. This simulator uses Bitcoin’s original format. In the newer one (SegWit), signature data counts only a quarter.')
   }; }
 };
 

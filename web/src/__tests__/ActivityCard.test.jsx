@@ -39,7 +39,7 @@ describe('ActivityCard', () => {
     render(<ActivityCard confirmed={[]} blockTimes={[]} targetSeconds={10} />);
     const card = screen.getByRole('region', { name: 'Activity' });
     expect(card.textContent).toContain('No confirmed transactions yet.');
-    expect(card.textContent).toContain('No blocks mined yet.');
+    expect(card.textContent).toContain('No block times yet.');
     expect(card.textContent).toContain('target 10 s');
     expect(card.textContent).not.toContain('avg');
   });

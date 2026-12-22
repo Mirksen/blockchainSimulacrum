@@ -16,7 +16,7 @@ export function RoundHistory({ refreshKey = 0 }) {
   }, [refreshKey]);
   return <section className="pool-panel-board" aria-labelledby="finished-rounds-title">
     <h3 id="finished-rounds-title" {...term('pool.finished-rounds')}>{t('Finished rounds')}</h3>
-    <p className="pool-panel-help">{t('Recent rounds outside the last {p0} Bitcoin blocks. Results count only entries still on the board.', { p0: ROUND_WINDOW })}</p>
+    <p className="pool-panel-help">{t('Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.', { p0: ROUND_WINDOW })}</p>
     {loaded.state === 'loading' && <p>{t('Loading finished rounds…')}</p>}
     {loaded.state === 'unavailable' && <p>{t('Round history is unavailable right now.')}</p>}
     {loaded.state === 'ready' && loaded.rounds.length === 0 && <p>{t('No finished rounds with retained blocks yet.')}</p>}
@@ -27,7 +27,7 @@ export function RoundHistory({ refreshKey = 0 }) {
           <th role="columnheader" {...term('pool.miner-name')} scope="col">{t('Winner')}</th>
           <th role="columnheader" {...term('pool.best-hash')} scope="col">{t('Best hash')}</th>
           <th role="columnheader" {...term('pool.zeros')} scope="col">{t('Zeros')}</th>
-          <th role="columnheader" {...term('pool.blocks')} scope="col">{t('Blocks')}</th>
+          <th role="columnheader" {...term('pool.round-total')} scope="col">{t('Blocks in round')}</th>
         </tr></thead>
         <tbody role="rowgroup">{loaded.rounds.map(row => <tr role="row" className="pool-panel-finished" key={`${row.round.height}:${row.round.hash}`}>
           <td role="cell" className="pool-panel-cell-round">
@@ -43,7 +43,7 @@ export function RoundHistory({ refreshKey = 0 }) {
             <code title={row.bestHash}><span className="pool-panel-zero">{row.bestHash.slice(0, row.bestZeros)}</span>{shortHash(row.bestHash, Math.max(12, row.bestZeros)).slice(row.bestZeros)}</code>
           </td>
           <td role="cell" className="pool-panel-cell-zeros"><span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.zeros')}>{t('Zeros')}</span>{row.bestZeros}</td>
-          <td role="cell" className="pool-panel-cell-blocks"><span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.blocks')}>{t('Blocks')}</span>{row.proofs.toLocaleString(locale())}</td>
+          <td role="cell" className="pool-panel-cell-blocks"><span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.round-total')}>{t('Blocks in round')}</span>{row.proofs.toLocaleString(locale())}</td>
         </tr>)}</tbody>
       </table>
     </div>}

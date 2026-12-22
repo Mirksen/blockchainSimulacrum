@@ -7,11 +7,11 @@ import { t } from '../../i18n.js';
 import { createHints } from './index';
 
 export const POOL_HINTS = {
-  'pool.inspect': { get text() { return t('Show the block header, hash and miner commitment used for this check.'); } },
+  'pool.inspect': { get text() { return t('Show the data behind this check: the block header, its hash and the fingerprint of name and round.'); } },
   // ---------- leaderboard page ----------
   'pool.back': { get title() { return t('Back to Panorama'); }, get text() { return t('Return to Panorama and stop mining on this page. Your accepted blocks stay on the leaderboard.'); } },
   get 'pool.recent'() { return {
-    title: t('Last {n} blocks', { n: ROUND_WINDOW }),
+    title: t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW }),
     text: t('Each name ranks by its smallest hash in rounds tied to the latest {n} Bitcoin blocks (about a day). Older rounds still count toward the all-time ranking.', { n: ROUND_WINDOW })
   }; },
   get 'pool.all-time'() { return {
@@ -36,7 +36,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.join'() { return {
     title: t('Start mining'),
-    text: t('Start mining under this name. Your browser asks the leaderboard for a round and searches until you press Stop. Every better hash it finds is sent and checked.')
+    text: t('Start mining under this name. Your browser asks the leaderboard for a round and searches until you press Stop. The first goal is five leading zeros. Each block that meets the goal is sent and checked, then the goal rises by one zero.')
   }; },
   get 'pool.stop'() { return {
     title: t('Stop'),
@@ -60,7 +60,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.best'() { return {
     title: t('Your best this round'),
-    text: t('Leading zeros and difficulty of your best hash accepted from this page in this round. The next block you send needs at least one more zero.')
+    text: t('Leading zeros and rarity of your best hash accepted from this page in this round. The next block you send needs at least one more zero.')
   }; },
   get 'pool.rank'() { return {
     title: t('Rank'),
@@ -79,12 +79,16 @@ export const POOL_HINTS = {
     text: t('How many zeros the hash starts with. Each extra zero is about 16 times rarer, so it takes about 16 times more tries on average.')
   }; },
   get 'pool.difficulty'() { return {
-    title: t('Difficulty'),
-    text: t('How hard the hash was to find, compared with a hash with one leading zero. It grows about 16 times per extra zero and also ranks hashes with the same number of zeros.')
+    title: t('Rarity'),
+    text: t('How rare the hash is, compared with a hash with one leading zero. 256 means about 256 times rarer. It also ranks hashes with the same number of zeros. This is not Bitcoin’s difficulty, which sets how small a valid hash must be.')
   }; },
   get 'pool.blocks'() { return {
     title: t('Blocks'),
     text: t('How many accepted blocks this name sent in the span of this list, from this page or the simulator. Only the best one counts for the rank.')
+  }; },
+  get 'pool.round-total'() { return {
+    title: t('Blocks in round'),
+    text: t('All accepted blocks in this round, from every name still on the board, not only the winner. The number does not decide who wins: the smallest hash does.')
   }; },
   'pool.profile-link': name => ({
     title: name,
@@ -92,11 +96,11 @@ export const POOL_HINTS = {
   }),
   get 'pool.verify'() { return {
     title: t('Verify'),
-    text: t('Check this block yourself, in your browser: hash its 80-byte header and compare with the listed hash, and check that its coinbase names this miner and round. You do not have to trust the server.')
+    text: t('Your browser hashes the block’s 80-byte header again and checks that it is tied to this name and round. That proves the work was done for this name. It does not prove who used the name, when it was found, or that the list is complete.')
   }; },
   get 'pool.header-check'() { return {
     title: t('80-byte block header'),
-    text: t('The block’s header as stored: version, previous hash, Merkle root, time, bits (target) and nonce. Its double SHA-256, read back to front, is the block hash.')
+    text: t('The block’s header as stored: version, previous hash, Merkle root, time, bits (target) and nonce. Its double SHA-256, with the bytes in reverse order, is the block hash.')
   }; },
   get 'pool.commitment'() { return {
     title: t('Commits to'),
@@ -118,7 +122,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.round-rank'() { return {
     title: t('Rank in this round'),
-    text: t('This name’s place among retained visible names mining the same Bitcoin block. The smallest hash leads.')
+    text: t('This name’s place among all names still on the board in this round. The smallest hash leads.')
   }; },
   get 'pool.personal-window'() { return {
     title: t('Recent personal best'),
@@ -137,7 +141,7 @@ export const POOL_HINTS = {
     text: t('This is the name you mine under. Others can mine under the same name too.')
   }; },
   get 'pool.rank-recent'() { return {
-    title: t('Rank · last {n} blocks', { n: ROUND_WINDOW }),
+    title: t('Rank · last {n} Bitcoin blocks', { n: ROUND_WINDOW }),
     text: t('This name’s place among rounds whose Bitcoin block is one of the last {n} (about a day). A dash means no block in that window.', { n: ROUND_WINDOW })
   }; },
   get 'pool.rank-all-time'() { return {
@@ -146,7 +150,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.rounds'() { return {
     title: t('Rounds'),
-    text: t('The Bitcoin blocks this name mined for. For each round the leaderboard keeps the best block and counts the others.')
+    text: t('The rounds in which this name found a block. Each round is tied to one real Bitcoin block. The leaderboard keeps the best block per round and counts the others.')
   }; },
   'pool.blocks-sent': { get title() { return t('Blocks sent'); }, get text() { return t('All accepted blocks for this name across the rounds still on the board, including older rounds not shown below.'); } },
   'pool.profile-best': { get title() { return t('Best hash'); }, get text() { return t('The smallest hash this name found across all rounds still on the board. The highlighted leading zeros show how rare it is.'); } },

@@ -74,6 +74,7 @@
   .mempool-card-what { display: flex; align-items: baseline; gap: var(--s-2); }
   .mempool-card-what > :first-child { flex: none; }
   .mempool-card-what small { flex: none; margin-left: 0; }
+  .mempool-card-tx.is-coinbase .mempool-card-what small { margin-left: var(--s-2); }
   .mempool-card-what small.mempool-card-spend { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   /* A row with a state line under it keeps both lines; the list scrolls instead of squeezing it. */
   .mempool-card-tx.is-mining, .mempool-card-tx.is-waiting { flex: none; min-height: 46px; max-height: none; }

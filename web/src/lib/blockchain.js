@@ -203,7 +203,7 @@ function blockRecord(block) {
     version: block.version, time: block.time, previousHash: block.previousHash, bits: block.bits, difficulty: block.difficulty,
     txRoot: block.txRoot, nonce: block.nonce, hash: block.hash, halved: block.halved === true,
     // Written for older pages still open; a load derives it from `halved` (Blockchain.fromSaved).
-    subsidy: block.subsidy ?? null, retarget: block.retarget ?? null,
+    subsidy: block.subsidy ?? null, retarget: block.retarget ?? null, seconds: block.seconds ?? null,
     transactions: block.transactions.map(tx => tx.serialize())
   };
 }
@@ -716,7 +716,11 @@ export class Blockchain {
     this.incrementBlocksWon(candidate.minerPublicKey);
     this.miningLog.push({ blockNumber: candidate.height, nonce, hash });
     const from = this.miningDifficulty;
-    if (sample) this.samples = [...this.samples.slice(1 - CHECK_EVERY), sample];
+    if (sample) {
+      this.samples = [...this.samples.slice(1 - CHECK_EVERY), sample];
+      // The header is stamped when its search starts, so only the race knows how long the block took.
+      block.seconds = Math.round((sample.ms + sample.pause) / 100) / 10;
+    }
     if (!this.challenge && isCheckHeight(candidate.height)) {
       // A caller without search metrics (e.g. historical replay) only has header times.
       this.autoBits = sample ? nextTarget(candidate.bits, this.samples, this.targetSeconds)
@@ -962,6 +966,7 @@ export class Blockchain {
       if (block.halved) reward /= 2;
       block.subsidy = subsidyOf(reward);
       block.retarget = retargetOf(record.retarget);
+      block.seconds = Number.isFinite(record.seconds) && record.seconds >= 0 ? record.seconds : null;
       chain.blockArray.push(block);
     });
     chain.blockReward = reward;

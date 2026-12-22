@@ -127,14 +127,14 @@ for fun: nothing is at stake", not "Back this miner".
 - **Top bar:** the logo and wordmark link home to Panorama (`#/`) without resetting the chain. Navigation follows with **Basics · Panorama · Hash lab · Chain lab ·
   Leaderboard**, folded into the menu on phones. Free players can reopen
   Welcome to Panorama or select Step by step from the menu. Settings, Starting point and the tour form one
-  group, sound, theme and usage sharing another. Reset sits beside the virtual
+  group, sound, theme and usage sharing another. Restart chain sits beside the virtual
   coin and save note, never at initial focus (`TopBar.jsx`, `TopBar.test.jsx`);
   the leaderboard ticker runs directly below it, except on the start question
   and in Basics, where nothing competes with the one idea on screen. The chain
   status is not repeated here (Mirko, 2026-11-03): it lives once, on the chain.
 - **Starting point** (`#/start`) asks "Where do
   you want to start?" with three statements a visitor recognizes themselves
-  in, never level labels: "Hashes are new to me" (the Basics course from its
+  in, never level labels: "Bitcoin is new to me" (the Basics course from its
   first scene, plain words), "I know what a hash is" (the two fingerprint
   scenes count as skipped, technical words) and "Just let me play" (the
   workbench; every mission before the first workbench mission, "Send your
@@ -482,8 +482,8 @@ decision, 2026-10-27):
     miners and the requested time less the repeat pause to set compact header bits.
     Limit changes to 16× either way. Leading zeros are a necessary condition, not
     the entire target (`lib/miningTarget.js`, `KeyFigures.jsx`, `chainRules.test.js`).
-  - **Reward:** rounded to three significant digits, with the next halving as a
-    countdown: "reward 0.0488 → 0.0244 in 3 blocks".
+  - **Reward:** exact to the satoshi without trailing zeros, with the next halving as a
+    countdown: "reward 1.5625 → 0.78125 in 3 blocks".
   - **On the detailed chain:** each measured tile ends in a thin pace bar (its time against the target,
     tick at the target, amber outside the band). Where a rule changed, the block
     number carries a mark ("↑ difficulty 6" in the action color, "½ reward 0.0488" amber) and the link
@@ -613,7 +613,7 @@ decision, 2026-10-27):
   the pill says "5 in #7" and the block-space line retains "8 pending · 3 waiting" at every card width; only selected rows
   say "being mined into #7". During re-mining, Next block counts the historical block's
   payments and the mempool remains pending. A transfer without room steps back (secondary text) and names why with an amber
-  dot: "waits · block full" or "waits for its parent"; one orphaned by an edit says so in red. While
+  dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
   mining, only the rows that fit read "being mined into #N". The form offers a **Fee rate** (1 sat/B
   low, 5 normal as default, 20 high) and its preview names the size and rate. A row opens its
   transaction details; **"New transaction" sits in the card header** as a tinted button

@@ -52,7 +52,8 @@ export function FingerprintScene({ coach, onEvent, done, guided = Boolean(onEven
       </div>
       <div className="basics-output">
         {hash ? <div className="basics-print-row">
-          <SealDisc hash={hash} className="basics-fingerprint-main" />
+          <figure className="basics-drawing"><SealDisc hash={hash} className="basics-fingerprint-main" />
+            <figcaption><span {...term('basics.drawing')}>{t('Drawn fingerprint')}</span></figcaption></figure>
           <HashGrid hash={hash} />
         </div> : <p className="basics-empty">{t('Type something to see its fingerprint.')}</p>}
         <p className="basics-quiet">{t('Always 64 characters, for one letter or a whole book.')}</p>

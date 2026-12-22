@@ -74,14 +74,14 @@ function Verification({ row }) {
   const check = verifyRow(row);
   return <div className="pool-panel-verify" role="status">
     <p className={check.matches ? 'pool-panel-verify-ok' : 'pool-panel-error'}>
-      {check.matches ? t('Matches the listed hash: {p0}, recorded for {p1} in round {p2}.', { p0: zerosLabel(row.bestZeros), p1: row.name, p2: row.round.height })
-        : t('Verification failed. The hash or miner commitment does not match.')}</p>
+      {check.matches ? t('Matches the listed hash: {p0}, recorded for {p1} in round {p2}.', { p0: zerosLabel(leadingZeros(check.hash)), p1: row.name, p2: row.round.height })
+        : t('Check failed. The hash is different, or the block is not tied to this name and round.')}</p>
     <details>
       <summary {...hint('pool.inspect')}>{t('Inspect proof data')}</summary>
       <p {...term('pool.header-check')}>{t('80-byte block header')}</p>
       <code className="pool-panel-preimage">{check.header}</code>
       <p>{t('Recomputed hash')} <code className="pool-panel-preimage">{check.hash}</code></p>
-      <p {...term('pool.commitment')}>{t('Commitment in the coinbase transaction')} <code className="pool-panel-preimage">{check.commitment}</code></p>
+      <p {...term('pool.commitment')}>{t('Fingerprint of site, chain, round and name in the coinbase (commitment)')} <code className="pool-panel-preimage">{check.commitment}</code></p>
     </details>
   </div>;
 }
@@ -101,7 +101,7 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
         <th role="columnheader" scope="col" {...term('pool.miner-name')}>{t('Name')}</th>
         <th role="columnheader" scope="col" {...term('pool.best-hash')}>{t('Best hash')}</th>
         <th role="columnheader" scope="col" {...term('pool.zeros')}>{t('Zeros')}</th>
-        <th role="columnheader" scope="col" {...term('pool.difficulty')}>{t('Difficulty')}</th>
+        <th role="columnheader" scope="col" {...term('pool.difficulty')}>{t('Rarity')}</th>
         <th role="columnheader" scope="col" {...term('pool.blocks')}>{t('Blocks')}</th>
         <th role="columnheader" scope="col"><span className="pool-panel-sr">{t('Check')}</span></th>
       </tr></thead>
@@ -114,7 +114,7 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
             <td className="pool-panel-cell-name" role="cell"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></td>
             <BoardMetric className="pool-panel-cell-hash" label={t('Best hash')} hintKey="pool.best-hash"><BoardHash hash={row.bestHash} /></BoardMetric>
             <BoardMetric className="pool-panel-cell-zeros" label={t('Zeros')} hintKey="pool.zeros">{row.bestZeros}</BoardMetric>
-            <BoardMetric className="pool-panel-cell-difficulty" label={t('Difficulty')} hintKey="pool.difficulty">{formatFindDifficulty(row.difficulty)}</BoardMetric>
+            <BoardMetric className="pool-panel-cell-difficulty" label={t('Rarity')} hintKey="pool.difficulty">{formatFindDifficulty(row.difficulty)}</BoardMetric>
             <BoardMetric className="pool-panel-cell-blocks" label={t('Blocks')} hintKey="pool.blocks">{formatNumber(row.proofs)}</BoardMetric>
             <td className="pool-panel-cell-check" role="cell"><button type="button" className="btn btn-transparent pool-panel-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
               aria-label={t('Verify the proof of {p0}', { p0: row.name })} onClick={() => onToggle(isOpen ? null : key)}>{t('Verify')}</button></td>
@@ -302,7 +302,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
   return <section className="pool-panel" aria-labelledby="pool-panel-title">
     <header className="pool-panel-header">
       <div><h2 id="pool-panel-title">{t('Leaderboard')}</h2>
-        <p>{t('The smallest hash takes first place. Pick a block and select Verify to check the result in your browser.')}</p></div>
+        <p>{t('The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. The number of blocks does not count. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin. Select Verify to check a result in your browser.')}</p></div>
       <button className="btn btn-transparent" {...hint('pool.back')} onClick={() => { if (run.current) stop(); onClose(); }}>{t('Back to Panorama')}</button>
     </header>
 
@@ -315,7 +315,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     {board.state === 'ready' && board.allTime.length > 0 &&
       <AllTimeRecord row={board.allTime[0]} onOpenProfile={onOpenProfile} />}
     <section className="pool-panel-board" aria-labelledby="pool-panel-round-title">
-      <h3 id="pool-panel-round-title" {...term('pool.recent')}>{t('Last {n} blocks', { n: ROUND_WINDOW })}{recent ? <> {t('· Bitcoin #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
+      <h3 id="pool-panel-round-title" {...term('pool.recent')}>{t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW })}{recent ? <> {t('· #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
         {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>
       {board.state === 'loading' && <p className="pool-panel-help">{t('Loading the leaderboard…')}</p>}
       {board.state === 'unavailable' && <p className="pool-panel-board-note">{unavailable}</p>}
@@ -331,7 +331,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
       {board.state === 'ready' && board.allTime.length > 0 &&
         <BoardTable id="pool-panel-board-title" rows={board.allTime} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
       <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
-        {t('Genesis {hash}, built on Bitcoin block {height}.',
+        {t('Genesis {hash}, points to Bitcoin block {height}.',
           { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}
         {GENESIS.status === 'bridge' && t(' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.')}</p>
     </section>
@@ -339,7 +339,7 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     </>}
 
     <h3 className="pool-panel-mine-title" {...term('pool.mine-title')}>{t('Keep mining for a better hash')}</h3>
-    <p className="pool-panel-help">{t('Your browser keeps mining until you stop. After each accepted block, it looks for a hash with one more leading zero.')}</p>
+    <p className="pool-panel-help">{t('Blocks you find in Panorama are sent here automatically. On this page your browser searches for smaller hashes until you stop. After each accepted block, it looks for one more leading zero.')}</p>
 
     <div className="pool-panel-join">
       <div className="pool-panel-name" {...hint('pool.name')}>
@@ -369,11 +369,11 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
     </dl>
 
     <ul className="pool-panel-explainer">
-      <li>{t('Your name goes into the coinbase of every block you mine, and the coinbase commits to {fields}. Whichever miner wins, your browser did the work.',
+      <li>{t('Your name goes into the first transaction (coinbase) of every block you mine, with a fingerprint of {fields}. In Panorama, blocks of all simulated miners count for you, because your browser did the work.',
         { fields: <code>{t('genesis | round | your name')}</code> })}</li>
-      <li>{t('The genesis hash ties the work to this chain. The round is a recent Bitcoin block: a block counts while its Bitcoin block is one of the last {n} (about a day), so nobody can mine further ahead.', { n: ROUND_WINDOW })}</li>
-      <li>{t('Most leading zeros wins. Among equal zeros, the higher difficulty (the smaller hash) is ahead.')}</li>
-      <li>{t('The server re-checks every block with its 80-byte header, and Verify recomputes it in your browser. Only the name you choose is stored; there is no account.')}</li>
+      <li>{t('The genesis hash is the fingerprint of the simulator’s first block. It ties your work to this site. The round is a recent real Bitcoin block. Nobody knows its hash in advance, and it counts only while it is one of the last {n} (about a day). So nobody can stockpile blocks.', { n: ROUND_WINDOW })}</li>
+      <li>{t('Most leading zeros wins. With equal zeros, the smaller hash is ahead.')}</li>
+      <li>{t('The server checks every block again, and Verify does the same in your browser. The board stores your name, the block and the time. The name is generated unless you choose one. There is no account.')}</li>
     </ul>
   </section>;
 }
