@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 // controller; a release must never ship the placeholders.
 const page = readFileSync(new URL('../../public/privacy.html', import.meta.url), 'utf8');
 
+const german = readFileSync(new URL('../../public/de/privacy.html', import.meta.url), 'utf8');
+
 describe('privacy policy page', () => {
     it('has no unfilled placeholders', () => {
         expect(page.match(/\[\[[A-Z_]+\]\]/g) ?? []).toEqual([]);
@@ -14,8 +16,13 @@ describe('privacy policy page', () => {
         expect(page).toContain('Usage sharing');
         expect(page).toContain('PostHog');
     });
+    it('says in both languages what the browser asks the leaderboard before mining', () => {
+        expect(page).toContain('Your browser also asks this server for the rankings and, using your miner name, for a mining round, even before you mine. Our server does not store these requests.');
+        expect(german).toContain('Stand: 22. Dezember 2026');
+        expect(german).toContain('Schon bevor du einen Block findest, fragt dein Browser dort die Bestenliste und mit deinem Miner-Namen eine Mining-Runde ab. Unser Server speichert diese Anfragen nicht.');
+    });
     it('describes the counted views, lab use and mission progress', () => {
-        expect(page).toContain('last updated 15 December 2026');
+        expect(page).toContain('last updated 22 December 2026');
         expect(page).toContain('The usage statistics described below count which starting point you chose and each mission you complete.');
         expect(page).toContain('such as opening a view, choosing a starting point, opening or copying a lesson link, practicing a lesson, using a lab, progressing through a mission, mining a block or creating a transaction.');
     });

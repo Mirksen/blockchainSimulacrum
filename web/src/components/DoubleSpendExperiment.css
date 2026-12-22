@@ -1,17 +1,36 @@
-/* The last attempt as two tracks on one scale. */
-.double-spend-tracks { gap: 10px; }
-.double-spend-row { --lab-size: clamp(46px, calc(94cqi / var(--cols)), min(150px, 17vh)); min-width: 0; container-type: inline-size; }
+/* The last attempt as two tracks on one scale, both from the block they share. */
+.double-spend-tracks { gap: 10px; container-type: inline-size; }
+.double-spend-chains {
+  --lab-size: clamp(46px, calc(94cqi / var(--cols)), min(150px, 17vh)); --track: calc(var(--lab-size) + 6px); --wire: clamp(14px, calc(var(--lab-size) * .3), 40px);
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+}
+.double-spend-row { display: contents; }
+.double-spend-row > * { grid-column: 2; min-width: 0; }
+.double-spend-row + .double-spend-row h3 { padding-top: 10px; }
+/* From the centre of the honest track to the centre of the attacker's. */
+.double-spend-start { grid-area: 2 / 1 / span 3; display: flex; align-items: center; }
+/* Its text is a word, so it stays a little larger than the numbered blocks on a phone. */
+.double-spend-start .lab-block { width: max(62px, var(--lab-size)); }
+.double-spend-start .lab-block-id { white-space: nowrap; }
+.double-spend-fork {
+  position: relative; align-self: stretch; width: var(--wire); margin-left: calc(var(--lab-size) * -.08);
+  background: linear-gradient(var(--link-dot) 0 0) 0 50% / 40% 1px no-repeat;
+}
+.double-spend-fork::before, .double-spend-fork::after {
+  content: ''; position: absolute; inset: calc(var(--track) / 2) calc(var(--lab-size) * -.08) 50% 40%;
+  border: solid var(--link-dot); border-width: 1px 0 0 1px; border-radius: 10px 0 0;
+}
+.double-spend-fork::after { top: 50%; bottom: calc(var(--track) / 2); border-style: dashed; border-width: 0 0 1px 1px; border-radius: 0 0 0 10px; }
 .stage-view .double-spend-row h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 0; font: 600 15px/1.5 var(--ui); }
 .double-spend-count { color: var(--text-2); font-weight: 400; }
-.double-spend-chips { display: flex; align-items: center; min-height: calc(var(--lab-size) + 6px); margin: 0; padding: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; list-style: none; }
-.double-spend-chips { --lab-size: clamp(46px, calc(94cqi / var(--cols)), min(150px, 17vh)); }
+.double-spend-chips { display: flex; align-items: center; min-height: var(--track); margin: 0; padding: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; list-style: none; }
 .double-spend-chips > * { flex: none; }
 .double-spend-chip { position: relative; }
 .double-spend-chip + .double-spend-chip::before { content: ''; position: absolute; z-index: 1; left: -4px; top: 50%; width: 8px; border-top: 1px solid var(--link-dot); }
 .double-spend-row.is-attacker .double-spend-chip::before { border-top-style: dashed; }
 .double-spend-row.is-attacker .lab-block { opacity: .82; }
 .double-spend-chip.is-payment .lab-block-id { color: var(--bitcoin); }
-.double-spend-chips .lab-block { font-size: clamp(11px, calc(var(--lab-size) * .11), 17px); }
+.double-spend-chains .lab-block { font-size: clamp(11px, calc(var(--lab-size) * .11), 17px); }
 .double-spend-gap { padding: 0 8px; color: var(--text-2); font-size: 14px; }
 .double-spend-none { color: var(--text-2); }
 .double-spend-ship { display: flex; align-items: center; width: min-content; height: calc(var(--lab-size) * .8); margin: 0 8px; padding-left: 8px; border-left: 2px solid var(--amber); font: 600 14px/1.25 var(--ui); overflow-wrap: normal; }

@@ -60,10 +60,21 @@ function rowItems(count, kind, shipAt) {
   return items;
 }
 
-function ChainRow({ id, kind, label, count, shipAt, columns }) {
+// The last block both chains share, with one line to each chain.
+function SharedStart() {
+  return <div className="double-spend-start">
+    <LabBlock context={t('Shared start')} start={t('start')}>
+      <p>{t('Up to this block, both chains are the same. The attacker’s coin comes from this shared history.')}</p>
+      <p>{t('Each chain spends that coin in its own Block 1. Only the chain with more work counts, so only one of the two payments does.')}</p>
+    </LabBlock>
+    <span className="double-spend-fork" aria-hidden="true" />
+  </div>;
+}
+
+function ChainRow({ id, kind, label, count, shipAt }) {
   const drawn = count !== null;
   const items = drawn ? rowItems(count, kind, shipAt) : [];
-  return <div className={`double-spend-row is-${kind}`} style={{ '--cols': columns }}>
+  return <div className={`double-spend-row is-${kind}`}>
     <h3><span id={id} {...term(kind)}>{label}</span> {drawn && <span className="double-spend-count">{blocksText(count)}</span>}</h3>
     {drawn && items.length > 0 ? <ol className="double-spend-chips" aria-labelledby={id}>
       {items.map(item => item.ship
@@ -121,17 +132,21 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
 
   const atShip = last ? last.blocks.slice(0, last.shippedAfter).filter(block => block === 'attacker').length : 0;
 
-  // Both rows share one scale, so their lengths compare. The ship marker takes about a block.
-  const columns = last ? Math.max(6, rowItems(last.honest, 'honest', last.confirmations).length + .5, rowItems(last.attacker, 'attacker', null).length) : 6;
+  // Both rows share one scale, so their lengths compare. The ship marker takes about a block,
+  // the shared start with its lines a little more.
+  const columns = 1.4 + (last ? Math.max(6, rowItems(last.honest, 'honest', last.confirmations).length + .5, rowItems(last.attacker, 'attacker', null).length) : 6);
 
   return <section className="double-spend stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('When is it safe to ship?')} link={link}
-        lead={t('An attacker pays the merchant, then secretly mines a second chain that pays the coin back. If it gets more work than the honest chain, the payment disappears.')}
+        lead={t('An attacker pays the merchant, then secretly mines a second chain from the same start that pays the coin back. If it gets more work than the honest chain, the payment disappears.')}
         pill={last && <StagePill tone={last.reversed ? 'bad' : 'ok'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</StagePill>} />
       <div className="stage-body double-spend-tracks" role="group" aria-label={t('Last attempt')}>
-        <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last ? last.honest : null} shipAt={last?.confirmations} columns={columns} />
-        <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last ? last.attacker : null} shipAt={null} columns={columns} />
+        <div className="double-spend-chains" style={{ '--cols': columns }}>
+          <SharedStart />
+          <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last ? last.honest : null} shipAt={last?.confirmations} />
+          <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last ? last.attacker : null} shipAt={null} />
+        </div>
         {last && <p className="double-spend-summary">{t('{share}% attacker · merchant waits for {confirmations}. The secret chain had {blocks} when the goods were shipped.', {
           share: last.share, confirmations: confirmationsText(last.confirmations), blocks: blocksText(atShip) })}</p>}
       </div>

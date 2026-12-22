@@ -74,6 +74,21 @@ describe('DoubleSpendExperiment', () => {
     expect(row(ATTACKER).getByRole('listitem', { name: 'Block 1, pays the coin back' })).toBeTruthy();
   });
 
+  it('starts both chains from one shared block, before and after an attempt', () => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
+    render(<DoubleSpendExperiment random={sequence([H, A])} />);
+    const picture = group('Last attempt');
+    expect(picture.getAllByRole('button').map(item => item.textContent)).toEqual(['start']);
+    fireEvent.click(button('Run one attempt'));
+    expect(picture.getAllByRole('button', { name: 'Shared start' })).toHaveLength(1);
+    fireEvent.click(picture.getByRole('button', { name: 'Shared start' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Shared start' }));
+    expect(dialog.getByRole('heading', { name: 'Shared start' })).toBeTruthy();
+    expect(dialog.getByText(/^Up to this block, both chains are the same\./)).toBeTruthy();
+    expect(dialog.getByText(/^Each chain spends that coin in its own Block 1\./)).toBeTruthy();
+  });
+
   it('marks shipping after the chosen confirmations and caps a long row', () => {
     render(<DoubleSpendExperiment random={sequence([H, A, H])} />);
     fireEvent.click(button('2 confirmations'));

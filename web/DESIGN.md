@@ -205,7 +205,8 @@ for fun: nothing is at stake", not "Back this miner".
   confirmations the merchant waits (0, 1, 2, 3, 6). "Run one attempt" is the filled
   action; "Run 100 attempts" is quieter. The last attempt shows the honest and the
   attacker's secret chain as two rows of blocks on one scale with a "Merchant
-  ships" marker, and the pill says whether the payment stayed. Before the first
+  ships" marker. Both rows branch off one shared start block, drawn once, whose
+  record says that both spend the same coin (`DoubleSpendExperiment.test.jsx`), and the pill says whether the payment stayed. Before the first
   attempt the rows show empty positions. A table compares reversed attempts with the model estimate per setting. Blocks are
   drawn by hash share, nothing is hashed; the note says so and that the estimate
   assumes an attacker who never gives up, while this one gives up 20 blocks behind.
