@@ -51,9 +51,16 @@ test('keeps waiting while the new page is up but one of its chunks is not', asyn
 });
 
 test('starts counting again when one server still answers with the old page', async () => {
-  const { lines } = await against((url, n) => (url === '/' && n === 9 ? 'old page' : NEW[url]));
+  const { lines } = await against((url, n) => (url === '/' && n === 9 ? '<script src="/assets/index-old.js">' : NEW[url]));
   assert.equal(lines.length, 6);
   assert.match(lines[2], /\/ differs/);
+});
+
+test('accepts the start page with a script the edge added, but no changed asset', async () => {
+  const beacon = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js"></script>';
+  const { lines } = await against((url) => (url === '/' ? NEW[url] + beacon : NEW[url]));
+  assert.equal(lines.length, 3);
+  await assert.rejects(against((url) => (url === '/assets/index-new.js' ? `${NEW[url]}//` : NEW[url])), /index-new\.js differs/);
 });
 
 test('fails with the missing file when the release never completes', async () => {
