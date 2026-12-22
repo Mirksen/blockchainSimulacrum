@@ -201,8 +201,8 @@ export const MISSIONS = freeze([
       {
         id: 'new-transaction',
         text: {
-          get plain() { return t('Use New transaction to send coins from one wallet to another.'); },
-          get technical() { return t('Use New transaction to queue a payment.'); }
+          get plain() { return t('Use + Transaction to send coins from one wallet to another.'); },
+          get technical() { return t('Use + Transaction to queue a payment.'); }
         },
         target: 'workbench.new-transaction'
       }

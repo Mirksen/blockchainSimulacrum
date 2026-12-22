@@ -52,6 +52,15 @@ describe('LeaderboardTicker', () => {
     expect(onOpenPool).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps every leading zero of a hash that has more than six', async () => {
+    vi.mocked(getLeaderboard).mockResolvedValue(board([{ ...ROWS[0], bestHash: '00000000ab'.padEnd(62, 'c') + 'ef', bestZeros: 8 }]));
+    render(<LeaderboardTicker onOpenPool={() => {}} />);
+    await flush();
+    const hash = ticker().querySelector('.leaderboard-ticker-hash');
+    expect(hash.textContent).toBe('00000000…ccef');
+    expect(hash.querySelector('.leaderboard-ticker-zero').textContent).toBe('00000000');
+  });
+
   it.each([
     ['unavailable', { status: 0, code: 'network' }],
     ['answering with a malformed board', { status: 0, code: 'invalid' }],

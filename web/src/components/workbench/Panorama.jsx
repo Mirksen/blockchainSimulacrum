@@ -118,7 +118,8 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     setSheet('name');
   }
   const dismiss = () => onWelcomeClose(skip);
-  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}>✎</span></button></h2>;
+  const pencil = <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1ZM14 6l4 4" /></svg>;
+  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}>{pencil}</span></button></h2>;
   const controls = <div className="pan-tools">
     <button className="pan-identity" onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
     <div className="pan-actions">

@@ -83,7 +83,8 @@ show stays out.
 
 | Rule | Instead of | Better |
 |---|---|---|
-| Buttons are verb plus object where the context is not unique | "Add" | "New transaction" |
+| Buttons are verb plus object where the context is not unique | "Add" | "Mine block" |
+| A plus sign replaces the verb in the header of the card that holds the object; the accessible name keeps the verb | "+ Create miner" | "+ Miner", announced as "Create miner" |
 | Status says what holds, with its basis on request | "OK" | "Chain valid", a click adds "5 of 5 hashes start with 00 · 4 of 4 links intact" |
 | Invalid states name the cause and never overclaim | "Chain broken from #2 on" | #2 "Hash mismatch"; #3 "Built on a broken block" (its own link is intact) |
 | The coin is virtual, not "not real" | "no real coins" | "powfyicoin · virtual" |
@@ -268,6 +269,10 @@ decision, 2026-10-27):
   most blocks, latest find. It pauses on hover and focus, is static under
   `prefers-reduced-motion`, invites to the first block while the board is
   empty and disappears quietly when the leaderboard server is unavailable.
+  Its short hash keeps every leading zero, also beyond six, so it agrees with
+  the count beside it. While a find of this browser is announced, the rows fade
+  out and the message stands alone in the middle (`LeaderboardTicker.jsx`,
+  `Panorama.css`; `LeaderboardTicker.test.jsx`, `scripts/panorama.acceptance.mjs`).
   Clicking it opens the Leaderboard tab. The visitor's own row shows their
   name in the accent with a quiet "you". Below 1024 px it stays at the top
   while the page scrolls ("Screen sizes").
@@ -475,6 +480,8 @@ decision, 2026-10-27):
   a reset collapses it. Step by step keeps its inline figures. See `Workbench.jsx`,
   `ChainBand.jsx`, `ChainTimeline.jsx` and their styles, `Panorama.css`; check
   `scripts/panorama.acceptance.mjs`, `ChainBand.test.jsx` and review both themes.
+- **Blocks beyond the edge fade out** over 72 px where the browser supports scroll
+  timelines; an edge with nothing behind it stays clear (`Panorama.css`, reviewed visually).
 - **No hint text in the header** (Mirko, 2026-11-03): no "grows to the right",
   no "click a block …"; the band explains itself.
 - **Links between tiles are a 1 px hairline with a small neutral dot.** No
@@ -602,7 +609,18 @@ decision, 2026-10-27):
 - **Panorama headers:** In the three-column layout, Next block, Mempool and Wallets share a
   title line. Target and the three action buttons share top and bottom edges (`Panorama.css`,
   checked by `scripts/panorama.acceptance.mjs` at 1440 px). Narrow headers may wrap.
-- **Create miner** stays in the Next block header as a quiet tinted pill like "Create wallet"
+  Header, rows and forms of a card share one left and one right edge.
+- **A round moves nothing:** Lanes, tracks, wallets and payments keep their place and
+  size when a search starts or ends. The round text and the state of a payment sit under
+  the lanes. In free play from 741 px on, lanes are 58 px, wallets 54 px and payments 48 px
+  tall in every state; the last lane column is always 96 px, so all tracks have one length
+  (`NextBlockCard.jsx`, `Panorama.css`; `scripts/panorama.acceptance.mjs`).
+- **Nothing said twice in a lane:** In free play the boxes and the track show the zeros,
+  the small line only the nonce and "backed". Before the first attempt the boxes wait
+  empty with a dashed edge (`NextBlockCard.jsx`, `NextBlockCard.test.jsx`).
+- **Target inspector** opens under its button and stays within the card where it fits
+  (`TargetPicker.jsx`, `scripts/panorama.acceptance.mjs`).
+- **Create miner** ("+ Miner") stays in the Next block header as a quiet tinted pill like "+ Wallet"
   (`NextBlockCard.jsx` and `.css`, checked by `NextBlockCard.test.jsx`). It opens a name form under the lanes. The new miner is also a wallet, shares
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it
   shows a lane and a wallet row at once. The button is disabled during a race, between auto-mined blocks,
@@ -610,7 +628,7 @@ decision, 2026-10-27):
   Wallets keep their lists at the reference size.
 - **Wallets:** a narrow column with name and balance, sized for the five sample
   wallets plus one the learner creates; more wallets scroll inside the card and
-  "Create wallet" stays in its header as a quiet tinted pill matching New transaction
+  "+ Wallet" (Create wallet) stays in its header as a quiet tinted pill matching "+ Transaction"
   (`WalletsCard.jsx`, `WalletsCard.css`, `cardKit.css`; `scripts/panorama.acceptance.mjs`). Role, blocks won and hash rate appear
   where the card is wider; blocks won and the share of a miner are in the wallet details.
 - **Mempool:** pending transactions with their coins, change, fee, size and fee rate, one line
@@ -627,7 +645,7 @@ decision, 2026-10-27):
   dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
   mining, only the rows that fit read "being mined into #N". The form offers a **Fee rate** (1 sat/B
   low, 5 normal as default, 20 high) and its preview names the size and rate. A row opens its
-  transaction details; **"New transaction" sits in the card header** as a tinted button
+  transaction details; **"+ Transaction" (New transaction) sits in the card header** as a tinted button
   with the same glow as Mine block, with the Auto-transact Repeat toggle joined to its right.
 - **Activity** (only on tall screens): recent confirmed transactions and
   block times.
@@ -957,6 +975,7 @@ their reading size from the available column, not the device name.
 | ≥ 2200 wide | Content capped at ~2160 px and centered; the background continues. |
 | < 830 tall (e.g. 1366 × 657) | The page scrolls vertically; cards keep their density instead of squeezing. |
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; tiles keep their width; the row scrolls sideways. Below 1180 the race spans Mempool and Wallets. |
+| 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
 | 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
 | < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |

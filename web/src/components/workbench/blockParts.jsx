@@ -135,6 +135,10 @@ export function ShortHash({ hash, miss = 0, zeroClass, missClass }) {
 
 // The round initial of a wallet or miner in its color (one rule: colorFor). Without a
 // color it is drawn plain, or in `fallback` when it must always have one (miners).
+export const ReplayIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 1 0-1.6 7M21 4v6h-6" /></svg>
+);
+
 export function Avatar({ name, color, colorKey, className = 'card-kit-av', fallback = null }) {
   const shown = colorFor({ color, colorKey, name }) ?? fallback;
   const style = shown ? { '--av-color': shown } : undefined;

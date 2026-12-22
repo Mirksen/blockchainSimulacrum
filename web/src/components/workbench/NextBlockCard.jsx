@@ -116,7 +116,12 @@ function Track({ zeros, difficulty, label, hintProps = null }) {
 
 // Current hash with its first `difficulty` characters checked against the target.
 function CheckedHash({ hash, difficulty }) {
-  if (!hash) return <span className="next-block-hx card-kit-t3">{t('no hash yet')}</span>;
+  // Before the first attempt the same boxes wait empty, so the lane keeps its shape.
+  if (!hash) return (
+    <span className="next-block-hx" role="img" aria-label={t('no hash yet')}>
+      {Array.from({ length: difficulty }, (_, i) => <span key={i} className="next-block-hx-c is-empty" />)}
+    </span>
+  );
   const head = hash.slice(0, difficulty).split('');
   const hits = head.filter(c => c === '0').length;
   const rest = hash.slice(difficulty);
@@ -214,8 +219,8 @@ export function NextBlockCard({
         {onCreateMiner && (
           <span className="hint-wrap next-block-create-wrap" {...hint('next.create-miner', minersFull)}>
             <button type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
-              aria-expanded={creating} disabled={createDisabled}
-              onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create miner')}</button>
+              aria-label={t('Create miner')} aria-expanded={creating} disabled={createDisabled}
+              onClick={() => setCreating(open => !open)}><PlusIcon />{t('Miner')}</button>
           </span>
         )}
         {headStatus}
@@ -317,13 +322,6 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
   }
   return (
     <div className="next-block-body" data-round="last">
-      <div className="next-block-summary">{summary}</div>
-      {payment && !race && <div className="next-block-payment" role="status">
-        <span>{payment.blockIndex === null
-          ? t('Your payment to {to} is still waiting in the mempool.', { to: payment.to })
-          : t('Your payment to {to} is in block #{index}.', { to: payment.to, index: payment.blockIndex })}</span>
-        {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>{t('View transaction')}</button>}
-      </div>}
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
         <div className={lanesClass(miners)}>
           {miners.map((miner, index) => {
@@ -332,9 +330,12 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
             const backed = backedMiner === miner.name;
             const zeros = result ? Math.min(result.zeros ?? 0, d) : 0;
             const open = editing === index;
+            // In free play the boxes and the track already show the zeros, or that there was no round.
+            const note = result
+              ? <>{t('nonce {nonce}', { nonce: count(result.nonce) })}{!panorama && <> · {isWinner ? <em className="is-win">{zeroCount(zeros, d)}</em> : zeroCount(zeros, d)}</>}</>
+              : panorama ? null : t('no round yet');
             const who = <><Avatar miner={miner} /><span className="next-block-nm"><b>{miner.name}</b>
-              <small>{result ? <>{t('nonce {nonce}', { nonce: count(result.nonce) })} · {isWinner ? <em className="is-win">{zeroCount(zeros, d)}</em> : zeroCount(zeros, d)}</> : t('no round yet')}
-                {backed && <> · <em className="is-backed">{t('backed')}</em></>}</small></span></>;
+              {(note || backed) && <small>{note}{backed && <>{note && ' · '}<em className="is-backed">{t('backed')}</em></>}</small>}</span></>;
             return (
               <div key={index} className="next-block-lane-wrap">
               <div className={`next-block-lane${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-editing' : ''}`}
@@ -366,6 +367,14 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
           })}
         </div>
       </CoachMark>
+      {/* Under the lanes: a text that comes and goes with a round must not move them. */}
+      <div className="next-block-summary">{summary}</div>
+      {payment && !race && <div className="next-block-payment" role="status">
+        <span>{payment.blockIndex === null
+          ? t('Your payment to {to} is still waiting in the mempool.', { to: payment.to })
+          : t('Your payment to {to} is in block #{index}.', { to: payment.to, index: payment.blockIndex })}</span>
+        {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>{t('View transaction')}</button>}
+      </div>}
     </div>
   );
 }
@@ -404,7 +413,6 @@ function LiveRace({ showDetails, miners, race, index, difficulty, bits, target, 
   const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
   return (
     <div className="next-block-body" data-round="live">
-      {showDetails && <div className="next-block-summary">{t('Live round #{index}: the first hash not above the target wins. It starts with at least {target} · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>}
       {/* While a race runs, the "watch the race" step points at the lanes, not at the disabled button. */}
       <CoachMark target="workbench.mine" coach={coach} className="next-block-coach-block">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
@@ -423,6 +431,7 @@ function LiveRace({ showDetails, miners, race, index, difficulty, bits, target, 
         </div>
       </CoachMark>
       </CoachMark>
+      {showDetails && <div className="next-block-summary">{t('Live round #{index}: the first hash not above the target wins. It starts with at least {target} · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>}
       {showDetails && <div className="next-block-foot">
         <span>{race?.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
           : t('{attempts} attempts · {time}', { attempts: <b>{count(race?.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}{targetSeconds ? t(' of the {goal} s target', { goal }) : null}</span>
