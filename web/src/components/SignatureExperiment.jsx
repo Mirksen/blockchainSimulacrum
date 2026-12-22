@@ -19,9 +19,9 @@ const { hint, term } = createHints({
   payment: signed => ({ title: t('Payment'), text: signed
     ? t('The signature fits only the text that was signed. Change it, for example the amount, and the check fails.')
     : t('The payment text the signer agrees to. Signing covers exactly this text: every letter and space counts.') }),
-  signer: name => ({ title: t('Signer: {p0}', { p0: name }), text: t('Choose {p0} as the signer. The Sign button then uses {p1}’s private key.', { p0: name, p1: name }) }),
+  signer: name => ({ title: t('Signer: {p0}', { p0: name }), text: t('Choose {p0} as the signer. The button below then signs with {p1}’s private key.', { p0: name, p1: name }) }),
   sign: name => ({ title: t('Sign as {p0}', { p0: name }), text: t('Sign the payment above with {p0}’s private key. A new signature replaces the old one.', { p0: name }) }),
-  signature: { get title() { return t('Signature'); }, get text() { return t('A number made from the payment text’s SHA-256 and a private key (ECDSA). It fits only this text and the matching public key. Change one character to see an edited signature fail.'); } },
+  signature: { get title() { return t('Signature'); }, get text() { return t('Two numbers written as one code, made from the payment text’s SHA-256 and a private key (ECDSA). They fit only this text and the matching public key. Change one character to see an edited signature fail.'); } },
   'check-with': name => ({ title: t('Check with {p0}’s public key', { p0: name }), text: t('Check the signature with {p0}’s public key. It passes only if {p1}’s private key signed exactly this text.', { p0: name, p1: name }) }),
 });
 
@@ -81,7 +81,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
   return <section className="signature-lab stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Who signed this payment?')} link={link}
-        lead={t('A private key signs. The matching public key checks, and it fits only this exact text.')}
+        lead={t('A private key signs. The matching public key checks the signature, which fits only this exact text.')}
         pill={<StagePill tone={valid === null ? 'quiet' : valid ? 'ok' : 'bad'}>{valid === null ? t('Not signed yet') : valid ? t('Signature valid') : t('Signature invalid')}</StagePill>} />
       <div className="stage-body">
         <CoachMark target="chain-lab.keys-check" coach={coach}>
@@ -108,7 +108,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
         </CoachMark>
       </div>
       <p className={`stage-say${valid === false ? ' is-error' : ''}`} role="status">
-        {valid === null ? t('Sign a payment first.') : valid ? t('Signature valid: this key signed exactly this text.')
+        {valid === null ? t('Sign a payment first.') : valid ? t('Signature valid: the matching private key signed exactly this text.')
           : <>{t('Signature does not fit this key and text.')}{causes.length > 0 && <> {t('Why:')} {listOf(causes)}.</>}</>}
       </p>
     </div>
@@ -145,6 +145,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
 
     <details className="stage-notes"><summary>{t('How this model works')}</summary>
       <p>{t('The keys are created in this browser for this experiment and never leave it. The payment is virtual text, not a Bitcoin transaction: nothing here changes your simulator or wallets.')}</p>
+      <p>{t('Bitcoin nodes run this kind of check on every payment and reject it if the signature does not fit. There, the signature covers the transaction data instead of a text.')}</p>
       <p>{t('The seal is drawn from the signature, so every edit to the signature changes it.')}</p>
     </details>
   </section>;

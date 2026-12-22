@@ -12,7 +12,7 @@ import './LabBlock.css';
 const { hint } = createHints({
   inspect: (title, proof) => ({ title, text: proof
     ? t('Open this block to see its record, stored hash and link to the previous block.')
-    : t('Open this position to see which payment it protects. This experiment draws blocks without computing hashes.') })
+    : t('Open this block to see which payment it protects. This experiment draws blocks without computing hashes.') })
 });
 
 // A drawn position has a number, not a fictional hash, target or seal.

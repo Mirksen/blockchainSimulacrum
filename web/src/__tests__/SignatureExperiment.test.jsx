@@ -76,7 +76,7 @@ describe('SignatureExperiment', () => {
     expect(screen.getByLabelText('Payment').value).toBe(TEXT);
     expect(events.at(-1)).toEqual({ type: 'signature_checked', valid: true, signer: 'alice', checkedWith: 'alice',
       messageChanged: false, signatureChanged: false });
-    expect(status()).toBe('Signature valid: this key signed exactly this text.');
+    expect(status()).toBe('Signature valid: the matching private key signed exactly this text.');
     expect(progress().step).toBe(1);
     follow();
     expect(view.container.querySelector('[data-coach-target="chain-lab.keys-check"].is-active')).toBeTruthy();
@@ -106,7 +106,7 @@ describe('SignatureExperiment', () => {
     // Bob's own public key accepts Bob's signature.
     fireEvent.click(group('Check with the public key of').getByRole('button', { name: 'Bob’s public key' }));
     expect(events.at(-1)).toMatchObject({ valid: true, signer: 'bob', checkedWith: 'bob' });
-    expect(status()).toBe('Signature valid: this key signed exactly this text.');
+    expect(status()).toBe('Signature valid: the matching private key signed exactly this text.');
   });
 
   it('names an edited signature as the cause', () => {
@@ -123,6 +123,6 @@ describe('SignatureExperiment', () => {
   it('creates its own key pairs when none are injected', () => {
     render(<SignatureExperiment />);
     fireEvent.click(button('Sign as Alice'));
-    expect(status()).toBe('Signature valid: this key signed exactly this text.');
+    expect(status()).toBe('Signature valid: the matching private key signed exactly this text.');
   });
 });

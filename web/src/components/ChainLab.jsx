@@ -51,6 +51,9 @@ function repairDisplay(check) {
 function feedbackText({ type, block, attempts }) {
   const n = attempts?.toLocaleString(locale());
   switch (type) {
+    case 'original': return t('The original input is back, so every check passes again.');
+    case 'rewritten': return (attempts ? `${attempts === 1 ? t('Block {block} re-mined in 1 attempt.', { block }) : t('Block {block} re-mined in {n} attempts.', { block, n })} ` : '')
+      + t('Your chain is valid again. But other computers still have the original and keep it, unless your chain has more work.');
     case 'edit': return t('Input changed. Re-mine the block to update its stored hash and link.');
     case 'reset': return t('Example restored. Change the first block to start again.');
     case 'search': return t('Re-mining Block {block}… {n} candidates checked.', { block, n });
@@ -119,6 +122,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
   const [searching, setSearching] = useState(null);
   if (shownExperiment !== 'repair' && searching !== null) setSearching(null);
   const initialData = useRef(blocks[0].data);
+  const original = useRef(blocks);
   const [feedback, setFeedback] = useState({ type: 'initial' });
   const [opened, setOpened] = useState(null); // { index, origin } of the block in the inspector.
   const active = useRef(null);
@@ -128,6 +132,13 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
   const consistent = checks.every(check => check.valid);
   const firstBroken = checks.findIndex(check => !check.valid);
   const displays = checks.map(repairDisplay);
+
+  // A chain that passes every check again is either the original or a rewritten history.
+  function outcome(next, otherwise) {
+    if (!inspectChain(next).every(check => check.valid)) return otherwise;
+    const same = next.every((block, index) => block.data === original.current[index].data && block.hash === original.current[index].hash);
+    return same ? { type: 'original' } : { ...otherwise, type: 'rewritten' };
+  }
 
   function cancel() {
     active.current?.abort();
@@ -140,7 +151,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
     setBlocks(next);
     lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
       changedFirstBlock: next[0].data !== initialData.current });
-    setFeedback({ type: 'edit' });
+    setFeedback(outcome(next, { type: 'edit' }));
   }
   function reset() {
     cancel();
@@ -167,7 +178,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
         attempt_count: result.attempts });
       lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
         changedFirstBlock: next[0].data !== initialData.current });
-      setFeedback({ type: 'found', block: index + 1, attempts: result.attempts });
+      setFeedback(outcome(next, { type: 'found', block: index + 1, attempts: result.attempts }));
     } else {
       setFeedback({ type: result.status === 'stopped' || controller.signal.aborted ? 'stopped' : 'miss', attempts: result.attempts });
     }

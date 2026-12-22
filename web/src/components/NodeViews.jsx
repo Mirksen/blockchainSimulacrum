@@ -16,7 +16,7 @@ const { hint, term } = createHints({
     text: t('Guess that Node {p0} selects Block {p1} after this delivery. Nothing changes yet: delivering the blocks shows whether your guess holds.', { p0: node, p1: block }) }),
   reset: { get title() { return t('Start over'); }, get text() { return t('Restore both nodes to the same first two blocks so you can see the delivery order again.'); } },
   tip: { get title() { return t('Selected tip'); }, get text() { return t('The last block in the history this node is using.'); } },
-  work: { get title() { return t('Work units'); }, get text() { return t('Work is added up from all the blocks in a history, including the shared blocks. At this fixed target every valid block adds the same work.'); } },
+  work: { get title() { return t('Work units'); }, get text() { return t('Work measures the expected effort. A hash starting with 0 takes 16 tries on average, so every valid block here adds 16 units. All blocks of a history count, including the shared ones.'); } },
 });
 
 const { branches } = createForkExperiment();
@@ -43,7 +43,7 @@ const STEPS = [
   },
   {
     action: () => t('Replay example'),
-    observation: () => t('Node 2 receives block 4A and switches to branch A, which now has more total work. Both nodes select the same tip.'),
+    observation: () => t('Node 2 receives block 4A and switches to branch A, which now has more total work. This switch is called a reorganization (reorg). Block 3B is valid but no longer counts. Payments found only there must get into a new block.'),
     deliveries: { 2: [['original', block4A]] },
   },
 ];
@@ -51,7 +51,7 @@ const STEPS = [
 // One prediction before each delivery: QUESTIONS[step] is asked before STEPS[step + 1] happens.
 // The right answer is not stored here; it is the tip nodeView selects after that delivery.
 const QUESTIONS = [
-  { stage: 'tie', node: 2, options: ['3A', '3B'], get lead() { return t('When both blocks have arrived, which'); },
+  { stage: 'tie', node: 2, options: ['3A', '3B'], get lead() { return t('Node 2 gets block 3B first, then 3A. Which'); },
     get reason() { return t('Both histories have equal work, so Node 2 keeps 3B, the block it received first.'); } },
   { stage: 'extend', node: 1, options: ['3A', '4A'], get lead() { return t('Block 4A reaches only Node 1. Which'); },
     get reason() { return t('Block 4A gives branch A more work than branch B, so Node 1 advances to 4A.'); } },

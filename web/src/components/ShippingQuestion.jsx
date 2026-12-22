@@ -57,7 +57,7 @@ export function ShippingQuestion({ random, guided }) {
         <meter aria-label={i === 0 ? t('Reversed when shipping now') : t('Reversed after six confirmations')}
           min={0} max={COUNT} value={count} />
       </div>)}
-      <p>{t('Each confirmation adds work to the chain containing your payment. With a quarter of the mining power, the buyer usually falls further behind as you wait. A reversal is still possible, even if you saw zero this time.')}</p>
+      <p>{t('Each confirmation adds work to the chain containing your payment. With a quarter of the mining power, the buyer usually falls further behind as you wait, but a reversal stays possible. Shipping now is even riskier in real life: without a confirmation, a buyer can replace the payment without any mining.')}</p>
       <p><strong>{choice === 0 ? t('You chose to ship now.') : t('You chose to wait for six confirmations.')}</strong> {t('Would you make the same choice for a more expensive order? Explain what the buyer would have to do to undo that payment.')}</p>
     </section>}
   </details>;

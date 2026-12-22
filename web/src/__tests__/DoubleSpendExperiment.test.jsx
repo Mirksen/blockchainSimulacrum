@@ -24,7 +24,7 @@ describe('DoubleSpendExperiment', () => {
     // A draw of 0.3 is honest at the fixed 25%, even after changing manual settings.
     const draws = [A, ...Array(199).fill(0.3)];
     render(<DoubleSpendExperiment random={sequence(draws)} onLessonEvent={event => events.push(event)} />);
-    fireEvent.click(button('40 %'));
+    fireEvent.click(button('40%'));
     const compare = button('Compare 100 orders each');
     expect(compare.disabled).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Ship now' }));
@@ -33,7 +33,7 @@ describe('DoubleSpendExperiment', () => {
     const results = within(screen.getByRole('region', { name: 'Shipping comparison' }));
     expect(results.getByText('1 of 100')).toBeTruthy();
     expect(results.getByText('0 of 100')).toBeTruthy();
-    expect(results.getByText(/still possible/)).toBeTruthy();
+    expect(results.getByText(/a reversal stays possible/)).toBeTruthy();
     expect(screen.getByRole('textbox').readOnly).toBe(true);
     fireEvent.click(button('Run the comparison again'));
     expect(results.getAllByText('0 of 100')).toHaveLength(2);
@@ -44,19 +44,19 @@ describe('DoubleSpendExperiment', () => {
     expect(button('Compare 100 orders each').disabled).toBe(true);
   });
 
-  it('offers labelled setting groups with 25 % and 0 confirmations by default', () => {
+  it('offers labelled setting groups with 25% and 0 confirmations by default', () => {
     render(<DoubleSpendExperiment random={sequence([])} />);
     const shares = group('Attacker hash share');
-    expect(shares.getAllByRole('button').map(item => item.textContent)).toEqual(['10 %', '25 %', '40 %']);
-    expect(shares.getByRole('button', { name: '25 %' }).getAttribute('aria-pressed')).toBe('true');
+    expect(shares.getAllByRole('button').map(item => item.textContent)).toEqual(['10%', '25%', '40%']);
+    expect(shares.getByRole('button', { name: '25%' }).getAttribute('aria-pressed')).toBe('true');
     const waits = group('The merchant waits for this many confirmations');
     expect(waits.getAllByRole('button').map(item => item.textContent)).toEqual(['0', '1', '2', '3', '6']);
     expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(button('40 %'));
+    fireEvent.click(button('40%'));
     fireEvent.click(button('6 confirmations'));
-    expect(button('40 %').getAttribute('aria-pressed')).toBe('true');
-    expect(button('25 %').getAttribute('aria-pressed')).toBe('false');
+    expect(button('40%').getAttribute('aria-pressed')).toBe('true');
+    expect(button('25%').getAttribute('aria-pressed')).toBe('false');
     expect(button('6 confirmations').getAttribute('aria-pressed')).toBe('true');
     expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('status').textContent).toBe('Choose the settings, then run one attempt.');
@@ -91,21 +91,21 @@ describe('DoubleSpendExperiment', () => {
   it('adds a results row for each setting and clears them', () => {
     render(<DoubleSpendExperiment random={sequence([], H)} />);
     fireEvent.click(button('Run 100 attempts'));
-    expect(screen.getByRole('status').textContent).toBe('100 attempts at 25 % and 0 confirmations: 0 reversed.');
+    expect(screen.getByRole('status').textContent).toBe('100 attempts at 25% and 0 confirmations: 0 reversed.');
     const table = screen.getByRole('table', { name: 'Results this visit' });
     expect(within(table).getAllByRole('columnheader').map(cell => cell.textContent))
       .toEqual(['Attacker hash share', 'Confirmations', 'Attempts', 'Reversed', 'Observed', 'Model estimate']);
-    expect(within(table).getAllByRole('row')[1].textContent).toBe('25 %010000.00 %33.33 %');
-    expect(within(table).getByRole('rowheader', { name: '25 %' })).toBeTruthy();
+    expect(within(table).getAllByRole('row')[1].textContent).toBe('25%010000.00%33.33%');
+    expect(within(table).getByRole('rowheader', { name: '25%' })).toBeTruthy();
 
     fireEvent.click(button('Run one attempt'));
-    fireEvent.click(button('10 %'));
+    fireEvent.click(button('10%'));
     fireEvent.click(button('6 confirmations'));
     fireEvent.click(button('Run 100 attempts'));
     const rows = within(table).getAllByRole('row').slice(1).map(item => item.textContent);
-    expect(rows).toEqual(['10 %610000.00 %0.01 %', '25 %010100.00 %33.33 %']);
+    expect(rows).toEqual(['10%610000.00%0.01%', '25%010100.00%33.33%']);
     // The batch leaves the last single attempt in place.
-    expect(screen.getByText(/^25 % attacker · merchant waits for 0 confirmations/)).toBeTruthy();
+    expect(screen.getByText(/^25% attacker · merchant waits for 0 confirmations/)).toBeTruthy();
 
     fireEvent.click(button('Clear results'));
     expect(screen.queryByRole('table')).toBeNull();
@@ -127,10 +127,10 @@ describe('DoubleSpendExperiment', () => {
     fireEvent.click(button('Run 100 attempts'));
     expect(progress.step).toBe(1);
     fireEvent.click(button('6 confirmations'));
-    fireEvent.click(button('10 %'));
+    fireEvent.click(button('10%'));
     fireEvent.click(button('Run 100 attempts'));
     expect(progress.step).toBe(1);
-    fireEvent.click(button('25 %'));
+    fireEvent.click(button('25%'));
     fireEvent.click(button('Run 100 attempts'));
     expect(events.at(-1)).toEqual({ type: 'double_spend_run', share: 25, confirmations: 6, attempts: 100, reversed: 0 });
     expect(progress.completed).toContain('wait-for-confirmations');
@@ -146,6 +146,6 @@ describe('DoubleSpendExperiment', () => {
     expect(hints.every(text => text.length <= 320)).toBe(true);
     expect(document.querySelectorAll('[data-hint-term]').length).toBeGreaterThanOrEqual(6);
     expect(document.querySelectorAll('.btn-emphasized')).toHaveLength(1);
-    expect(screen.getByText(/never gives up; here they give up 20 blocks behind\.$/)).toBeTruthy();
+    expect(screen.getByText(/never gives up; here they give up 20 blocks behind\./)).toBeTruthy();
   });
 });

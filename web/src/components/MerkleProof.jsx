@@ -111,7 +111,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
       : t('The sibling at level {level} is not a 64-character hash, so level {failed} cannot be computed.', { level: result.malformed.level, failed: result.failedAt });
   } else if (source && result.computedRoot === source.treeRoot && source.treeRoot !== source.root) {
     verdict = t('The copied transactions produce a different root from the mined header. Reset proof cannot undo an edit made in the Panorama.');
-  } else verdict = t('The proof fails at level {level}. From there the computed hashes differ from the block’s tree, and the computed root does not match the header’s merkle root.', { level: result.failedAt });
+  } else verdict = t('The proof fails at level {level}. From there the computed hashes differ from the block’s tree, and the computed root does not match the header’s Merkle root.', { level: result.failedAt });
 
   const describe = position => `${t('Tx {n}', { n: position })} ${source ? block.texts[position] : paymentSummary(block.texts[position])}`;
   const max = (size - 1).toLocaleString(locale());
@@ -119,7 +119,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   return <section className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Is this payment in the block?')} link={link}
-        lead={t('A light wallet checks this with {hashes} instead of {transactions}.', {
+        lead={t('A light wallet stores no full blocks. It checks this with {hashes} instead of {transactions}.', {
           hashes: <strong {...term('lab.merkle.saving')}>{hashes(top)}</strong>, transactions: transactions(size) })}
         pill={<StagePill tone={result.valid ? 'ok' : 'bad'}>{result.valid ? t('Inclusion proven') : t('Inclusion not proven')}</StagePill>}>
         <ResetButton label={source ? t('Reset proof') : t('Reset example')} {...hint(source ? 'lab.merkle.reset-proof' : 'lab.merkle.reset')} onClick={reset} />
@@ -132,6 +132,11 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
           <p className={result.valid ? 'is-positive' : 'is-negative'}>{t('Computed root')} <code>{result.computedRoot ? shortHash(result.computedRoot, 8) : t('Cannot compute')}</code></p>
         </div>
       </div>
+      {top > 0 && <ul className="merkle-proof-legend">
+        <li><span className="merkle-tree-node" data-role="path" aria-hidden="true" />{t('Way from your payment to the root')}</li>
+        <li><span className="merkle-tree-node" data-role="sibling" aria-hidden="true" />{t('Neighbor hashes from the proof')}</li>
+        {size <= LISTED_LIMIT && <li><span className="merkle-tree-node" data-role="rest" aria-hidden="true" />{t('Not needed')}</li>}
+      </ul>}
       <p className={`stage-say${result.valid ? '' : ' is-error'}`} role="status">{verdict}</p>
     </div>
 
@@ -183,7 +188,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
           <dt {...term('lab.merkle.root')}>{t('Merkle root')}</dt><dd><code>{block.root}</code></dd>
           <dt {...term('lab.merkle.block-hash')}>{t('Block hash')}</dt><dd><code>{block.hash}</code></dd>
         </dl>
-        <p>{t('The 80-byte header is enough. The other transactions are not needed.')}</p>
+        <p>{t('Of this block it keeps only the 80-byte header. A full node sends it the sibling hashes for its payment. The other transactions are not needed.')}</p>
         <details><summary {...hint('lab.merkle.inspect')}>{t('Inspect the 80 header bytes')}</summary><HeaderBytes header={block.header} hash={source?.headerHash ?? block.hash} /></details>
       </section>
 
@@ -221,6 +226,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
 
     <details className="stage-notes"><summary>{t('How this model works')}</summary>
       <p>{t('Hashes are shown byte-reversed, like block explorers; each level is the double SHA-256 of its two children in internal byte order. An odd level pairs its last hash with itself.')}</p>
+      <p>{t('SHA-256d means SHA-256 applied twice. The sign ‖ joins two hashes into one input.')}</p>
       <p>{source
         ? t('These are your simulated transactions. A matching proof demonstrates inclusion only; it does not check signatures, balances or network consensus. Nothing here changes your Panorama, wallets or mining pool.')
         : t('The payment texts are toy records, not signed transactions; this experiment never changes your simulator, wallets or mining pool.')}</p>

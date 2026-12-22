@@ -13,6 +13,10 @@
 .merkle-tree-node[data-role="sibling"] { border-color: var(--blue); background: linear-gradient(var(--blue-bg), var(--blue-bg)), var(--panel); color: var(--text); }
 .merkle-tree-node[data-role="path"] { border: 2px solid var(--proof-color); background: var(--panel-3); color: var(--text); }
 .merkle-tree-node[data-broken="true"] { border-color: var(--red); background: linear-gradient(var(--red-bg), var(--red-bg)), var(--panel); color: var(--red); }
+/* The legend shows the frames themselves: the shades change with the theme, the shapes do not. */
+.merkle-proof-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; color: var(--text-2); font-size: 13px; line-height: 18px; }
+.merkle-proof-legend li { display: flex; align-items: center; gap: 8px; }
+.merkle-proof-legend .merkle-tree-node { flex: none; width: 24px; height: 16px; border-radius: 6px; }
 .merkle-tree button { cursor: pointer; color: var(--text-2); }
 .merkle-tree button:hover { border-color: var(--blue-line); color: var(--text); }
 .merkle-tree[data-full="false"] { width: min(100%, 560px); margin: auto; }

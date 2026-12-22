@@ -65,6 +65,7 @@ describe('MerkleProof', () => {
     render(<MerkleProof />);
     const sibling = screen.getByLabelText(/^Sibling at level 1 /);
     fireEvent.change(sibling, { target: { value: flip(sibling.value) } });
+    expect(document.querySelectorAll('.merkle-tree-node[data-role="sibling"][data-broken="true"]')).toHaveLength(1);
     expect(verdict().textContent).toMatch(/fails at level 2/);
     expect(within(level('Level 2')).getByText('Differs from the block’s tree here')).toBeTruthy();
     expect(screen.getAllByText('Differs from the block’s tree here')).toHaveLength(1);
