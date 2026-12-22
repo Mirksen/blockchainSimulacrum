@@ -43,7 +43,7 @@ export function evidenceOf(event, snapshot) {
     // Difficulty adapts every 10 mined blocks towards the target block time: the chain's
     // retarget on accepting the block ('auto'), or the learner's stepper or challenge.
     case 'difficulty-changed':
-      return [{ type: 'difficulty_changed', direction: event.to > event.from ? 'up' : 'down', ...(event.source !== 'auto' ? { manual: true } : {}) }];
+      return [{ type: 'difficulty_changed', direction: (event.harder ?? event.to > event.from) ? 'up' : 'down', ...(event.source !== 'auto' ? { manual: true } : {}) }];
     case 'block-remined': return [signatureEvidence(event)];
     case 'block-tampered': return tamperEvidence(event);
     case 'transaction-created':

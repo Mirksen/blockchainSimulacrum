@@ -129,7 +129,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
         const winnerKey = session.getSnapshot().balances.find(row => row.isMiner && row.name === event.winner)?.publicKey;
         const payments = event.block.transactions.slice(1).map(session.getSnapshot().describeTx);
         const found = { payments, hash: event.block.hash, index: event.index, winnerKey, movements,
-          changes: event.demo ? [] : [event.retarget && { kind: 'difficulty', index: event.index + 1, from: event.retarget.from, to: event.retarget.to },
+          changes: event.demo ? [] : [event.retarget && { kind: 'difficulty', index: event.index + 1 },
             event.halved && { kind: 'halving', index: event.index }].filter(Boolean) };
         setLastFind(found);
         setBlockMoment(found);

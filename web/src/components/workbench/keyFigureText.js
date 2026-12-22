@@ -3,7 +3,8 @@
 // the marks for rule changes on the chain and the note that explains a change.
 import { locale, t } from '../../i18n.js';
 import { formatSeconds, ordinal } from './blockView';
-import { CHECK_EVERY, FASTER_THAN, paceBand, SLOWER_THAN } from '../../lib/difficulty';
+import { CHECK_EVERY, FASTER_THAN, isHarder, paceBand, SLOWER_THAN } from '../../lib/difficulty';
+import { workOf } from '../../lib/miningTarget';
 
 /** A reward to the satoshi, without trailing zeros: 3.125, 1.5625, 0.78125. */
 export function formatReward(value) {
@@ -43,6 +44,11 @@ export function forecastOf(figures) {
   return check.next > difficulty ? 'up' : check.next < difficulty ? 'down' : 'stays';
 }
 
+// An adjustment often keeps the count of leading zeros, so its size shows in the attempts.
+const attemptsText = ({ fromBits, toBits }) => t('About {to} attempts per block instead of {from}.',
+  { to: Math.round(workOf(toBits)).toLocaleString(locale()), from: Math.round(workOf(fromBits)).toLocaleString(locale()) });
+const paceTitle = event => (isHarder(event) ? t('Mining got harder after #{n}.', { n: event.checked }) : t('Mining got easier after #{n}.', { n: event.checked }));
+
 const percent = factor => `${Math.round(factor * 100)} %`;
 
 /**
@@ -62,16 +68,17 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'p
     };
   }
   if (event.source !== 'check') return null;
-  const up = event.to > event.from;
+  const up = isHarder(event);
+  const sameZeros = event.from === event.to;
   const { first, last, seconds } = event.window;
   const target = event.targetSeconds ?? targetSeconds;
   const { low, high } = paceBand(target);
   const limit = up ? t('faster than {p0} ({p1}', { p0: whole(low), p1: percent(FASTER_THAN) }) : t('slower than {p0} ({p1}', { p0: whole(high), p1: percent(SLOWER_THAN) });
   return {
     key: `difficulty-${event.index}`, kind: up ? 'up' : 'down', icon: up ? '↑' : '↓',
-    title: t('Difficulty {p0} from {p1} to {p2} after #{p3}.', { p0: up ? t('rose') : t('fell'), p1: event.from, p2: event.to, p3: event.checked }),
+    title: sameZeros ? paceTitle(event) : t('Difficulty {p0} from {p1} to {p2} after #{p3}.', { p0: up ? t('rose') : t('fell'), p1: event.from, p2: event.to, p3: event.checked }),
     lead: event.measured ? t('Average block time: {time}', { time: formatSeconds(seconds) }) : t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
-    text: event.measured ? t('The target adjusts to the measured mining rate.') : t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
+    text: event.toBits ? `${attemptsText(event)}${sameZeros ? ` ${t('The count of leading zeros stays {n}.', { n: event.to })}` : ''}` : event.measured ? t('The target adjusts to the measured mining rate.') : t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
   };
 }
 
@@ -85,12 +92,14 @@ export function epochMark(event) {
       title: t('Halving: from #{index} a block pays {to} instead of {from}',
         { index: event.index, to: String(reward), from: String(formatReward(event.from)) }) };
   }
-  const up = event.to > event.from;
+  const up = isHarder(event);
+  const arrow = up ? '↑' : '↓';
+  if (event.from === event.to) return { kind: up ? 'up' : 'down', text: `${arrow} ${up ? t('harder') : t('easier')}`, title: `${paceTitle(event)} ${attemptsText(event)}` };
   const why = event.source === 'check'
     ? t('the check after #{checked} measured {time} per block',
       { checked: event.checked, time: formatSeconds(event.window.seconds) })
     : t('set by hand');
-  return { kind: up ? 'up' : 'down', text: t('{arrow} difficulty {to}', { arrow: up ? '↑' : '↓', to: event.to }),
+  return { kind: up ? 'up' : 'down', text: t('{arrow} difficulty {to}', { arrow, to: event.to }),
     title: t('Difficulty {from} → {to} from #{index}: {why}',
       { from: event.from, to: event.to, index: event.index, why }) };
 }

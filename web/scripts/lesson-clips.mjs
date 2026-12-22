@@ -40,13 +40,13 @@ try {
       }
       await page.mouse.move(0, 0);
       const area = await lab.boundingBox();
-      assert.ok(area.height <= 460);
+      assert.ok(area.height <= 480);
       // Compose each frame from the actual lab, with a constant area below the
       // cards so a shorter waiting list never pulls the next section into shot.
       const image = await lab.screenshot();
       const frame = await page.evaluate(async png => {
         const canvas = document.createElement('canvas');
-        canvas.width = 920; canvas.height = 480;
+        canvas.width = 920; canvas.height = 500;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = getComputedStyle(document.querySelector('main')).backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);

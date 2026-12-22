@@ -26,7 +26,7 @@ export const catalog = {
       options: ['B2', 'A1'],
       why: 'C saw B2 first. A1 adds no more work than B2, so C keeps B2. A can still prefer A1 until more work arrives.',
       transfer: 'Watch X when A switches branches. What would change if C received A1 first?',
-      steps: ['A confirms X in A1.', 'B confirms Y in B2, also on G.', 'C receives B2 first.', 'C receives A1. Equal work: C keeps B2.', 'A hears about B2 but keeps A1. Its tip arrived first.', 'B extends B2 with B3. B still has not heard of X.', 'A adopts the heavier chain. X is unconfirmed again.', 'C adopts B3. The tips agree, but waiting lists can still differ.']
+      steps: ['A confirms X in A1.', 'B confirms Y in B2, also on G.', 'C receives B2 first.', 'C receives A1. Equal work: C keeps B2.', 'A hears about B2 but keeps A1. Its tip arrived first.', 'B extends B2 with B3. B still has not heard of X.', 'A adopts the chain with more work. X is unconfirmed again.', 'C adopts B3. The tips agree, but waiting lists can still differ.']
     },
     power: {
       name: 'Hash rate', title: 'What if half the mining power stops?',

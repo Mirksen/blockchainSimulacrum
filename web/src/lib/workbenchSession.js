@@ -17,7 +17,7 @@
 import { createBlockchain, DEFAULT_FEE_RATE, FEE_RATES } from './blockchain';
 import { createSearchControl, runSearch } from './powSearch';
 import { meanSeconds } from './miningTarget';
-import { MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
+import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { telemetry, failureCode } from './telemetry';
 import { deserializeChain, loadChain, saveChain, serializeChain } from './chainStore';
 
@@ -374,7 +374,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       });
       if (outcome.status !== 'accepted') return null;
       retarget = outcome.retarget;
-      if (retarget) void telemetry.track('difficulty_changed', { previous: retarget.from, value: retarget.to });
+      if (retarget && retarget.from !== retarget.to) void telemetry.track('difficulty_changed', { previous: retarget.from, value: retarget.to });
       return outcome.block;
     });
     if (result.success && signature) void state.signer.submit(result.block, signature, height);
@@ -409,7 +409,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     const block = viewOfBlock(height);
     const events = [{ type: 'block-accepted', index: height, block, winner: result.winner, retarget, halved: block.halved === true,
       backedWon: result.backedWon, epoch: result.epoch, demo }];
-    if (retarget) events.push({ type: 'difficulty-changed', from: retarget.from, to: retarget.to, source: 'auto' });
+    if (retarget) events.push({ type: 'difficulty-changed', from: retarget.from, to: retarget.to, harder: isHarder(retarget), source: 'auto' });
     return events;
   }
 

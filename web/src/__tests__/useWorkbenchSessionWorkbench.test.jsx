@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useWorkbenchSession } from '../hooks/useWorkbenchSession';
 import { AUTO_TRANSACT_MS } from '../lib/workbenchSession';
 import { telemetry } from '../lib/telemetry';
+import { bitsOfZeros } from '../../../shared/bitcoin-block.mjs';
 vi.mock('../lib/telemetry', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, telemetry: { track: vi.fn(), reportError: vi.fn() } };
@@ -342,11 +343,11 @@ describe('halving and difficulty events', () => {
     expect(published.filter(event => event.type === 'difficulty-changed')).toEqual([]);
     const tenth = await mine(result);
     // Zero elapsed time is floored at one millisecond, not the header's one-second resolution.
-    expect(accepted(tenth).retarget).toEqual({ from: 1, to: 2, measured: true, targetSeconds: 10, seconds: 0.001 });
+    expect(accepted(tenth).retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), measured: true, targetSeconds: 10, seconds: 0.001 });
     expect(accepted(tenth).block.retarget).toEqual(accepted(tenth).retarget);
     expect(snap(result).difficulty).toBe(2);
     expect(tenth.events.map(event => event.type)).toEqual(['block-accepted', 'difficulty-changed']);
-    expect(tenth.events[1]).toEqual({ type: 'difficulty-changed', from: 1, to: 2, source: 'auto' });
+    expect(tenth.events[1]).toEqual({ type: 'difficulty-changed', from: 1, to: 2, harder: true, source: 'auto' });
     expect(events('difficulty_changed').at(-1)).toEqual(['difficulty_changed', { previous: 1, value: 2 }]);
     expect(snap(result).nextBlock).toMatchObject({ height: 11, difficulty: 2, check: { at: 20, in: 10 } });
   });
