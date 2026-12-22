@@ -3,6 +3,7 @@ import { t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
 import { HashGrid } from '../HashGrid';
 import { SealFigure } from '../SealFigure';
+import { pointAt } from '../pointAt';
 import { hint } from '../../../lib/hints/basics';
 import { textHash } from '../../../lib/textHash';
 import { changedPositions } from '../../../lib/hashLab';
@@ -26,7 +27,7 @@ function singleEdit(value) {
   return longer.slice(i + 1).join('') === shorter.slice(i).join('');
 }
 
-export function OneLetterScene({ head, coach, onEvent, comparisons }) {
+export function OneLetterScene({ head, coach, onEvent, comparisons, done = false }) {
   const leftId = useId();
   const rightId = useId();
   const [right, setRight] = useState(ORIGINAL);
@@ -56,7 +57,7 @@ export function OneLetterScene({ head, coach, onEvent, comparisons }) {
           </div>
           <div className="stage-field basics-compare-right">
             <label htmlFor={rightId}>{t('Your copy')}</label>
-            <CoachMark target="basics.compare" coach={coach}>
+            <CoachMark target="basics.compare" coach={coach ?? pointAt('basics.compare', !done)}>
               <input id={rightId} className="stage-input" type="text" value={right} maxLength={200} {...hint('basics.compare.right')}
                 onChange={event => edit(event.target.value)} />
             </CoachMark>

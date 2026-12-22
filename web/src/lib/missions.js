@@ -131,8 +131,8 @@ export const MISSIONS = freeze([
     id: 'sealed-pages', get title() { return t('Sealed pages'); }, chapter: 'basics', view: 'basics',
     steps: [
       { id: 'break-seal', get coach() { return t('break seal'); }, get text() { return t('With Guessing off, change the text on page 1. Which seal stops fitting?'); }, target: 'basics.page-1' },
-      { id: 'repair-free', get coach() { return t('repair free'); }, get text() { return t('Repair with Guessing still off. Count the tries.'); }, target: 'basics.repair' },
-      { id: 'repair-work', get coach() { return t('repair work'); }, get text() { return t('Set Guessing to 3 zeros, change page 1, then choose Repair.'); }, target: 'basics.repair' }
+      { id: 'repair-free', get coach() { return t('re-seal free'); }, get text() { return t('Re-seal with Guessing still off. Count the tries.'); }, target: 'basics.repair' },
+      { id: 'repair-work', get coach() { return t('re-seal work'); }, get text() { return t('Set Guessing to 3 zeros, change page 1, then choose Re-seal.'); }, target: 'basics.repair' }
     ],
     get hint() { return t('Every seal includes the seal of the page before it, so a change travels forward.'); },
     result: {

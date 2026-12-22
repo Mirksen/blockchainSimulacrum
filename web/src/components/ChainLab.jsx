@@ -23,7 +23,7 @@ import './ChainLab.css';
 
 // The tab names the experiment; its stage asks the question.
 const EXPERIMENTS = [
-  { id: 'repair', get name() { return t('Repair a chain'); } },
+  { id: 'repair', get name() { return t('Change the past'); } },
   { id: 'fork', get name() { return t('Competing branches'); } },
   { id: 'merkle', get name() { return t('Prove a payment'); } },
   { id: 'nodes', get name() { return t('Two nodes'); } },

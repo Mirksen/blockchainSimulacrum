@@ -27,11 +27,12 @@ const BRIDGE = 'bridge';
 const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 
 // The scene for a mission id; the Bridge for anything else.
-function SceneView({ id, onEvent, ...sceneProps }) {
+function SceneView({ id, onEvent, onPractice, ...sceneProps }) {
   // Free practice follows the same success rules in a disposable, scene-local model.
   // Never save it or forward the supplied evidence (hashes, text, etc.) to analytics.
   const practice = useRef(null);
   function observe(event) {
+    onPractice?.(event);
     const { enabled, visit } = telemetry.getSnapshot();
     if (!enabled) return;
     if (practice.current?.visit !== visit) {
@@ -72,8 +73,18 @@ const LEDES = {
     : t('The shared list is a notebook everyone may copy. Who writes the next page when nobody is in charge?'),
   'sealed-pages': technical => technical
     ? t('Each block commits to the hash of its predecessor.')
-    : t('Each page gets a seal: a fingerprint of its text and the seal before it.')
+    : t('Each page gets a seal: a fingerprint of its text and the seal before it. Can you forge page 1 unnoticed?')
 };
+
+// Free play follows the same steps as the missions, for this visit only: nothing is saved
+// and no reward is given, but the scene can say what comes next and when it is done.
+function practiceOf(id) {
+  return { ...initialProgress(), skipped: SCENES.slice(0, SCENES.findIndex(item => item.id === id)).map(item => item.id) };
+}
+
+function Arrow() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
+}
 
 const STATUS_CLASS = { done: 'done', skipped: 'skipped', active: 'now', locked: 'later' };
 const STATUS_WORD = {
@@ -105,10 +116,10 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
       void onBridge().catch(() => {});
     }
   }, [shown, onBridge]);
+  const [practice, setPractice] = useState({});
   const [generation, setGeneration] = useState(0);
   const heading = useRef(null);
   const navigated = useRef(false);
-  const result = useRef(null);
 
   // After the learner moves to another scene, focus its title so keyboard and screen
   // reader users start at the top of the new scene.
@@ -124,25 +135,39 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
     else setInitial(id);
   }
   function next() {
-    const scene = SCENES.slice(index + 1).find(candidate => !onLessonEvent || missionStatus(current, candidate.id) !== 'skipped');
-    open(scene?.id ?? BRIDGE);
+    open(following?.id ?? BRIDGE);
+  }
+  // The rail and the phone bar both hold the question; only one of them is visible.
+  function toQuestion() {
+    const answer = [...document.querySelectorAll('.mission-question button')].find(button => button.offsetWidth);
+    answer?.scrollIntoView?.({ block: 'center' });
+    answer?.focus();
   }
   function reset() {
     setGeneration(count => count + 1);
     if (visible) onLessonEvent?.({ type: 'lesson_reset' });
+    // A finished scene stays finished; an unfinished one starts over.
+    if (free && !done) setPractice(all => ({ ...all, [shown]: undefined }));
   }
 
   const index = scenes.findIndex(mission => mission.id === shown);
   const mission = scenes[index] ?? null;
-  const done = mission ? missionStatus(current, mission.id) === 'done' : false;
+  const free = !onLessonEvent;
+  const own = free && mission ? practice[shown] ?? practiceOf(shown) : null;
+  const statusOf = id => practice[id]?.completed.includes(id) ? 'done'
+    : free && missionStatus(current, id) !== 'done' ? (id === shown ? 'active' : 'locked') : missionStatus(current, id);
+  const done = mission ? statusOf(shown) === 'done' : false;
+  const following = SCENES.slice(index + 1).find(candidate => free || missionStatus(current, candidate.id) !== 'skipped');
+  const observePractice = event => setPractice(all => {
+    const before = all[shown] ?? practiceOf(shown);
+    const after = before.completed.length ? before : reduce(before, event);
+    return after === before ? all : { ...all, [shown]: after };
+  });
 
-  const previous = useRef({ shown, done });
-  useEffect(() => {
-    if (shown === 'copy-problem' && previous.current.shown === shown && !previous.current.done && done) {
-      result.current?.scrollIntoView?.({ block: 'nearest' });
-    }
-    previous.current = { shown, done };
-  }, [shown, done]);
+  // Only a scene that was finished just now draws attention to the way on.
+  const [opened, setOpened] = useState({ shown, done });
+  if (opened.shown !== shown) setOpened({ shown, done });
+  const arriving = done && opened.shown === shown && !opened.done;
 
   const head = pill => <StageHead id={headingId} headingRef={heading} pill={pill || null}
     title={mission ? textOf(mission.title, tone) : t('Your words, Bitcoin\'s words')}
@@ -155,7 +180,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
       <nav className="basics-stepper" aria-label={t('Basics scenes')}>
         <ol>
           {scenes.map((scene, at) => {
-            const status = missionStatus(current, scene.id);
+            const status = statusOf(scene.id);
             const word = STATUS_WORD[status]();
             const title = textOf(scene.title, tone);
             return (
@@ -173,22 +198,37 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
       </nav>
 
       <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach} head={head}
-        comparisons={visible && current.data?.seen?.length} onEvent={visible ? onLessonEvent : undefined} done={done} />
+        comparisons={(own ?? (visible ? current : null))?.data?.seen?.length} step={own ? own.step : visible ? current.step : 0}
+        onEvent={visible ? onLessonEvent : undefined} onPractice={free ? observePractice : undefined}
+        done={done || Boolean(mission && !free && current.review === mission.id)} />
 
-      {mission && current.review === mission.id && <p className="stage-say" role="status">{t('One question left. Answer it under Missions to finish this scene.')}</p>}
+      {mission?.id === 'sealed-pages' && <div className="basics-foot">
+        <a className="btn btn-default" href="#/page-challenge">{t('Try a fresh chain: predict which seals need replacing')}</a>
+      </div>}
 
-      {mission && done && <section ref={result} className="stage-card basics-result" aria-labelledby={`${headingId}-result`}>
-        <h3 id={`${headingId}-result`}>{t('What you learned')}</h3>
-        <p>{textOf(mission.result, tone)}</p>
-        <button type="button" className="btn btn-emphasized" {...hint('basics.continue')} onClick={next}>{t('Continue')}</button>
+      {/* One bar in one place says how it goes on: the step now, then the result and the way out. */}
+      {mission && !free && current.review === mission.id && <div className="basics-next is-ready">
+        <p role="status">{t('One question left, then this scene is done.')}</p>
+        <button type="button" className="btn btn-emphasized" onClick={toQuestion}>{t('Answer the question')}<Arrow /></button>
+      </div>}
+      {mission && free && !done && <div className="basics-next">
+        <p><b>{t('Step {p0} of {p1}', { p0: own.step + 1, p1: mission.steps.length })}</b> {textOf(mission.steps[own.step].text, tone)}</p>
+        <button type="button" className="btn btn-default" {...hint('basics.continue')} onClick={next}>
+          {following ? t('Next scene') : t('See the recap')}
+        </button>
+      </div>}
+      {mission && done && <section className={`basics-next is-done${arriving ? ' is-arriving' : ''}`} aria-labelledby={`${headingId}-result`}>
+        <div role="status">
+          <h3 id={`${headingId}-result`}>{t('What you learned')}</h3>
+          <p>{textOf(mission.result, tone)}</p>
+        </div>
+        <button type="button" className="btn btn-emphasized" {...hint('basics.continue')} onClick={next}>
+          {following ? t('Next: {title}', { title: textOf(following.title, tone) }) : t('See the recap')}<Arrow />
+        </button>
       </section>}
-      <div className="basics-foot">
-        {mission?.id === 'sealed-pages' && <a className="btn btn-default" href="#/page-challenge">{t('Try a fresh chain: predict which seals need replacing')}</a>}
-        {mission && !done && !onLessonEvent && <button type="button" className="btn btn-default" {...hint('basics.continue')} onClick={next}>
-          {index === SCENES.length - 1 ? t('See the recap') : t('Next scene')}
-        </button>}
-        {!mission && <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>{t('Continue')}</button>}
-      </div>
+      {!mission && <div className="basics-next is-ready">
+        <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>{free ? t('Next: {title}', { title: t('Panorama') }) : t('Continue')}<Arrow /></button>
+      </div>}
     </section>
   );
 }

@@ -121,18 +121,18 @@ export const BASICS_HINTS = {
   }; },
   get 'basics.seal.number'() { return {
     title: t('Lucky number'),
-    text: t('The changing number from scene 4 (nonce). It goes into the seal. With Guessing off, any number works. Otherwise, Repair tries 0, 1, 2… until the seal has the required leading zeros.')
+    text: t('The changing number from scene 4 (nonce). It goes into the seal. With Guessing off, any number works. Otherwise, Re-seal tries 0, 1, 2… until the seal has the required leading zeros.')
   }; },
   'basics.seal.text': number => ({
     title: t('Page {number} text', { number }),
-    text: t('What page {number} records. Editing leaves the stored seal unchanged. Choose Repair to calculate a new seal.', { number })
+    text: t('What page {number} records. Editing leaves the stored seal unchanged. Choose Re-seal to calculate a new seal.', { number })
   }),
   get 'basics.seal.guessing'() { return {
     title: t('Guessing'),
     text: t('The number of leading zeros required in each seal. Off accepts any hash. Each extra zero makes a match 16 times less likely. Changing this setting creates a fresh, valid notebook.')
   }; },
   get 'basics.seal.repair'() { return {
-    title: t('Repair'),
+    title: t('Re-seal'),
     text: t('Keep the seals that still fit. Starting at the changed page, find each new seal in order. The count shows the tries spent finding replacement seals.')
   }; }
 };

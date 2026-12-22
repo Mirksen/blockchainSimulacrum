@@ -16,7 +16,7 @@ export function RepairWork({ repair, children }) {
     if (zeros === sample.zeros) return;
     setSample(zeros === repair.zeros ? repair : { ...compare(repair.original, repair.before, zeros), zeros });
   }
-  return <section className="stage-card seal-work" aria-label={t('Repair work')}>
+  return <section className="stage-card seal-work" aria-label={t('Work to re-seal')}>
     <header>
       <h3>{t('How much work did that edit take?')}</h3>
       <div className="stage-seg" role="group" aria-label={t('Compare the same edit')}>
@@ -25,7 +25,7 @@ export function RepairWork({ repair, children }) {
       </div>
     </header>
     <p aria-live="polite">
-      {sample === repair ? t('Your repair') : t('Same edit, other Guessing setting')} · {sample.total === 1 ? t('1 try') : t('{n} tries', { n: sample.total.toLocaleString(locale()) })}{t('. Each bar shows a page’s share of those attempts.')}
+      {sample === repair ? t('Your edit') : t('Same edit, other Guessing setting')} · {sample.total === 1 ? t('1 try') : t('{n} tries', { n: sample.total.toLocaleString(locale()) })}{t('. Each bar shows a page’s share of those attempts.')}
     </p>
     {sample.hashes.map((tries, i) => <div key={i} className="seal-work-row">
       <span>{t('Page')} {i + 1}</span><i style={{ width: `${100 * tries / sample.total}%` }} />

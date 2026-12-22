@@ -7,6 +7,7 @@ import { locale, t } from '../../../i18n.js';
 import { shortHash as short } from '../../../lib/shortHash';
 import { CoachMark } from '../../workbench/CoachMark';
 import { StagePill } from '../../Stage';
+import { pointAt } from '../pointAt';
 import { hint, term } from '../../../lib/hints/basics';
 import { createPages, GUESSING, inspectPages, repairPages } from '../../../lib/sealedPages';
 
@@ -42,7 +43,7 @@ function Tie({ matches, before }) {
   );
 }
 
-export function SealedPagesScene({ head, coach, onEvent, done = false }) {
+export function SealedPagesScene({ head, coach, onEvent, step = 0, done = false }) {
   const baseId = useId();
   const [zeros, setZeros] = useState(0);
   const [pages, setPages] = useState(() => createPages(0));
@@ -84,18 +85,26 @@ export function SealedPagesScene({ head, coach, onEvent, done = false }) {
     replay.clear();
   }
 
-  const status = pending.length ? t('Showing the repair one page at a time.')
+  // What every other copy of this notebook still says: the unedited pages at this setting.
+  const others = createPages(zeros);
+  const forged = check.valid && !pending.length && shown.some((page, at) => page.seal !== others[at].seal);
+  const forgedAt = forged ? shown.findIndex((page, at) => page.seal !== others[at].seal) : 0;
+  const settled = check.valid && !pending.length && !done;
+  const needsGuessing = step === 2 && zeros !== 3;
+
+  const status = pending.length ? t('Re-sealing one page at a time.')
     : repair?.total === 0 ? t('All seals already fit. No new seals needed.')
-    : repair ? t('Repaired: {p0} in total ({p1}). All seals fit.', { p0: tryCount(repair.total), p1: repair.hashes.map(count => count.toLocaleString(locale())).join(' + ') })
+    : repair ? t('Re-sealed: {p0} in total ({p1}). Your copy fits again, but everyone else still has the original.', { p0: tryCount(repair.total), p1: repair.hashes.map(count => count.toLocaleString(locale())).join(' + ') })
     : check.valid ? t('All three seals fit.')
     : t('Page {p0} no longer fits its seal, and every page after it builds on it.', { p0: firstBroken + 1 });
 
   return <>
     <div className="stage">
-      {head(<StagePill tone={check.valid ? 'ok' : 'bad'}>{check.valid ? t('Notebook valid') : t('Notebook broken')}</StagePill>)}
+      {head(<StagePill tone={!check.valid ? 'bad' : forged ? 'warn' : 'ok'}>{!check.valid ? t('Notebook broken') : forged ? t('Fits only in your copy') : t('Notebook valid')}</StagePill>)}
       <div className="stage-body"><SealChain replay={replay} checks={check.pages} /></div>
       <p className="stage-say" role="status">{status}</p>
       <div className="basics-sealed-controls">
+        <CoachMark target="basics.guessing" coach={pointAt('basics.guessing', !coach && settled && needsGuessing)}>
         <fieldset className="stage-seg" {...hint('basics.seal.guessing')}>
           <legend className="card-kit-sr">{t('Guessing')}</legend>
           <span className="stage-label" aria-hidden="true">{t('Guessing')}</span>
@@ -103,9 +112,10 @@ export function SealedPagesScene({ head, coach, onEvent, done = false }) {
             <input type="radio" name={`${baseId}-guessing`} checked={zeros === value} onChange={() => changeZeros(value)} />{GUESSING_TEXT[value]()}
           </label>)}
         </fieldset>
+        </CoachMark>
         <CoachMark target="basics.repair" coach={coach}>
           <span className="hint-wrap" {...(pending.length ? {} : hint('basics.seal.repair'))}>
-            <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} onClick={runRepair}>{pending.length ? t('Show result') : t('Repair')}</button>
+            <button type="button" className={`btn ${done || settled ? 'btn-default' : 'btn-emphasized'}`} onClick={runRepair}>{pending.length ? t('Show result') : t('Re-seal')}</button>
           </span>
         </CoachMark>
       </div>
@@ -120,7 +130,7 @@ export function SealedPagesScene({ head, coach, onEvent, done = false }) {
           <div className="stage-card basics-page" data-state={CONDITION[pageStatus]}>
             <h3>{t('Page {n}', { n: index + 1 })}</h3>
             <label className="card-kit-sr" htmlFor={id}>{t('Page {n} text', { n: index + 1 })}</label>
-            {index === 0 ? <CoachMark target="basics.page-1" coach={coach}>{field}</CoachMark> : field}
+            {index === 0 ? <CoachMark target="basics.page-1" coach={coach ?? pointAt('basics.page-1', settled && !needsGuessing)}>{field}</CoachMark> : field}
             <dl className="basics-seals">
               <div className="basics-seal">
                 <dt><span {...term('basics.seal.number')}>{t('Lucky number')}</span></dt>
@@ -138,9 +148,18 @@ export function SealedPagesScene({ head, coach, onEvent, done = false }) {
         </li>;
       })}
     </ol>
+    {forged && <section className="stage-card basics-others" aria-labelledby={`${baseId}-others`}>
+      <h3 id={`${baseId}-others`}>{t('Would Bitcoin accept this?')}</h3>
+      <dl>
+        <div><dt>{t('Your copy')}</dt><dd>{shown[forgedAt].text}</dd><dd><code>{short(shown[forgedAt].seal)}</code></dd></div>
+        <div><dt>{t('Everyone else’s copy')}</dt><dd>{others[forgedAt].text}</dd><dd><code>{short(others[forgedAt].seal)}</code></dd></div>
+      </dl>
+      <p><strong>{t('No.')}</strong> {t('Nobody repairs old blocks in Bitcoin. Re-sealing is what a forger would have to do. Every computer keeps its own copy and stays with the chain that holds the most work.')}</p>
+      <p>{t('To win, the forger must redo this page and every later one, and overtake everyone who keeps adding new pages.')}</p>
+    </section>}
     {repair?.total > 0 && <RepairWork repair={repair}>
       {free !== null && work !== null && <p className="basics-count">
-        {t('Guessing off: repaired in {hashes}. With guessing: {tries}.', {
+        {t('Guessing off: re-sealed in {hashes}. With guessing: {tries}.', {
           hashes: tryCount(free), tries: tryCount(work.total)
         })}
       </p>}

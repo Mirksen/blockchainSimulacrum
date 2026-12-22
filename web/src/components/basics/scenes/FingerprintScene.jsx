@@ -4,6 +4,7 @@ import { CoachMark } from '../../workbench/CoachMark';
 import { StagePill } from '../../Stage';
 import { HashGrid } from '../HashGrid';
 import { SealFigure } from '../SealFigure';
+import { pointAt } from '../pointAt';
 import { hint, term } from '../../../lib/hints/basics';
 import { textHash } from '../../../lib/textHash';
 
@@ -58,7 +59,7 @@ export function FingerprintScene({ head, coach, onEvent, done, guided = Boolean(
     <div className="stage-cards">
       <section className="stage-card basics-entry">
         <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
-        <CoachMark target="basics.text" coach={coach}>
+        <CoachMark target="basics.text" coach={coach ?? pointAt('basics.text', !done && first)}>
           <textarea id={inputId} className="stage-input" rows={1} maxLength={1000} value={text} placeholder={t('Type anything')}
             {...hint('basics.text')} onChange={event => edit(event.target.value)} />
         </CoachMark>

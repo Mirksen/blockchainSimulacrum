@@ -150,7 +150,7 @@ export function PageChallenge() {
         {!checks.valid && <button type="button" className="btn btn-emphasized" onClick={repairNext} {...hint('repair', nextBroken === 2)}>
           {nextBroken === 1 ? t('Reseal page 2') : t('Relink and reseal page 3')}
         </button>}
-        {revealed && <button type="button" className={`btn ${checks.valid ? 'btn-emphasized' : 'btn-default'}`} onClick={reset} {...hint('retry')}>{t('Try again')}</button>}
+        {revealed && <button type="button" className="btn btn-default" onClick={reset} {...hint('retry')}>{t('Try again')}</button>}
       </div>
     </div>
     <ol className="stage-cards is-linked" aria-label={t('Notebook pages')}>
@@ -164,6 +164,7 @@ export function PageChallenge() {
     </div>
     <div className="basics-foot">
       <a className="btn btn-default" href="#/basics/sealed-pages" {...hint('back')}>{t('Back to Sealed pages')}</a>
+      {revealed && checks.valid && <a className="btn btn-emphasized" href="#/basics/bridge">{t('See the recap')}</a>}
     </div>
   </section>;
 }

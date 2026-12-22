@@ -10,7 +10,6 @@
   "No match after {n} attempts. No stored block was changed.": "Kein Treffer nach {n} Versuchen. Kein gespeicherter Block wurde geändert.",
   "Change Block 1’s data, then re-mine the blocks in order.": "Ändere die Daten von Block 1. Finde dann die Blöcke der Reihe nach neu.",
   "Chain lab experiment": "Experiment im Kettenlabor",
-  "Repair a chain": "Kette reparieren",
   "Previous stored hash (starting anchor)": "Gespeicherter Vorgänger-Hash (Startwert)",
   "Previous stored hash": "Gespeicherter Vorgänger-Hash",
   "Stored hash": "Gespeicherter Hash",

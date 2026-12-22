@@ -153,7 +153,7 @@ export const LAB_HINTS = {
 
   // ---------- chain lab: tabs ----------
   get 'lab.chain.repair'() { return {
-    title: t('Repair a chain'),
+    title: t('Change the past'),
     text: t('Three linked toy blocks. Change old data, watch the checks fail, then re-mine block after block until the chain is consistent again.')
   }; },
   get 'lab.chain.nodes'() { return {
