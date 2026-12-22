@@ -55,7 +55,7 @@ const NEW = blockOf(NAME, roundOf(900200), { proofs: 3 });
 const OLD = blockOf(NAME, roundOf(900010), { proofs: 1234, inWindow: false });
 const BEST = [NEW.bestHash, OLD.bestHash].sort()[0];
 const PROFILE = { name: NAME, rank: { window: 4, allTime: 12 }, blocks: [NEW, OLD] };
-const stat = label => screen.getByText(label, { selector: 'dt' }).nextElementSibling.textContent;
+const stat = label => screen.getByText(label, { selector: 'dt > span' }).parentElement.nextElementSibling.textContent;
 const rows = () => within(screen.getByRole('region', { name: 'Rounds' })).getAllByRole('row').slice(1);
 const unknown = () => Object.assign(new Error('No blocks for this name yet.'), { status: 404, code: 'unknown-name' });
 const boardRow = name => ({ ...blockOf(name, roundOf(900200)), name });

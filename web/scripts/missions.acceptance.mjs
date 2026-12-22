@@ -19,7 +19,7 @@ export async function verifyMissions(page, output) {
   const button = name => page.getByRole('button', { name, exact: true });
   const scene = title => page.getByRole('heading', { level: 2, name: title, exact: true });
   const learned = page.getByRole('heading', { name: 'What you learned', exact: true });
-  const status = page.locator('.basics-scene-body > .basics-status');
+  const status = page.locator('.stage > .stage-say');
   const completed = () => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')).completed);
   const firstIds = count => MISSIONS.slice(0, count).map(mission => mission.id);
   // A done scene shows what it taught and waits for Continue; the course never moves on by itself.
@@ -58,9 +58,13 @@ export async function verifyMissions(page, output) {
   await scene('Take a fingerprint').waitFor();
   await activeCoach('basics.text').waitFor();
   const text = page.getByLabel('Your text', { exact: true });
+  // The scene opens with an example; clearing it leaves nothing to pin.
+  assert.equal(await text.inputValue(), 'Hello');
+  await text.fill('');
+  assert.equal(await button('Use this text').isDisabled(), true);
   await text.pressSequentially('Hallo');
   await button('Use this text').click();
-  assert.equal(await page.locator('.basics-first-text').innerText(), 'Hallo');
+  assert.equal(await page.locator('.basics-first-text').textContent(), 'Hallo');
   await text.press('End');
   await text.pressSequentially('!');
   assert.equal(await done(1).count(), 1, 'A different text alone does not finish the scene');
@@ -118,18 +122,19 @@ export async function verifyMissions(page, output) {
   await activeCoach('basics.repair').waitFor();
   await button('Repair').click();
   await status.filter({ hasText: /^Repaired: .* All seals fit\.$/ }).waitFor();
-  const guessing = page.getByLabel('Guessing', { exact: true });
-  await guessing.selectOption({ label: '3 zeros' });
+  const guessing = page.getByRole('group', { name: 'Guessing', exact: true });
+  const guess = zeros => guessing.getByText(zeros, { exact: true }).click();
+  await guess('3 zeros');
   await page1.fill('Alice pays Bob 2000');
-  await guessing.selectOption({ label: '2 zeros' });
-  await guessing.selectOption({ label: '3 zeros' });
+  await guess('2 zeros');
+  await guess('3 zeros');
   await button('Repair').click();
   await status.filter({ hasText: /^All seals already fit. No new seals needed\.$/ }).waitFor();
   assert.deepEqual(await completed(), firstIds(5), 'A guessing reset discards the page edit');
   await page1.fill('Alice pays Bob 2000');
   await button('Repair').click();
   // Shown once both repairs ran: without guessing and with 3 zeros.
-  const costLine = page.locator('.basics-sealed > .basics-count');
+  const costLine = page.locator('.seal-work .basics-count');
   await costLine.waitFor();
   const costs = await costLine.innerText();
   const [, free, work] = costs.match(/^Guessing off: repaired in ([\d,]+) tr(?:y|ies)\. With guessing: ([\d,]+) tr(?:y|ies)\.$/) ?? [];

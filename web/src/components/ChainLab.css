@@ -1,33 +1,4 @@
 /* Repair a chain: three housings on one stage, each above its own editor. */
-.chain-lab-trace {
-  --gap: 14px;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap);
-  margin: 0; padding: 0; list-style: none; isolation: isolate; text-align: center;
-}
-.chain-lab-trace > li { position: relative; min-width: 0; }
-.chain-lab [data-state="intact"] { --condition: var(--text-2); }
-.chain-lab [data-state="broken"] { --condition: var(--red); }
-.chain-lab [data-state="dependent"] { --condition: var(--amber); }
-.chain-lab-model {
-  --size: min(100%, clamp(150px, 33vh, 420px));
-  display: block; width: var(--size); margin: auto; padding: 0; border: 0; border-radius: 20%; background: none; cursor: pointer;
-}
-.chain-lab-link {
-  position: absolute; z-index: -1; top: calc(50% - 14px); right: 50%; width: calc(100% + var(--gap));
-  border-top: 1px solid var(--link-line); color: var(--link-dot);
-}
-.chain-lab-link::after {
-  content: ''; position: absolute; left: 50%; top: 0; translate: -50% -50%;
-  width: var(--link-dot-size); height: var(--link-dot-size); border-radius: 50%; background: currentColor;
-}
-.chain-lab-link[data-broken="true"] { color: var(--red); border-top: 2px dashed currentColor; }
-.chain-lab-link[data-broken="true"]::after {
-  width: 10px; height: 12px; border-inline: 2px solid currentColor; border-radius: 0; transform: skewX(-20deg); background: var(--bg);
-}
-.chain-lab-caption { display: block; margin-top: 2px; color: var(--condition); font: 600 15px/1.35 var(--ui); text-wrap: balance; }
-.stage-cards.chain-lab-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.chain-lab-blocks > li { display: grid; min-width: 0; }
-.chain-lab-blocks .stage-card:not([data-state="intact"]) { border-color: color-mix(in srgb, var(--condition) 55%, var(--line)); }
 .chain-lab-blocks :is(.hint-wrap, .btn) { width: 100%; }
 .chain-lab-blocks .stage-card > .coach-mark:last-child:not(.is-active) .hint-wrap { margin-top: auto; }
 
@@ -36,16 +7,8 @@
 .chain-lab-checks li::before { content: '✓'; position: absolute; left: 0; color: var(--green); }
 .chain-lab-checks li:is(.is-negative, .is-dependent)::before { content: '×'; color: inherit; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .chain-lab-model { transition: translate .18s ease-out; }
-  .chain-lab-model:is(:hover, :focus-visible) { translate: 0 -3px; }
-}
 @container stage-view (max-width: 700px) {
-  .chain-lab-trace { --gap: 6px; }
-  .chain-lab-caption { font-size: 14px; }
   .chain-lab-digits { display: none; }
-  .chain-lab-model .stage-block-screen { font-size: 12px; }
-  .stage-cards.chain-lab-blocks { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .chain-lab *, .chain-lab *::before, .chain-lab *::after { transition: none; animation: none; }

@@ -45,7 +45,6 @@
   "Hash found. Sending the block for verification…": "Hash gefunden. Block wird zur Prüfung gesendet…",
   "Stopped. Accepted blocks stay on the leaderboard.": "Mining gestoppt. Angenommene Blöcke bleiben auf der Bestenliste.",
   "{error} Mining stopped. Start mining to try again.": "{error} Mining gestoppt. Starte das Mining erneut, um es noch einmal zu versuchen.",
-  "The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. The number of blocks does not count. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin. Select Verify to check a result in your browser.": "Der kleinste Hash belegt Platz 1. Kleine Hashes sind selten. Dafür braucht es viele Versuche oder Glück. Die Zahl der Blöcke zählt nicht. Es sind Blöcke aus dem Simulator, keine Bitcoin-Blöcke, und sie bringen keine Bitcoin ein. Mit „Prüfen“ rechnest du ein Ergebnis im Browser nach.",
   "Your personal bests · {name}": "Persönliche Rekorde · {name}",
   "Last {n} Bitcoin blocks": "Letzte {n} Bitcoin-Blöcke",
   "Loading the leaderboard…": "Bestenliste wird geladen…",
@@ -117,5 +116,14 @@
   "A proof of work": "Ein Arbeitsnachweis",
   "Blocks in round": "Blöcke der Runde",
   "Rarity": "Seltenheit",
-  "Rounds of the last {n} Bitcoin blocks": "Runden zu den letzten {n} Bitcoin-Blöcken"
+  "Rounds of the last {n} Bitcoin blocks": "Runden zu den letzten {n} Bitcoin-Blöcken",
+  "Show all {n}": "Alle {n} anzeigen",
+  "The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin.": "Der kleinste Hash belegt Platz 1. Kleine Hashes sind selten. Dafür braucht es viele Versuche oder Glück. Es sind Blöcke aus dem Simulator, keine Bitcoin-Blöcke, und sie bringen keine Bitcoin ein.",
+  "How the leaderboard counts": "So zählt die Bestenliste",
+  "The number of blocks does not count.": "Die Zahl der Blöcke zählt nicht.",
+  "Show the whole board": "Ganze Liste anzeigen",
+  "List the remaining names below the first ten.": "Zeigt auch die Namen nach den ersten zehn.",
+  "Show all finished rounds": "Alle beendeten Runden anzeigen",
+  "List the older finished rounds as well.": "Zeigt auch die älteren beendeten Runden.",
+  "What decides the order, what the genesis hash and the round are for, and what the server stores.": "Was die Reihenfolge bestimmt, wozu Genesis-Hash und Runde dienen und was der Server speichert."
 }
