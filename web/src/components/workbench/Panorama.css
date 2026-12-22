@@ -273,7 +273,9 @@
     grid-template-columns: minmax(82px, 1fr) minmax(110px, 1.65fr) 96px; height: 58px;
     align-items: center; column-gap: 8px; padding-block: 9px;
   }
-  .is-panorama .next-block-lanes .next-block-lane > :is(.next-block-live,.next-block-lane-end,.next-block-who) { grid-area: auto; }
+  .is-panorama .next-block-lanes .next-block-lane > * { grid-area: auto; }
+  /* Step by step also names the zeros under the miner. */
+  .is-panorama .is-stepped .next-block-lanes .next-block-lane { grid-template-columns: minmax(140px, 1.3fr) minmax(110px, 1.4fr) 96px; }
   .is-panorama .next-block-nm small { font-size: 10px; line-height: 12px; }
 }
 @container next-block (max-width: 344px) {
