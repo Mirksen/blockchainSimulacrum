@@ -1,48 +1,52 @@
-import { brush, clamp, ease, fit, layer, seed, sin } from './sparkCanvas';
+import { clamp, ease, fit, layer, seed, sin } from './sparkCanvas';
+import { emberBrush, emberPalette } from './emberBrush';
+import { emberLights, reachOf } from './emberLights';
+import { shine } from './floorLight';
 
 const spray = Array.from({ length: 6 }, (_, i) => seed(i, 82));
+// Room for the halo of the head around the route.
+const MARGIN = 130;
 // A tight braid just behind the tapered SVG line, then a wider scatter.
 export function walletTrail(host, ink, index = 0) {
-  const reward = ink === undefined;
+  const reward = ink === undefined || ink === null;
   const points = spray[(index + Number(!reward)) % spray.length];
-  let canvas, palette, box;
+  let canvas, box;
   function clear() {
     canvas?.remove();
-    canvas = palette = box = null;
+    canvas = box = null;
   }
   function render(point, q, t, duration, amount = 1) {
+    const palette = emberPalette(ink);
+    shine(emberLights({ point, q, t, duration, amount, reward, grains: points }), palette.cast);
     const age = Math.max(0, t - duration),
       visibility = ease(t, -44, 77) * (1 - ease(age, 0, 405));
     if (visibility <= 0.002) {
       clear();
       return;
     }
-    if (!canvas) {
-      canvas = layer(host, reward ? 'reward' : 'payment');
-      palette = brush(canvas.getContext('2d'), ink);
-    }
-    const { pin, glow, spark } = palette;
+    if (!canvas) canvas = layer(host, reward ? 'reward' : 'payment');
     const a = point(0),
       b = point(1),
       mid = point(0.5),
       dx = b[0] - a[0],
       dy = b[1] - a[1],
       length = Math.max(1, Math.hypot(dx, dy));
-    const left = Math.floor(Math.min(a[0], b[0], mid[0]) - 62),
-      top = Math.floor(Math.min(a[1], b[1], mid[1]) - 72),
-      width = Math.ceil(Math.max(a[0], b[0], mid[0]) - left + 62),
-      height = Math.ceil(Math.max(a[1], b[1], mid[1]) - top + 72);
+    const left = Math.floor(Math.min(a[0], b[0], mid[0]) - MARGIN),
+      top = Math.floor(Math.min(a[1], b[1], mid[1]) - MARGIN),
+      width = Math.ceil(Math.max(a[0], b[0], mid[0]) - left + MARGIN),
+      height = Math.ceil(Math.max(a[1], b[1], mid[1]) - top + MARGIN);
     const shape = [left, top, width, height].join();
     if (box !== shape) {
       box = shape;
       canvas.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
     }
-    fit(canvas, width, height);
-    palette.begin();
+    const brush = emberBrush(fit(canvas, width, height), palette);
+    brush.begin();
     const pos = (f) => {
-      let [x, y] = point(clamp(f));
+      const [x, y] = point(clamp(f));
       return [x - left, y - top];
     };
+    const twinkle = (i) => 0.78 + 0.22 * sin(t * 0.021 * (1 + (i % 5) * 0.3) + i * 2.4);
     const scale = reward ? 1.13 : Math.min(1.02, amount * 0.92),
       power = reward ? 1 : 0.93,
       spread = Math.min(1, length / 260),
@@ -59,19 +63,18 @@ export function walletTrail(host, ink, index = 0) {
         return [x + (f - 0.5) * 4 * spread, y + offset];
       };
       const opacity = alpha * (1 - a * 0.57) * (0.81 + 0.19 * sin(11 * d + t * 0.016)) * ease(at, 0, 0.06);
-      const tip = strand(u);
-      spark(
-        tip,
-        strand(u - ((2 + 14 * c * c) * scale * spread) / length),
-        (0.48 + 1.02 * r * r) * scale,
-        opacity,
-        i % 5 === 1,
+      brush.spark(
+        strand(u),
+        strand(u - ((5 + 20 * c * c) * scale * spread) / length),
+        (0.75 + 1.15 * r * r) * scale,
+        clamp(opacity * 1.25) * twinkle(i),
+        1 - a * 0.95,
       );
-      if (i % 12 === 0) glow(...tip, 4 * scale, opacity * 0.66);
     }
-    const tip = pos(q);
-    pin(tip, 2.91 * scale, alpha * (1 - ease(age, 0, 240)));
-    glow(...tip, scale * 14, alpha * (1 - ease(age, 0, 232)) * 0.71);
+    const [bx, by] = pos(q - 0.02),
+      [cx, cy] = pos(q + 0.001);
+    brush.head(pos(q), Math.atan2(cy - by, cx - bx), (reward ? 3.1 : 2.2) * scale * reachOf(length) * (0.94 + 0.06 * sin(t * 0.05)),
+      alpha * (1 - ease(age, 0, 240)));
     const span = Math.min(0.63, 338 / length),
       drift = age / 405;
     for (let i = 0; i < (reward ? 82 : 55); i++) {
@@ -87,7 +90,8 @@ export function walletTrail(host, ink, index = 0) {
       };
       const opacity = alpha * ease(p, 0, 0.045) * (1 - a * 0.54) * (0.81 + 0.19 * sin(17 * f + t * 0.015));
       const px = (3 + 23 * k * k) * scale * (1 - 0.75 * drift) * spread;
-      spark(at(p), at(p - px / length), (0.48 + 1.07 * r ** 1.35) * scale, opacity, i % 5 === 0);
+      brush.spark(at(p), at(p - (px * 1.35) / length), (0.7 + 1.15 * r ** 1.35) * scale,
+        clamp(opacity * 1.2) * twinkle(i + 7), 1 - a * 1.05);
     }
   }
   return { render, clear };
