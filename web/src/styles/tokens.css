@@ -256,6 +256,12 @@ html[data-theme="light"] { --proof-color: #bf4900; }
   --lamp-win: #ff9415aa;
   --lamp-shadow: #0005;
   --lamp-spark: #ff870c;
+  --ember-ash: #cd2606;
+  --ember-red: #f65408;
+  --ember-orange: #ff8614;
+  --ember-gold: #ffb238;
+  --ember-pale: #ffd678;
+  --ember-white: #fffaeb;
   --forge-white: #fffad9;
   --forge-gold: #ffd263;
   --forge-red: #ff5811;

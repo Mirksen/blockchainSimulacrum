@@ -17,7 +17,7 @@ function lightPath(q, at) {
   for (let k = 1; k <= 20; k++) {
     const t = k / 20;
     const [u, v] = at(q - span + span * t);
-    const s = (1.42 * t ** 1.25) / Math.max(0.001, Math.hypot(u - x, v - y));
+    const s = (1.87 * t ** 1.25) / Math.max(0.001, Math.hypot(u - x, v - y));
     left.push([u - (v - y) * s, v + (u - x) * s]);
     right.push([u + (v - y) * s, v - (u - x) * s]);
     x = u;
@@ -26,7 +26,7 @@ function lightPath(q, at) {
   return 'M' + left.concat(right.reverse()).join('L') + 'Z';
 }
 function lightAlpha(q, after) {
-  return 0.38 * Math.min(1, q * 5) * Math.max(0, 1 - after / 320) ** 2;
+  return 0.65 * Math.min(1, q * 5) * Math.max(0, 1 - after / 320) ** 2;
 }
 export function lightTrail(parent) {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');

@@ -315,6 +315,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.ok(impact, 'The falling seal strikes a lit ring with reflected sparks on lid and base');
     assert.ok(reward && !tickerFlight, 'Only the reward flies out of the first find');
     assert.equal(await page.locator('.spark-layer, .forge-reflection').count(), 0, 'No leftover canvases');
+    await page.waitForFunction(() => !document.querySelector('.floor-light')); // The afterglow ends by itself.
     assert.ok(pixelHandoff, 'The name and leading zeros appear before the found highlight ends');
     assert.equal(await page.locator('.pixel-trail').count(), 0, 'No temporary zeros remain');
     assert.equal(prints, 1, 'The same fingerprint lands and slides');
