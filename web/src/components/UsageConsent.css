@@ -7,14 +7,11 @@
   padding: var(--s-3) var(--s-4); border: 1px solid var(--line-3); border-radius: var(--r-lg);
   background: var(--panel); color: var(--text-2); box-shadow: 0 12px 32px -12px var(--shadow);
   font-size: 13px; line-height: 1.55;
-  max-height: calc(50dvh - 48px); display: flex; flex-direction: column;
+  max-height: calc(50dvh - 48px); display: flex; flex-direction: column; gap: var(--s-2);
 }
 .usage-consent-copy { min-height: 0; overflow-y: auto; }
-.usage-consent h2 { margin: 0 0 var(--s-1); color: var(--text); font-size: 14px; font-weight: 600; }
-.usage-consent h2, .usage-consent-actions { flex-shrink: 0; }
-.usage-consent p { margin: 0 0 var(--s-2); }
-.usage-consent .usage-consent-later { color: var(--text-3); font-size: 12px; }
-.usage-consent-actions { display: flex; gap: var(--s-2); }
+.usage-consent h2 { display: inline; margin: 0 4px 0 0; color: var(--text); font-size: 14px; font-weight: 600; }
+.usage-consent-actions { flex-shrink: 0; display: flex; gap: var(--s-2); }
 .usage-consent-actions .card-kit-btn, .usage-consent-actions .btn-primary { flex: 1; justify-content: center; }
 .usage-consent a { color: var(--blue); }
 /* Move the notice, not keyboard focus or page content, when they overlap. */
@@ -23,9 +20,10 @@
 .is-panorama > .usage-consent {
   position: static; z-index: auto; width: auto; max-height: none; margin: var(--s-2) var(--page-x); box-shadow: none;
 }
-@media (min-width: 900px) {
-  .is-panorama > .usage-consent { display: grid; grid-template-columns: 1fr 240px; column-gap: var(--s-4); }
-  .is-panorama .usage-consent-actions { grid-area: 1 / 2 / 3; align-self: center; }
+@media (min-width: 601px) {
+  .is-panorama > .usage-consent { flex-flow: row; align-items: center; gap: var(--s-4); padding-block: 5px; }
+  .is-panorama .usage-consent-copy { flex: 1; }
+  .is-panorama .usage-consent-actions { width: 240px; }
 }
 @media (max-width: 600px) {
   .usage-consent {

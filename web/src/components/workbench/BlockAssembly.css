@@ -149,7 +149,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
    The real name stays in the tile. The temporary digits are decorative. */
 .pixel-trail { position: absolute; inset: 0; }
 .pixel-trail :is(.pixel-zero, i) { position: absolute; top: 0; left: 0; opacity: 0; }
-.pixel-zero { color: var(--bitcoin); font: 700 12px/1 var(--mono); text-shadow: 0 0 3px var(--lamp-halo); }
+.pixel-zero { color: var(--bitcoin); font: 700 calc(12 * var(--u))/1 var(--mono); text-shadow: 0 0 3px var(--lamp-halo); }
 .is-mini .pixel-zero { font-size: 11px; }
 .pixel-trail i { width: 1.6px; height: 1.6px; background: var(--lamp-shine); box-shadow: 0 0 2px var(--lamp-halo); }
 .chain-band-tile-face:has(.pixel-trail) :is(.chain-band-tile-by, .chain-band-tile-hash) { opacity: 0; }
@@ -247,7 +247,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .block-display {
   position: absolute; left: 41.45%; top: 70%; width: 53%; height: 17%;
   transform: translate(-50%, -50%) skewY(var(--slant)); display: flex; align-items: center;
-  gap: 5%; color: var(--lamp-label); font: 600 12px/1.35 var(--mono);
+  gap: 5%; color: var(--lamp-label); font: 600 calc(12 * var(--u, 1px))/1.35 var(--mono);
 }
 .block-display > svg { flex: 0 0 32%; width: 32%; overflow: visible; }
 /* Rest on the last frame. With motion, advance one 36px cell every 25ms

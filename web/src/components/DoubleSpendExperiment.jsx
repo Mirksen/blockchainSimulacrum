@@ -151,11 +151,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
           share: last.share, confirmations: confirmationsText(last.confirmations), blocks: blocksText(atShip) })}</p>}
       </div>
       <p className="stage-say" role="status">{status()}</p>
-    </div>
-
-    <div className="stage-cards">
-      <section className="stage-card" aria-labelledby={`${id}-settings`}>
-        <h3 id={`${id}-settings`}>{t('Try your own settings')}</h3>
+      <div className="double-spend-bar" role="group" aria-label={t('Try your own settings')}>
         <fieldset className="stage-field">
           <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>
           <div className="stage-seg">
@@ -178,9 +174,10 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
             <button type="button" className="btn btn-default" {...hint('batch')} onClick={runMany}>{t('Run {n} attempts', { n: BATCH })}</button>
           </CoachMark>
         </div>
-      </section>
-      <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
+      </div>
     </div>
+
+    <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
     {results.length > 0 && <section className="stage-card" aria-labelledby={`${id}-results`}>
         <h3 id={`${id}-results`}>{t('Results this visit')}</h3>
         <div className="double-spend-results">

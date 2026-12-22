@@ -54,15 +54,15 @@ const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ defau
 // 'miner', ... })` opens details, `onNavigate(view)` another view. `suggestion` ({ title,
 // onOpen } or null) is App's free-play pointer to the next mission, shown in the Next block card.
 
-// Below 1024 px the chain band turns compact, or, switched to the list, the chain
-// stands as a vertical list; either scrolls with the page under the ticker.
-const NARROW = '(max-width: 1023.98px)';
-const subscribeNarrow = notify => {
-  const query = globalThis.matchMedia?.(NARROW);
+// Below 1024 px, and in a window under 800 px tall, the chain band turns compact. Below
+// 1024 px it can also switch to a vertical list; either scrolls with the page under the ticker.
+const media = text => [notify => {
+  const query = globalThis.matchMedia?.(text);
   query?.addEventListener?.('change', notify);
   return () => query?.removeEventListener?.('change', notify);
-};
-const isNarrow = () => Boolean(globalThis.matchMedia?.(NARROW).matches);
+}, () => Boolean(globalThis.matchMedia?.(text).matches), () => false];
+const NARROW = media('(max-width: 1023.98px)');
+const SHORT = media('(max-height: 799.98px)');
 
 // View state that outlives a visit to a lab, for as long as its session: a reset forgets it.
 const memories = new WeakMap();
@@ -172,9 +172,10 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   // A repair shows its block only while the chain is invalid; a click on a tile outranks it.
   const shownIndex = panorama ? panorama.index : !chainValid && repairFocus !== null ? repairFocus : selectedIndex;
   const held = shownIndex !== null && shownIndex === selectedIndex;
-  const compact = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const narrow = useSyncExternalStore(...NARROW);
+  const compact = useSyncExternalStore(...SHORT) || narrow;
   const [chainView, setChainView] = useState(readChainView);
-  const showList = compact && chainView === 'list';
+  const showList = narrow && chainView === 'list';
   const [network, setNetwork] = useState(null);
   // Switching representation is no new block (returning to the workbench mounts without one).
   const [momentCompact, setMomentCompact] = useState(compact);
@@ -329,7 +330,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   // Keep the experiment outside the responsive band so rotating a phone or
   // returning to the desk never remounts it. No ledger data enters the model.
   const bandTools = <>
-    {compact && <ChainViewSwitch view={chainView} onChange={switchView} />}
+    {narrow && <ChainViewSwitch view={chainView} onChange={switchView} />}
     {panorama && <button className="chain-details-toggle" aria-label={t('Details for the chain')} aria-controls={detailsId}
       aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)} {...!detailsOpen && hint('chain.details')}
       onKeyDown={event => { if (event.key === 'Escape') setDetailsOpen(false); }}>

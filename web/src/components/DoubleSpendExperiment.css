@@ -1,7 +1,7 @@
 /* The last attempt as two tracks on one scale, both from the block they share. */
 .double-spend-tracks { gap: 10px; container-type: inline-size; }
 .double-spend-chains {
-  --lab-size: clamp(46px, calc(94cqi / var(--cols)), min(150px, 17vh)); --track: calc(var(--lab-size) + 6px); --wire: clamp(14px, calc(var(--lab-size) * .3), 40px);
+  --lab-size: clamp(46px, calc(94cqi / var(--cols)), min(150px, 26vh - 75px)); --track: calc(var(--lab-size) + 6px); --wire: clamp(14px, calc(var(--lab-size) * .3), 40px);
   display: grid; grid-template-columns: auto minmax(0, 1fr);
 }
 .double-spend-row { display: contents; }
@@ -36,6 +36,10 @@
 .double-spend-ship { display: flex; align-items: center; width: min-content; height: calc(var(--lab-size) * .8); margin: 0 8px; padding-left: 8px; border-left: 2px solid var(--amber); font: 600 14px/1.25 var(--ui); overflow-wrap: normal; }
 .double-spend-slot { width: calc(var(--lab-size) * .76); height: calc(var(--lab-size) * .76); margin: calc(var(--lab-size) * .12); border: 1.5px dashed var(--line-3); border-radius: 20%; }
 .double-spend-summary { margin: 4px 0 0; color: var(--text-2); }
+/* Settings and start in one row at the foot of the stage: the picture above answers at once. */
+.double-spend-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 28px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.double-spend-bar .stage-actions { flex-wrap: nowrap; }
+@container stage-view (max-width: 700px) { .double-spend-bar > * { flex: 1 1 auto; } }
 .double-spend-results { overflow-x: auto; }
 .double-spend-results table { width: 100%; border-collapse: collapse; }
 .double-spend-results :is(th, td) { padding: 8px; border-bottom: 1px solid var(--line); text-align: right; }

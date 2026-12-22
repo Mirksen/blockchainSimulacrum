@@ -306,10 +306,12 @@ decision, 2026-10-27):
   hover/focus hints. A challenge suspends the pace control until automatic adjustment
   resumes (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
-  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", what is and is not sent, a link to the
+  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
   (Mirko, 2026-11-04: OK is the suggested answer, opting out stays one click and
-  needs no extra menu). Both answers are saved and the notice does not return. It is nonmodal. On desktop, if it covers an outside keyboard target, it switches to the opposite
+  needs no extra menu). On Panorama it is one slim row, at most 56 px from 1366 px on, so it does not
+  push the main action out of view; the details are in the policy (`UsageConsent.css`,
+  `scripts/viewports.acceptance.mjs`). Both answers are saved and the notice does not return. It is nonmodal. On desktop, if it covers an outside keyboard target, it switches to the opposite
   vertical edge, below the header; focus and page position stay put. Its height is
   bounded with internally scrolling copy on short viewports; both answers stay
   visible. Without a token or with a browser privacy signal (GPC, Do Not Track)
@@ -612,8 +614,8 @@ decision, 2026-10-27):
   Header, rows and forms of a card share one left and one right edge.
 - **A round moves nothing:** Lanes, tracks, wallets and payments keep their place and
   size when a search starts or ends. The round text and the state of a payment sit under
-  the lanes. In free play from 741 px on, wallets and payments are 58 px tall in every
-  state. A lane is 58 px in one row, or stacks the hash under the miner where the card is
+  the lanes. In free play from 741 px on, wallets and payments are one `--row` tall in every
+  state: 58 px, or 50 px in a window under 800 px. A lane is one such row, or stacks the hash under the miner where the card is
   narrow or the target has six zeros and more; two lines stay free for the round text. The last lane column has one width per
   language, so all tracks have one length. The Mempool header keeps its rows while its
   status changes: one, or always two in a card up to 450 px; in between, Auto-transact
@@ -669,6 +671,8 @@ profiles. From top to bottom, leaving out what a view does not need:
    repeats the other.
 4. **Cards** with the controls, at most three beside each other. The filled action
    sits at the foot of its card. A wide table or path gets a card of its own below.
+   Where the picture is long and the controls are few, as in Double spend, settings and
+   start stand in one row at the foot of the stage (`DoubleSpendExperiment.css`).
 5. **How this model works** as a closed disclosure for limits and assumptions.
 
 Choices between few options are a pill row, not a select. The view scrolls as one
@@ -971,13 +975,23 @@ points, 1512 × 860 CSS px inside the browser). The workbench is fluid around
 it. Use discrete type roles, not proportional page zoom. Block details choose
 their reading size from the available column, not the device name.
 
+**Compose for the visible height, not only the width.** The main action and what it
+changes fit on one screen together, in English and German: at 1512 × 860 and
+1366 × 657 Panorama shows the chain, Mine block and every lane of the race without
+scrolling, at 390 × 664 the chain and the action. In a learning view the action and
+the status line fit into one window height. These are sizes of real browser windows,
+with the leaderboard ticker in place. `scripts/viewports.acceptance.mjs` checks all
+three; add a new view or a taller block to that check, not another height range for
+one device.
+
 | Viewport | Behavior |
 |---|---|
 | ≥ 1180 wide | Three cards across. Scroll the page for extra rows and rule explanations, not a nested grid. |
 | ≥ 1100 tall | In Step by step the Activity card appears after the selected block. |
 | ≥ 2200 wide | Content capped at ~2160 px and centered; the background continues. |
-| < 830 tall (e.g. 1366 × 657) | The page scrolls vertically; cards keep their density instead of squeezing. |
-| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; tiles keep their width; the row scrolls sideways. Below 1180 the race spans Mempool and Wallets. |
+| ≥ 860 tall and ≥ 1512 wide | The blocks grow with the window, up to 1.5 times: housing, display and labels share one unit, `--u` (`ChainBand.css`, `Panorama.css`). |
+| < 800 tall (e.g. 1366 × 657) | The chain uses the small blocks of the compact band at every width (`Workbench.jsx`). A row of the three cards takes 50 instead of 58 px, and their headers and Mine block follow (`--row` in `Panorama.css`). Type keeps its size. Wallets, payments and the last round continue below. |
+| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1180 it spans Mempool and Wallets. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
 | 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
 | < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
@@ -1115,7 +1129,7 @@ The finding the redesign answered. Inventory of `web/src` at the time:
 
 ## Verification
 
-Each view is checked at 1512 × 860 dark and light, at 390 px, at one small
+Each view is checked at 1512 × 860 dark and light, at 390 × 664, at one small
 (1366 × 657) and one large (2560 × 1310) size, and by keyboard. Nothing
 scrolls sideways; exactly one filled primary action per view. The lead looks
 at the screenshots and judges them; technical checks alone do not replace

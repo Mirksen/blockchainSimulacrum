@@ -1,6 +1,8 @@
 /* One simulator grid. For lessons keep the inspected block below the race. */
 .app-shell.is-panorama {
   height: auto; overflow: visible; min-height: 100dvh;
+  /* A row of the three cards; their headers and the main action follow it. */
+  --row: 58px;
 }
 .is-panorama .wb-shell { flex: 1 0 auto; }
 .is-panorama .wb-main { overflow: visible; }
@@ -9,8 +11,10 @@
   background: radial-gradient(ellipse at 70% 120%, var(--lamp-floor), transparent 53%), linear-gradient(var(--panel), var(--bg), var(--panel));
   border: 1px solid var(--line); border-radius: 22px;
   --chain-band-link-w: clamp(32px, 5vw, 90px);
+  --u: clamp(1px, min(100vh / 860, 100vw / 1512), 1.5px);
+  --chain-band-above: calc(22 * var(--u));
 }
-.is-panorama .chain-band.is-compact { --chain-band-link-w: 18px; }
+.is-panorama .chain-band.is-compact { --chain-band-link-w: clamp(18px, 8vw - 64px, 60px); }
 .is-panorama .chain-band-row { margin-inline: auto; }
 /* Blocks beyond either edge fade out; an edge with nothing behind it stays clear.
    The fade follows the scroll position, so it also stays under reduced motion. */
@@ -24,7 +28,7 @@
     mask-image: linear-gradient(90deg, transparent, black var(--fade-l), black calc(100% - var(--fade-r)), transparent);
   }
 }
-.is-panorama .chain-band-inner { padding-top: 17px; }
+.is-panorama .chain-band-inner { padding-block: 17px 5px; }
 .is-panorama .chain-band-tile { outline: none; }
 .is-panorama .wb-main .chain-band-header { margin-bottom: 10px; height: auto; }
 .is-panorama .chain-band-header .chain-band-health-line { flex: none; }
@@ -71,7 +75,7 @@
 .wb-grid:not(.is-stepped) :is(.next-block-meta,.next-block-head > .card-kit-pill) { display: none; }
 .is-stepped .next-block-head { flex-wrap: wrap; }
 .is-panorama .wb-grid :is(.next-block-head,.card-kit-head) {
-  gap: 8px; height: auto; min-height: 64px; padding-block: 14px; align-items: center; flex-wrap: wrap; border: 0;
+  gap: 8px; height: auto; min-height: calc(var(--row) + 6px); padding-block: calc(var(--row) - 44px); align-items: center; flex-wrap: wrap; border: 0;
 }
 .is-panorama .wb-grid .card-kit-head { padding-inline: 18px; }
 .is-panorama .wb-grid .wallets-card-new { margin-left: auto; }
@@ -90,7 +94,7 @@
   width: var(--avatar-size); height: var(--avatar-size); font-size: var(--type-meta); border-radius: 8px;
 }
 .is-panorama .wb-grid .mempool-card-list, .is-panorama .wb-grid .wallets-card-list { max-height: 582px; }
-.is-panorama .wb-grid .mempool-card-tx { min-height: 54px; max-height: 60px; }
+.is-panorama .wb-grid .mempool-card-tx { min-height: calc(var(--row) - 4px); max-height: 60px; }
 .is-panorama .mempool-card-action { margin-left: auto; }
 /* The status changes with every round; the header keeps its rows: one, or always two in a narrow card. */
 .is-panorama .mempool-card .card-kit-head { flex-wrap: nowrap; }
@@ -116,8 +120,8 @@
 .is-panorama .mempool-card-tx.is-mining .mempool-card-state { display: none; }
 .is-panorama .wb-grid .next-block-action { margin: 0; width: 100%; flex: auto; }
 .is-panorama .next-block-action > :first-child { flex: 1; }
-.is-panorama .next-block-action .btn-primary { width: 100%; height: 58px; font-size: var(--type-body); border-radius: 30px 0 0 30px; }
-.is-panorama .next-block-action .repeat-toggle { height: 58px; padding-inline: 14px; border-radius: 0 30px 30px 0; }
+.is-panorama .next-block-action .btn-primary { width: 100%; height: var(--row); font-size: var(--type-body); border-radius: 30px 0 0 30px; }
+.is-panorama .next-block-action .repeat-toggle { height: var(--row); padding-inline: 14px; border-radius: 0 30px 30px 0; }
 .is-panorama .wb-grid .next-block-body { border: 0; padding-top: 0; }
 .is-panorama .is-winner :is(.next-block-track-fill,.next-block-track-runner) { background: var(--bitcoin); box-shadow: 0 0 12px var(--lamp-win); }
 .pan-target { margin-left: auto; position: relative; }
@@ -178,6 +182,9 @@
   position: absolute; top: 0; left: 0; pointer-events: none; height: 5px; border-radius: 70%;
   background: linear-gradient(to bottom, var(--lamp-shine), var(--lamp-halo) 42%, transparent);
   box-shadow: 0 -1px 3px var(--lamp-halo);
+}
+@media (max-width: 1399px) {
+  .is-panorama .wb-main .wb-grid { grid-template-columns: minmax(0,1.32fr) minmax(0,1.05fr) minmax(0,.85fr); }
 }
 @media (max-width: 1179px) {
   .is-panorama .wb-main .wb-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -247,9 +254,16 @@
 .is-panorama .wb-grid .mempool-card-tx.is-mining .mempool-card-amt { grid-area: 1 / 2; }
 /* Rows keep one height, whatever their state, so a round never moves the row below. */
 @media (min-width: 741px) {
-  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: 0 0 58px; }
-  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: 0 0 58px; padding-block: 0; }
+  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: 0 0 var(--row); }
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: 0 0 var(--row); padding-block: 0; }
   .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting { align-content: center; row-gap: 1px; }
+}
+/* A short window keeps the race in view: small blocks (Workbench.jsx) and tighter rows. */
+@media (max-height: 799.98px) {
+  .app-shell.is-panorama { --row: 50px; }
+  .is-panorama .chain-band-inner { padding-top: 10px; }
+  .is-panorama .wb-main .wb-band { margin-top: 8px; }
+  .is-panorama .wb-main .wb-grid { padding-top: 12px; }
 }
 /* Keep the inline editors part of the desk, including in narrow columns. */
 .is-panorama :is(.create-name-form, .mempool-card-form) { padding-block: 14px; gap: 12px; }
