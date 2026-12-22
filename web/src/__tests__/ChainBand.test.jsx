@@ -71,7 +71,7 @@ describe('ChainBand tiles and selection', () => {
     expect(numbers).toEqual(['#0', '#1', '#2', '#3', '#4']);
     expect([...container.querySelectorAll('.chain-band-tile-face .chain-band-num')]).toHaveLength(0);
     const candidate = screen.getByRole('group', { name: 'Candidate block 5, not mined yet, 2 transactions waiting; '
-      + 'Difficulty check after #10: at 3.9 s per block the difficulty rises to 3; Halving at #8: the reward drops to 0.781' });
+      + 'Difficulty check after #10: at 3.9 s per block the difficulty rises to 3; Halving at #8: the reward drops to 0.78125' });
     expect(candidate.querySelector('.chain-band-num').textContent).toBe('#5');
     expect(within(candidate).queryByText('next')).toBeNull();
     expect(within(tile(4)).queryByText('newest')).toBeNull();
@@ -101,17 +101,17 @@ describe('ChainBand tiles and selection', () => {
       const { container } = renderBand();
       act(() => { vi.advanceTimersByTime(5000); });
       const ages = () => [...container.querySelectorAll('.chain-band-tile-face .chain-band-age')].map(age => age.textContent);
-      expect(ages()).toEqual(['15 s', '13 s', '11 s', '9 s', '7 s']);
+      expect(ages()).toEqual(['15 s ago', '13 s ago', '11 s ago', '9 s ago', '7 s ago']);
       // The age sits in the bottom line beside the hash, never in the top row.
       expect(container.querySelectorAll('.chain-band-tile-foot .chain-band-age')).toHaveLength(5);
       expect(container.querySelectorAll('.chain-band-tile-top .chain-band-age')).toHaveLength(0);
       // T0 + 65 s: blocks #0 to #2 are a minute old, #3 (59 s) and #4 (57 s) are not.
       act(() => { vi.advanceTimersByTime(50000); });
-      expect(ages()).toEqual(['1 min', '1 min', '1 min', '59 s', '57 s']);
+      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', '59 s ago', '57 s ago']);
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(ages()).toEqual(['1 min', '1 min', '1 min', '1 min', '58 s']);
+      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', '1 min ago', '58 s ago']);
       act(() => { vi.advanceTimersByTime(4000); });
-      expect(ages()).toEqual(Array(5).fill('1 min'));
+      expect(ages()).toEqual(Array(5).fill('1 min ago'));
     } finally {
       vi.useRealTimers();
     }
@@ -144,15 +144,15 @@ describe('ChainBand tiles and selection', () => {
   it('shows the key figures in the header: the pace of the check window, its forecast and the next halving', () => {
     const { container } = renderBand();
     const figures = screen.getByLabelText('Key figures');
-    expect(figures.textContent.replace(/\s+/g, ' ')).toBe('last 3 avg 3.9 s / target 10 s·difficulty 2 → 3 after #10·reward 1.563 → 0.781 in 4 blocks');
+    expect(figures.textContent.replace(/\s+/g, ' ')).toBe('last 3 avg 3.9 s / target 10 s·difficulty 2 → 3 after #10·reward 1.5625 → 0.78125 in 4 blocks');
     // The meter: band 7–15 s on a 0–20 s track, tick at the target, the average outside the band in amber.
     expect(container.querySelector('.kf-meter-band').style.left).toBe('35%');
     expect(container.querySelector('.kf-meter-tick').style.left).toBe('50%');
     expect(container.querySelector('.kf-meter-mark').className).toContain('is-out');
     const [pace, check, reward] = [...figures.querySelectorAll('[data-hint-term]')].map(part => part.getAttribute('data-hint'));
-    expect(pace).toMatch(/the last 3 blocks took 3.9 s each, against the 10 s target.*band \(7 s–15 s\) keeps the difficulty/);
-    expect(check).toMatch(/faster than 7 s adds a leading zero .*slower than 15 s removes one.*At 3.9 s per block the check after #10 raises it to 3\./);
-    expect(reward).toMatch(/It halves every 4 blocks: #8 pays 0.781/);
+    expect(pace).toMatch(/^The average time between blocks this chain aims for/);
+    expect(check).toMatch(/^After this block the target changes .* at most 16 times\. Bitcoin does this every 2,016 blocks, by at most 4 times\./);
+    expect(reward).toMatch(/It halves every 4 blocks: #8 pays 0.78125/);
   });
 
   it('marks rule changes beside the block number and times each block against the target', () => {
@@ -162,8 +162,8 @@ describe('ChainBand tiles and selection', () => {
     };
     const { container } = renderBand({ events });
     const numbers = [...container.querySelectorAll('.chain-band-tile > .chain-band-num')].map(num => num.textContent);
-    expect(numbers).toEqual(['#0', '#1', '#2↑ difficulty 2', '#3', '#4½ reward 1.563']);
-    expect(tile(4).getAttribute('aria-label')).toContain('Halving: from #4 a block pays 1.563 instead of 3.125');
+    expect(numbers).toEqual(['#0', '#1', '#2↑ difficulty 2', '#3', '#4½ reward 1.5625']);
+    expect(tile(4).getAttribute('aria-label')).toContain('Halving: from #4 a block pays 1.5625 instead of 3.125');
     expect(container.querySelectorAll('.chain-band-link.is-epoch')).toHaveLength(2);
     // Blocks #2–#4 took 2 s each: a fifth of the 0–20 s track, below the 7 s band.
     const bars = [...container.querySelectorAll('.chain-band-pace')];

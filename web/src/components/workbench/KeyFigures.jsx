@@ -67,35 +67,20 @@ function rewardText(figures, short) {
     { reward: <b>{formatReward(reward)}</b>, next: formatReward(halving.reward), when });
 }
 
-function checkForecast(figures) {
-  const { pace, check, difficulty } = figures;
-  const at = check.at;
-  if (pace.seconds === null) return t('The next check is after #{at}.', { at });
-  const time = formatSeconds(pace.seconds);
-  const forecast = forecastOf(figures);
-  if (forecast === 'stays') return t('At {time} per block the check after #{at} keeps difficulty {difficulty}.', { time, at, difficulty });
-  return forecast === 'up'
-    ? t('At {time} per block the check after #{at} raises it to {next}.', { time, at, next: check.next })
-    : t('At {time} per block the check after #{at} lowers it to {next}.', { time, at, next: check.next });
-}
-
 export function KeyFigures({ keyFigures, className = '', short = false, label = t('Key figures') }) {
   if (!keyFigures?.pace) return null;
-  const { pace, targetSeconds, halving, halvingInterval } = keyFigures;
-  const { mining } = keyFigures;
-  if (mining) return <span className={`kf ${className}`.trim()} aria-label={label}>
-    <span>{mining.challenge ? t('Challenge · {n} zeros', { n: mining.difficulty }) : <>{t('target')} <b>{whole(targetSeconds)}</b></>}</span>
-    {mining.average != null && <span>{t('Average block time: {time}', { time: formatSeconds(mining.average) })}</span>}
-    {!short && <span>{t('Average attempts per block: {count}', { count: Math.round(workOf(mining.bits)).toLocaleString(locale()) })}</span>}
-    {!mining.challenge && <span>{t('Adjustment after #{n}', { n: mining.check.at })}</span>}
-    <span>{rewardText(keyFigures, short)}</span>
-  </span>;
-  const paceHint = { blocks: pace.blocks, seconds: formatSeconds(pace.seconds), target: whole(targetSeconds), low: whole(pace.low), high: whole(pace.high) };
-  const checkHint = { low: whole(pace.low), high: whole(pace.high), forecast: checkForecast(keyFigures) };
+  const { targetSeconds, halving, halvingInterval, mining } = keyFigures;
   const rewardHint = { every: halvingInterval, at: halving.at, reward: formatReward(halving.reward) };
+  if (mining) return <span className={`kf ${className}`.trim()} aria-label={label}>
+    <span {...term(mining.challenge ? 'next.difficulty' : 'chain.block-time')}>{mining.challenge ? t('Challenge · {n} zeros', { n: mining.difficulty }) : <>{t('target time')} <b>{whole(targetSeconds)}</b></>}</span>
+    {mining.average != null && <span {...term('chain.block-time')}>{t('Average block time: {time}', { time: formatSeconds(mining.average) })}</span>}
+    {!short && <span {...term('chain.attempts')}>{t('Average attempts per block: {count}', { count: Math.round(workOf(mining.bits)).toLocaleString(locale()) })}</span>}
+    {!mining.challenge && <span {...term('chain.check')}>{t('Adjustment after #{n}', { n: mining.check.at })}</span>}
+    <span {...term('chain.reward', rewardHint)}>{rewardText(keyFigures, short)}</span>
+  </span>;
   const parts = [
-    <span key="pace" className="kf-pace" {...term('chain.block-time', paceHint)}><PaceMeter figures={keyFigures} />{paceText(keyFigures, short)}</span>,
-    <span key="check" {...term('chain.check', checkHint)}>{checkText(keyFigures, short)}</span>,
+    <span key="pace" className="kf-pace" {...term('chain.block-time')}><PaceMeter figures={keyFigures} />{paceText(keyFigures, short)}</span>,
+    <span key="check" {...term('chain.check')}>{checkText(keyFigures, short)}</span>,
     <span key="reward" {...term('chain.reward', rewardHint)}>{rewardText(keyFigures, short)}</span>
   ];
   return (

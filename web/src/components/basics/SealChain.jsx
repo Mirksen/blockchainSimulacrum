@@ -20,8 +20,8 @@ export function SealChain({ replay, checks }) {
       {shown.map((page, i) => {
         const state = checks[i].status;
         const oldLink = i > 0 && page.previous !== shown[i - 1].seal;
-        const caption = oldLink ? t('Old link') : state === 'broken' ? t('Seal mismatch')
-          : state === 'built-on-broken' ? t('Depends on an error')
+        const caption = oldLink ? t('Old link') : state === 'broken' ? t('Seal no longer fits')
+          : state === 'built-on-broken' ? t('Earlier page broken')
             : repair?.hashes[i] ? t('Re-sealed') : t('Fits');
         return <li key={i} data-state={state}>
           <b>{t('Page')} {i + 1}</b>

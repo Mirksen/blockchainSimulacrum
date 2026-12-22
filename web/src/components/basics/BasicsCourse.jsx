@@ -68,10 +68,10 @@ const LEDES = {
     : t('Can you find a text whose fingerprint starts with 0? Try different texts, like rolling a die.'),
   'why-guess': technical => technical
     ? t('Who appends the next block when there is no leader?')
-    : t('A notebook everyone may copy. Who writes the next page when nobody is in charge?'),
+    : t('The shared list is a notebook everyone may copy. Who writes the next page when nobody is in charge?'),
   'sealed-pages': technical => technical
     ? t('Each block commits to the hash of its predecessor.')
-    : t('Each page is sealed together with the seal before it.')
+    : t('Each page gets a seal: a fingerprint of its text and the seal before it.')
 };
 
 const STATUS_CLASS = { done: 'done', skipped: 'skipped', active: 'now', locked: 'later' };
@@ -204,6 +204,8 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
 
       <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach}
         comparisons={visible && current.data?.seen?.length} onEvent={visible ? onLessonEvent : undefined} done={done} />
+
+      {mission && current.review === mission.id && <p className="basics-status" role="status">{t('One question left. Answer it under Missions to finish this scene.')}</p>}
 
       {mission?.id === 'sealed-pages' && <p><a className="btn btn-transparent" href="#/page-challenge">{t('Try a fresh chain: predict which seals need replacing')}</a></p>}
 

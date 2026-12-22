@@ -63,7 +63,7 @@ function ScriptRow({ label, kind, asm }) {
 }
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, onClose, coinName = 'powfyicoin' }) {
+export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onClose, coinName = 'powfyicoin' }) {
     if (!transaction) return null;
     const { coinbase, inputs, outputs, fee, signed } = transaction;
     const from = transaction.from === 'Unknown' && !inputs[0]?.owner ? t('Unknown') : transaction.from;
@@ -71,8 +71,8 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
     const signature = coinbase
         ? { text: t('No signature required for a coinbase'), short: t('None'), tone: '' }
         : signed
-            ? { text: t('Every input passes its script'), short: t('Valid'), tone: 'is-ok' }
-            : { text: t('An input fails its script or its coin is gone'), short: t('Invalid'), tone: 'is-err' };
+            ? { text: t('The owner’s signature fits every input'), short: t('Valid'), tone: 'is-ok' }
+            : { text: t('A signature does not fit, or a spent coin no longer exists'), short: t('Invalid'), tone: 'is-err' };
     const inputTotal = inputs.reduce((sum, input) => sum + (input.value ?? 0), 0);
     const outputTotal = outputs.reduce((sum, output) => sum + output.value, 0);
 
@@ -82,8 +82,8 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
                         {coinbase ? t('Mining reward') : t('Transaction details')}
-                        <span className="details-modal-pill">
-                            {blockIndex == null ? t('Unconfirmed') : height == null ? `Block #${blockIndex}`
+                        <span className={`details-modal-pill${blockIndex != null && !chainValid ? ' is-err' : ''}`} {...term('details.confirmations')}>
+                            {blockIndex == null ? t('Unconfirmed') : !chainValid ? t('Not valid') : height == null ? `Block #${blockIndex}`
                                 : height === blockIndex ? t('1 confirmation') : t('{p0} confirmations', { p0: height - blockIndex + 1 })}
                         </span>
                     </h2>
@@ -105,7 +105,7 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                         <div className="details-modal-flow-side">
                             <div className="details-modal-label" {...term('details.inputs')}>{t('Inputs ({n})', { n: coinbase ? 0 : inputs.length })}</div>
                             {coinbase
-                                ? <div className="details-modal-empty is-small">{t('Coinbase: subsidy and fees, no earlier output spent')}</div>
+                                ? <div className="details-modal-empty is-small">{t('Coinbase: new coins and fees, no earlier output spent')}</div>
                                 : <ul className="details-modal-coins" aria-label={t('Inputs')}>{inputs.map((input, index) => <InputRow key={index} input={input} />)}</ul>}
                         </div>
                         <div className="details-modal-flow-side">

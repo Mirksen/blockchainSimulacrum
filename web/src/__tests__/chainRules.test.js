@@ -37,7 +37,10 @@ describe('measured mining', () => {
     expect(workOf(bits)).toBeCloseTo(170, 1);
     const loaded = roundTrip(serializeChain(chain));
     expect(loaded.prepareCandidate(loaded.getActiveMiner()).bits).toBe(bits);
+    // Each block keeps how long its race took, pauses included, also in a save.
+    expect(loaded.blockArray.slice(1).map(block => block.seconds)).toEqual(Array(10).fill(2.5));
     const block = mineNext(loaded, 10, sample).block;
+    expect(block.seconds).toBe(2.5);
     expect(block.bits).toBe(bits);
     expect(meetsTarget(block.hash, bits)).toBe(true);
     expect(loaded.isChainValid()).toBe(true);

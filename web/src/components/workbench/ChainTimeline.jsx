@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
+import { term } from '../../lib/hints';
 import { CoachMark } from './CoachMark';
 import {
   Age, BlockFacts, CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
@@ -121,7 +122,7 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
         {!view.isGenesis && (!details || details.open) && (
           <span className={details ? 'chain-timeline-extra' : 'chain-timeline-prev'}>
             {t('prev')} <span className="chain-band-mono">{shortHash(view.prevHash)}</span> · #{view.index - 1}
-            {details && view.seconds != null && <> · {t('gap {time}', { time: formatInterval(view.seconds) })}</>}
+            {details && view.seconds != null && <> · {t('took {time}', { time: formatInterval(view.seconds) })}</>}
           </span>
         )}
         <ChevronIcon className="chain-timeline-chev" />
@@ -155,7 +156,7 @@ export function ChainTimeline({
   return (
     <section className={`chain-timeline${invalid ? ' is-invalid' : ''}`} aria-label={t('Chain, {blocks}, newest on top', { blocks })}>
       <div className="chain-timeline-head">
-        <h2>{t('Chain')}</h2>
+        <h2 {...term('chain.title')}>{t('Chain')}</h2>
         <span className="chain-timeline-sub">{blocks}</span>
         <span className="chain-timeline-aside">{t('tap a block for its hash')}</span>
         {viewSwitch}

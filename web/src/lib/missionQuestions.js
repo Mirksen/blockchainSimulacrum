@@ -18,17 +18,17 @@ export const questions = {
     predict: t('Add a space, then remove it. Which fingerprint comes back?'),
     options: [t('The original'), t('A fresh one')], expected: 0,
     reason: t('The fingerprint is calculated from the input, not assigned at random.'),
-    ask: t('Two computers hash “Bob” with SHA-256 and disagree. What should you compare first?'),
+    ask: t('Two computers take the fingerprint of “Bob” and get different results. What should you compare first?'),
     choices: [
       [t('Their clocks'), t('Time is not added to this text. Try the same input tomorrow.')],
       [t('Their speeds'), t('Speed affects the wait, not the answer.')],
-      [t('The exact input bytes'), t('A trailing space or a different text encoding can change the bytes even when words look alike.')]
+      [t('The exact text, spaces included'), t('A space at the end is invisible but changes the fingerprint. So can the way a computer stores letters.')]
     ]
   }; },
   get 'change-one-letter'() { return {
     predict: t('If you change one letter, how much of the fingerprint will change?'),
-    options: [t('One digit'), t('Usually most digits')], expected: 1,
-    reason: t('Each hex digit represents four bits. If the new digest behaves like a fresh draw, only about 1 in 16 digits will match.'),
+    options: [t('One character'), t('Usually most characters')], expected: 1,
+    reason: t('The new fingerprint is like a fresh draw. With 16 possible characters, only about 1 in 16 matches by chance.'),
     observed: count => t('Last edit: {p0} of 64 digits changed.', { p0: count }),
     ask: t('Two edits change 58 and 62 digits. Which edit changed more text?'),
     choices: [
@@ -61,9 +61,9 @@ export const questions = {
   }; },
   get 'sealed-pages'() { return {
     predict: t('If only page 1 changes, how many seals must you replace in this three-page notebook?'),
-    options: [t('One'), t('All three')], expected: 1,
+    options: [t('Just one'), t('All three')], expected: 1,
     reason: t('Page 2 still points to the old seal. Fixing that changes what page 3 must point to.'),
-    observed: hashes => t('Last repair: {p0} hashes.', { p0: hashes.toLocaleString(locale()) }),
+    observed: hashes => t('Last repair: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
     ask: t('In a five-page notebook you edit page 4. Which seals must you redo?'),
     choices: [
       [t('4 and 5'), t('A page includes the previous seal. The repair travels forward, never backward.')],
@@ -74,7 +74,7 @@ export const questions = {
   get 'earn-proof-of-work'() { return {
     predict: t('Go from 0 to 00. Must this search take exactly 16 times as many tries?'),
     options: [t('Exactly 16×'), t('Only on average')], expected: 1,
-    reason: t('One more hex zero admits about one in sixteen as many hashes. One pair of searches is not an average.'),
+    reason: t('With one more zero, about 16 times fewer hashes qualify. One pair of searches is not an average.'),
     observed: ([one, two]) => t('Tries for 0: {p0}. For 00: {p1}. {p2}', { p0: one, p1: two, p2: two <= one ? t('The harder target took no longer this time.') : t('Would a different message give the same ratio?') }),
     ask: t('Repeat the two-zero search with the identical header and starting nonce. What changes?'),
     choices: [
@@ -84,7 +84,7 @@ export const questions = {
     ]
   }; },
   get 'change-the-past'() { return {
-    predict: t('Now link the headers. If you edit block 1, does block 2 immediately lose its own hash match?'),
+    predict: t('Now the blocks are linked. If you edit block 1, does block 2’s hash stop fitting block 2’s own content right away?'),
     options: [t('No'), t('Yes')], expected: 0,
     reason: t('Block 2 still holds the old reference. Its own bytes have not changed, but its history is invalid.'),
     ask: t('You repair only block 1. Why does block 2 now need work?'),
@@ -100,7 +100,7 @@ export const questions = {
     reason: t('The mempool is a local waiting list. A miner may choose other payments first.'),
     ask: t('A block just arrived without your payment. How many confirmations does your pending payment have?'),
     choices: [
-      [t('Zero'), t('Count from the block that includes it, not from when you pressed Send.')],
+      [t('Zero'), t('Count from the block that includes it, not from when you created it.')],
       [t('One'), t('Open the new block. A payment missing from it gained no confirmation.')],
       [t('One per wallet that saw it'), t('Seeing a payment is not including it in a block.')]
     ]
@@ -120,10 +120,10 @@ export const questions = {
     predict: t('The winner gets a payout. Can the miner claim less than the limit and still make a valid block?'),
     options: [t('Yes'), t('No')], expected: 0,
     reason: t('The payout rule sets a ceiling. Here you reduced an unspent miner payout, not a signed transfer.'),
-    ask: t('A block pays the miner one unit above subsidy plus fees. What would ten more blocks on top fix?'),
+    ask: t('A block pays the miner one unit more than the new coins plus fees. What would ten more blocks on top fix?'),
     choices: [
       [t('The excess becomes valid'), t('Later blocks add work, not permission to issue extra coins.')],
-      [t('Nothing; the payout is invalid'), t('Nodes check the payout limit before comparing valid histories by work.')],
+      [t('Nothing; the payout is invalid'), t('Nodes reject this block however much work follows. Only valid chains compete by work.')],
       [t('The miner’s signature'), t('The coinbase creates the payout. It does not spend a previous signed payment.')]
     ]
   }; },
@@ -146,8 +146,8 @@ export const questions = {
     ask: t('New run: target 10 seconds. Ten blocks averaged 18 seconds at 4 zeros. What does this lab require next?'),
     choices: [
       [t('5 zeros'), t('Another zero would make a slow search even slower on average.')],
-      [t('3 zeros'), t('18 exceeds the lab’s 15-second threshold. Bitcoin mainnet instead adjusts a numeric target every 2,016 blocks.')],
-      [t('4 zeros until a halving'), t('Issuance and target adjustment use separate clocks. Check the pace meter.')]
+      [t('3 zeros'), t('18 seconds is slower than 10, so the next search gets easier: between 3 and 4 zeros, shown as 3. Bitcoin mainnet adjusts its target every 2,016 blocks.')],
+      [t('4 zeros until a halving'), t('Issuance and target adjustment use separate clocks. Check the average block time.')]
     ]
   }; },
   get 'follow-stronger-chain'() { return {
@@ -187,7 +187,7 @@ export const questions = {
   get 'get-payment-in'() { return {
     predict: t('Before the first confirmation, can spending a waiting payment help it get into a block?'),
     options: [t('Never'), t('Sometimes')], expected: 1,
-    reason: t('A child spends its parent’s output, so it needs the parent first. Compare their combined fees per byte (sat/B).'),
+    reason: t('The follow-up payment (child) spends coins from the waiting one (parent), so the parent must be included too. Compare their combined fees per byte (sat/B).'),
     ask: t('A 100-byte parent pays 100 sat. A 300-byte child pays 1,500 sat. What rate does the pair offer?'),
     choices: [
       [t('3 sat/B'), t('Averaging 1 and 5 gives equal weight to unequal sizes. Add the bytes first.')],
@@ -222,7 +222,7 @@ export const questions = {
     predict: t('From text to a signed transfer: will re-mining a changed amount fix the signature?'),
     options: [t('No'), t('Yes')], expected: 0,
     reason: t('Look at the checks separately: the header passes, but the signed amount changed.'),
-    ask: t('A merchant sees a matching Merkle path and more work on a branch with an invalid required signature. What should a validating node do?'),
+    ask: t('A branch has more work and a matching Merkle path for a payment, but the payment’s signature is invalid. What should a validating node do?'),
     choices: [
       [t('Accept the heavier branch'), t('Work ranks valid branches only. It cannot authorize a spend.')],
       [t('Reject the invalid block'), t('Inclusion, work and permission are separate checks. Undo the edit to mine again, or try a different payment.')],

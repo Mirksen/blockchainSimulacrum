@@ -100,8 +100,9 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
     // The color key stays with a miner through a rename; a miner without a color is 'other'.
     const minerKey = isGenesis ? 'genesis' : (colorKeyOf(miner?.colorKey ?? minerName) ?? 'other');
     const previous = blocks[index - 1];
-    // The genesis block has a fixed launch time, so block #1 has no mining interval.
-    const seconds = index > 1 && Number.isFinite(block.time) && Number.isFinite(previous?.time)
+    // The race measured how long this block took. A block without that measure (`seconds`
+    // undefined) has only header times, and Genesis a fixed launch time.
+    const seconds = block.seconds !== undefined ? block.seconds : index > 1 && Number.isFinite(block.time) && Number.isFinite(previous?.time)
       ? block.time - previous.time : null;
     const storedHash = check.storedHash ?? block.hash ?? '';
     const computedHash = check.computedHash ?? storedHash;
@@ -156,11 +157,11 @@ export function stateOf(view) {
 const STATUSES = {
   valid: {
     get title() { return t('Valid'); },
-    get text() { return t('This block passes every check: its contents still produce its hash, the hash starts with enough zeros, and it correctly stores the hash of the block before it.'); }
+    get text() { return t('This block passes every check: its contents still produce its hash, the hash is small enough for the target, its transactions follow the rules, and it stores the hash of the block before it.'); }
   },
   'hash-mismatch': {
     get title() { return t('Hash mismatch'); },
-    get text() { return t('Something in this block changed after it was mined. Its contents now produce a different hash from the one stored. Re-mining finds a new nonce that fixes it.'); }
+    get text() { return t('Something in this block changed after it was mined. Its contents now produce a different hash from the one stored. Re-mining can fix the hash, but not a payment’s broken signature.'); }
   },
   'link-broken': {
     get title() { return t('Link broken'); },
@@ -202,7 +203,7 @@ export function issueText(reason, index) {
     case 'missing-input': return t('Block #{index} spends an output of the edited transaction. Its transaction ID changed, so that output can no longer be found under the old ID.', { index });
     case 'double-spend': return t('Block #{index} spends a coin that was already spent.', { index });
     case 'overspend': return t('Block #{index} pays out more than the total value of its inputs.', { index });
-    case 'coinbase-overclaim': return t('The coinbase of block #{index} claims more than the reward plus fees.', { index });
+    case 'coinbase-overclaim': return t('The coinbase of block #{index} claims more than the new coins plus fees.', { index });
     default: return t('Block #{index} breaks a transaction rule.', { index });
   }
 }

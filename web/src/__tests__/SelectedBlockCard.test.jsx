@@ -48,11 +48,22 @@ describe('SelectedBlockCard', () => {
     const time = 1793429627;
     const { rerender } = render(<SelectedBlockCard block={block({ volume: 4.37500003, fees: 0.00000003, time })} />);
     const facts = () => [...card().querySelectorAll('.selected-block-facts dd')].map(el => el.textContent);
-    expect(facts()).toEqual(['4.37500003', '0.00000003', new Date(time * 1000).toLocaleTimeString('en')]);
+    expect(facts()).toEqual(['4.37500003', '0.00000003', new Date(time * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })]);
     rerender(<SelectedBlockCard block={block({ fees: 0 })} />);
     expect(facts()[1]).toBe('0.00');
     rerender(<SelectedBlockCard block={block({ fees: null })} />);
     expect(facts()[1]).toBe('—');
+  });
+
+  it('shows only the clock for a block of today', () => {
+    const time = Math.floor(Date.now() / 1000);
+    render(<SelectedBlockCard block={block({ time })} />);
+    expect(card().textContent).toContain(new Date(time * 1000).toLocaleTimeString('en'));
+  });
+
+  it('keeps tampering off for the genesis block', () => {
+    render(<SelectedBlockCard block={block({ index: 0, isGenesis: true, isNewest: false, miner: null, anchor: { height: 7, hash: ROOT } })} status="valid" onTamper={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Tamper with this block' }).disabled).toBe(true);
   });
 
   it('keeps the color of a renamed miner through its color key', () => {
@@ -89,11 +100,11 @@ describe('SelectedBlockCard', () => {
     expect(text).toContain(HASH);
     expect(text).toContain(PREV);
     expect(text).not.toContain('…');
-    expect(text).toContain('start with 00');
+    expect(text).toContain('starts with 00');
     expect(text).toContain('= #3');
     expect(text).toContain('link intact');
     expect(text).toContain('5,775');
-    expect(text).toContain('7.1 s · 332 tries · reward 1.5625');
+    expect(text).toContain('took 7.1 s · 332 tries by all miners · reward incl. fees 1.5625');
     expect(text).toContain(ROOT);
     expect(text).toContain('2 tx');
     expect(screen.getByRole('button', { name: 'Tamper with this block' })).toBeTruthy();

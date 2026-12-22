@@ -25,7 +25,7 @@ export function RepairWork({ repair }) {
       </div>
     </header>
     <p aria-live="polite">
-      {sample === repair ? t('Your repair') : t('Same edit at another target')} · {sample.total.toLocaleString(locale())} {sample.total === 1 ? t('hash') : t('hashes')}{t('. Each bar shows a page’s share of those attempts.')}
+      {sample === repair ? t('Your repair') : t('Same edit, other Guessing setting')} · {sample.total === 1 ? t('1 try') : t('{n} tries', { n: sample.total.toLocaleString(locale()) })}{t('. Each bar shows a page’s share of those attempts.')}
     </p>
     {sample.hashes.map((tries, i) => <div key={i} className="seal-work-row">
       <span>{t('Page')} {i + 1}</span><i style={{ width: `${100 * tries / sample.total}%` }} />

@@ -31,7 +31,7 @@ try {
   })).violations.map(v => ({ id: v.id, targets: v.nodes.map(node => node.target) }))));
   await verifyLessons(browser, base, auditPage);
   // A first visit: Panorama welcome, Starting point, then the first Basics scene after
-  // "I know what a hash is" (the live site is never answered with "Hashes are new to me").
+  // "I know what a hash is" (the live site is never answered with "Bitcoin is new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     await isolateNetwork(context);
@@ -173,7 +173,7 @@ try {
     }
     await page.goto(`${base}/`);
     await page.getByRole('button', { name: width < 768 ? 'Menu' : 'More', exact: true }).click();
-    await page.getByRole('button', { name: 'Reset', exact: true }).hover();
+    await page.locator('.top-bar-menu').getByRole('button', { name: 'Restart chain', exact: true }).hover();
     await page.getByRole('tooltip').waitFor();
     await page.locator('.top-bar-menu').getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('dialog', { name: 'Settings', exact: true }).waitFor();

@@ -132,8 +132,8 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
         <span className="chain-band-tile-top">
           {tag && <span className={`chain-band-tag${state === 'broken' ? ' is-bad' : ''}`}>{tag}</span>}
           {state !== 'broken' && time && <span className="chain-band-time" title={pace
-            ? t('Time since the previous block · target {target} s; the difficulty check averages ten blocks', { target: pace.target })
-            : t('Time since the previous block')}>{t('gap {time}', { time })}</span>}
+            ? t('How long this block took, with the short pause before it · target {target} s', { target: pace.target })
+            : t('How long this block took')}>{t('took {time}', { time })}</span>}
         </span>
         <span className="chain-band-tile-by">
           <MinerMark view={view} />
@@ -209,7 +209,7 @@ function MiniTile({ model, view, newest, selected, pinned, repairPosition, shade
           <b className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
             ? <span className="chain-band-tag is-bad">{statusLabel(view.status)}</span>
-            : view.isGenesis ? <span className="chain-band-time">{t('genesis')}</span> : time && <span className="chain-band-time">{t('gap {time}', { time })}</span>}
+            : view.isGenesis ? <span className="chain-band-time">{t('genesis')}</span> : time && <span className="chain-band-time">{t('took {time}', { time })}</span>}
         </span>
         <span className="chain-band-tile-by">
           <MinerMark view={view} />

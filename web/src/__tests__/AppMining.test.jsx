@@ -511,7 +511,7 @@ describe('mining feedback', () => {
     await mineOnce();
     expect(document.querySelector('.is-found')).not.toBeNull();
     more();
-    fireEvent.click(screen.getByRole('button', { name: /^Reset/ }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'More' })).getByRole('button', { name: 'Restart chain' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restart chain' }));
     expect(document.querySelector('.is-found')).toBeNull();
     expect(document.querySelector('.wb-announce')).toBeNull();

@@ -58,11 +58,19 @@ const UndoIcon = () => (
 const txLabel = tx => `${tx.from ?? 'Coinbase'} → ${tx.to ?? t('unknown')}`;
 const MAX_MONEY = 21000000;
 
+// Today's blocks need only the time. An older block, such as Genesis, also needs its date.
+function minedAt(seconds) {
+  const time = new Date(seconds * 1000);
+  return time.toDateString() === new Date().toDateString() ? time.toLocaleTimeString(locale())
+    : time.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 // What an edit of this transaction will do, before the learner makes it.
 function editConsequence(tx) {
   if (tx?.from != null) return t('Signed by its sender: any change breaks the signature, and re-mining cannot fix that.');
-  if (tx?.spentIn != null) return t('Block #{n} spends this coin. A new txid leaves that spend pointing at nothing.', { n: tx.spentIn });
-  return t('This mining reward is still unspent. You can reduce it and re-mine the block because the coinbase needs no sender signature. Claiming more than the reward plus fees is invalid.');
+  if (tx?.spentIn != null) return t('Block #{n} spends this coin. Your edit changes its ID, so block #{n} no longer finds it. Only Undo repairs that.', { n: tx.spentIn });
+  if (tx?.spentIn === null) return t('Waiting payments already spend this reward. Your edit changes its ID, so they become invalid until you undo it.');
+  return t('This mining reward is still unspent. You can reduce it and re-mine the block because the coinbase needs no sender signature. Claiming more than the new coins plus fees is invalid.');
 }
 
 // Keep only the reason in state so an open alert follows a language switch.
@@ -70,7 +78,7 @@ const errors = {
   transaction: () => t('Choose a transaction to change.'),
   amount: () => t('Enter an amount, for example 2.00.'),
   negative: () => t('Enter an amount of 0 or more.'),
-  supply: () => t('Enter no more than 21,000,000 coins, the maximum supply.'),
+  supply: () => t('Enter no more than 21,000,000 coins, Bitcoin’s limit for a single amount.'),
   precision: () => t('Use at most 8 decimal places. One satoshi is the smallest unit.'),
   unchanged: () => t('That is the current amount. Enter a different one.')
 };
@@ -218,15 +226,16 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
   const nonceRow = kind === 'hash-mismatch' ? null : (
     <div className="card-kit-kv"><dt tabIndex={0} {...term('block.nonce')}>Nonce</dt><dd {...hint('block.nonce')}>
       <span>{Number(block.nonce ?? 0).toLocaleString(numberLocale)}</span>
-      <span className="card-kit-t3">{t('· makes the double SHA-256 of 80 bytes start with {target}', { target })}</span>
+      <span className="card-kit-t3">{t('· with this number the block’s hash starts with {target}', { target })}</span>
     </dd></div>
   );
 
+  const took = formatInterval(block.seconds);
   const minerFacts = [
-    block.signedBy && t('signed {name}', { name: block.signedBy }),
-    formatInterval(block.seconds),
-    block.tries != null ? t('{n} tries', { n: Number(block.tries).toLocaleString(numberLocale) }) : null,
-    block.reward != null ? t('reward {amount}', { amount: formatAmount(block.reward) }) : null
+    block.signedBy && t('leaderboard name {name}', { name: block.signedBy }),
+    took && t('took {time}', { time: took }),
+    block.tries != null ? t('{n} tries by all miners', { n: Number(block.tries).toLocaleString(numberLocale) }) : null,
+    block.reward != null ? t('reward incl. fees {amount}', { amount: formatAmount(block.reward) }) : null
   ].filter(Boolean);
   const minerRow = (
     <div className="card-kit-kv"><dt tabIndex={0} {...term('block.miner')}>Miner</dt><dd {...hint('block.miner')}>
@@ -251,7 +260,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
     </dd></div>
   );
 
-  const canTamper = transactions.length > 0 && typeof onTamper === 'function';
+  const canTamper = !isGenesis && transactions.length > 0 && typeof onTamper === 'function';
 
   return (
     <section className={`card-kit selected-block is-${kind}`} aria-label={`Block ${block.index}`}>
@@ -268,7 +277,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
           <dt>{t('Total fees')}</dt><dd>{block.fees == null ? '—' : formatAmount(block.fees)}</dd>
         </div>
         <div tabIndex={0} {...term('block.mined-at')}>
-          <dt>{t('Mined at')}</dt><dd>{block.time == null ? '—' : new Date(block.time * 1000).toLocaleTimeString(locale())}</dd>
+          <dt>{t('Mined at')}</dt><dd>{block.time == null ? '—' : minedAt(block.time)}</dd>
         </div>
       </dl>
       <dl className="card-kit-kv-list selected-block-rows">

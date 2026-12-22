@@ -9,10 +9,10 @@ export const other = lang => lang === 'de' ? 'en' : 'de';
 // use the same prompts. The second choice must not change meaning in translation.
 export const catalog = {
   en: {
-    '': { title: 'Bitcoin experiments', intro: 'Make a prediction. Follow a payment across three computers or change the rules of mining. Then explain what you saw.' },
+    '': { title: 'Bitcoin experiments', intro: 'Make a prediction. Follow a payment across three computers or change the conditions for mining. Then explain what you saw.' },
     fees: {
       name: 'Fees', title: 'Why is my Bitcoin payment still waiting?',
-      intro: 'Computer B has two payments of the same size. X offers 1 satoshi per byte, Z offers 20. There is room for just one payment in the next block. B picks the higher rate.',
+      intro: 'Computer B has two payments of the same size. X offers a fee of 1 satoshi per byte (sat/B), Z offers 20. A satoshi is the smallest unit of bitcoin. There is room for just one payment in the next block. B picks the higher rate.',
       question: 'B finds the next block. Which payment stays in its waiting list?',
       options: ['Z · 20 sat/B', 'X · 1 sat/B'],
       why: 'Z pays more per byte. B includes Z and keeps X for later. A has not heard about Z yet, so A would have picked X.',
@@ -21,7 +21,7 @@ export const catalog = {
     },
     fork: {
       name: 'Forks', title: 'What if two miners find a block at once?',
-      intro: 'A and B each find a block on top of G. Each block adds the same work. C receives B2 first, then A1. The numbers label finds, not heights. A tie keeps the first tip.',
+      intro: 'A and B each find a block on top of the starting block G. Each block adds the same work. C receives B2 first, then A1. The number only counts the finds: B2 was found second. With equal work, a computer keeps the chain it saw first. The last block of a chain is its tip.',
       question: 'Which block does C keep as its tip after both deliveries?',
       options: ['B2', 'A1'],
       why: 'C saw B2 first. A1 adds no more work than B2, so C keeps B2. A can still prefer A1 until more work arrives.',
@@ -30,7 +30,7 @@ export const catalog = {
     },
     power: {
       name: 'Hash rate', title: 'What if half the mining power stops?',
-      intro: 'The network finds a block every ten minutes on average. Half the attempts per second disappear. The difficulty has not changed yet.',
+      intro: 'The network finds a block every ten minutes on average. Half the attempts per second (the hash rate) disappear. The difficulty, which sets how rare a valid hit is, has not changed yet.',
       question: 'How long do we expect to wait for the next block?',
       options: ['10 minutes', '20 minutes'],
       why: 'Each attempt still has the same chance. Half as many attempts per second means twice the expected wait. A single block can still arrive much sooner or later.',
@@ -38,10 +38,10 @@ export const catalog = {
     },
     halving: {
       name: 'Halving', title: 'What does a Bitcoin halving cut in half?',
-      intro: 'A miner earns 8 newly issued coins plus 2 in fees. The next block has half the subsidy and the same fees. These are example amounts.',
+      intro: 'A miner earns 8 newly issued coins (the subsidy) plus 2 in fees. Then comes a halving: the next block has half the subsidy and the same fees. These are example amounts.',
       question: 'How much does the miner earn in the next block?',
       options: ['6 coins', '5 coins'],
-      why: 'The subsidy falls from 8 to 4. Fees stay at 2, so the total falls from 10 to 6. The rule sets issuance, not what buyers will pay. It guarantees no price rise.',
+      why: 'The subsidy falls from 8 to 4. Fees stay at 2, so the total falls from 10 to 6. Bitcoin does this every 210,000 blocks, about every four years. The rule sets how many new coins appear, not their price. A price rise is not guaranteed.',
       transfer: 'Set fees to zero. When does the total reward also halve?'
     },
     challenge: { title: 'Four predictions', intro: 'Everyone gets the same four situations. Pick one answer each. Compare your reasoning after the last choice. No timer or account.' },
@@ -51,7 +51,7 @@ export const catalog = {
     '': { title: 'Bitcoin-Experimente', intro: 'Was glaubst du, was passiert? Verfolge eine Zahlung über drei Rechner oder ändere die Bedingungen beim Mining. Erkläre danach deine Beobachtung.' },
     fees: {
       name: 'Gebühren', title: 'Warum wartet meine Bitcoin-Zahlung noch?',
-      intro: 'Rechner B kennt zwei gleich große Zahlungen. X bietet 1 Satoshi pro Byte, Z bietet 20. In den nächsten Block passt nur eine Zahlung. B wählt die höhere Gebühr pro Byte.',
+      intro: 'Rechner B kennt zwei gleich große Zahlungen. X bietet 1 Satoshi Gebühr pro Byte (sat/B), Z bietet 20. Ein Satoshi ist die kleinste Bitcoin-Einheit. In den nächsten Block passt nur eine Zahlung. B wählt die höhere Gebühr pro Byte.',
       question: 'B findet den nächsten Block. Welche Zahlung bleibt in seiner Warteliste?',
       options: ['Z · 20 sat/B', 'X · 1 sat/B'],
       why: 'Z zahlt mehr pro Byte. B nimmt Z in den Block auf und behält X für später. A kennt Z noch nicht und hätte deshalb X gewählt.',
@@ -60,7 +60,7 @@ export const catalog = {
     },
     fork: {
       name: 'Verzweigungen', title: 'Was passiert, wenn zwei Miner zugleich einen Block finden?',
-      intro: 'A und B finden jeweils einen Block auf G. Jeder Block zählt gleich viel Arbeit. C bekommt erst B2, dann A1. Die Nummern kennzeichnen Funde, keine Höhen. Bei Gleichstand bleibt die bisherige Spitze.',
+      intro: 'A und B finden jeweils einen Block, der auf dem Startblock G aufbaut. Beide Blöcke zählen gleich viel Arbeit. C bekommt erst B2, dann A1. Die Nummer zählt nur die Funde: B2 wurde als Zweiter gefunden. Bei gleich viel Arbeit behält ein Rechner die Kette, die er zuerst kannte. Der letzte Block einer Kette ist ihre Spitze.',
       question: 'Welcher Block bleibt nach beiden Zustellungen für C an der Spitze?',
       options: ['B2', 'A1'],
       why: 'C hat B2 zuerst gesehen. A1 bringt nicht mehr Arbeit als B2. Deshalb bleibt C bei B2. A kann zur selben Zeit noch A1 bevorzugen.',
@@ -69,7 +69,7 @@ export const catalog = {
     },
     power: {
       name: 'Rechenleistung', title: 'Was passiert, wenn die Hälfte der Mining-Leistung ausfällt?',
-      intro: 'Das Netzwerk findet im Mittel alle zehn Minuten einen Block. Die Zahl der Versuche pro Sekunde halbiert sich. Die Schwierigkeit ist noch unverändert.',
+      intro: 'Das Netzwerk findet im Mittel alle zehn Minuten einen Block. Die Zahl der Versuche pro Sekunde (Hashrate) halbiert sich. Die Schwierigkeit legt fest, wie selten ein Treffer ist. Sie ist noch unverändert.',
       question: 'Wie lange warten wir im Mittel auf den nächsten Block?',
       options: ['10 Minuten', '20 Minuten'],
       why: 'Jeder Versuch hat dieselbe Chance wie zuvor. Halb so viele Versuche pro Sekunde verdoppeln die erwartete Wartezeit. Ein einzelner Block kann viel früher oder später kommen.',
@@ -77,10 +77,10 @@ export const catalog = {
     },
     halving: {
       name: 'Halving', title: 'Was halbiert sich beim Bitcoin-Halving?',
-      intro: 'Ein Miner erhält 8 neue Münzen und 2 weitere als Gebühren. Im nächsten Block halbiert sich die Menge neuer Münzen. Die Gebühren bleiben gleich. Die Beträge sind Beispiele.',
+      intro: 'Ein Miner erhält 8 neue Münzen und 2 weitere als Gebühren. Dann kommt ein Halving: Im nächsten Block gibt es nur noch halb so viele neue Münzen. Die Gebühren bleiben gleich. Die Beträge sind Beispiele.',
       question: 'Wie viele Münzen erhält der Miner im nächsten Block insgesamt?',
       options: ['6 Münzen', '5 Münzen'],
-      why: 'Statt 8 neuer Münzen gibt es nur noch 4. Mit 2 Münzen Gebühren sinkt der Ertrag von 10 auf 6. Die Regel bestimmt nicht, was Käufer zahlen. Ein Preisanstieg ist nicht garantiert.',
+      why: 'Statt 8 neuer Münzen gibt es nur noch 4. Mit 2 Münzen Gebühren sinkt der Ertrag von 10 auf 6. Bei Bitcoin passiert das alle 210.000 Blöcke, etwa alle vier Jahre. Die Regel bestimmt nur die Menge neuer Münzen, nicht ihren Preis. Ein Preisanstieg ist nicht garantiert.',
       transfer: 'Setze die Gebühren auf null. Wann halbiert sich auch der gesamte Ertrag?'
     },
     challenge: { title: 'Vier Vorhersagen', intro: 'Alle bekommen dieselben vier Situationen. Wähle jeweils eine Antwort. Vergleicht eure Begründungen nach der letzten Wahl. Ohne Zeitlimit und Konto.' },

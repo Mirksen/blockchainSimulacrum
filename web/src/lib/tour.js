@@ -30,8 +30,8 @@ export const STOPS = Object.freeze([
     id: 'next',
     title: { get plain() { return t('The draw'); }, get technical() { return t('The next block'); } },
     text: {
-      get plain() { return t('Miners compete to write the next block. The first to find a match earns the reward. Choose Start demo to run your first draw.'); },
-      get technical() { return t('The candidate block and its mining race. Choose Start demo to mine block #1.'); }
+      get plain() { return t('Miners compete to write the next block. The first to find a match earns the reward. The large button starts a draw.'); },
+      get technical() { return t('The candidate block and its mining race. The large button starts the race.'); }
     }
   },
   {

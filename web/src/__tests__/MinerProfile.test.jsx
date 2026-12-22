@@ -75,7 +75,7 @@ describe('MinerProfile', () => {
     await screen.findByRole('region', { name: 'Rounds' });
     expect(vi.mocked(getMiner).mock.calls[0][0]).toBe(NAME);
     expect(screen.getByRole('heading', { name: NAME })).toBeTruthy();
-    expect(stat('Rank · last 144 blocks')).toBe('#4');
+    expect(stat('Rank · last 144 Bitcoin blocks')).toBe('#4');
     expect(stat('Rank · all time')).toBe('#12');
     expect(stat('Rounds')).toBe('2');
     expect(stat('Blocks sent')).toBe('1,237');
@@ -131,14 +131,14 @@ describe('MinerProfile', () => {
       .className).toBe('miner-profile-verify-ok');
     fireEvent.click(screen.getByRole('button', { name: 'Verify the block of round 900010' }));
     expect(verify.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByText('Verification failed. The hash or miner commitment does not match.').className).toBe('miner-profile-verify-bad');
+    expect(screen.getByText('Check failed. The hash is different, or the block is not tied to this name and round.').className).toBe('miner-profile-verify-bad');
   });
 
   it('shows a dash for a rank the name does not hold, and marks the visitor\'s own name', async () => {
     vi.mocked(getMiner).mockResolvedValue({ ...PROFILE, rank: { window: null, allTime: 12 } });
     render(<MinerProfile name={NAME} ownName={NAME} />);
     await screen.findByRole('region', { name: 'Rounds' });
-    expect(stat('Rank · last 144 blocks')).toBe('—');
+    expect(stat('Rank · last 144 Bitcoin blocks')).toBe('—');
     expect(screen.getByText('you').className).toBe('miner-profile-you');
   });
 

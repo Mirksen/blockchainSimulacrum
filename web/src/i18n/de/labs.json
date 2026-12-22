@@ -162,7 +162,7 @@
   "Your proof-of-work searches": "Deine Suchläufe für den Proof of Work",
   "Recorded searches use the same message {message} and start at nonce {nonce}.": "Alle aufgezeichneten Suchläufe verwenden dieselbe Nachricht {message} und starten mit Nonce {nonce}.",
   "Successful searches in this experiment": "Erfolgreiche Suchläufe in diesem Experiment",
-  "Target": "Ziel",
+  "Target": "Zielwert",
   "Winning nonce": "Passende Nonce",
   "One zero": "Eine Null",
   "Two zeros": "Zwei Nullen",

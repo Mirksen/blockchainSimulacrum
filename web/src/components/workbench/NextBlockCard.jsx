@@ -232,9 +232,9 @@ export function NextBlockCard({
       {isRepair
         ? <RepairBody repair={repair} difficulty={difficulty} target={target} onRemine={onRemine} coach={coach} />
         : isMining
-          ? <LiveRace showDetails={!panorama || detailsOpen} miners={miners} race={race} index={index} difficulty={difficulty} target={target} backedMiner={backedMiner} coach={coach}
+          ? <LiveRace showDetails={!panorama || detailsOpen} miners={miners} race={race} index={index} difficulty={difficulty} bits={nextBlock?.bits} target={target} backedMiner={backedMiner} coach={coach}
             onShare={onShare} onOpenMiner={onOpenMiner} open={liveOpen} setOpen={setLiveOpen} wall={wall} setWall={setWall} />
-          : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
+          : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty} bits={nextBlock?.bits}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
             onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
       {creating && onCreateMiner && (
@@ -292,7 +292,7 @@ function MinerNameField({ miner, onRename, onDone }) {
   );
 }
 
-function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onRenameMiner, onShare, onOpenMiner, perMiner }) {
+function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bits, backedMiner, onBack, coach, isFresh, onRenameMiner, onShare, onOpenMiner, perMiner }) {
   // The miner whose editor is open, by its position: a rename keeps the editor on it.
   const [editing, setEditing] = useState(null);
   const editable = Boolean(onRenameMiner || onShare || onOpenMiner);
@@ -356,7 +356,7 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
                 </div>
               </div>
               {open && (
-                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={perMiner?.[miner.name]} difficulty={d} onShare={onShare}
+                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={perMiner?.[miner.name]} difficulty={d} bits={bits} onShare={onShare}
                   onOpenDetails={onOpenMiner} onClose={() => setEditing(null)}>
                   {onRenameMiner && <MinerNameField key={miner.name} miner={miner} onRename={onRenameMiner} onDone={() => setEditing(null)} />}
                 </MinerPopover></Suspense>
@@ -397,14 +397,14 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
 
 // `open` (the miner whose popover is open) and `wall` live in the card, so they stay through
 // the blocks of an Auto-mine run, when each new race mounts LiveRace again.
-function LiveRace({ showDetails, miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, open, setOpen, wall, setWall }) {
+function LiveRace({ showDetails, miners, race, index, difficulty, bits, target, backedMiner, coach, onShare, onOpenMiner, open, setOpen, wall, setWall }) {
   const targetSeconds = race?.targetSeconds;
   const elapsed = race?.elapsedMs ?? 0;
   const goal = locale() === 'de' ? String(targetSeconds).replace('.', ',') : targetSeconds;
   const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
   return (
     <div className="next-block-body" data-round="live">
-      {showDetails && <div className="next-block-summary">{t('Live round #{index}: the first hash that starts with {target} wins · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>}
+      {showDetails && <div className="next-block-summary">{t('Live round #{index}: the first hash not above the target wins. It starts with at least {target} · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>}
       {/* While a race runs, the "watch the race" step points at the lanes, not at the disabled button. */}
       <CoachMark target="workbench.mine" coach={coach} className="next-block-coach-block">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
@@ -415,7 +415,7 @@ function LiveRace({ showDetails, miners, race, index, difficulty, target, backed
                 backed={backedMiner === miner.name} open={open === miner.name}
                 onOpen={onShare || onOpenMiner ? () => setOpen(current => (current === miner.name ? null : miner.name)) : undefined} />
               {open === miner.name && (
-                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={race?.perMiner?.[miner.name]} difficulty={difficulty}
+                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={race?.perMiner?.[miner.name]} difficulty={difficulty} bits={bits}
                   onShare={onShare} onOpenDetails={onOpenMiner} onClose={() => setOpen(null)} /></Suspense>
               )}
             </div>
@@ -445,7 +445,7 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
   return (
     <div className="next-block-body" data-round="repair">
       <div className="next-block-repair-head"><span><b>{t('Repair first')}</b> · {repair?.undoOnly ? t('undo the edit') : t('re-mine in order')}</span>
-        {order.length > 0 && (
+        {order.length > 0 && !repair.undoOnly && (
           <span className="next-block-order" aria-label={t('Re-mine order, {done} of {total} done', { done, total: order.length })} {...hint('next.repair-order')}>
             {order.map((blockIndex, i) => (
               <span key={blockIndex} className="next-block-order-item">
@@ -474,9 +474,9 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
             <small>{t('Finds a new nonce so the hash of #{next} starts with {target} again.', { next, target })}{then}</small>
           </div>
         </CoachMark>}
-      <div className="next-block-foot">
+      {!repair?.undoOnly && <div className="next-block-foot">
         <span>{t('Each re-mine is a full race at difficulty {difficulty}.', { difficulty })}</span>
-      </div>
+      </div>}
     </div>
   );
 }

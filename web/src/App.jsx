@@ -181,7 +181,9 @@ function App() {
   const { blocks, participants, balances, memPool, difficulty, halvingInterval, targetSeconds, run, progress: raceProgress,
     settings, luck, raceWinner, describeTx, saveState } = snapshot;
   const busy = run.kind !== 'idle';
-  const { nextBlock, chainValid, previewTransaction } = snapshot;
+  const { nextBlock, chainValid, blockStatus, previewTransaction } = snapshot;
+  // A payment is confirmed only when its block and every block before it are valid.
+  const validUpTo = index => blockStatus.slice(0, index + 1).every(check => check.status === 'valid');
   const active = missions.activeStep(progress);
   const activeMission = active?.mission;
   const firstPayment = activeMission?.id === 'send-first-coin';
@@ -478,16 +480,16 @@ function App() {
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
         {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
           onClose={() => setPendingTx(null)} coinName={coinName} />}
-        {blockTx && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex}
+        {blockTx && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={validUpTo(blockTx.blockIndex)}
           onClose={() => setBlockTx(null)} coinName={coinName} />}
       </Suspense>
       {wallet && <Suspense fallback={<p role="status">{t('Loading wallet details…')}</p>}><ParticipantDetailsModal participant={wallet}
-        balance={balances.find(b => b.name === wallet.name)} blocks={blocks} describeTx={describeTx} onClose={() => setWalletDetails(null)}
+        balance={balances.find(b => b.name === wallet.name)} blocks={blocks} validUpTo={validUpTo} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
         onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
       {atDesk && drawerMiner && <Suspense fallback={null}><MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
-        progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} isMining={busy} winner={raceWinner} luck={luck}
+        progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} bits={nextBlock.bits} isMining={busy} winner={raceWinner} luck={luck}
         slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
         onOpenForkLab={() => { openMiner(null); navigate('chain-lab', 'fork'); }} /></Suspense>}
     </div>
