@@ -1,38 +1,27 @@
 import { t } from '../../i18n.js';
 import { shortHash as short } from '../../lib/shortHash';
-import { useState } from 'react';
-import SealDisc from '../SealDisc';
-import block from './block.webp';
-import layers from './layers.webp';
-import './SealChain.css';
+import { StageBlock } from '../Stage';
+import { CONDITION } from './condition';
 
-const views = { Blocks: () => t('Blocks'), Layers: () => t('Layers'), Prints: () => t('Prints') };
 
+// The three pages as linked blocks. A page whose text changed lifts its stored seal;
+// an outdated copy of the previous seal cuts the link instead.
 export function SealChain({ replay, checks }) {
-  const [view, setView] = useState('Blocks');
   const { shown, repair } = replay;
   return <section className="seal-chain" aria-label={t('Page seals')}>
-    <div className="seal-views" role="group" aria-label={t('View seals')}>
-      {Object.keys(views).map(name => <button type="button" className="btn" key={name}
-        aria-pressed={name === view} onClick={() => setView(name)}>{views[name]()}</button>)}
-    </div>
-    <ol className="seal-strip" data-view={view}>
+    <ol className="stage-trace">
       {shown.map((page, i) => {
         const state = checks[i].status;
         const oldLink = i > 0 && page.previous !== shown[i - 1].seal;
         const caption = oldLink ? t('Old link') : state === 'broken' ? t('Seal no longer fits')
           : state === 'built-on-broken' ? t('Earlier page broken')
-            : repair?.hashes[i] ? t('Re-sealed') : t('Fits');
-        return <li key={i} data-state={state}>
-          <b>{t('Page')} {i + 1}</b>
-          <div className="seal-model" aria-hidden="true">
-            {view !== 'Prints' && <img alt="" src={view === 'Layers' ? layers : block} />}
-            <div className="seal-stamp"><SealDisc hash={page.seal}/></div>
-          </div>
-          <span className="seal-text" dir="auto">{page.text}</span>
-          <code title={page.seal}>{short(page.seal)}</code>
-          <span className="seal-caption">{caption}</span>
-          {i > 0 && <span className={oldLink ? 'seal-link is-old' : 'seal-link'} aria-hidden="true">{oldLink ? '×' : '→'}</span>}
+            : repair?.hashes[i] ? t('Re-sealed') : t('Seal fits');
+        return <li key={i} data-state={CONDITION[state]} data-seal={page.seal}>
+          {i > 0 && <span className="stage-link" data-broken={oldLink} aria-hidden="true" />}
+          <span className="stage-model" aria-hidden="true">
+            <StageBlock hash={page.seal} lifted={state === 'broken' && !oldLink}>{t('Page')} {i + 1}</StageBlock>
+          </span>
+          <span className="stage-caption"><span className="card-kit-sr">{t('Page')} {i + 1}: </span>{caption}</span>
         </li>;
       })}
     </ol>

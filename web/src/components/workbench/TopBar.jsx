@@ -52,13 +52,15 @@ function plainClick(event) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
+// The page challenge belongs to Basics, so its tab stays marked there.
 function NavLinks({ view, onSelect, className }) {
+  const tab = view === 'page-challenge' ? 'basics' : view;
   return (
     <ul className={className}>
       {VIEWS.map(item => (
         <li key={item.id}>
-          <a href={item.href} className={item.id === view ? 'is-current' : undefined} {...hint(`nav.${item.id}`)}
-            aria-current={item.id === view ? 'page' : undefined}
+          <a href={item.href} className={item.id === tab ? 'is-current' : undefined} {...hint(`nav.${item.id}`)}
+            aria-current={item.id === tab ? (tab === view ? 'page' : 'true') : undefined}
             onClick={event => { if (!plainClick(event)) return; event.preventDefault(); onSelect(item.id); }}>
             {item.label()}
           </a>

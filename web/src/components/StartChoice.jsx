@@ -3,7 +3,12 @@ import { telemetry } from '../lib/telemetry';
 import { useId } from 'react';
 import { BlockModel } from './workbench/BlockModel';
 import { locale, t } from '../i18n.js';
+import SealDisc from './SealDisc';
+import { StageHead } from './Stage';
 import './StartChoice.css';
+
+// SHA-256 of the text "Hello": the fingerprint the second Basics scene opens with.
+const HELLO = '185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969';
 
 // The Starting point question (lib/startChoice.js). Rendered as the main content of the
 // `start` view, not as a dialog: it takes no focus and traps nothing, so the top bar
@@ -22,26 +27,37 @@ function ChoiceArrow() {
   </svg>;
 }
 
+// One coin and its copy: the problem the first scene starts with.
+function CoinCopies() {
+  return <svg className="start-choice-coins" viewBox="0 0 150 100">
+    {[[96, 'is-copy'], [54, '']].map(([x, look]) => <g key={x} className={look} transform={`translate(${x} 50)`}>
+      <circle r="40" className="basics-icon-coin" /><circle r="30" className="basics-icon-coin-ring" />
+      <path d="M-9-7 0-14v28m-9 0H9" className="basics-icon-coin-value" />
+    </g>)}
+  </svg>;
+}
+
 export function StartChoice({ current = null, onChoose, resume, onResume }) {
   const titleId = useId();
   const choices = [
     {
-      id: 'new', title: t('Bitcoin is new to me'),
+      id: 'new', title: t('Bitcoin is new to me'), picture: <CoinCopies />,
       text: t('Start with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.')
     },
     {
-      id: 'hash', title: t('I know what a hash is'),
+      id: 'hash', title: t('I know what a hash is'), picture: <SealDisc hash={HELLO} />,
       text: t('Start with the copy problem, then skip the two fingerprint exercises.')
     },
     {
-      id: 'play', title: t('Just let me play'),
+      id: 'play', title: t('Just let me play'), picture: <span className="start-choice-model"><BlockModel /></span>,
       text: t('Mine blocks and send coins in Panorama without mission guidance.')
     }
   ];
   return (
-    <section className="start-choice" aria-labelledby={titleId}>
-      <div className="start-choice-paths">
-        <h2 id={titleId} className="start-choice-heading">{t('Where do you want to start?')}</h2>
+    <section className="start-choice stage-view" aria-labelledby={titleId}>
+      <div className="stage">
+        <StageHead id={titleId} title={<span className="start-choice-heading">{t('Where do you want to start?')}</span>}
+          lead={t('To choose again, open Starting point in the menu.')} />
         {resume && <button type="button" className="start-choice-option is-primary start-resume" {...hint('lesson.resume')} onClick={() => {
           void telemetry.track('start_chosen', { choice: 'resume' });
           onResume();
@@ -54,32 +70,26 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
             <li key={choice.id}>
               <button type="button" className={`start-choice-option${!resume && choice.id === 'new' ? ' is-primary' : ''}`}
                 aria-current={current === choice.id ? 'true' : undefined} onClick={() => onChoose?.(choice.id)}>
-                <span>
-                  <span className="start-choice-title">
-                    {choice.title}
-                    {current === choice.id && <>{' '}<span className="start-choice-current">{t('current')}</span></>}
-                  </span>
-                  <span className="start-choice-text">{choice.text}</span>
+                <span className="start-choice-picture" aria-hidden="true">{choice.picture}</span>
+                <span className="start-choice-title">
+                  {choice.title}
+                  {current === choice.id && <>{' '}<span className="start-choice-current">{t('current')}</span></>}
                 </span>
+                <span className="start-choice-text">{choice.text}</span>
                 <ChoiceArrow />
               </button>
             </li>
           ))}
         </ul>
       </div>
-      <a className="start-panorama" href="#/panorama">
-        <span className="start-panorama-model" aria-hidden="true"><BlockModel /></span>
-        <span><strong>{t('Open Panorama')}</strong> <span className="start-choice-text">{t('Watch a blockchain grow live →')}</span></span>
-      </a>
-      <div className="start-choice-footer">
-        <details className="start-questions">
-          <summary {...hint('lesson.questions')}>{t('Try a question')}</summary>
-          {QUESTIONS.map(([view, lesson, title]) => <a key={lesson} href={`#/${view}/${lesson}`}
-            onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title()}</a>)}
-        </details>
-        <span className="start-lessons"><a href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>{t('Bitcoin experiments')}</a></span>
-        <p className="start-choice-foot">{t('To choose again, open Starting point in the menu.')}</p>
-      </div>
+      <section className="stage-card start-questions" aria-labelledby={`${titleId}-questions`}>
+        <h3 id={`${titleId}-questions`}><span {...hint('lesson.questions')}>{t('Try a question')}</span></h3>
+        <ul>
+          {QUESTIONS.map(([view, lesson, title]) => <li key={lesson}><a className="btn btn-default" href={`#/${view}/${lesson}`}
+            onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title()}</a></li>)}
+          <li className="start-lessons"><a href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>{t('Bitcoin experiments')}</a></li>
+        </ul>
+      </section>
     </section>
   );
 }

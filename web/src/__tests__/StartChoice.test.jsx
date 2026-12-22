@@ -5,24 +5,32 @@ import { StartChoice } from '../components/StartChoice';
 
 afterEach(cleanup);
 
-const options = () => within(screen.getByRole('list')).getAllByRole('button');
+const options = () => within(screen.getAllByRole('list')[0]).getAllByRole('button');
 
 describe('StartChoice', () => {
-  it('links to Panorama with an unsealed, idle block and keeps the link usable while it loads', async () => {
+  it('gives each choice its picture and shows an unsealed, idle block for Panorama', async () => {
     render(<StartChoice />);
-    const link = screen.getByRole('link', { name: /^Open Panorama Watch a blockchain grow live/ });
-    expect(link.getAttribute('href')).toBe('#/panorama');
-    link.focus();
-    await waitFor(() => expect(link.querySelector('.block-assembly .block-lid')).toBeTruthy());
-    expect(link.querySelector('.block-stamp, .block-display')).toBeNull();
-    expect(document.activeElement).toBe(link);
+    const [coin, hash, play] = options();
+    expect(coin.querySelector('.start-choice-coins')).toBeTruthy();
+    expect(hash.querySelector('.seal-disc')).toBeTruthy();
+    await waitFor(() => expect(play.querySelector('.block-assembly .block-lid')).toBeTruthy());
+    expect(play.querySelector('.block-stamp, .block-display')).toBeNull();
+    expect([...document.querySelectorAll('.start-choice-picture')].every(picture => picture.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
+  it('lists the questions as plain links', () => {
+    render(<StartChoice />);
+    const questions = within(screen.getByRole('region', { name: 'Try a question' })).getAllByRole('link');
+    expect(questions.map(link => link.getAttribute('href'))).toEqual([
+      '#/basics/copy-problem', '#/chain-lab/repair', '#/chain-lab/nodes', '#/chain-lab/confirmations', '/lessons/'
+    ]);
   });
 
   it('asks one question with three choices, each with a title and one line', () => {
     render(<StartChoice onChoose={() => {}} />);
     expect(screen.getByRole('region', { name: 'Where do you want to start?' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Where do you want to start?' })).toBeTruthy();
-    expect(options().map(button => button.textContent)).toEqual([
+    expect(options().map(button => button.querySelector('.start-choice-title').textContent + button.querySelector('.start-choice-text').textContent)).toEqual([
       'Bitcoin is new to meStart with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.',
       'I know what a hash isStart with the copy problem, then skip the two fingerprint exercises.',
       'Just let me playMine blocks and send coins in Panorama without mission guidance.'

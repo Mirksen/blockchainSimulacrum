@@ -1,141 +1,110 @@
-.pool-panel {
-  container: pool / inline-size;
-  line-height: 1.55;
-}
-.pool-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
-.pool-panel-header p { margin-top: var(--s-2); max-width: 64ch; color: var(--text-2); }
-.pool-panel-header > .btn { flex: none; min-height: 40px; border-color: var(--line-3); }
-.pool-panel-personal { margin-top: var(--s-2); font-size: 13px; overflow-wrap: anywhere; }
-:is(.pool-panel-personal, .pool-panel-record, .pool-panel-board, .pool-panel-stats) a {
-  color: var(--blue); text-underline-offset: 3px; text-decoration-color: var(--blue-line);
-}
-:is(.pool-panel-personal, .pool-panel-record, .pool-panel-board, .pool-panel-stats) a:hover { text-decoration-color: currentColor; }
-:is(.pool-panel-record, .pool-panel-board, .pool-panel-explainer) code { font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
-.pool-panel-zero { color: var(--proof-color); font-weight: 700; }
+/* Leaderboard and miner profile (PoolPanel.jsx, MinerProfile.jsx, RoundHistory.jsx) on the stage frame. */
+.pool-panel a:not(.btn) { color: var(--blue); text-underline-offset: 3px; text-decoration-color: var(--blue-line); }
+.pool-panel a:not(.btn):hover { text-decoration-color: currentColor; }
+.pool-panel-zero, .miner-profile-zero { color: var(--proof-color); font-weight: 700; }
+.pool-panel p { margin: 0; }
+.pool-panel :is(.pool-panel-help, .miner-profile-help) { font-size: 14px; color: var(--text-2); }
+.pool-panel-sr, .miner-profile-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* The seal and the full print belong to the same retained all-time row. */
-.pool-panel-record {
-  display: grid; align-items: center;
-  grid-template: "seal rank zeros" "seal name zeros" "seal hash hash" / 88px minmax(0, 1fr) auto;
-  gap: var(--s-1) var(--s-5); margin-top: var(--s-5); padding: var(--s-5);
-  background: radial-gradient(ellipse at left, var(--lamp-floor), transparent 70%), var(--bg-2);
-  border: 1px solid var(--line); border-radius: 16px;
+/* ---------- on the stage: one seal, whose it is, and the whole hash ---------- */
+.pool-panel-record, .miner-profile-best {
+  display: flex; align-items: center; justify-content: center; gap: 20px clamp(24px, 5cqi, 72px); width: min(100%, 1240px); margin: auto;
 }
-.pool-panel-record-seal { grid-area: seal; font-size: 48px; }
-.pool-panel-record h3 { grid-area: rank; font-size: 13px; color: var(--text-2); }
-.pool-panel-record-name { grid-area: name; font: 600 24px/1.25 var(--ui); letter-spacing: -.035em; overflow-wrap: anywhere; }
-.pool-panel-record-zeros { grid-area: zeros; justify-self: end; color: var(--text-2); }
-.pool-panel-record-zeros strong { font: 600 24px var(--mono); color: var(--proof-color); }
-.pool-panel-record > code { grid-area: hash; margin-top: var(--s-1); font-size: 15px; }
+.pool-panel-record-seal, .miner-profile-seal { flex: none; width: clamp(130px, min(26cqi, 34vh), 400px); font-size: 90px; }
+.pool-panel-record-seal.is-empty { display: block; aspect-ratio: 1; border: 2px dashed var(--line-3); border-radius: 50%; }
+.pool-panel-record-facts, .miner-profile-facts { flex: 0 1 auto; display: grid; justify-items: start; gap: 6px; min-width: 0; max-width: 720px; }
+.stage-view :is(.pool-panel-record, .miner-profile-best) h3 { margin: 0; color: var(--text-2); font: 600 15px/1.4 var(--ui); }
+.pool-panel-record-name { font: 650 clamp(28px, 4cqi, 54px)/1.1 var(--ui); letter-spacing: -.05em; }
+.pool-panel .pool-panel-record-name a { color: var(--text); text-decoration-color: var(--line-3); text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.pool-panel-record-zeros { color: var(--text-2); font-size: 18px; }
+.pool-panel-record-zeros strong { font: 650 28px/1.3 var(--mono); color: var(--proof-color); }
+.miner-profile-zeros { font: 650 clamp(28px, 4cqi, 54px)/1.1 var(--ui); letter-spacing: -.05em; }
+.stage-view :is(.pool-panel-record, .miner-profile-best) code { font: 500 clamp(15px, 1.5cqi, 21px)/1.55 var(--mono); color: var(--text-2); max-width: 32ch; overflow-wrap: anywhere; }
+.pool-panel-personal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 
-.pool-panel-board, .pool-panel-mine-title { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
-.pool-panel-record + .pool-panel-board { border: 0; padding-top: 0; }
-.pool-panel-board h3, .pool-panel-mine-title { margin-bottom: var(--s-2); font-size: 18px; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.pool-panel-help, .pool-panel-board > p { font-size: 13px; color: var(--text-2); }
-.pool-panel-board > .pool-panel-board-note { font-weight: 600; color: var(--red); }
-.pool-panel-genesis { margin-top: var(--s-3); }
-.pool-panel-table { position: relative; margin-top: var(--s-3); font-variant-numeric: tabular-nums; }
-.pool-panel-table table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
-.pool-panel-table :is(th, td) {
-  padding: var(--s-2); text-align: left; vertical-align: middle; overflow-wrap: anywhere;
-  border-bottom: 1px solid var(--line);
-}
-.pool-panel-table th { font-size: 12px; font-weight: 500; color: var(--text-2); }
+/* ---------- mining card: name and button, then what the search does ---------- */
+.stage-card.pool-panel-mine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px 36px; }
+.pool-panel-mine-act, .pool-panel-mine-run { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.pool-panel-join { display: flex; align-items: end; gap: 12px; }
+.pool-panel-name { flex: 1; display: grid; gap: 6px; min-width: 0; }
+.stage-view .pool-panel-name input { min-height: 48px; font-weight: 600; font-size: 18px; }
+.pool-panel-name input:disabled { color: var(--text-2); }
+.pool-panel-join > .btn { min-width: 144px; min-height: 48px; }
+.pool-panel-join > .btn-negative { color: var(--on-accent); }
+.pool-panel .pool-panel-error { color: var(--red); font-weight: 600; }
+.pool-panel .pool-panel-status { min-height: 1.5em; color: var(--text); font-weight: 600; }
+.pool-panel .pool-panel-status-problem { color: var(--red); }
+.pool-panel-stats { display: grid; grid-template-columns: repeat(5, minmax(0, auto)); justify-content: space-between; gap: 12px 20px; margin: 0; }
+.pool-panel-stats dt, .miner-profile-stats dt { font-size: 14px; color: var(--text-2); }
+.pool-panel-stats dd, .miner-profile-stats dd { margin: 2px 0 0; font: 600 20px/1.3 var(--mono); }
+
+/* ---------- boards ---------- */
+.stage-cards.pool-panel-boards { grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); align-items: start; }
+.pool-panel-rounds { grid-column: 1 / -1; }
+.pool-panel .pool-panel-board-note { font-weight: 600; color: var(--red); }
+.pool-panel-more { align-self: center; }
+.pool-panel-table, .miner-profile-table { container: board / inline-size; position: relative; min-width: 0; }
+.pool-panel-table table, .miner-profile-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+:is(.pool-panel-table, .miner-profile-table) :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+/* Only a name gives way; heads, values and Verify keep their words whole. */
+:is(.pool-panel-table, .miner-profile-table) th, .pool-panel-entry > td, .pool-panel-finished > td, .pool-panel .miner-profile-check { white-space: nowrap; }
+.pool-panel-table .pool-panel-cell-name { white-space: normal; overflow-wrap: anywhere; }
+:is(.pool-panel-table, .miner-profile-table) tr > :first-child { padding-left: 0; }
+:is(.pool-panel-table, .miner-profile-table) tr > :last-child { padding-right: 0; }
+:is(.pool-panel-table, .miner-profile-table) th { font: 600 14px/1.4 var(--ui); color: var(--text-2); }
 .pool-panel-table :is(th, td):nth-child(n+4) { text-align: right; }
-.pool-panel-standings th:first-child { width: 60px; }
-.pool-panel-standings th:nth-child(3) { width: 22%; }
-.pool-panel-standings th:nth-child(4) { width: 10%; }
-.pool-panel-standings th:nth-child(5), .pool-panel-standings th:nth-child(6) { width: 14%; }
-.pool-panel-standings th:last-child { width: 96px; }
-.pool-panel-cell-label { display: none; }
-.pool-panel-cell-rank { color: var(--text-2); font-family: var(--mono); }
+.pool-panel-table code { font-size: 14px; white-space: nowrap; }
+.pool-panel-cell-label, .miner-profile-cell-label { display: none; color: var(--text-2); font: 500 14px/1.4 var(--ui); }
+.pool-panel-cell-rank { white-space: nowrap; color: var(--text-2); font-family: var(--mono); }
 .pool-panel-entry:first-child .pool-panel-cell-rank { color: var(--proof-color); font-weight: 700; }
 .pool-panel-cell-name { font-weight: 600; }
-.pool-panel-finished td { padding-block: var(--s-3); }
-.pool-panel-table tbody tr:focus-within { background: var(--panel-2); }
-.pool-panel-table .pool-panel-verify-btn { min-height: 36px; padding: 6px 12px; font-size: 13px; border-color: var(--line-3); }
-.pool-panel-table .pool-panel-verify-btn[aria-expanded="true"] { background: var(--blue-bg); border-color: var(--blue-line); }
-.pool-panel-verify-row td { background: var(--panel-2); }
-.pool-panel-verify { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); font-size: 13px; }
-.pool-panel-verify summary { cursor: pointer; color: var(--blue); padding-block: var(--s-2); }
-.pool-panel-verify .pool-panel-preimage { display: block; color: var(--text); margin-bottom: var(--s-2); }
-.pool-panel-verify-ok { color: var(--green); font-weight: 600; }
-.pool-panel-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-/* Align the action with the field, independent of help and error text. */
-.pool-panel-join {
-  display: grid; grid-template-columns: minmax(0, 460px) auto; justify-content: start;
-  gap: var(--s-2) var(--s-3); margin-top: var(--s-4);
-}
-.pool-panel-name { display: grid; grid-row: 1 / 4; grid-template-rows: subgrid; min-width: 0; }
-.pool-panel-name label { font-weight: 600; }
-.pool-panel-name input {
-  width: 100%; min-width: 0; min-height: 44px; padding: var(--s-2) var(--s-3);
-  color: var(--text); background: var(--bg-2); border: 1px solid var(--line-3);
-  border-radius: var(--r-lg); font: 16px var(--ui);
-}
-.pool-panel-name input[aria-invalid="true"] { border-color: var(--red); }
-.pool-panel-name input:disabled { color: var(--text-2); }
-.pool-panel-join > .btn { grid-area: 2 / 2; min-width: 144px; min-height: 44px; }
-.pool-panel-join > .btn-negative { color: var(--on-accent); }
-.pool-panel-error { font-size: 13px; color: var(--red); }
-.pool-panel-status { margin-block: var(--s-4) var(--s-3); font-weight: 600; overflow-wrap: anywhere; }
-.pool-panel-status-problem { color: var(--red); }
-.pool-panel-stats {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4);
-  padding-block: var(--s-4); border-block: 1px solid var(--line);
-}
-.pool-panel-stats dt { font-size: 12px; color: var(--text-2); }
-.pool-panel-stats dd { margin-top: var(--s-1); font: 600 16px/1.3 var(--mono); overflow-wrap: anywhere; }
-.pool-panel-explainer { margin-top: var(--s-5); max-width: 84ch; padding-left: var(--s-5); font-size: 13px; color: var(--text-2); }
-.pool-panel-explainer li + li { margin-top: var(--s-2); }
+.pool-panel .pool-panel-table .pool-panel-cell-name a { color: var(--text); }
+.pool-panel-entry[data-own] { background: var(--blue-bg); }
+.pool-panel-finished td { padding-block: 10px; }
+.pool-panel .stage-card :is(.pool-panel-verify-btn, .miner-profile-verify-btn) { min-height: 40px; padding: 6px 0 6px 12px; border-color: transparent; background: none; color: var(--blue); font-size: 14px; }
+.pool-panel .stage-card :is(.pool-panel-verify-btn, .miner-profile-verify-btn):is(:hover, [aria-expanded="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+:is(.pool-panel-verify-row, .miner-profile-verify-row) td { background: var(--panel-2); }
+.pool-panel-table .pool-panel-verify-row > td, .miner-profile-table .miner-profile-verify-row > td { padding: 12px 14px; text-align: left; }
+.pool-panel-verify, .miner-profile-verify { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; }
+.pool-panel :is(.pool-panel-preimage, .miner-profile-preimage) { display: block; color: var(--text); white-space: normal; }
+.pool-panel-verify summary { padding-block: 8px; color: var(--blue); }
+.pool-panel .stage-card :is(.pool-panel-verify-ok, .miner-profile-verify-ok) { color: var(--green); font-weight: 600; }
+.pool-panel .stage-card .miner-profile-verify-bad { color: var(--red); font-weight: 600; }
+.pool-panel-explainer ul { max-width: 100ch; margin: 10px 0 0; padding-left: 20px; }
+.pool-panel-explainer li + li { margin-top: 8px; }
 
 /* Keep table semantics and all values as each row becomes a labelled grid. */
-@container pool (max-width: 680px) {
-  .pool-panel-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container board (max-width: 550px) {
   .pool-panel-table table, .pool-panel-table tbody { display: block; }
   .pool-panel-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .pool-panel-entry, .pool-panel-finished {
-    display: grid; align-items: center; gap: var(--s-2); padding-block: var(--s-3); border-bottom: 1px solid var(--line);
-  }
-  .pool-panel-entry {
-    grid-template: "rank name name name check" "hash hash zeros difficulty blocks"
-      / auto minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1fr) minmax(76px, 1fr);
-  }
-  .pool-panel-finished {
-    grid-template: "round name name" "hash zeros blocks" / minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .pool-panel-table :is(.pool-panel-entry, .pool-panel-finished) > td {
-    min-width: 0; padding: 0; border: 0; text-align: left;
-  }
-  .pool-panel-cell-rank { grid-area: rank; }
+  .pool-panel-entry, .pool-panel-finished { display: grid; align-items: center; gap: 2px 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+  .pool-panel-entry { grid-template: "rank name check" auto "rank hash zeros" auto "rank difficulty blocks" auto / 3ch minmax(0, 1fr) auto; }
+  .pool-panel-entry[data-own] { margin-inline: -8px; padding-inline: 8px; border-radius: 12px; }
+  .pool-panel-finished { grid-template: "name round" "hash zeros" "blocks blocks" / minmax(0, 1fr) auto; }
+  .pool-panel-table :is(.pool-panel-entry, .pool-panel-finished) > td { min-width: 0; padding: 0; border: 0; text-align: left; }
+  .pool-panel-cell-rank { grid-area: rank; align-self: start; padding-top: 10px !important; }
   .pool-panel-cell-round { grid-area: round; }
-  .pool-panel-cell-name { grid-area: name; }
+  .pool-panel-cell-name { grid-area: name; font-size: 16px; }
   .pool-panel-cell-hash { grid-area: hash; }
-  .pool-panel-cell-zeros { grid-area: zeros; }
+  .pool-panel-cell-zeros { grid-area: zeros; justify-self: end; }
   .pool-panel-cell-difficulty { grid-area: difficulty; }
   .pool-panel-cell-blocks { grid-area: blocks; }
+  .pool-panel-entry .pool-panel-cell-blocks { justify-self: end; }
   .pool-panel-cell-check { grid-area: check; justify-self: end; }
-  .pool-panel-cell-label { display: block; color: var(--text-2); font: 500 12px/1.6 var(--ui); }
-  .pool-panel-table .pool-panel-verify-btn { min-height: 40px; }
+  .pool-panel-cell-label { display: inline; margin-right: 6px; }
+  .pool-panel-cell-hash > .pool-panel-cell-label, .pool-panel-cell-round > .pool-panel-cell-label { display: none; }
+  .pool-panel .stage-card .pool-panel-verify-btn { min-height: 44px; }
   .pool-panel-verify-row, .pool-panel-verify-row > td { display: block; }
-  .pool-panel-verify-row > td { padding: var(--s-3); }
 }
-@container pool (max-width: 540px) {
-  .pool-panel-header { flex-direction: column-reverse; gap: var(--s-3); }
-  .pool-panel-header > .btn { align-self: flex-end; }
-  .pool-panel-record {
-    grid-template: "seal rank" "seal name" "zeros zeros" "hash hash" / 60px minmax(0, 1fr);
-    column-gap: var(--s-3); padding: var(--s-3);
-  }
-  .pool-panel-record-zeros { justify-self: start; margin-top: var(--s-2); }
-  .pool-panel-record-name, .pool-panel-record-zeros strong { font-size: 20px; }
-  .pool-panel-record > code { font-size: 14px; }
-  .pool-panel-join { display: flex; flex-direction: column; gap: var(--s-3); }
-  .pool-panel-name { grid-template-rows: auto; gap: var(--s-2); }
+@container stage-view (max-width: 860px) {
+  .stage-card.pool-panel-mine { grid-template-columns: minmax(0, 1fr); }
+  .pool-panel-stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 }
-@container pool (max-width: 410px) {
-  .pool-panel-entry {
-    grid-template: "rank name check" "hash hash zeros" "difficulty difficulty blocks" / auto minmax(0, 1fr) minmax(76px, .55fr);
-  }
+@container stage-view (max-width: 620px) {
+  .pool-panel-record, .miner-profile-best { flex-direction: column; }
+  .pool-panel-record-facts, .miner-profile-facts { justify-items: center; text-align: center; }
+  .pool-panel-record-seal, .miner-profile-seal { width: min(52cqi, 220px); }
+  .pool-panel-join { flex-direction: column; align-items: stretch; }
+  .pool-panel-personal { margin-top: 6px; }
+  .pool-panel-personal .btn, .pool-panel-more { width: 100%; }
 }

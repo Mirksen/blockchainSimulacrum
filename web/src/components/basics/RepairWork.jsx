@@ -10,17 +10,17 @@ function compare(original, edited, target) {
   return repairPages(baseline.map((page, i) => ({ ...page, text: edited[i].text })), target);
 }
 
-export function RepairWork({ repair }) {
+export function RepairWork({ repair, children }) {
   const [sample, setSample] = useState(repair);
   function choose(zeros) {
     if (zeros === sample.zeros) return;
     setSample(zeros === repair.zeros ? repair : { ...compare(repair.original, repair.before, zeros), zeros });
   }
-  return <section className="seal-work" aria-label={t('Repair work')}>
+  return <section className="stage-card seal-work" aria-label={t('Repair work')}>
     <header>
       <h3>{t('How much work did that edit take?')}</h3>
-      <div role="group" aria-label={t('Compare the same edit')}>
-        {GUESSING.map(n => <button key={n} type="button" className="btn"
+      <div className="stage-seg" role="group" aria-label={t('Compare the same edit')}>
+        {GUESSING.map(n => <button key={n} type="button"
           aria-pressed={sample.zeros === n} onClick={() => choose(n)}>{n ? t('{p0} zeros', { p0: n }) : t('Off')}</button>)}
       </div>
     </header>
@@ -31,5 +31,6 @@ export function RepairWork({ repair }) {
       <span>{t('Page')} {i + 1}</span><i style={{ width: `${100 * tries / sample.total}%` }} />
       <b>{tries.toLocaleString(locale())}</b>
     </div>)}
+    {children}
   </section>;
 }

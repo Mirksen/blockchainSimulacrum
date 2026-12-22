@@ -45,7 +45,7 @@ describe('ChainLab interaction', () => {
     for (const descendant of [second, third]) {
       expect(within(descendant).getByText('Built on a broken block')).toBeTruthy();
       expect(descendant.querySelector('[data-lifted="false"] .block-stamp')).toBeTruthy();
-      expect(descendant.querySelector('.chain-lab-link').dataset.broken).toBe('false');
+      expect(descendant.querySelector('.stage-link').dataset.broken).toBe('false');
     }
   });
 
@@ -95,7 +95,7 @@ describe('ChainLab interaction', () => {
     expect(within(trace()[0]).getByText('Sealed')).toBeTruthy();
     expect(checksOf(2)).toContain('Previous link does not match');
     expect(within(trace()[1]).getByText('Broken link')).toBeTruthy();
-    expect(trace()[1].querySelector('.chain-lab-link').dataset.broken).toBe('true');
+    expect(trace()[1].querySelector('.stage-link').dataset.broken).toBe('true');
     expect(trace()[1].querySelector('.stage-block').dataset.lifted).toBe('false');
     expect(within(trace()[2]).getByText('Built on a broken block')).toBeTruthy();
     expect(Array.from(document.querySelectorAll('.btn-emphasized'))).toEqual([within(card(2)).getByRole('button', { name: 'Re-mine Block 2' })]);

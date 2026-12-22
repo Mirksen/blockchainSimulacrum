@@ -12,7 +12,7 @@ afterEach(() => {
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
 const edit = (index, value) => fireEvent.change(screen.getByLabelText(`Page ${index} text`), { target: { value } });
 const chain = () => within(screen.getByRole('region', { name: 'Page seals' }));
-const stamps = () => chain().getAllByRole('listitem').map(item => item.querySelector('code').title);
+const stamps = () => chain().getAllByRole('listitem').map(item => item.dataset.seal);
 const advance = () => act(() => vi.advanceTimersToNextTimer());
 
 describe('seal picture', () => {
@@ -20,13 +20,12 @@ describe('seal picture', () => {
     vi.useFakeTimers();
     vi.stubGlobal('matchMedia', query => ({ matches: query.includes('no-preference') }));
     const events = vi.fn();
-    render(<SealedPagesScene onEvent={events} />);
+    render(<SealedPagesScene head={() => null} onEvent={events} />);
     const initial = stamps();
     edit(2, 'Edited middle');
     expect(stamps()).toEqual(initial);
     expect(chain().getAllByText('Seal no longer fits')).toHaveLength(1);
     expect(chain().getAllByText('Earlier page broken')).toHaveLength(1);
-    click('Layers');
     click('Repair');
     expect(stamps()).toEqual(initial);
     advance();
@@ -36,9 +35,8 @@ describe('seal picture', () => {
     expect(chain().getByText('Old link')).toBeTruthy();
     const rows = [...document.querySelectorAll('.basics-page .basics-seal:last-child code')];
     expect(rows.map(row => row.title)).toEqual(stamps());
-    expect(screen.getByText('Previous seal is out of date')).toBeTruthy();
+    expect(screen.getByText('Does not match the seal of page 2')).toBeTruthy();
     click('Pause');
-    click('Prints');
     act(() => vi.advanceTimersByTime(5000));
     expect(stamps()[2]).toBe(initial[2]);
     click('Slow motion');
@@ -60,7 +58,7 @@ describe('seal picture', () => {
   it('keeps final seals with reduced motion and compares costs against the last committed texts', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const events = vi.fn();
-    render(<SealedPagesScene onEvent={events} />);
+    render(<SealedPagesScene head={() => null} onEvent={events} />);
     edit(1, 'First revision');
     click('Repair');
     edit(3, 'Last revision');
@@ -77,7 +75,7 @@ describe('seal picture', () => {
     const counts = Array.from(document.querySelectorAll('.seal-work-row b'), el => el.textContent);
     expect(counts).toEqual(expected.hashes.map(n => n.toLocaleString('en-US')));
     expect(stamps()).toEqual(final);
-    expect(screen.getByLabelText('Guessing').value).toBe('0');
+    expect(screen.getByRole('radio', { name: 'off' }).checked).toBe(true);
     expect(events).toHaveBeenCalledTimes(4);
     click('Replay');
     expect(chain().getByRole('slider').value).toBe('0');

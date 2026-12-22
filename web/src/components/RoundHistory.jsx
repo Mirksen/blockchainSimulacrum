@@ -5,8 +5,12 @@ import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { getRounds, minerProfileHash } from '../lib/poolApi';
 import { hint, term } from '../lib/hints/pool';
 
+// The list opens with its ten latest rounds.
+const FIRST_ROWS = 10;
 export function RoundHistory({ refreshKey = 0 }) {
   const [loaded, setLoaded] = useState({ state: 'loading', rounds: [] });
+  const [all, setAll] = useState(false);
+  const shown = all ? loaded.rounds : loaded.rounds.slice(0, FIRST_ROWS);
   useEffect(() => {
     const controller = new AbortController();
     getRounds({ signal: controller.signal }).then(rounds => {
@@ -14,9 +18,9 @@ export function RoundHistory({ refreshKey = 0 }) {
     }).catch(() => { if (!controller.signal.aborted) setLoaded({ state: 'unavailable', rounds: [] }); });
     return () => controller.abort();
   }, [refreshKey]);
-  return <section className="pool-panel-board" aria-labelledby="finished-rounds-title">
-    <h3 id="finished-rounds-title" {...term('pool.finished-rounds')}>{t('Finished rounds')}</h3>
-    <p className="pool-panel-help">{t('Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.', { p0: ROUND_WINDOW })}</p>
+  return <section className="stage-card pool-panel-board pool-panel-rounds" aria-labelledby="finished-rounds-title">
+    <h3 id="finished-rounds-title"><span {...term('pool.finished-rounds')}>{t('Finished rounds')}</span></h3>
+    <p>{t('Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.', { p0: ROUND_WINDOW })}</p>
     {loaded.state === 'loading' && <p>{t('Loading finished rounds…')}</p>}
     {loaded.state === 'unavailable' && <p>{t('Round history is unavailable right now.')}</p>}
     {loaded.state === 'ready' && loaded.rounds.length === 0 && <p>{t('No finished rounds with retained blocks yet.')}</p>}
@@ -29,7 +33,7 @@ export function RoundHistory({ refreshKey = 0 }) {
           <th role="columnheader" {...term('pool.zeros')} scope="col">{t('Zeros')}</th>
           <th role="columnheader" {...term('pool.round-total')} scope="col">{t('Blocks in round')}</th>
         </tr></thead>
-        <tbody role="rowgroup">{loaded.rounds.map(row => <tr role="row" className="pool-panel-finished" key={`${row.round.height}:${row.round.hash}`}>
+        <tbody role="rowgroup">{shown.map(row => <tr role="row" className="pool-panel-finished" key={`${row.round.height}:${row.round.hash}`}>
           <td role="cell" className="pool-panel-cell-round">
             <span className="pool-panel-cell-label" aria-hidden="true" {...term('pool.round-block')}>{t('Bitcoin block')}</span>
             <a href={`https://mempool.space/block/${row.round.height}`} target="_blank" rel="noreferrer" {...hint('pool.bitcoin-block', row.round.height)}>#{row.round.height}</a>
@@ -47,5 +51,7 @@ export function RoundHistory({ refreshKey = 0 }) {
         </tr>)}</tbody>
       </table>
     </div>}
+    {!all && loaded.rounds.length > FIRST_ROWS && <button type="button" className="btn btn-default pool-panel-more" {...hint('pool.more-rounds')}
+      onClick={() => setAll(true)}>{t('Show all {n}', { n: loaded.rounds.length })}</button>}
   </section>;
 }
