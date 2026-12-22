@@ -346,7 +346,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await disclosure.press('Enter');
     await figures.locator('.kf').waitFor();
     assert.match(await figures.innerText(), /#3 reward incl\. fees · \d/);
-    assert.match(await sealed.locator('.chain-band-time').innerText(), /^gap \d+ s$/);
+    assert.match(await sealed.locator('.chain-band-time').innerText(), /^took [\d.]+ s$/);
     assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 2);
     assert.match(await sealed.locator('.chain-band-tile-hash').innerText(), /^[0-9a-f]{18}…\n[0-9a-f]{19}$/);
     await disclosure.press('Escape');
@@ -479,10 +479,10 @@ export async function verifyPanorama(browser, baseURL, output) {
         await listHeader.locator('.wb-network').waitFor();
         await page.locator('.chain-timeline-row.is-cand .play-matrix').waitFor();
         assert.equal(await disclosure.getAttribute('aria-expanded'), 'true');
-        await page.locator('.chain-timeline-extra').filter({ hasText: /gap \d+ s/ }).waitFor();
+        await page.locator('.chain-timeline-extra').filter({ hasText: /took [\d.]+ s/ }).first().waitFor();
         await disclosure.click();
         assert.equal(await page.locator('.chain-timeline-extra').count(), 0);
-        assert.match(await page.locator('.chain-timeline-age').first().innerText(), /^\d+ (s|min)$/);
+        assert.match(await page.locator('.chain-timeline-age').first().innerText(), /^\d+ (s|min) ago$/);
         assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
           `Row switch and Network both fit in the list at ${width}px`);
         await page.getByRole('button', { name: 'Show the blocks as a row' }).click();

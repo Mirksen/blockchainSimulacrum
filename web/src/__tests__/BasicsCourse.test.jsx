@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BasicsCourse } from '../components/basics/BasicsCourse';
+import { PAGE_TEXTS } from '../lib/sealedPages';
 import { MISSIONS, initialProgress, missionStatus, reduce, textOf } from '../lib/missions';
 
 const digest = text => createHash('sha256').update(text).digest('hex');
@@ -104,9 +105,10 @@ describe('BasicsCourse host', () => {
     expect(heading()).toBe("Your words, Bitcoin's words");
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
     const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
-    expect(rows).toEqual([['Page', 'Block'], ['Seal', 'Hash'], ['Lucky number', 'Nonce'], ['Notebook', 'Blockchain'],
-      ['The draw', 'Mining'], ['Postage', 'Proof of work'], ['Guessing: 3 zeros', 'Difficulty'], ['Writer', 'Miner']]);
-    expect(screen.getByText(/80-byte summary.*change the nonce.*one more zero/)).toBeTruthy();
+    expect(rows).toEqual([['Shared list, notebook', 'Blockchain'], ['Page', 'Block'], ['Fingerprint', 'Hash'], ['Seal', 'Block hash'],
+      ['Lucky number', 'Nonce'], ['The draw', 'Mining'], ['Postage', 'Work'], ['Winning number', 'Proof of work'],
+      ['Guessing: 3 zeros', 'Difficulty'], ['Writer', 'Miner']]);
+    expect(screen.getByText(/short summary \(the header\).*change the nonce.*one more zero/)).toBeTruthy();
     expect(onContinue).not.toHaveBeenCalled();
     click('Continue');
     expect(onContinue).toHaveBeenCalledTimes(1);
@@ -132,7 +134,7 @@ describe('BasicsCourse host', () => {
     click(/Scene 4: Guess a fingerprint/);
     fireEvent.change(screen.getByLabelText('Your text'), { target: { value: 'Learner A' } });
     click('Roll');
-    expect(screen.getByText('Rolls: 2 · 16 on average')).toBeTruthy();
+    expect(screen.getByText('Rolls: 1 · 16 on average')).toBeTruthy();
   });
 
   it('shows the coach mark of the active step', () => {
@@ -243,12 +245,12 @@ describe('Basics scenes complete their missions', () => {
     expect(screen.getByLabelText('Original text').readOnly).toBe(true);
     const input = screen.getByLabelText('Your copy');
     expect(input.value).toBe(ORIGINAL);
-    expect(document.querySelector('.basics-compare-count').textContent).toBe('0 of 64 characters differ');
+    expect(document.querySelector('.basics-compare-count').textContent).toBe('0 of 64 characters differ (underlined)');
     const texts = ['Alice pays Bob 11', 'Alice pays Bob 12', 'Alice pays Bob 13', 'Alice pays Bob 14'];
     const differ = text => [...digest(text)].filter((character, index) => character !== digest(ORIGINAL)[index]).length;
     for (const text of texts) fireEvent.change(input, { target: { value: text } });
     const counts = texts.map(differ);
-    expect(document.querySelector('.basics-count').textContent).toBe(`${counts.at(-1)} of 64 characters differ`);
+    expect(document.querySelector('.basics-count').textContent).toBe(`${counts.at(-1)} of 64 characters differ (underlined)`);
     expect(screen.getByText(`Lowest so far: ${Math.min(...counts)} of 64`)).toBeTruthy();
     expect(document.querySelectorAll('.basics-hash-grid .is-changed')).toHaveLength(counts.at(-1) * 2);
     expect(events).toEqual(texts.map(text => ({ type: 'fingerprints_compared', changed: differ(text), left: digest(ORIGINAL), right: digest(text) })));
@@ -266,8 +268,8 @@ describe('Basics scenes complete their missions', () => {
     for (let roll = 0; roll < 3; roll++) click('Roll');
     expect(input.value).toBe('Learner A 3');
     expect(digest('Learner A 3').startsWith('0')).toBe(true);
-    expect(screen.getByText('Rolls: 4 · 16 on average')).toBeTruthy();
-    expect(screen.getByText('Found after 4 rolls. Hash the text once and check the leading zero.')).toBeTruthy();
+    expect(screen.getByText('Rolls: 3 · 16 on average')).toBeTruthy();
+    expect(screen.getByText('Found after 3 rolls. Hash the text once and check the leading zero.')).toBeTruthy();
     expect(screen.getByText('Your first proof')).toBeTruthy();
     expect(document.querySelector('.basics-proof').textContent).toContain('The changing number is called a nonce. Computers that search for valid block hashes are called miners.');
     expect(events).toEqual([{ type: 'manual_hash_found', hash: digest('Learner A 3') }]);
@@ -277,7 +279,7 @@ describe('Basics scenes complete their missions', () => {
     expect(events).toHaveLength(1);
   });
 
-  it('4 guess a fingerprint: a first text that already starts with 0 is a lucky roll, not a find', () => {
+  it('4 guess a fingerprint: a text that already starts with 0 is luck, not a find', () => {
     const { events, state } = renderCourse({ progress: progressAt('change-fingerprint') });
     const input = screen.getByLabelText('Your text');
     fireEvent.change(input, { target: { value: 'Learner' } });
@@ -286,10 +288,10 @@ describe('Basics scenes complete their missions', () => {
     expect(screen.getByRole('img', { name: 'Die shows 0' })).toBeTruthy();
     expect(events).toEqual([]);
     expect(screen.queryByText('Your first proof')).toBeNull();
-    let rolls = 1;
+    let rolls = 0;
     let text = 'Learner';
     do { click('Roll'); rolls++; text = input.value; } while (!digest(text).startsWith('0'));
-    expect(text).toBe(`Learner ${rolls - 1}`);
+    expect(text).toBe(`Learner ${rolls}`);
     expect(screen.getByText(`Found after ${rolls} rolls. Hash the text once and check the leading zero.`)).toBeTruthy();
     expect(events).toEqual([{ type: 'manual_hash_found', hash: digest(text) }]);
     expect(missionStatus(state.progress, 'change-fingerprint')).toBe('done');
@@ -317,14 +319,15 @@ describe('Basics scenes complete their missions', () => {
       for (let counter = 0, rolls = 0; ; counter++) {
         for (const writer of order) {
           rolls++;
-          if (digest(`Page ${page}: ${ORIGINAL} · ${writer} · ${counter}`).startsWith('00')) return { winner: writer, rolls };
+          if (digest(`Page ${page}: ${PAGE_TEXTS[page - 1]} · ${writer} · ${counter}`).startsWith('00')) return { winner: writer, rolls };
         }
       }
     });
     expected.forEach(({ winner, rolls }, index) => {
       click('Run the draw');
-      expect(screen.getByText(`${winner} wins page ${index + 1} after ${rolls} rolls in total and writes it. Reward: 1 coin.`)).toBeTruthy();
-      expect(screen.getByText(`Page ${index + 2}: Alice pays Bob 10`)).toBeTruthy();
+      expect(screen.getByText(`${winner} wins page ${index + 1} after ${rolls} rolls in total and writes it. Reward: 1 new coin.`)).toBeTruthy();
+      // The page just won stays in view until the next draw.
+      expect(screen.getByText(`Page ${index + 1}: ${PAGE_TEXTS[index]}`)).toBeTruthy();
     });
     expect(events).toEqual(expected.map(draw => ({ type: 'draw_finished', ...draw })));
     const postage = expected.reduce((sum, draw) => sum + draw.rolls, 0);
@@ -344,7 +347,7 @@ describe('Basics scenes complete their missions', () => {
     expect(events).toEqual([]);
     act(() => { vi.advanceTimersByTime(3500); });
     expect(events).toHaveLength(1);
-    expect(screen.getByText(/wins page 1 after \d+ rolls in total and writes it\. Reward: 1 coin\./)).toBeTruthy();
+    expect(screen.getByText(/wins page 1 after \d+ rolls in total and writes it\. Reward: 1 new coin\./)).toBeTruthy();
   });
 
   it('6 sealed pages: break, repair without and with guessing', () => {
@@ -355,7 +358,8 @@ describe('Basics scenes complete their missions', () => {
     const ties = () => [...document.querySelectorAll('.basics-tie')].map(node => node.textContent);
     expect(ties()).toEqual(['Matches the seal of page 1', 'Matches the seal of page 2']);
     fireEvent.change(screen.getByLabelText('Page 1 text'), { target: { value: 'Alice pays Bob 100' } });
-    expect(screen.getByText('Seal no longer fits')).toBeTruthy();
+    // The seal picture and the page both say it.
+    expect(screen.getAllByText('Seal no longer fits')).toHaveLength(2);
     // Page 2 still stores page 1's stored seal; it is page 1's text that no longer fits.
     expect(ties()).toEqual(['Matches the seal of page 1', 'Matches the seal of page 2']);
     expect(screen.getAllByText('Own seal fits, but an earlier page is broken')).toHaveLength(2);
@@ -367,7 +371,7 @@ describe('Basics scenes complete their missions', () => {
       type: 'seals_repaired', zeros: 0, hashes: 3, valid: true, pageOneWasBroken: true
     });
     expect(screen.getAllByText('Seal fits')).toHaveLength(3);
-    expect(screen.getByText('Repaired: 3 hashes in total (1 + 1 + 1). All seals fit.')).toBeTruthy();
+    expect(screen.getByText('Repaired: 3 tries in total (1 + 1 + 1). All seals fit.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Guessing'), { target: { value: '3' } });
     expect(screen.getAllByText('Seal fits')).toHaveLength(3);
     expect(screen.getByLabelText('Page 1 text').value).toBe(ORIGINAL);
@@ -377,7 +381,7 @@ describe('Basics scenes complete their missions', () => {
     const repaired = events.at(-1);
     expect(repaired).toMatchObject({ type: 'seals_repaired', zeros: 3, valid: true, pageOneWasBroken: true });
     expect(repaired.hashes).toBeGreaterThan(3);
-    expect(screen.getByText(`Chain alone: repaired in 3 hashes. With work: ${repaired.hashes.toLocaleString('en-US')} tries.`)).toBeTruthy();
+    expect(screen.getByText(`Guessing off: repaired in 3 tries. With guessing: ${repaired.hashes.toLocaleString('en-US')} tries.`)).toBeTruthy();
     const seals = [...document.querySelectorAll('.basics-seal')].filter(row => row.querySelector('dt').textContent === 'Seal');
     expect(seals).toHaveLength(3);
     expect(seals.every(row => row.querySelector('code').title.startsWith('000'))).toBe(true);

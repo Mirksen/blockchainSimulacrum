@@ -89,7 +89,8 @@ describe('mission track', () => {
   it('stays honest about the simulation', () => {
     const copy = MISSIONS.flatMap(mission => [mission.title, mission.hint, mission.result, ...mission.steps.map(step => step.text)])
       .flatMap(variants).join(' ');
-    expect(copy).not.toMatch(/real money(?! moves)|bitcoin|\$|earn money/i);
+    // A mission may compare with Bitcoin, but never promise bitcoin or money.
+    expect(copy).not.toMatch(/real money(?! moves)|\$|(earn|win|get|receive|your) (real )?(money|bitcoins?)/i);
     expect(textOf(byId('change-the-past').result, 'technical')).toContain('This toy chain shows links and work, not signatures or network consensus.');
     expect(textOf(byId('change-the-past').result, 'plain')).toContain('This toy chain shows links and work, not signatures or a network.');
     expect(textOf(byId('forge-a-block').result, 'technical')).toMatch(/redid the work.*real network.*no network/);

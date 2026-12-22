@@ -66,17 +66,17 @@ export async function verifyBasics(browser, baseURL, output) {
           break;
         }
         case 'change-fingerprint':
-          // "Learner" hashes to 0…: a lucky first roll, named as such and not counted as the find.
+          // "Learner" hashes to 0…: luck, named as such and not counted as the find. Typing is no roll.
           await page.getByLabel('Your text', { exact: true }).fill('Learner');
           await status.filter({ hasText: 'Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.' }).waitFor();
-          assert.equal(await page.locator('.basics-guess-output .basics-count').innerText(), 'Rolls: 1 · 16 on average');
+          assert.equal(await page.locator('.basics-guess-output .basics-count').innerText(), 'Rolls: 0 · 16 on average');
           assert.equal(await page.getByRole('img', { name: 'Die shows 0', exact: true }).count(), 1);
           assert.equal(await page.getByRole('region', { name: 'Your first proof' }).count(), 0, 'A lucky first roll is no proof');
           break;
         case 'why-guess':
           await button('Run the draw').click();
-          await page.locator('.basics-page-line').filter({ hasText: 'Page 2: ' }).waitFor();
-          assert.match(await status.innerText(), /^(Hal|Dorian|Laszlo) wins page \d+ after \d+ rolls in total and writes it\. Reward: 1 coin\.$/);
+          await page.locator('.basics-page-line').filter({ hasText: 'Page 1: ' }).waitFor();
+          assert.match(await status.innerText(), /^(Hal|Dorian|Laszlo) wins page \d+ after \d+ rolls in total and writes it\. Reward: 1 new coin\.$/);
           break;
         case 'sealed-pages':
           await page.getByLabel('Page 1 text', { exact: true }).fill('Alice pays Bob 1000');
@@ -120,8 +120,8 @@ export async function verifyBasics(browser, baseURL, output) {
           // The next roll is "Learner 1", which does not start with 0.
           await button('Roll').click();
           assert.equal(await page.getByLabel('Your text', { exact: true }).inputValue(), 'Learner 1');
-          await status.filter({ hasText: `Starts with ${sha('Learner 1')[0]}, not 0. Roll again.` }).waitFor();
-          assert.equal(await page.locator('.basics-guess-output .basics-count').innerText(), 'Rolls: 2 · 16 on average');
+          await status.filter({ hasText: `Starts with “${sha('Learner 1')[0]}”, not “0”. Roll again.` }).waitFor();
+          assert.equal(await page.locator('.basics-guess-output .basics-count').innerText(), 'Rolls: 1 · 16 on average');
         }
       }
     }
@@ -150,7 +150,7 @@ export async function verifyBasics(browser, baseURL, output) {
     await challenge.getByRole('button', { name: 'Reseal page 2' }).click();
     await challenge.getByText('This page still points to the old seal on page 2.').waitFor();
     await challenge.getByRole('button', { name: 'Relink and reseal page 3' }).click();
-    await challenge.getByText(/All three pages fit together again/).waitFor();
+    await challenge.getByText(/All three pages fit again/).waitFor();
     assert.equal(await challenge.getByText('The replacement seal fits.').count(), 2);
     await challenge.getByText('Your prediction matches the checks.').waitFor();
     await page.reload();

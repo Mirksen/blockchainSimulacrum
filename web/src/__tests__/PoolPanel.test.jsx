@@ -30,7 +30,7 @@ const roundOf = height => ({ height, hash: height.toString(16).padStart(64, '0')
 const makeChallenge = (round, minZeros = 1, name = NAME, windowStart = round.height - 143) => ({ name, round, windowStart,
   prefix: proofPrefix(GENESIS.hash, round, name), minZeros, genesisHash: GENESIS.hash });
 const recentOf = (round, rows = []) => ({ from: round.height - 143, to: round.height, rows });
-const recentTitle = round => `Last 144 blocks · Bitcoin #${round.height - 143}–#${round.height}`;
+const recentTitle = round => `Last 144 Bitcoin blocks · #${round.height - 143}–#${round.height}`;
 const candidateOf = (challenge, zeros) => poolCandidate(signatureOf(challenge), { time: NOW / 1000, extraNonce: 0, zeros });
 // The blocks an honest search finds from a start nonce, each with one more zero than the last.
 function proofsFrom(challenge, count, start = START_NONCE) {
@@ -127,7 +127,7 @@ describe('PoolPanel', () => {
 
     const thisRound = await findRegion(recentTitle(round));
     expect(within(thisRound).getAllByRole('columnheader').map(cell => cell.textContent))
-      .toEqual(['Rank', 'Name', 'Best hash', 'Zeros', 'Difficulty', 'Blocks', 'Check']);
+      .toEqual(['Rank', 'Name', 'Best hash', 'Zeros', 'Rarity', 'Blocks', 'Check']);
     const roundRows = within(thisRound).getAllByRole('row');
     expect(roundRows).toHaveLength(2);
     expect(cells(roundRows[1])).toEqual(['1', NAME, `${proof.hash.slice(0, 12)}…${proof.hash.slice(-4)}`, String(mine.bestZeros), '16', '1', 'Verify']);
@@ -412,7 +412,7 @@ describe('PoolPanel', () => {
     render(<Panel onClose={() => {}} />);
     await settle(20);
     const line = document.querySelector('.pool-panel-genesis').textContent;
-    expect(line).toContain(`Genesis ${GENESIS.hash.slice(0, 16)}…${GENESIS.hash.slice(-4)}, built on Bitcoin block ${GENESIS.anchor.height}.`);
+    expect(line).toContain(`Genesis ${GENESIS.hash.slice(0, 16)}…${GENESIS.hash.slice(-4)}, points to Bitcoin block ${GENESIS.anchor.height}.`);
     expect(line.includes('the board starts again then')).toBe(GENESIS.status === 'bridge');
   });
 

@@ -18,7 +18,7 @@
   "block #{n}": "Block #{n}",
   "No unspent outputs": "Keine verfügbaren Ausgänge",
   "Demo recovery phrase (BIP39)": "Wörter zur Wiederherstellung der Demo-Wallet (BIP39)",
-  "These words restore this demo key. A reset still deletes the simulated chain and its coins. Never use this simulation for real money.": "Mit diesen Wörtern stellst du den Demo-Schlüssel wieder her. Beim Zurücksetzen werden die simulierte Kette und ihre Coins trotzdem gelöscht. Verwende die Simulation nie für echtes Geld.",
+  "These words restore this demo key. Restarting the chain still deletes all simulated coins. Never use this simulation for real money.": "Mit diesen Wörtern stellst du den Demo-Schlüssel wieder her. Ein Neustart der Kette löscht trotzdem alle simulierten Coins. Nutze diese Simulation nie für echtes Geld.",
   "No seed phrase available": "Keine Wörter zur Wiederherstellung vorhanden",
   "For experts: key path {path}, no extra passphrase.": "Für Fachleute: Schlüsselpfad {path}, keine zusätzliche Passphrase.",
   "Verify recovery": "Wiederherstellung prüfen",

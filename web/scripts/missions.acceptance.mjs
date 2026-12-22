@@ -79,14 +79,14 @@ export async function verifyMissions(page, output) {
   }
   await finishScene(3, 'One letter, everything changes');
 
-  // Scene 4: "Learner" is a lucky first roll that does not count; "Learner 8" is the find on roll 9.
+  // Scene 4: "Learner" is luck that does not count; "Learner 8" is the find on roll 8.
   await scene('Guess a fingerprint').waitFor();
   await activeCoach('basics.guess').waitFor();
   await page.getByLabel('Your text', { exact: true }).fill('Learner');
   await status.filter({ hasText: 'Lucky roll: 1 in 16 texts starts with 0.' }).waitFor();
   assert.equal(await done(3).count(), 1, 'A lucky first roll does not count');
   for (let roll = 1; roll <= 8; roll++) await button('Roll').click();
-  await status.filter({ hasText: 'Found after 9 rolls. Hash the text once and check the leading zero.' }).waitFor();
+  await status.filter({ hasText: 'Found after 8 rolls. Hash the text once and check the leading zero.' }).waitFor();
   assert.equal(await page.getByLabel('Your text', { exact: true }).inputValue(), 'Learner 8');
   assert.equal(await page.locator('.basics-proof pre').textContent(), 'Learner 8');
   assert.equal(await page.locator('.basics-proof code').textContent(), createHash('sha256').update('Learner 8').digest('hex'));
@@ -97,8 +97,8 @@ export async function verifyMissions(page, output) {
   await activeCoach('basics.draw').waitFor();
   for (let draw = 1; draw <= 3; draw++) {
     await button('Run the draw').click();
-    await page.locator('.basics-page-line').filter({ hasText: `Page ${draw + 1}: ` }).waitFor();
-    assert.match(await status.innerText(), /^(Hal|Dorian|Laszlo) wins page \d+ after \d+ rolls in total and writes it\. Reward: 1 coin\.$/);
+    await page.locator('.basics-page-line').filter({ hasText: `Page ${draw}: ` }).waitFor();
+    assert.match(await status.innerText(), /^(Hal|Dorian|Laszlo) wins page \d+ after \d+ rolls in total and writes it\. Reward: 1 new coin\.$/);
   }
   const wins = await page.locator('.basics-writer-wins').allInnerTexts();
   assert.equal(wins.reduce((sum, line) => sum + Number(line.replace('Wins: ', '')), 0), 3, `Three pages written: ${wins}`);
@@ -110,7 +110,7 @@ export async function verifyMissions(page, output) {
   const page2 = page.getByLabel('Page 2 text', { exact: true });
   await page2.fill('A changed middle entry');
   await button('Repair').click();
-  await status.filter({ hasText: 'Repaired: 2 hashes in total (0 + 1 + 1). All seals fit.' }).waitFor();
+  await status.filter({ hasText: 'Repaired: 2 tries in total (0 + 1 + 1). All seals fit.' }).waitFor();
   await page.getByText('Original seal kept.', { exact: true }).waitFor();
   const page1 = page.getByLabel('Page 1 text', { exact: true });
   await page1.fill('Alice pays Bob 1000');
@@ -132,7 +132,7 @@ export async function verifyMissions(page, output) {
   const costLine = page.locator('.basics-sealed > .basics-count');
   await costLine.waitFor();
   const costs = await costLine.innerText();
-  const [, free, work] = costs.match(/^Chain alone: repaired in ([\d,]+) hash(?:es)?\. With work: ([\d,]+) tr(?:y|ies)\.$/) ?? [];
+  const [, free, work] = costs.match(/^Guessing off: repaired in ([\d,]+) tr(?:y|ies)\. With guessing: ([\d,]+) tr(?:y|ies)\.$/) ?? [];
   assert.ok(free && Number(work.replace(/,/g, '')) > Number(free.replace(/,/g, '')), `Work costs more than the chain alone: ${costs}`);
   await finishScene(6, 'Sealed pages');
 
@@ -197,7 +197,7 @@ export async function verifyMissions(page, output) {
   await wb.tile(tilesBefore - 1).waitFor();
   assert.equal(await wb.tiles().count(), tilesBefore, 'A reload restores the saved chain');
   assert.equal(await page.getByRole('button', { name: 'Start demo', exact: true }).count(), 0, 'A restored demo needs no new start');
-  await menu(page, 'Reset');
+  await menu(page, 'Restart chain');
 
   // Change the past: Show me opens the Chain lab repair; an edit of Block 1 and re-mining
   // Blocks 1, 2 and 3 in order complete it.

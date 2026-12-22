@@ -29,11 +29,11 @@ function miningFailure(error) {
   if (repair) return t('Re-mine block #{index} first.', { index: repair[1] });
   switch (error) {
     case 'Mining is already running.': return t('Mining is already running.');
-    case 'Reset the chain to start a new demo.': return t('Reset the chain to start a new demo.');
-    case 'The reward is too small to share. Reset the demo.': return t('The reward is too small to share. Reset the demo.');
+    case 'Restart the chain to start a new demo.': return t('Restart the chain to start a new demo.');
+    case 'The reward is too small to share. Restart the chain.': return t('The reward is too small to share. Restart the chain.');
     case 'Enable at least one miner in its wallet details.': return t('Enable at least one miner in its wallet details.');
     case 'Choose a mined block after the genesis block to re-mine.': return t('Choose a mined block after the genesis block to re-mine.');
-    default: return t('Mining could not finish. Reset the demo and try again.');
+    default: return t('Mining could not finish. Restart the chain and try again.');
   }
 }
 

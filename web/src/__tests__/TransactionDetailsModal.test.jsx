@@ -58,7 +58,11 @@ describe('TransactionDetailsModal', () => {
 
   it('shows a coinbase as new coins without inputs', () => {
     const coinbase = chain.describer()(chain.blockArray[1].transactions[0]);
-    render(<TransactionDetailsModal transaction={coinbase} blockIndex={1} onClose={() => {}} />);
+    const { rerender } = render(<TransactionDetailsModal transaction={coinbase} blockIndex={1} height={3} chainValid={false} onClose={() => {}} />);
+    // A block in a broken part of the chain confirms nothing.
+    expect(screen.getByText('Not valid')).toBeTruthy();
+    expect(screen.queryByText(/confirmation/)).toBeNull();
+    rerender(<TransactionDetailsModal transaction={coinbase} blockIndex={1} onClose={() => {}} />);
     expect(screen.getByText('Coinbase: new coins and fees, no earlier output spent')).toBeTruthy();
     expect(screen.getByText('No signature required for a coinbase')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Fee' })).toBeNull();

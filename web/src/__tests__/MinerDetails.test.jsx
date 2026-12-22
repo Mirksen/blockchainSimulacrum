@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MinerDrawer, ZeroHistogram } from '../components/workbench/MinerDetails';
-import { duration, expectedAttempts } from '../components/workbench/minerDetailsModel';
+import { duration } from '../components/workbench/minerDetailsModel';
+import { bitsOfZeros } from '../../../shared/bitcoin-block.mjs';
 
 afterEach(cleanup);
 
@@ -11,10 +12,10 @@ const miners = [{ name: 'Hal', hashpower: 60, publicKey: 'synthetic-key-hal' }, 
 const HEADER = `02000000${'11'.repeat(32)}${'22'.repeat(32)}00e1f505ffff0f20`;
 const progress = {
   nonce: 4242, hash: '0f00aa', iterations: 3000, elapsedMs: 1500, header: HEADER,
-  stream: [{ nonce: 4241, hash: '0a00bb', zeros: 1 }, { nonce: 4242, hash: '00f0aa', zeros: 2 }],
+  stream: [{ nonce: 4241, hash: '0a00bb', zeros: 1 }, { nonce: 4242, hash: `00f0aa${'0'.repeat(58)}`, zeros: 2 }],
   best: { nonce: 17, hash: '000abc', zeros: 3 }, zeroCounts: [2800, 180, 18, 2, 0, 0, 0, 0, 0]
 };
-const drawer = (props = {}) => render(<MinerDrawer miner={miners[0]} miners={miners} progress={progress} difficulty={3}
+const drawer = (props = {}) => render(<MinerDrawer miner={miners[0]} miners={miners} progress={progress} difficulty={3} bits={bitsOfZeros(3)}
   isMining winner={null} luck={{ races: 0, perMiner: {} }} slowMotion={false} onSlowMotion={vi.fn()} onShare={vi.fn()}
   onOpenForkLab={vi.fn()} onClose={vi.fn()} {...props} />);
 
@@ -31,15 +32,21 @@ describe('MinerDrawer', () => {
     expect(document.activeElement).toBe(within(aside).getByRole('button', { name: 'Close miner details' }));
   });
 
+  it('takes the time estimate from the exact target, not from its whole zeros', () => {
+    // 000fffff… asks for 4,096 attempts, 0001ffff… for about 8 times as many: both start with 000.
+    drawer({ bits: 0x1f01ffff });
+    expect(screen.getByRole('complementary', { name: 'Hal' }).textContent).toContain('Expected time to find a block16 s');
+  });
+
   it('lists the newest attempts first and freezes them while the race goes on', () => {
     const { rerender } = drawer();
     const rows = () => within(screen.getByRole('table', { name: 'Newest attempts of Hal' })).getAllByRole('row').slice(1).map(row => row.textContent);
-    expect(rows()).toEqual(['4,24200f0aa2', '4,2410a00bb1']);
+    expect(rows()).toEqual([expect.stringMatching(/^4,24200f0aa.*2$/), '4,2410a00bb1']);
     fireEvent.click(screen.getByRole('button', { name: 'Freeze' }));
     const later = { ...progress, stream: [...progress.stream, { nonce: 4243, hash: 'ffffff', zeros: 0 }] };
-    const props = { miner: miners[0], miners, difficulty: 3, isMining: true, luck: { races: 0, perMiner: {} }, onClose: vi.fn() };
+    const props = { miner: miners[0], miners, difficulty: 3, bits: bitsOfZeros(3), isMining: true, luck: { races: 0, perMiner: {} }, onClose: vi.fn() };
     rerender(<MinerDrawer {...props} progress={later} />);
-    expect(rows()).toEqual(['4,24200f0aa2', '4,2410a00bb1']);
+    expect(rows()).toEqual([expect.stringMatching(/^4,24200f0aa.*2$/), '4,2410a00bb1']);
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     expect(rows()[0]).toBe('4,243ffffff0');
   });
@@ -49,10 +56,10 @@ describe('MinerDrawer', () => {
     const { rerender } = drawer({ onSlowMotion });
     fireEvent.click(screen.getByRole('button', { name: 'Slow motion' }));
     expect(onSlowMotion).toHaveBeenCalledWith(true);
-    rerender(<MinerDrawer miner={miners[0]} miners={miners} progress={progress} difficulty={3} isMining slowMotion onSlowMotion={onSlowMotion} onClose={vi.fn()} />);
+    rerender(<MinerDrawer miner={miners[0]} miners={miners} progress={progress} difficulty={3} bits={bitsOfZeros(3)} isMining slowMotion onSlowMotion={onSlowMotion} onClose={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Slow motion' }).getAttribute('aria-pressed')).toBe('true');
     const step = document.querySelector('.miner-slow').textContent;
-    expect(step).toContain('Nonce 4,242 → header → SHA-256 twice → 00f0aa');
+    expect(step).toContain('Nonce 4,242 → header → SHA-256 twice → 00f0aa000000');
     expect(step).toContain('2 of 3 zeros, too large. Next nonce.');
     // 4,096 attempts at 4 per second.
     expect(screen.getByText(/At 4 tries per second a block takes about 17\.1 min\. It speeds up again when you close this view or the block is found\./)).toBeTruthy();
@@ -105,11 +112,6 @@ describe('ZeroHistogram', () => {
 });
 
 describe('miner figures', () => {
-  it('expects 16 times more attempts per zero, from the target the difficulty sets', () => {
-    expect(expectedAttempts(1)).toBe(16);
-    expect(expectedAttempts(3)).toBe(4096);
-    expect(expectedAttempts(4)).toBe(65537);
-  });
   it('says a duration in seconds, minutes, hours or days', () => {
     expect([duration(2.18), duration(75), duration(600), duration(7200), duration(400000), duration(Infinity)])
       .toEqual(['2.2 s', '75 s', '10.0 min', '2.0 h', '5 days', '–']);

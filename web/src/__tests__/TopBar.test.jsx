@@ -114,20 +114,20 @@ describe('overflow menu', () => {
     fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(panorama);
     fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reset' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Restart chain' }));
     fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(screen.getByText(/^Usage sharing:/));
 
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
-    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restart chain' })).toBeNull();
     expect(more().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(more());
   });
 
-  it('runs Reset and Settings, closing the menu and returning focus', () => {
+  it('runs Restart chain and Settings, closing the menu and returning focus', () => {
     const { onReset, onOpenSettings } = renderBar();
     fireEvent.click(more());
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart chain' }));
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('group', { name: 'More' })).toBeNull();
     expect(document.activeElement).toBe(more());
@@ -203,7 +203,7 @@ describe('overflow menu', () => {
     renderBar();
     fireEvent.click(more());
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restart chain' })).toBeNull();
   });
 });
 

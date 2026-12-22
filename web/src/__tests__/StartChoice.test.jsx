@@ -10,7 +10,7 @@ const options = () => within(screen.getByRole('list')).getAllByRole('button');
 describe('StartChoice', () => {
   it('links to Panorama with an unsealed, idle block and keeps the link usable while it loads', async () => {
     render(<StartChoice />);
-    const link = screen.getByRole('link', { name: /^Open Panorama Watch mining and payments together/ });
+    const link = screen.getByRole('link', { name: /^Open Panorama Watch a blockchain grow live/ });
     expect(link.getAttribute('href')).toBe('#/panorama');
     link.focus();
     await waitFor(() => expect(link.querySelector('.block-assembly .block-lid')).toBeTruthy());
@@ -23,8 +23,8 @@ describe('StartChoice', () => {
     expect(screen.getByRole('region', { name: 'Where do you want to start?' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Where do you want to start?' })).toBeTruthy();
     expect(options().map(button => button.textContent)).toEqual([
-      'Hashes are new to meStart with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.',
-      'I know what a hash isSkip the two fingerprint exercises and try finding a hash that starts with zero.',
+      'Bitcoin is new to meStart with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.',
+      'I know what a hash isStart with the copy problem, then skip the two fingerprint exercises.',
       'Just let me playMine blocks and send coins in Panorama without mission guidance.'
     ]);
     expect(screen.getByText('To choose again, open Starting point in the menu.')).toBeTruthy();

@@ -24,7 +24,7 @@ it('verifies recovery locally without changing the participant or its miner sett
   expect(recover).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('status').textContent).toBe('Verified: this phrase recovers the same demo public key.');
   expect(participant).toEqual(before);
-  expect(screen.getByText(/empty passphrase/)).toBeTruthy();
+  expect(screen.getByText(/no extra passphrase/)).toBeTruthy();
 });
 
 it('explains the recovery phrase and its check through hints, also while the button is locked', () => {

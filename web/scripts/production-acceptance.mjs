@@ -172,7 +172,7 @@ async function main() {
     await openSharing();
     await sharing.uncheck(); consent = false;
     await page.keyboard.press('Escape');
-    await menu(page, 'Reset');
+    await menu(page, 'Restart chain');
     await page.waitForTimeout(300);
     assert.equal(record.events.length, 9);
     assert.deepEqual(record.guard_failures, []);
