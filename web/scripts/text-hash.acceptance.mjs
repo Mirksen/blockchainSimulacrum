@@ -35,12 +35,12 @@ export async function verifyTextHashLab(page, output) {
   await lab.getByRole('heading', { name: 'You mined by hand' }).waitFor();
   assert.equal(await readHash(), sha(text));
   const proofPanel = lab.getByRole('region', { name: 'Your first proof of work' });
-  await proofPanel.getByText(`Found on try ${tried.size.toLocaleString('en-US')}.`, { exact: true }).waitFor();
+  await proofPanel.getByText(new RegExp(`^Found on try ${tried.size.toLocaleString('en-US')}\\. `)).waitFor();
   assert.ok(tried.size > 3, `More than three tries: ${tried.size}`);
   assert.equal(await proofPanel.getByText(/lucky roll/).count(), 0, 'Only a find within three tries is called lucky');
   assert.equal(await lab.getByRole('button', { name: 'Continue to block mining', exact: true }).count(), 1, 'The free experiment leads on to block mining');
   const firstHash = await readHash();
-  await lab.getByRole('button', { name: 'Try two zeros', exact: true }).click();
+  await lab.getByRole('button', { name: 'Two zeros', exact: true }).click();
   assert.equal(await readHash(), firstHash, 'Target change does not change the hash');
   await lab.getByRole('button', { name: 'Try automatically', exact: true }).click();
   await lab.getByRole('status').filter({ hasText: 'The computer found a match' }).waitFor();
@@ -72,7 +72,7 @@ export async function verifyTextHashLab(page, output) {
   await lab.getByRole('button', { name: 'Reset text experiment' }).click();
   assert.equal(await readHash(), sha(''));
   assert.equal(await lab.getByRole('heading', { name: 'You mined by hand' }).count(), 0);
-  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
+  await openTab(page, 'Panorama');
   assert.deepEqual(await snapshot(page), before, 'Text hashing leaves simulator and wallets unchanged');
   await openTab(page, 'Hash lab');
   assert.equal(await readHash(), sha(''), 'Text is not persisted across leaving');

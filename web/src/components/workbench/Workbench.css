@@ -4,7 +4,7 @@
   --rail-w-collapsed: 56px;
   --rail-cur: var(--rail-w);
   --wb-max: 2160px;
-  --page-x: 24px;
+  --page-x: clamp(12px, 2.2vw, 36px);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -48,22 +48,7 @@
 
 /* The page scrolls as one piece. Only the mission list scrolls independently. */
 .is-learning .wb-rail { position: sticky; top: 0; align-self: start; height: calc(100dvh - 52px); }
-.wb-view { flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: clamp(12px, 2cqi, 24px); }
-.wb-view > :is(.basics, .chain-lab, .hash-lab, .pool-panel) {
-  width: 100%; margin-inline: auto; padding: clamp(14px, 2.5cqi, 28px);
-  border: 1px solid var(--line); border-radius: 20px;
-  background: linear-gradient(155deg, var(--panel), var(--bg-2));
-}
-.wb-view > :is(.hash-lab, .pool-panel, .basics) { max-width: 1024px; }
-.wb-view :is(.basics, .chain-lab, .hash-lab, .pool-panel) h2 {
-  margin: 0; font: 600 26px/1.2 var(--ui); letter-spacing: -.04em; text-wrap: balance;
-}
-.wb-view .btn { border-radius: 24px; min-height: 40px; }
-.wb-view .coach-target:has(> .btn:only-child, > .hint-wrap:only-child > .btn:only-child) { border-radius: 24px; }
-.wb-view .coach-mark.is-active .btn:focus-visible { outline-offset: 7px; }
-.wb-view .btn-emphasized { font-weight: 600; box-shadow: var(--glow-action); }
-.wb-view .btn-default { border-color: var(--line-3); }
-.wb-view .btn-negative { color: var(--on-accent); }
+.wb-view { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; padding: 12px var(--page-x) 24px; }
 
 /* Very wide: cap the workbench and centre it; the background continues. */
 @media (min-width: 2200px) {
@@ -83,10 +68,6 @@
   .wb-mbar { display: block; border-bottom: 1px solid var(--line); }
   .wb-selected { order: 4; }
   .wb-activity { order: 5; }
-}
-/* Phone: one column. */
-@media (max-width: 767.98px) {
-  .app-shell { --page-x: 16px; }
 }
 
 /* One short arrival per accepted block; repair and restored history stay still. */

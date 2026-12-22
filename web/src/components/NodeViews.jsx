@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { LabBlock } from './LabBlock';
+import { ForkPicture } from './ForkPicture';
+import { ResetButton, StageHead, StagePill } from './Stage';
 import { t } from '../i18n.js';
 import { blockTrial } from '../lib/chainLab';
 import { BLOCK_WORK, createForkExperiment, inspectFork } from '../lib/forkLab';
@@ -70,28 +71,17 @@ function nodeView(number, step) {
     }
   }
   const tip = histories[check.selected].at(-1);
-  return { tip, histories, arrivals, work: check.branches };
+  return { tip, histories, arrivals, check };
 }
 
 function NodeCard({ number, step, id }) {
-  const { tip, histories, arrivals, work } = nodeView(number, step);
-  return <article className="node-views-card" aria-labelledby={id}>
-    <div className="node-views-tip">
-      <div key={tip.hash} className={tip.label ? 'lab-arrival' : ''}>
-        <LabBlock context={t('Node {number} · Selected tip', { number })} block={tip} />
-      </div>
-      <div>
-        <h3 id={id}>{t('Node {n}', { n: number })}</h3>
-        <p><span {...term('tip')}>{t('Selected tip')}</span> <strong>{t('Block {n}', { n: tip.label ?? tip.number })}</strong></p>
-        <p>{t('Delivery order')} <strong>{arrivals.length ? arrivals.join(t(', then ')) : t('Waiting for blocks')}</strong></p>
-      </div>
-    </div>
-    <dl className="node-views-work">
-      {[['original', 'A'], ['alternative', 'B']].map(([branch, label]) => <div key={branch}>
-        <dt>{t('Branch {label}', { label })}</dt>
-        <dd>{histories[branch].length > shared.length ? t('{n} work units', { n: work[branch].work }) : t('Awaiting block')}</dd>
-      </div>)}
-    </dl>
+  const { tip, histories, arrivals, check } = nodeView(number, step);
+  return <article className="node-views-node" aria-labelledby={id}>
+    <h3 id={id}>{t('Node {n}', { n: number })}</h3>
+    <p><span {...term('tip')}>{t('Selected tip')}</span> <strong>{t('Block {n}', { n: tip.label ?? tip.number })}</strong></p>
+    <ForkPicture branches={histories} shared={shared} check={check} initial={[2, 2]} columns={4}
+      names={['A', 'B'].map(label => t('Branch {label}', { label }))} label={t('What Node {n} knows', { n: number })} />
+    <p>{t('Delivery order')} <strong>{arrivals.length ? arrivals.join(t(', then ')) : t('Waiting for blocks')}</strong></p>
   </article>;
 }
 
@@ -100,7 +90,7 @@ function revealText({ question, prediction, actual, correct }) {
   return t('You predicted Block {p0}. {p1} {p2}', { p0: prediction, p1: outcome, p2: question.reason });
 }
 
-export function NodeViews({ onLessonEvent, coach = null }) {
+export function NodeViews({ link, onLessonEvent, coach = null }) {
   const id = useId();
   const [step, setStep] = useState(0);
   const [prediction, setPrediction] = useState(null);
@@ -138,34 +128,41 @@ export function NodeViews({ onLessonEvent, coach = null }) {
     onLessonEvent?.({ type: 'nodes_revealed', stage: question.stage, prediction, correct });
   }
 
-  return <div className="node-views">
-    <p>{t('In this example, two nodes keep separate copies of the chain in this browser. Each valid block adds {work}.', {
-      work: <span {...term('work')}>{t('{n} work units', { n: BLOCK_WORK })}</span>
-    })}</p>
-    {question && <CoachMark target="chain-lab.nodes-predict" coach={coach}>
-      <fieldset key={question.stage} ref={questionRef} className="node-views-predict">
-        <legend>{question.lead} <span {...term('tip')}>{t('tip')}</span> {t('will Node {n} select?', { n: question.node })}</legend>
-        {question.options.map(option => <label key={option} {...hint('predict', option, question.node)}>
-          <input type="radio" name={`${id}-predict-${question.stage}`} value={option}
-            checked={prediction === option} onChange={() => setPrediction(option)} />{t('Block')} {option}
-        </label>)}
-      </fieldset>
-    </CoachMark>}
-    <div className="node-views-actions">
+  const agree = nodeView(1, step).tip.hash === nodeView(2, step).tip.hash;
+  return <section className="node-views stage-view" aria-labelledby={`${id}-title`}>
+    <div className="stage">
+      <StageHead id={`${id}-title`} title={t('How do two nodes agree?')} link={link}
+        lead={t('Each node keeps its own copy of the chain. Every valid block adds {work}.', {
+          work: <span {...term('work')}>{t('{n} work units', { n: BLOCK_WORK })}</span>
+        })}
+        pill={<StagePill tone={agree ? 'ok' : 'warn'}>{agree ? t('Same tip') : t('Different tips')}</StagePill>}>
+        {step > 0 && !complete && <ResetButton label={t('Reset node views')} {...hint('reset')} onClick={restart} />}
+      </StageHead>
+      <div className="stage-body node-views-nodes">
+        <NodeCard number={1} step={step} id={`${id}-node-1`} />
+        <NodeCard number={2} step={step} id={`${id}-node-2`} />
+      </div>
+      <div className="stage-say" role="status">
+        <p className="node-views-observation">{observation()}</p>
+        {reveal && <p className="node-views-reveal">{revealText(reveal)}</p>}
+      </div>
+    </div>
+    <div className="stage-card node-views-ask">
+      {question && <CoachMark target="chain-lab.nodes-predict" coach={coach}>
+        <fieldset key={question.stage} ref={questionRef} className="stage-field node-views-predict">
+          <legend>{question.lead} <span {...term('tip')}>{t('tip')}</span> {t('will Node {n} select?', { n: question.node })}</legend>
+          <div className="stage-seg">
+            {question.options.map(option => <label key={option} {...hint('predict', option, question.node)}>
+              <input type="radio" name={`${id}-predict-${question.stage}`} value={option}
+                checked={prediction === option} onChange={() => setPrediction(option)} />{t('Block')} {option}
+            </label>)}
+          </div>
+        </fieldset>
+      </CoachMark>}
       <span className="hint-wrap" {...hint(complete ? 'reset' : 'deliver', ready)}>
         <button type="button" className="btn btn-emphasized" disabled={!ready}
           onClick={complete ? restart : deliver}>{action()}</button>
       </span>
-      {step > 0 && !complete && <button type="button" className="btn btn-transparent" {...hint('reset')}
-        onClick={restart}>{t('Reset node views')}</button>}
     </div>
-    <div className="node-views-status" role="status">
-      <p className="node-views-observation">{observation()}</p>
-      {reveal && <p className="node-views-reveal">{revealText(reveal)}</p>}
-    </div>
-    <div className="node-views-cards">
-      <NodeCard number={1} step={step} id={`${id}-node-1`} />
-      <NodeCard number={2} step={step} id={`${id}-node-2`} />
-    </div>
-  </div>;
+  </section>;
 }

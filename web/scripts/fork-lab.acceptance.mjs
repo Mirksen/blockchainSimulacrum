@@ -47,18 +47,23 @@ export async function verifyForkLab(page, output, before) {
   await step(5);
   await selected('Original').waitFor();
 
-  const branches = await lab.evaluate(element => {
-    const parse = record => {
-      const values = [...record.querySelectorAll('dd')].map(dd => dd.textContent);
-      return { number: Number(record.querySelector(':scope > strong').textContent.replace('Block ', '')),
-        data: record.querySelector(':scope > p').textContent, previousHash: values[2], nonce: Number(values[0]), hash: values[1] };
-    };
-    const shared = [...element.querySelectorAll('.fork-experiment-ancestor .fork-experiment-block')].map(parse);
-    return [...element.querySelectorAll('.fork-experiment-branch')].map(branch => ({
-      blocks: [...shared, ...[...branch.querySelectorAll('.fork-experiment-block')].map(parse)],
-      work: Number(branch.querySelector('.fork-experiment-work strong').textContent.split(' ')[0])
-    }));
-  });
+  // Every drawn block opens its record; read each branch from the shared ancestor on.
+  const branches = [];
+  for (const name of ['Original', 'Alternative']) {
+    const blocks = [];
+    for (const context of ['Shared ancestor', name]) {
+      for (const drawn of await lab.getByRole('button', { name: new RegExp(`^${context} · Block \\d+$`) }).all()) {
+        await drawn.click();
+        const record = page.getByRole('dialog', { name: new RegExp(`^${context} · Block`) });
+        const [nonce, hash, previousHash] = await record.locator('dd').allInnerTexts();
+        blocks.push({ number: Number((await record.getByRole('heading').innerText()).replace('Block ', '')),
+          data: await record.locator('p').nth(1).textContent(), previousHash, nonce: Number(nonce), hash });
+        await page.keyboard.press('Escape');
+        await record.waitFor({ state: 'detached' });
+      }
+    }
+    branches.push({ blocks, work: Number((await lab.getByRole('article', { name, exact: true }).getByText(/work units$/).first().innerText()).split(' ')[0]) });
+  }
   const proofChecks = branches.map(({ blocks, work }) => {
     const checks = blocks.map((block, index) => {
       const hash = headerHash(labHeader({ ...block, bits: 0x200fffff }));
@@ -94,11 +99,11 @@ export async function verifyForkLab(page, output, before) {
   await lab.getByRole('button', { name: 'Reset fork experiment' }).click();
   await lab.getByRole('button', { name: 'Run experiment' }).press('Enter');
   await lab.getByRole('button', { name: 'Stop experiment' }).press('Enter');
-  const stoppedAt = await lab.locator('.fork-experiment-rounds').innerText();
+  const stoppedAt = await lab.locator('.stage-pill').innerText();
   await page.clock.runFor(1000);
-  assert.equal(await lab.locator('.fork-experiment-rounds').innerText(), stoppedAt);
+  assert.equal(await lab.locator('.stage-pill').innerText(), stoppedAt);
   await lab.getByRole('status').filter({ hasText: 'Experiment stopped' }).waitFor();
-  await page.locator('section.chain-lab').getByRole('button', { name: 'Back to Panorama' }).click();
+  await openTab(page, 'Panorama');
   assert.deepEqual(await snapshot(page), before, 'Fork lab never changes the simulator');
   return ['Fork lab: real double SHA-256 proofs, strict-work switches in both directions and incumbent preserved on ties',
     'Fork lab: twelve-block cap, Stop, simulator isolation, both themes and four viewport widths'];
@@ -117,6 +122,11 @@ export async function verifyForkMission(browser, baseURL, output) {
   const counted = count => `${count} of ${MISSIONS.length} done`;
   try {
     await page.goto(baseURL);
+    await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
+    // CI builds with usage sharing configured. Answer its independent notice
+    // through the real control before it can cover a lower mission action.
+    const notice = page.locator('.usage-consent');
+    if (await notice.isVisible()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
     await page.evaluate(progress => {
       localStorage.setItem('proofofwork-rail-collapsed', '0');
       localStorage.setItem('proofofwork-missions', JSON.stringify(progress));

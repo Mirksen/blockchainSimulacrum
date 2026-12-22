@@ -20,7 +20,7 @@ export function captureBlockProof(block, blockIndex, describeTx, initialIndex = 
     time: block.time, bits: block.bits, nonce: block.nonce });
   const computedHash = displayHash(header, sha256d);
   return Object.freeze({ kind: 'workbench', blockIndex, initialIndex, size: transactions.length, transactions,
-    texts: Object.freeze(transactions.map(tx => tx.label)), txids: Object.freeze([...tree.txids]),
+    texts: Object.freeze(transactions.map(tx => tx.label)), txids: Object.freeze([...tree.txids]), levels: tree.levels,
     root: block.txRoot, treeRoot: tree.root, header, hash: block.hash, headerHash: computedHash,
     headerHashValid: computedHash === block.hash, workValid: meetsTarget(computedHash, block.bits),
     proofFor: tree.proofFor });

@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BlockHeaderLab as HashLab } from '../components/HashLab';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['One zero', 'Two zeros', 'Three zeros'][zeros - 1] }));
 const fingerprint = () => screen.getByRole('img', { name: /^Double SHA-256 hash:/ }).getAttribute('aria-label');
 
 describe('HashLab independent interaction', () => {
   it('updates/restores fingerprints and exposes invalid nonces', () => {
-    render(<HashLab onClose={() => {}} />);
+    render(<HashLab />);
     const original = fingerprint();
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello, block?' } });
     expect(fingerprint()).not.toBe(original);
@@ -23,21 +24,21 @@ describe('HashLab independent interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next nonce' }));
     expect(screen.getByLabelText(/Nonce/).value).toBe('1');
   });
-  it('keeps the print and all 64 characters together on edits and invalid input', () => {
-    render(<HashLab onClose={() => {}} />);
+  it('keeps the print and all 64 characters together on edits and invalid input', async () => {
+    render(<HashLab />);
     for (const nonce of ['1', '2', '1.5']) {
       fireEvent.change(screen.getByLabelText(/Nonce/), { target: { value: nonce } });
       const grid = screen.getByRole('img', { name: /^Double SHA-256 hash:/ });
       const hash = grid.textContent;
       expect(hash).toHaveLength(64);
       expect(fingerprint()).toBe(`Double SHA-256 hash: ${hash}`);
-      const print = screen.getByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
-      expect(grid.parentElement.contains(print)).toBe(true);
+      const print = await screen.findByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
+      expect(grid.closest('.hash-lab-readout').contains(print)).toBe(true);
     }
   });
   it('shows a real match and its exact attempt count', async () => {
     vi.useFakeTimers();
-    render(<HashLab onClose={() => {}} />);
+    render(<HashLab />);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
     await act(async () => { await vi.runAllTimersAsync(); });
     expect(screen.getByRole('status').textContent).toContain('188 attempts');
@@ -46,7 +47,7 @@ describe('HashLab independent interaction', () => {
   });
   it('stops before the first attempt and can search again', async () => {
     vi.useFakeTimers();
-    render(<HashLab onClose={() => {}} />);
+    render(<HashLab />);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop search' }));
     await act(async () => { await vi.runAllTimersAsync(); });
@@ -57,10 +58,10 @@ describe('HashLab independent interaction', () => {
   });
   it.each(['edit', 'reset', 'next nonce', 'difficulty'])('invalidates a pending search on %s', async action => {
     vi.useFakeTimers();
-    render(<HashLab onClose={() => {}} />);
+    render(<HashLab />);
     // This message has no three-zero match in its first 25,000 candidates.
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Stop experiment 264' } });
-    fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: '3' } });
+    target(3);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
     // Resolve one timer before flushing microtasks; the async timer helper also drains newly scheduled timers.
     await act(async () => { vi.advanceTimersToNextTimer(); });
@@ -68,26 +69,23 @@ describe('HashLab independent interaction', () => {
     if (action === 'edit') fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'New experiment' } });
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset lab' }));
     if (action === 'next nonce') fireEvent.click(screen.getByRole('button', { name: 'Next nonce' }));
-    if (action === 'difficulty') fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: '3' } });
+    if (action === 'difficulty') target(2);
     const updated = fingerprint();
     await act(async () => { await vi.runAllTimersAsync(); });
     expect(fingerprint()).toBe(updated);
-    expect(screen.getByRole('status').textContent).toBe('Change one letter. See how much of the fingerprint changes.');
+    expect(screen.getByRole('status').textContent).toBe('Change one letter or the nonce. See how much of the fingerprint changes.');
     expect(screen.queryByRole('button', { name: 'Stop search' })).toBeNull();
   });
-  it('closes and aborts its work', async () => {
+  it('aborts its work when it leaves the page', async () => {
     vi.useFakeTimers();
-    const onClose = vi.fn();
-    const view = render(<HashLab onClose={onClose} />);
+    const view = render(<HashLab />);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
     view.unmount();
     await act(async () => { await vi.runAllTimersAsync(); });
     expect(screen.queryByRole('status')).toBeNull();
   });
   it('explains the search in a hint bubble', () => {
-    render(<HashLab onClose={() => {}} />);
+    render(<HashLab />);
     expect(screen.getByRole('button', { name: 'Find a nonce' }).closest('[data-hint]').getAttribute('data-hint'))
       .toContain('starting at the nonce shown, until the fingerprint meets the target. It checks at most 50,000 candidates');
   });

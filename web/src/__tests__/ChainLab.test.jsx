@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainLab } from '../components/ChainLab';
 import { remineBlock, sampleChain } from '../lib/chainLab';
 import { initialProgress, MISSIONS, reduce } from '../lib/missions';
@@ -9,6 +9,10 @@ vi.mock('../lib/chainLab', async importOriginal => {
   const actual = await importOriginal();
   return { ...actual, remineBlock: vi.fn(actual.remineBlock) };
 });
+beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
+});
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.mocked(remineBlock).mockReset(); });
 const card = number => screen.getByRole('article', { name: `Block ${number}` });
 const mine = async number => {
@@ -16,6 +20,15 @@ const mine = async number => {
   await act(async () => { await vi.runAllTimersAsync(); });
 };
 
+// The nonce, the four checks and the header bytes live behind the housing.
+const lookInside = number => fireEvent.click(screen.getByRole('button', { name: `Look inside Block ${number}` }));
+const closeInspector = () => fireEvent.click(screen.getByRole('button', { name: 'Close block' }));
+function checksOf(number) {
+  lookInside(number);
+  const texts = within(screen.getByRole('list', { name: `Block ${number} checks` })).getAllByRole('listitem').map(item => item.textContent);
+  closeInspector();
+  return texts;
+}
 const trace = () => within(screen.getByRole('list', { name: 'Stored seals and links' })).getAllByRole('listitem');
 
 describe('ChainLab interaction', () => {
@@ -73,57 +86,60 @@ describe('ChainLab interaction', () => {
     // Restore the real implementation after other tests that use deferred results.
     vi.mocked(remineBlock).mockImplementation((await vi.importActual('../lib/chainLab')).remineBlock);
     render(<ChainLab onClose={() => {}} />);
-    expect(screen.getByText('Toy chain consistent')).toBeTruthy();
+    expect(screen.getByText('Chain valid')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'An edited parcel record.' } });
-    expect(screen.getByText('Toy chain inconsistent')).toBeTruthy();
-    expect(within(card(1)).getByText('Hash does not match input')).toBeTruthy();
-    expect(within(card(2)).getByText('Earlier block invalid')).toBeTruthy();
-    expect(within(card(2)).getByText('Previous link matches')).toBeTruthy();
+    expect(screen.getByText('Chain invalid')).toBeTruthy();
+    expect(checksOf(1)).toContain('Hash does not match input');
+    expect(checksOf(2)).toEqual(['Hash matches input', 'Stored hash meets target', 'Previous link matches', 'Earlier block invalid']);
     await mine(1);
-    expect(within(card(1)).getByText('Valid through here')).toBeTruthy();
-    expect(within(card(2)).getByText('Previous link does not match')).toBeTruthy();
+    expect(within(trace()[0]).getByText('Sealed')).toBeTruthy();
+    expect(checksOf(2)).toContain('Previous link does not match');
     expect(within(trace()[1]).getByText('Broken link')).toBeTruthy();
     expect(trace()[1].querySelector('.chain-lab-link').dataset.broken).toBe('true');
-    expect(trace()[1].querySelector('.chain-lab-model').dataset.lifted).toBe('false');
+    expect(trace()[1].querySelector('.stage-block').dataset.lifted).toBe('false');
     expect(within(trace()[2]).getByText('Built on a broken block')).toBeTruthy();
     expect(Array.from(document.querySelectorAll('.btn-emphasized'))).toEqual([within(card(2)).getByRole('button', { name: 'Re-mine Block 2' })]);
-    expect(within(card(3)).getByText('Previous link matches')).toBeTruthy();
+    expect(checksOf(3)).toContain('Previous link matches');
     await mine(2);
-    expect(within(card(3)).getByText('Previous link does not match')).toBeTruthy();
+    expect(checksOf(3)).toContain('Previous link does not match');
     await mine(3);
-    expect(screen.getByText('Toy chain consistent')).toBeTruthy();
+    expect(screen.getByText('Chain valid')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/Block 3 re-mined in \d+ attempts?\./);
   });
 
   it('explains invalid nonce input and restores the deterministic sample', () => {
     render(<ChainLab onClose={() => {}} />);
+    lookInside(1);
     fireEvent.change(screen.getByLabelText('Block 1 nonce'), { target: { value: '1.5' } });
     expect(screen.getByRole('alert').textContent).toContain('whole number');
     expect(within(trace()[0]).getByText('Invalid nonce')).toBeTruthy();
-    expect(trace()[0].querySelector('.chain-lab-model').dataset.lifted).toBe('false');
-    expect(screen.getByRole('button', { name: 'Re-mine Block 1' }).disabled).toBe(true);
+    expect(trace()[0].querySelector('.stage-block').dataset.lifted).toBe('false');
+    closeInspector();
+    // Re-mining starts from nonce 0, so it repairs the block instead of being blocked by the bad input.
+    expect(screen.getByRole('button', { name: 'Re-mine Block 1' }).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Reset chain lab' }));
+    lookInside(1);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByLabelText('Block 1 nonce').value).toBe(String(sampleChain()[0].nonce));
-    expect(screen.getByText('Toy chain consistent')).toBeTruthy();
+    expect(screen.getByText('Chain valid')).toBeTruthy();
   });
 
-  it.each(['edit', 'reset', 'close', 'unmount'])('invalidates a pending result on %s', async action => {
+  it.each(['edit', 'reset', 'switch', 'unmount'])('invalidates a pending result on %s', async action => {
     let resolve;
     let signal;
     vi.mocked(remineBlock).mockImplementation((_blocks, _index, options) => {
       signal = options.signal;
       return new Promise(done => { resolve = done; });
     });
-    const onClose = vi.fn();
-    const view = render(<ChainLab onClose={onClose} />);
+    const view = render(<ChainLab onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Re-mine Block 1', exact: true }));
     if (action === 'edit') fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'A later edit.' } });
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset chain lab' }));
-    if (action === 'close') { fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' })); expect(onClose).toHaveBeenCalledTimes(1); }
+    if (action === 'switch') fireEvent.click(screen.getByRole('button', { name: 'Two nodes', exact: true }));
     if (action === 'unmount') view.unmount();
     expect(signal.aborted).toBe(true);
     await act(async () => { resolve({ status: 'found', attempts: 1, block: { ...sampleChain()[0], data: 'Stale result' } }); });
+    if (action === 'switch') fireEvent.click(screen.getByRole('button', { name: 'Repair a chain', exact: true }));
     if (action === 'unmount') expect(screen.queryByRole('status')).toBeNull();
     else expect(screen.getByLabelText('Block 1 data').value).not.toBe('Stale result');
   });
@@ -150,7 +166,7 @@ describe('ChainLab interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop search' }));
     await act(async () => { await vi.runAllTimersAsync(); });
     expect(screen.getByRole('status').textContent).toContain('Stopped after 0 attempts');
-    expect(screen.getByText('Toy chain consistent')).toBeTruthy();
+    expect(screen.getByText('Chain valid')).toBeTruthy();
   });
   it('explains re-mining in a hint bubble', () => {
     render(<ChainLab onClose={() => {}} />);

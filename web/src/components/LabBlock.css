@@ -10,10 +10,17 @@
 .lab-block:not(:has(.block-assembly)) .lab-block-id { color: var(--text); text-shadow: none; }
 .lab-block:is(:hover, :focus-visible) { background: var(--blue-bg); }
 .lab-block:is(:hover, :focus-visible) .lab-block-id { color: var(--bitcoin); }
-.lab-block-facts { padding: clamp(14px, 3vw, 28px); background: var(--bg-2); border: 1px solid var(--line); border-radius: 20px; }
+.lab-block-facts { padding: clamp(14px, 3vw, 28px); background: var(--bg-2); border: 1px solid var(--line); border-radius: 20px; font: 400 15px/1.5 var(--ui); }
+.lab-block-facts h2 { font: 600 24px/1.3 var(--ui); letter-spacing: -.045em; }
 .lab-block-facts p { color: var(--text-2); margin-block: 8px; overflow-wrap: anywhere; }
-.lab-block-facts dt { border-top: 1px solid var(--line); margin-block: 12px 4px; padding-top: 10px; color: var(--text-2); }
-.lab-block-facts dd { font: 600 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+.lab-block-facts :is(dt, label) { display: block; border-top: 1px solid var(--line); margin-block: 14px 4px; padding-top: 10px; color: var(--text-2); font-weight: 400; }
+.lab-block-facts dd { font: 600 15px/1.5 var(--mono); overflow-wrap: anywhere; }
+.lab-block-facts input { width: min(100%, 240px); padding: 9px 13px; border: 1px solid var(--line-3); border-radius: 12px; background: var(--panel); color: var(--text); font: 600 16px/1.4 var(--mono); }
+.lab-block-facts input[aria-invalid="true"] { border-color: var(--red); }
+.lab-block-facts details { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lab-block-facts summary { cursor: pointer; font-weight: 600; }
+.lab-block-facts :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.pan-inspector:has(.lab-block-facts) { max-height: calc(100dvh - 32px); }
 @media (prefers-reduced-motion: no-preference) {
   .lab-block { transition: translate .18s ease-out; }
   .lab-block:is(:hover, :focus-visible) { translate: 0 -2px; }

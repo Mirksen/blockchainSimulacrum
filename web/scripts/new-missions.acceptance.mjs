@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork, menu, progressBefore, settle, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 
 async function missionPage(browser, baseURL, id) {
   const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
@@ -122,7 +122,7 @@ async function referenceViews(page, output, name, focus = null) {
       assert.ok(bounds.page <= bounds.viewport, `${name} fits ${width}: ${JSON.stringify(bounds)}`);
       await page.screenshot({ path: join(output, `${name}-${theme}-${width}.png`), fullPage: true });
       if (focus && [390, 1512].includes(width)) {
-        await page.locator('.merkle-proof-verdict').scrollIntoViewIfNeeded();
+        await page.locator('.merkle-proof .stage-pill').scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(output, `${name}-verdict-${theme}-${width}.png`), fullPage: true });
       }
     }
@@ -139,7 +139,7 @@ export async function verifyMerkleMission(browser, baseURL, output, screenshots 
     assert.equal((await progress(page)).step, 0, 'Navigation cannot complete the proof step');
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     await coach(page, 'chain-lab.merkle-sibling').waitFor();
-    await page.getByRole('button', { name: 'Back to Panorama', exact: true }).click();
+    await openTab(page, 'Panorama');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).step === 0);
     assert.equal((await progress(page)).step, 0, 'Leaving discards the unmounted proof evidence');
     await rail.getByRole('button', { name: 'Show me' }).click();
@@ -156,7 +156,7 @@ export async function verifyMerkleMission(browser, baseURL, output, screenshots 
     assert.equal((await progress(page)).completed.includes('prove-a-payment'), false, 'An invalid proof without a preceding valid proof cannot complete');
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     await sibling.fill(changed);
-    await page.getByRole('status').filter({ hasText: /Inclusion not proven.*fails at level 1/ }).waitFor();
+    await page.getByRole('status').filter({ hasText: /fails at level 1/ }).waitFor();
     await applyIdea(page, 'prove-a-payment');
     assert.equal(await page.locator('.merkle-proof-level.is-failed').count(), 1);
     assert.equal(await page.locator('.coach-mark.is-active').count(), 0, 'The observed result stays visible without stale coaching');

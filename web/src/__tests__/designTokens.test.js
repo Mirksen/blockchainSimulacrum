@@ -35,7 +35,7 @@ describe('design tokens', () => {
       ['workbench/ChainBand', '.chain-band-zero'],
       ['HashLab', '.text-hash-zero'],
       ['basics/Basics', '.basics-zero'],
-      ['ForkExperiment', '.fork-experiment-short-hash b'],
+      ['Stage', '.stage-seg code, .stage-seg .is-zeros'],
     ]) {
       const css = readFileSync(join(root, 'components', `${file}.css`), 'utf8');
       const rule = css.split(`${selector} {`)[1]?.split('}')[0];

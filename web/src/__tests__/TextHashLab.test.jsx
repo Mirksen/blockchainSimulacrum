@@ -31,7 +31,7 @@ describe('plain text hashing and manual mining', () => {
     expect(screen.queryByRole('button', { name: 'Try automatically' })).toBeNull();
   });
 
-  it('pairs the live print with all 64 characters, even after the first proof is saved', () => {
+  it('pairs the live print with all 64 characters, even after the first proof is saved', async () => {
     render(<HashLab />);
     const first = manualMatch();
     for (const text of [first, 'abc', '']) {
@@ -39,8 +39,8 @@ describe('plain text hashing and manual mining', () => {
       const hash = digest(text);
       const grid = screen.getByRole('img', { name: `SHA-256 hash: ${hash}` });
       expect(grid.textContent).toBe(hash);
-      const print = screen.getByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
-      expect(grid.parentElement.contains(print)).toBe(true);
+      const print = await screen.findByLabelText(`Drawn fingerprint of the hash starting ${hash.slice(0, 8)}`);
+      expect(grid.closest('.hash-lab-readout').contains(print)).toBe(true);
     }
   });
 
@@ -48,13 +48,14 @@ describe('plain text hashing and manual mining', () => {
     render(<HashLab />);
     edit('abc');
     expect(screen.queryByRole('heading', { name: 'You mined by hand' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Explore block headers' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Your challenge' })).toBeTruthy();
     const text = manualMatch();
     expect(screen.getByRole('heading', { name: 'You mined by hand' })).toBeTruthy();
     expect(fingerprint()).toBe(digest(text));
     // The free experiment: no mission lesson, no coach ring, one way on.
     expect(document.querySelector('[data-coach-target]')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Explore block headers' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Your challenge' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Continue to block mining' })).toHaveLength(1);
     // Restoring or editing text preserves the actual first proof, without faking a new match.
     edit('abc');
     expect(screen.getByText(text)).toBeTruthy();
@@ -117,7 +118,7 @@ describe('plain text hashing and manual mining', () => {
     render(<HashLab />);
     const text = manualMatch();
     const before = fingerprint();
-    fireEvent.click(screen.getByRole('button', { name: 'Try two zeros' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Two zeros' }));
     expect(fingerprint()).toBe(before);
     expect(screen.getByLabelText('Your text').value).toBe(text);
     fireEvent.click(screen.getByRole('button', { name: 'Try automatically' }));
@@ -136,7 +137,7 @@ describe('plain text hashing and manual mining', () => {
     vi.useFakeTimers();
     const view = render(<HashLab />);
     manualMatch();
-    fireEvent.click(screen.getByRole('button', { name: 'Try two zeros' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Two zeros' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try automatically' }));
     if (action === 'edit') edit('replacement');
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset text experiment' }));
@@ -153,7 +154,7 @@ describe('plain text hashing and manual mining', () => {
     if (action === 'stop') expect(screen.getByRole('status').textContent).toContain('Stopped after 0 attempts');
     if (action === 'headers') {
       expect(screen.getByText('Double SHA-256 fingerprint')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Back to text hashing' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Text' }));
       expect(fingerprint()).toBe(digest(''));
     }
     if (action === 'unmount') expect(screen.queryByRole('status')).toBeNull();

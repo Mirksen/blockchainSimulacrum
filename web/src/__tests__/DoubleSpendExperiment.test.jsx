@@ -49,7 +49,7 @@ describe('DoubleSpendExperiment', () => {
     const shares = group('Attacker hash share');
     expect(shares.getAllByRole('button').map(item => item.textContent)).toEqual(['10 %', '25 %', '40 %']);
     expect(shares.getByRole('button', { name: '25 %' }).getAttribute('aria-pressed')).toBe('true');
-    const waits = group('Merchant waits for');
+    const waits = group('The merchant waits for this many confirmations');
     expect(waits.getAllByRole('button').map(item => item.textContent)).toEqual(['0', '1', '2', '3', '6']);
     expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('true');
 
@@ -59,7 +59,8 @@ describe('DoubleSpendExperiment', () => {
     expect(button('25 %').getAttribute('aria-pressed')).toBe('false');
     expect(button('6 confirmations').getAttribute('aria-pressed')).toBe('true');
     expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByText('No attempt yet.')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Choose the settings, then run one attempt.');
+    expect(screen.queryByRole('list')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -84,7 +85,7 @@ describe('DoubleSpendExperiment', () => {
       .toEqual(['1', '2', 'Merchant ships', '3', '4', '5', '6', '7 more', '14', '15', '16', '17', '18', '19', '20', '21']);
     expect(row(HONEST).getByRole('listitem', { name: 'Block 1, pays the merchant' })).toBeTruthy();
     expect(row(ATTACKER).getAllByRole('listitem').map(item => item.textContent)).toEqual(['1']);
-    expect(screen.getByText('When the merchant shipped, the secret chain had 1 block.')).toBeTruthy();
+    expect(screen.getByText(/The secret chain had 1 block when the goods were shipped\.$/)).toBeTruthy();
   });
 
   it('adds a results row for each setting and clears them', () => {
@@ -145,6 +146,6 @@ describe('DoubleSpendExperiment', () => {
     expect(hints.every(text => text.length <= 320)).toBe(true);
     expect(document.querySelectorAll('[data-hint-term]').length).toBeGreaterThanOrEqual(6);
     expect(document.querySelectorAll('.btn-emphasized')).toHaveLength(1);
-    expect(screen.getByText(/never gives up; here the attacker gives up 20 blocks behind\.$/)).toBeTruthy();
+    expect(screen.getByText(/never gives up; here they give up 20 blocks behind\.$/)).toBeTruthy();
   });
 });
