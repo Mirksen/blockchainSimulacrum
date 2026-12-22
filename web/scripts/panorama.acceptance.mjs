@@ -47,9 +47,23 @@ async function verifyLiveDetails(page, disclosure) {
   await target.press('Enter');
   await page.locator('[data-zeros="10"]').press('Enter');
   assert.equal(await target.locator('b').textContent(), '0000000000');
+  // A search must not move anything the visitor is reading: same rows, same tracks.
+  const places = () => page.locator('.wb-grid').evaluate(grid => {
+    const { top } = grid.getBoundingClientRect();
+    return ['.next-block-lane', '.next-block-track', '.wallets-card-row', '.mempool-card-tx'].map(selector =>
+      [...grid.querySelectorAll(selector)].map(el => {
+        const box = el.getBoundingClientRect();
+        return [box.top - top, box.height, box.width].map(Math.round);
+      }));
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.mouse.move(1, 1);
+  const resting = await places();
+  assert.equal(new Set(resting[1].map(([, , width]) => width)).size, 1, 'All miner tracks have one length');
   await page.locator('.candidate-start').click();
   const live = page.locator('[data-round="live"]');
   await live.locator('.next-block-hx-rest').first().waitFor();
+  assert.deepEqual(await places(), resting, 'Lanes, tracks, wallets and payments stay put when a search starts');
   await target.hover();
   await page.getByText('Pause mining to change the target.').waitFor();
   assert.equal(await page.locator('[data-zeros]').count(), 0);
@@ -183,6 +197,9 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.deepEqual(await desk.locator('[data-zeros]').allTextContents(), ['6', '7', '8', '9', '10']);
     assert.match(await desk.locator('.target-inspector code').textContent(), /^0000ffff0{56}$/);
     assert.deepEqual(await target.boundingBox(), closed);
+    const [inspectorBox, raceBox] = await Promise.all(['.target-inspector', '.next-block'].map(s => desk.locator(s).boundingBox()));
+    assert.ok(inspectorBox.x >= raceBox.x && inspectorBox.x + inspectorBox.width <= raceBox.x + raceBox.width,
+      'The target inspector stays within its card');
     await page.mouse.move(1, 1);
     await page.mouse.up();
     await six.waitFor({ state: 'hidden' });
@@ -329,6 +346,10 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.locator('.pending-flights canvas[data-route="payment"]').first().waitFor();
     await page.getByText('Confirmed in #2', { exact: true }).waitFor();
     await page.locator('.pan-success').waitFor();
+    if (await page.locator('.leaderboard-ticker-viewport').count()) {
+      await page.waitForFunction(() => !document.querySelector('.pan-success') ||
+        getComputedStyle(document.querySelector('.leaderboard-ticker-viewport')).opacity === '0');
+    }
     await page.screenshot({ path: join(output, 'panorama.png') });
     await page.reload();
     const sealed = page.locator('.chain-band-item[data-index="2"]');
@@ -448,8 +469,9 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.mouse.move(1, 1);
     await page.waitForFunction(() => globalThis.afterglow >= 1.19);
     assert.notEqual(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
-    for (const width of [320, 390, 920, 1280]) {
+    for (const width of [320, 390, 920, 1080, 1280]) {
       await page.setViewportSize({ width, height: 800 });
+      if (width >= 1080) assert.equal(await page.locator('.top-bar').evaluate(el => el.offsetHeight), 52, `One header row at ${width}`);
       await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();
       await page.locator('.pan-name').waitFor();
       await checkTools(page.locator('.top-bar'), 6);

@@ -4,6 +4,7 @@ import { locale, t } from '../../i18n.js';
 import { DEFAULT_FEE_RATE, FEE_RATES } from '../../lib/blockchain';
 import { CoachMark } from './CoachMark';
 import { RepeatToggle } from './RepeatToggle';
+import { ReplayIcon } from './blockParts';
 import { formatAmount } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
@@ -201,7 +202,7 @@ export function MempoolCard({ settled, replay,
     <section className={`card-kit mempool-card${selecting ? ' is-mining' : ''}`} aria-label={t('Mempool')}>
       <div className="card-kit-head">
         <h2 className="card-kit-title" {...term('mempool.title')}>{t('Mempool')}</h2>
-        {replay && <button className="wallet-replay" type="button" aria-label={t('Replay transaction flow')} title={t('Replay transaction flow')} onClick={replay}>↻</button>}
+        {replay && <button className="wallet-replay" type="button" aria-label={t('Replay transaction flow')} title={t('Replay transaction flow')} onClick={replay}><ReplayIcon /></button>}
         {settled ? <span className="card-kit-pill">{t('Confirmed in #')}{settled}</span> : pending > 0
           ? <span className={`card-kit-pill ${selecting ? 'is-live' : 'is-pending'}`}><i aria-hidden="true" />{selecting
             ? t('{included} in #{nextIndex}', { included, nextIndex })
@@ -216,10 +217,10 @@ export function MempoolCard({ settled, replay,
         <div className="mempool-card-action" role="group" aria-label={t('Transaction controls')}>
           <CoachMark target="workbench.new-transaction" coach={coach} className="mempool-card-coach">
             <button ref={trigger} type="button" className={`btn-tinted${open ? ' is-open' : newTxGlow ? '' : ' is-quiet'}`}
-              aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'mempool-card-form' : undefined}
+              aria-label={t('New transaction')} aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'mempool-card-form' : undefined}
               aria-describedby={firstPaymentReady ? demoRecapId : undefined}
               {...hint('mempool.new')} onClick={() => setOpen(value => !value)}>
-              <PlusIcon />{t('New transaction')}
+              <PlusIcon />{t('Transaction')}
             </button>
           </CoachMark>
           <RepeatToggle name={t('Auto-transact')} pressed={autoTransact} onToggle={onAutoTransact} hint={hint('mempool.auto', autoTransact)} />
@@ -233,7 +234,7 @@ export function MempoolCard({ settled, replay,
       <ul className="mempool-card-list" aria-label={settled ? t('Confirmed transactions') : t('Pending transactions')}>
         {pending === 0 && (
           <li className="card-kit-empty mempool-card-empty">{t('No transactions waiting.')}
-            <small>{t('Add one with New transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small></li>
+            <small>{t('Add one with + Transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small></li>
         )}
         {transactions.map((tx, i) => (
           <li data-linked={traced === tx.to || undefined} data-txid={tx.id} key={tx.id ?? i} className={`mempool-card-tx${tx.reference === 'Demo distribution' ? ' is-demo' : ''}${selecting && !tx.waits ? ' is-mining' : ''}${tx.waits ? ' is-waiting' : ''}`}>

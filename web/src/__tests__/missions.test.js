@@ -119,7 +119,7 @@ describe('mission track', () => {
       result: 'The same lesson as Sealed pages, now with real block headers: a change breaks the chain, and the repair has to be paid block by block. This toy chain shows links and work, not signatures or a network.'
     },
     'send-first-coin': {
-      steps: { 'new-transaction': 'Use New transaction to send coins from one wallet to another.' },
+      steps: { 'new-transaction': 'Use + Transaction to send coins from one wallet to another.' },
       hint: 'Think of paying with a banknote. You spend it whole and get change. The wallet keeps the keys to spend; the list records the coins.',
       result: 'The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. powfyicoin is virtual.'
     },

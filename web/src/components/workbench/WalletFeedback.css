@@ -1,45 +1,10 @@
-@media (min-width: 1200px) and (min-height: 830px) {
-  .wb-grid {
-    overflow-y: auto;
-    grid-template-rows: max-content minmax(222px, 1fr);
-  }
-  .wb-next .next-block {
-    height: auto;
-  }
-}
 @media (min-width: 1200px) and (min-height: 830px) and (max-height: 999px) {
-  .wb-grid {
-    padding-block: 6px 8px;
-    row-gap: 8px;
-  }
-  .wb-next .next-block {
-    padding-block: 8px;
-  }
   .wb-next .miner-name.is-generated {
     padding-block: 4px;
     margin-top: 4px;
   }
   .wb-next .miner-name.is-generated .miner-name-input {
     height: 30px;
-  }
-  .wb-next .next-block-actions {
-    margin-top: 5px;
-  }
-  .wb-next .next-block-body {
-    margin-top: 6px;
-    padding-top: 5px;
-  }
-  .wb-next .next-block-lanes {
-    margin-top: 5px;
-    gap: 3px;
-  }
-  .wb-next .next-block-lane {
-    min-height: 34px;
-  }
-}
-@media (min-width: 1200px) and (min-height: 1100px) {
-  .wb-grid {
-    grid-template-rows: max-content minmax(260px, 380px) minmax(180px, 1fr);
   }
 }
 
@@ -50,17 +15,15 @@
   justify-content: center;
   min-width: 28px;
   height: 28px;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--line-3);
-  border-radius: 8px;
-  font-size: 18px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
 
 .wallet-replay:hover {
   color: var(--bitcoin);
-  border-color: var(--bitcoin);
 }
 @container wallets-card (max-width:245px) {
   .wallets-card .card-kit-head {

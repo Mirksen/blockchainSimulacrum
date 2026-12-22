@@ -51,7 +51,7 @@
 
 /* ---------- body: last round, live race, repair path ---------- */
 .next-block-body { margin-top: 14px; padding-top: var(--s-3); border-top: 1px solid var(--line); min-height: 0; }
-.next-block-summary { font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-block-summary { margin-top: var(--s-3); font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .next-block-summary b { color: var(--text); font-weight: 600; }
 .next-block-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-2); margin-top: var(--s-2); overflow-wrap: anywhere; }
 .next-block-payment .card-kit-link { color: var(--blue); min-height: 32px; }
@@ -63,7 +63,7 @@
 .next-block-winner { font-weight: 600; }
 .next-block-tgt { font-family: var(--mono); color: var(--proof-color); font-weight: 700; }
 
-.next-block-lanes { display: grid; gap: 6px; margin-top: 10px; }
+.next-block-lanes { display: grid; gap: 6px; }
 .next-block-lane {
   position: relative; display: grid; grid-template-columns: 164px minmax(0, 1fr) 96px; align-items: center; gap: var(--s-4);
   min-height: 40px; padding: 0 var(--s-2); border-radius: var(--r-md); background: var(--lane-bg); border: 1px solid var(--line);
@@ -75,7 +75,7 @@
 .next-block-nm em { font-style: normal; }
 .next-block-nm em.is-win { color: var(--proof-color); }
 .next-block-nm em.is-backed { color: var(--coach); }
-.next-block-lanes.is-compact { gap: 4px; margin-top: var(--s-2); }
+.next-block-lanes.is-compact { gap: 4px; }
 .next-block-lanes.is-compact .next-block-lane { min-height: 34px; }
 .next-block-lanes.is-compact .next-block-nm { line-height: 14px; }
 .next-block-lane-end { justify-self: end; }
@@ -99,6 +99,7 @@
   display: grid; place-items: center; width: 16px; height: 20px; border-radius: 4px;
   border: 1px solid var(--line-3); background: var(--panel-3); color: var(--text-2);
 }
+.next-block-hx-c.is-empty { border-style: dashed; background: transparent; }
 .next-block-hx-c.is-hit { border-color: var(--proof-color); background: var(--amber-bg); color: var(--proof-color); font-weight: 700; }
 .next-block-hx-rest {
   flex: 1 1 0; min-width: 2.5ch; max-width: max-content; margin: 0 -2px 0 2px;

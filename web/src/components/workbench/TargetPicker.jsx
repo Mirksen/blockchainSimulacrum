@@ -38,7 +38,10 @@ export function TargetPicker({ nextBlock, locked, onDifficulty, onResume }) {
       const h = el.offsetHeight;
       const top = a.bottom + h + 16 <= innerHeight ? a.bottom + 8 : a.top - h - 8;
       el.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, top))}px`;
-      el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, a.right - el.offsetWidth))}px`;
+      // Right edges meet, but never past the left edge of the card's content.
+      const card = root.current.closest('.next-block').getBoundingClientRect();
+      const left = Math.max(card.left + 20, a.right - el.offsetWidth);
+      el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, left))}px`;
     }
     function outside(event) { if (!root.current.contains(event.target)) close(); }
     function escape(event) {

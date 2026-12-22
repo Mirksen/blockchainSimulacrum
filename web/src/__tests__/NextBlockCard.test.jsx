@@ -46,6 +46,21 @@ describe('NextBlockCard', () => {
     expect(onBack).toHaveBeenCalledWith('Minas');
   });
 
+  it('free play: boxes and track carry the zeros, and wait empty before the first round', () => {
+    const { rerender } = render(<NextBlockCard {...base} panorama nextBlock={{ challenge: false, bits: 0x1f00ffff, difficulty: 2 }} mode="idle" lastRound={lastRound} backedMiner="Minas" />);
+    const note = name => document.querySelector(`[data-miner="${name}"] .next-block-nm small`)?.textContent;
+    expect(note('Lars')).toBe('nonce 5,775');
+    expect(note('Minas')).toBe('nonce 905 · backed');
+    rerender(<NextBlockCard {...base} panorama nextBlock={{ challenge: false, bits: 0x1f00ffff, difficulty: 2 }} mode="idle" backedMiner="Minas" />);
+    expect(note('Lars')).toBeUndefined();
+    expect(note('Minas')).toBe('backed');
+    expect(screen.getAllByRole('img', { name: 'no hash yet' })).toHaveLength(2);
+    expect(document.querySelectorAll('[data-miner="Lars"] .next-block-hx-c.is-empty')).toHaveLength(2);
+    // The text about the round follows the lanes, so it never moves them.
+    expect(document.querySelector('.next-block-coach-block, .next-block-lanes').compareDocumentPosition(document.querySelector('.next-block-summary'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('Create miner opens a name form under the lanes and reports the name', () => {
     const onCreateMiner = vi.fn(() => ({ ok: true, error: null }));
     render(<NextBlockCard {...base} mode="idle" lastRound={lastRound} onCreateMiner={onCreateMiner} />);
