@@ -28,8 +28,9 @@ const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matc
 function ShortHash({ hash }) {
   const text = typeof hash === 'string' ? hash : '';
   if (text.length < 9) return <span className="leaderboard-ticker-hash">{text || '–'}</span>;
-  const head = shortHash(text);
-  const zeros = head.length - head.replace(/^0+/, '').length;
+  // Every leading zero stays readable: the row says "7 zeros", so the hash shows seven.
+  const zeros = text.match(/^0*/)[0].length;
+  const head = shortHash(text, Math.max(6, zeros));
   return (
     <span className="leaderboard-ticker-hash" title={text}>
       {zeros > 0 && <b className="leaderboard-ticker-zero">{head.slice(0, zeros)}</b>}

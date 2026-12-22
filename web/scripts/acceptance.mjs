@@ -179,6 +179,11 @@ try {
  await openTab(page, 'Panorama');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
  assert.deepEqual(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.map(lane => lane.dataset.miner)), ['Hal','Dorian','Laszlo'], 'Default miners');
+ assert.ok(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.every(lane => {
+  const row = lane.getBoundingClientRect();
+  return [...lane.children].every(part => part.getBoundingClientRect().top >= row.top && part.getBoundingClientRect().bottom <= row.bottom) &&
+   lane.lastElementChild.getBoundingClientRect().left > lane.querySelector('.next-block-track').getBoundingClientRect().right;
+ })), 'Step by step lanes hold name, track and button side by side');
  assert.deepEqual(await page.getByRole('list',{name:'Wallets'}).locator('.wallets-card-nm').allInnerTexts(), ['Hal','Dorian','Laszlo','Alice','Bob','Chris'], 'Miners first, then the default wallets');
  results.push('Fresh start shows Genesis, the candidate and Start demo with miners Hal, Dorian and Laszlo; the leaderboard ticker opens the leaderboard');
 

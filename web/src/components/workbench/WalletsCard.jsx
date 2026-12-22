@@ -4,7 +4,7 @@ import { CreateNameForm } from './CreateNameForm';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './WalletsCard.css';
-import { Avatar } from './blockParts';
+import { Avatar, ReplayIcon } from './blockParts';
 import { localDecimal } from './blockView';
 
 // Wallets card (web/DESIGN.md, "Card grid").
@@ -32,12 +32,12 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
     <section className="card-kit wallets-card" aria-label={t('Wallets')}>
       <div className="card-kit-head">
         <h2 className="card-kit-title" {...term('wallets.title')}>{t('Wallets')}</h2>
-        {onReplay && <button className="wallet-replay" type="button" aria-label={t('Replay last block')} title={t('Replay last block')} onClick={onReplay}>↻</button>}
+        {onReplay && <button className="wallet-replay" type="button" aria-label={t('Replay last block')} title={t('Replay last block')} onClick={onReplay}><ReplayIcon /></button>}
         <span className="card-kit-aside wallets-card-aside">{wallets.length} {wallets.length === 1 ? t('wallet') : t('wallets')} · {coinName} {t('· virtual')}</span>
-        <button type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Create wallet')}</button>
+        <button type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-label={t('Create wallet')} aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Wallet')}</button>
       </div>
       <ul className="wallets-card-list" aria-label={t('Wallets')}>
-        {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select Create wallet to add one.')}</small></li>}
+        {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select + Wallet to add one.')}</small></li>}
         {wallets.map(wallet => (
           <li key={wallet.name}>
             <button type="button" className="wallets-card-row"

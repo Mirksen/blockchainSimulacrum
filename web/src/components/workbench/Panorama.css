@@ -12,6 +12,18 @@
 }
 .is-panorama .chain-band.is-compact { --chain-band-link-w: 18px; }
 .is-panorama .chain-band-row { margin-inline: auto; }
+/* Blocks beyond either edge fade out; an edge with nothing behind it stays clear.
+   The fade follows the scroll position, so it also stays under reduced motion. */
+@property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes band-fade-l { from { --fade-l: 0px; } 12%, to { --fade-l: 72px; } }
+@keyframes band-fade-r { from, 88% { --fade-r: 72px; } to { --fade-r: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .is-panorama .chain-band-scroll {
+    animation: band-fade-l linear both, band-fade-r linear both !important; animation-timeline: scroll(self inline) !important;
+    mask-image: linear-gradient(90deg, transparent, black var(--fade-l), black calc(100% - var(--fade-r)), transparent);
+  }
+}
 .is-panorama .chain-band-inner { padding-top: 17px; }
 .is-panorama .chain-band-tile { outline: none; }
 .is-panorama .wb-main .chain-band-header { margin-bottom: 10px; height: auto; }
@@ -27,8 +39,8 @@
   display: block; max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
   font: 600 clamp(15px, 1.65vw, 24px) var(--ui); letter-spacing: -.05em; background: none; border: 0; color: var(--text); cursor: pointer;
 }
-.pan-name span { font-size: 15px; color: var(--text-3); }
-.pan-name:hover { color: var(--blue); }
+.pan-name span { display: inline-block; vertical-align: -1px; margin-left: 4px; color: var(--text-3); }
+.pan-name:hover, .pan-name:hover span { color: var(--blue); }
 .pan-tools, .pan-actions { display: flex; align-items: center; }
 .pan-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pan-identity, .pan-buttons button, .pan-target-trigger {
@@ -78,7 +90,7 @@
 .is-panorama .next-block-action .btn-primary { width: 100%; height: 48px; font-size: 16px; border-radius: 28px 0 0 28px; }
 .is-panorama .next-block-action .repeat-toggle { height: 48px; border-radius: 0 28px 28px 0; }
 .is-panorama .wb-grid .next-block-body { border: 0; padding: 0; }
-.is-panorama .wb-grid .next-block-lane { min-height: 55px; border-radius: 12px; }
+.is-panorama .wb-grid .next-block-lane { min-height: 55px; }
 .is-panorama .is-winner :is(.next-block-track-fill,.next-block-track-runner) { background: var(--bitcoin); box-shadow: 0 0 12px var(--lamp-win); }
 .pan-target { margin-left: auto; position: relative; }
 @container next-block (max-width: 410px) {
@@ -127,7 +139,12 @@
   display: flex; gap: 10px; padding: 4px 12px; border-radius: 8px; font: 500 13px var(--ui);
   color: var(--text); background: var(--panel-3); overflow-wrap: anywhere;
 }
-.leaderboard-ticker-button .pan-success { position: absolute; left: 12%; max-width: 85%; z-index: 1; white-space: nowrap; overflow: hidden; }
+/* The find has the band to itself: the running rows step aside while it shows. */
+.leaderboard-ticker-button .pan-success {
+  position: absolute; left: 50%; max-width: 85%; z-index: 1; transform: translateX(-50%);
+  background: transparent; white-space: nowrap; overflow: hidden;
+}
+.leaderboard-ticker-button:has(.pan-success) .leaderboard-ticker-viewport { opacity: 0; }
 .pan-success strong { color: var(--proof-color); }
 .pan-ember {
   position: absolute; top: 0; left: 0; pointer-events: none; height: 5px; border-radius: 70%;
@@ -168,13 +185,24 @@
 .is-panorama .wb-next .next-block-actions { margin-top: 12px; }
 .is-panorama .wb-next .next-block-body { margin-top: 12px; }
 .is-panorama .wb-grid .next-block-lane {
-  border: 0; border-bottom: 1px solid var(--line); background: transparent; padding-inline: 3px;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding-inline: 0;
 }
-.is-panorama .wb-grid .next-block-lane.is-winner { background: linear-gradient(90deg, var(--amber-bg), transparent); }
+.is-panorama .wb-grid .next-block-lane-wrap:last-child .next-block-lane { border-bottom-color: transparent; }
+/* The tint reaches past the text, the text keeps the edge of the card. */
+.is-panorama .wb-grid .next-block-lane.is-winner {
+  margin-inline: -8px; padding-inline: 8px; border-radius: 12px;
+  background: linear-gradient(90deg, var(--amber-bg), transparent);
+}
 .is-panorama .next-block-lane .next-block-live { display: flex; flex-direction: column; min-width: 0; gap: 1px; align-items: stretch; }
 .is-panorama .next-block-live .next-block-track { width: 100%; }
 .is-panorama .next-block-lane .next-block-track-cp.is-goal { background: var(--proof-color); }
-.is-panorama .next-block-lane-end .card-kit-btn { text-overflow: ellipsis; overflow: hidden; }
+/* One width for "Peak 3/4" and "Back Hal", so the tracks stay equally long in every round. */
+.is-panorama .next-block-lane-end { width: 96px; text-align: right; }
+.is-panorama .next-block-lane-end .card-kit-btn {
+  width: 100%; padding: 0; border-color: transparent; border-inline-width: 0; justify-content: flex-end;
+  font-size: 11px; text-overflow: ellipsis; overflow: hidden;
+}
+.is-panorama .next-block-lane-end .card-kit-pill { width: auto; font-size: 11px; }
 .pan-model { container-type: inline-size; }
 .pan-screen {
   position: absolute; top: 70.3%; left: 41.15%; width: 50.5%; transform: translate(-50%, -50%) skewY(7.857deg);
@@ -194,14 +222,35 @@
 .is-stepped .mempool-card-what small.mempool-card-spend { white-space: normal; }
 .is-panorama .mempool-card-list .mempool-card-what { display: block; }
 .is-panorama .mempool-card-list .mempool-card-what > button { max-width: 100%; }
-.is-panorama .mempool-card-list .mempool-card-tx { padding-inline: 15px; }
+/* One edge per card: header, rows and forms start and end on the same line. */
+.is-panorama .wb-grid :is(.mempool-card-tx, .mempool-card-space, .wallets-card-row, .card-kit-form, .create-name-form) { padding-inline: 18px; }
 .is-panorama .wb-grid .mempool-card-tx.is-waiting { grid-template-columns: minmax(0,1fr) auto; }
 .is-panorama .mempool-card-tx.is-waiting .mempool-card-state { grid-row: 2; grid-column: 1/-1; }
 .is-panorama .wb-grid .mempool-card-tx.is-waiting .mempool-card-amt { grid-area: 1 / 2; }
-.is-panorama .wb-grid .mempool-card-tx.is-coinbase { margin-top: auto; }
+/* The coinbase sits at the bottom with its own line, not doubled by the row above. */
+.is-panorama .wb-grid .mempool-card-tx.is-coinbase { margin-top: auto; border-top: 1px solid var(--line-2); }
+.is-panorama .wb-grid .mempool-card-tx:has(+ .is-coinbase) { border-bottom-color: transparent; }
+/* Without the state line a mined row is one line: name and amount share it. */
+.is-panorama .wb-grid .mempool-card-tx.is-mining { grid-template-rows: auto; }
+.is-panorama .wb-grid .mempool-card-tx.is-mining .mempool-card-amt { grid-area: 1 / 2; }
+/* Rows keep one height, whatever their state, so a round never moves the row below. */
+@media (min-width: 741px) {
+  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: 0 0 54px; min-height: 54px; }
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: 0 0 48px; min-height: 48px; max-height: 48px; padding-block: 0; }
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting { align-content: center; row-gap: 1px; }
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting .mempool-card-state { font-size: 11px; line-height: 14px; }
+}
 /* Keep the inline editors part of the desk, including in narrow columns. */
 .is-panorama :is(.create-name-form, .mempool-card-form) { padding-block: 14px; gap: 12px; }
 .is-panorama :is(.card-kit-input, .card-kit-select) { height: 38px; border-radius: 10px; }
+.is-panorama .card-kit-input { padding-inline: 12px; }
+/* The same field as an input: own padding and a chevron clear of the round corner. */
+.is-panorama .card-kit-select { appearance: none; padding: 0 34px 0 12px; }
+.is-panorama .card-kit-field:has(> .card-kit-select) { position: relative; }
+.is-panorama .card-kit-field:has(> .card-kit-select)::after {
+  content: ''; position: absolute; right: 15px; bottom: 17px; width: 7px; height: 7px; pointer-events: none;
+  border: solid var(--text-2); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg);
+}
 .is-panorama form .card-kit-btn { height: 38px; border-radius: 22px; }
 .is-panorama form .card-kit-btn[type=submit] { color: var(--text); background: var(--blue-bg); border-color: var(--blue-line); }
 .is-panorama .mempool-card-fields { gap: 12px; }
@@ -221,13 +270,13 @@
 .is-panorama .wb-grid .wallets-card-list > li:last-child { border-bottom: 0; }
 @container next-block (min-width: 345px) {
   .is-panorama .wb-next .next-block-lanes .next-block-lane {
-    grid-template-columns: minmax(82px, 1fr) minmax(110px, 1.65fr) minmax(68px, auto);
+    grid-template-columns: minmax(82px, 1fr) minmax(110px, 1.65fr) 96px; height: 58px;
     align-items: center; column-gap: 8px; padding-block: 9px;
   }
-  .is-panorama .next-block-lanes .next-block-lane > :is(.next-block-live,.next-block-lane-end,.next-block-who) { grid-area: auto; }
+  .is-panorama .next-block-lanes .next-block-lane > * { grid-area: auto; }
+  /* Step by step also names the zeros under the miner. */
+  .is-panorama .is-stepped .next-block-lanes .next-block-lane { grid-template-columns: minmax(140px, 1.3fr) minmax(110px, 1.4fr) 96px; }
   .is-panorama .next-block-nm small { font-size: 10px; line-height: 12px; }
-  .is-panorama .next-block-lane-end .card-kit-btn { width: auto; max-width: 96px; padding: 0 2px; font-size: 11px; }
-  .is-panorama .next-block-lane-end .card-kit-pill { width: auto; font-size: 11px; }
 }
 @container next-block (max-width: 344px) {
   .is-panorama .next-block-lane .next-block-live { grid-area: 2 / 1 / 3 / -1; }
@@ -238,8 +287,8 @@
 .is-panorama #pan-controls { margin-left: auto; min-width: 0; }
 .is-panorama .top-bar-end { margin-left: 0; }
 .is-panorama .wb-main .wb-band { margin-top: 12px; }
-/* Keep the action row together, including the extra help button on touch. */
-@media (min-width: 768px) and (max-width: 1199px) {
+/* Below 1080 px the actions take a second row together, including the extra help button on touch. */
+@media (min-width: 768px) and (max-width: 1079px) {
   .is-panorama .top-bar { flex-wrap: wrap; height: auto; padding-block: 4px; }
   .is-panorama .top-bar-nav { flex: 1 0 calc(100% - 210px); }
 }

@@ -20,7 +20,7 @@
 .leaderboard-ticker-button:focus-visible .leaderboard-ticker-open { color: var(--text); }
 
 .leaderboard-ticker-viewport {
-  flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap;
+  flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; transition: opacity .25s ease;
   -webkit-mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent);
   mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent);
 }

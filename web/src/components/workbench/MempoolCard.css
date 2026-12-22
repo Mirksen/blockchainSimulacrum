@@ -30,6 +30,9 @@
 .mempool-card-amt { font-family: var(--mono); font-size: 13px; }
 .mempool-card-tx.is-coinbase { border-bottom: 0; }
 .mempool-card-tx.is-coinbase b { font-weight: 400; color: var(--text-2); }
+/* The explained term is the word Coinbase, not the whole line to the winner. */
+.is-coinbase b[data-hint-term] { text-decoration: none; }
+.is-coinbase b[data-hint-term] .tx-name { text-decoration: underline dotted 1px var(--text-3); text-underline-offset: 3px; }
 .mempool-card-tx.is-coinbase .mempool-card-amt { color: var(--text-2); }
 .mempool-card-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--coach); white-space: nowrap; }
 .mempool-card-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
