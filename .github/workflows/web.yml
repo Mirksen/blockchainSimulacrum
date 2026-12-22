@@ -2,9 +2,9 @@ name: Web checks
 on:
   push:
     branches: [master]
-    paths: ['web/**', 'shared/**', '.github/workflows/web.yml', '.github/workflows/production.yml']
+    paths: ['web/**', 'shared/**', '.github/scripts/**', '.github/workflows/web.yml', '.github/workflows/production.yml']
   pull_request:
-    paths: ['web/**', 'shared/**', '.github/workflows/web.yml', '.github/workflows/production.yml']
+    paths: ['web/**', 'shared/**', '.github/scripts/**', '.github/workflows/web.yml', '.github/workflows/production.yml']
 permissions:
   contents: read
 jobs:
@@ -42,6 +42,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: node --test ../.github/scripts/wait-for-release.test.mjs
       - run: npm run check
       - run: google-chrome --version
       - run: npm run test:browser
@@ -97,15 +98,10 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Repository secret CLOUDFLARE_API_TOKEN is missing (see README, Hosting on Cloudflare)"; exit 1; }
           test -n "$VITE_POSTHOG_PROJECT_TOKEN" || { echo "::error::Repository secret VITE_POSTHOG_PROJECT_TOKEN is missing (see README, Hosting on Cloudflare)"; exit 1; }
           npm run deploy:production
-      - name: Wait until the domain serves this build
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl -fsS --max-time 10 https://proofofwork.fyi/ | cmp -s - dist/index.html; then
-              echo "Live index.html matches this build (attempt $attempt)"; exit 0
-            fi
-            sleep 5
-          done
-          echo "::error::https://proofofwork.fyi/ does not serve this build's index.html"; exit 1
+      # One matching index.html is not enough: right after publishing, some Cloudflare servers
+      # still miss the new version's scripts, and the page they belong to stays empty.
+      - name: Wait until the domain serves this build completely
+        run: node ../.github/scripts/wait-for-release.mjs https://proofofwork.fyi dist
       - run: google-chrome --version
       - run: node scripts/acceptance.mjs
         env:

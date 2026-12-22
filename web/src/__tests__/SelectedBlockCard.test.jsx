@@ -104,7 +104,7 @@ describe('SelectedBlockCard', () => {
     expect(text).toContain('= #3');
     expect(text).toContain('link intact');
     expect(text).toContain('5,775');
-    expect(text).toContain('found in 7.1 s · 332 tries by all miners · reward incl. fees 1.5625');
+    expect(text).toContain('took 7.1 s · 332 tries by all miners · reward incl. fees 1.5625');
     expect(text).toContain(ROOT);
     expect(text).toContain('2 tx');
     expect(screen.getByRole('button', { name: 'Tamper with this block' })).toBeTruthy();

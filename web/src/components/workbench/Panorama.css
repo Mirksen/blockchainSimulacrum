@@ -226,7 +226,7 @@
   }
   .is-panorama .next-block-lanes .next-block-lane > :is(.next-block-live,.next-block-lane-end,.next-block-who) { grid-area: auto; }
   .is-panorama .next-block-nm small { font-size: 10px; line-height: 12px; }
-  .is-panorama .next-block-lane-end .card-kit-btn { width: auto; max-width: 90px; font-size: 11px; }
+  .is-panorama .next-block-lane-end .card-kit-btn { width: auto; max-width: 96px; padding: 0 2px; font-size: 11px; }
   .is-panorama .next-block-lane-end .card-kit-pill { width: auto; font-size: 11px; }
 }
 @container next-block (max-width: 344px) {

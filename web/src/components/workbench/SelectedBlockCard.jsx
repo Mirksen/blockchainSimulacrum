@@ -233,7 +233,7 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
   const took = formatInterval(block.seconds);
   const minerFacts = [
     block.signedBy && t('leaderboard name {name}', { name: block.signedBy }),
-    took && t('found in {time}', { time: took }),
+    took && t('took {time}', { time: took }),
     block.tries != null ? t('{n} tries by all miners', { n: Number(block.tries).toLocaleString(numberLocale) }) : null,
     block.reward != null ? t('reward incl. fees {amount}', { amount: formatAmount(block.reward) }) : null
   ].filter(Boolean);
