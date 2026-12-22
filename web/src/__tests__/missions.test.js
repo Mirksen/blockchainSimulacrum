@@ -71,7 +71,9 @@ describe('mission track', () => {
     expect(textOf(guess.steps[0].text)).toBe(textOf(guess.steps[0].text, 'technical'));
     expect(textOf(guess.hint, 'plain')).toBe(textOf(guess.hint, 'technical'));
     expect(textOf(byId('copy-problem').hint, 'plain')).toBe('Sending a photo makes a copy. Look at what Alice still has.');
-    expect(textOf(byId('sealed-pages').result, 'technical')).toMatch(/^A hash chain alone is tamper-evident/);
+    expect(textOf(byId('sealed-pages').result, 'technical')).toMatch(/^A hash chain alone is cheap to recompute/);
+    // The course never leaves the idea that Bitcoin repairs a changed page.
+    expect(textOf(byId('sealed-pages').result, 'plain')).toMatch(/^Nobody repairs pages in Bitcoin\. Only a forger .*valid chain that holds the most work\.$/);
   });
 
   it('resolves a text for a tone and falls back to the other variant', () => {
@@ -116,7 +118,7 @@ describe('mission track', () => {
         'repair-chain': 'Keep the change, then re-mine Blocks 1, 2 and 3 in order: each needs a new lucky number.'
       },
       hint: 'This is Sealed pages with real blocks: re-mining a block changes its hash (its seal), so the next block’s link breaks until you re-mine that one too.',
-      result: 'The same lesson as Sealed pages, now with real block headers: a change breaks the chain, and the repair has to be paid block by block. This toy chain shows links and work, not signatures or a network.'
+      result: 'The same lesson as Sealed pages, now with real block headers: a change breaks the chain, and hiding it has to be paid block by block. This toy chain shows links and work, not signatures or a network.'
     },
     'send-first-coin': {
       steps: { 'new-transaction': 'Use + Transaction to send coins from one wallet to another.' },
@@ -164,7 +166,7 @@ describe('mission track', () => {
       hint: 'A private key signs. Its public partner lets anyone check the signed text. Change the payment after signing it: the old signature no longer fits.'
     },
     'test-a-signature': {
-      hint: 'Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining repairs the hash, but only the sender’s key can sign the changed payment. Undo starts over.'
+      hint: 'Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining fixes the hash, but only the sender’s key can sign the changed payment. Undo starts over.'
     }
   };
 

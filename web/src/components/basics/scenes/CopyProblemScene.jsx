@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
 import { StagePill } from '../../Stage';
+import { pointAt } from '../pointAt';
 import { hint } from '../../../lib/hints/basics';
 
 // Scene 1, mission "copy-problem": sending copies data. Photo, double spend, shared list.
@@ -182,7 +183,7 @@ export function CopyProblemScene({ head, coach, onEvent, done = false }) {
         </CoachMark>
       </section>
       <section className="stage-card" aria-labelledby={list ? `${id}-list` : undefined}>
-        <CoachMark target="basics.copy-list" coach={coach}>
+        <CoachMark target="basics.copy-list" coach={coach ?? pointAt('basics.copy-list', !done && !list && copies.carol)}>
           <label className="basics-switch" {...hint('basics.copy.list')}>
             <input type="checkbox" role="switch" checked={list} onChange={event => toggleList(event.target.checked)} />
             <span>{t('Shared list')}</span>

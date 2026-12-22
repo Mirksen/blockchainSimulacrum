@@ -92,7 +92,7 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
 - **Re-mine** — find a new nonce for a historical block at the current target after re-linking it
   to its predecessor's stored hash; its transactions stay as they are, so after 2^32 nonces the
   header's time moves one second instead of an extraNonce. Allowed only when every earlier block is
-  `valid`, so a chain is repaired from the oldest broken block forward.
+  `valid`, so a chain becomes valid again from the oldest broken block forward.
 - **Epoch** — the number of halvings applied up to a block (`chain.epochAt(height)`).
 - **Wallet (created)** — a non-miner participant the learner adds with `chain.addWallet(name)`;
   2–16 letters or digits, unique regardless of letter case.
@@ -165,7 +165,7 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   so two hashes look different at a glance. A picture of the hash, never a second identifier.
 - **Sealed pages** — `web/src/lib/sealedPages.js`: the course's three-page chain. A seal is the
   SHA-256 of the previous seal, the page text and a number; **Guessing** is the number of leading
-  zeros a seal must have (off, 2 or 3). Repair keeps seals that still fit their text and predecessor. With guessing off, each replacement takes one hash. The displayed cost counts attempts to find replacement seals.
+  zeros a seal must have (off, 2 or 3). **Re-seal** keeps seals that still fit their text and predecessor; it is what a forger would do, never a repair Bitcoin makes. With guessing off, each replacement takes one hash. The displayed cost counts attempts to find replacement seals.
 - **Text hashing** — the first Hash lab experiment hashes exactly the visible UTF-8 text once with SHA-256. A manual edit finding a leading zero earns a first proof and says on which try it came. Automatic tries reuse the text search, with a visible space and number appended. It is free play and separate from Bitcoin block-header hashing; its guided form is the Basics scene "Guess a fingerprint".
 
 - **Mission evidence** — `web/src/lib/missions.js` advances only the active step. Workbench
@@ -178,7 +178,7 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   requires a valid proof followed by one well-formed changed sibling for the same payment/root.
   The signature mission edits and re-mines a signed transfer in the newest block: every
   hash/target/link must check out while its signature and the whole chain remain invalid.
-  There are no descendants to repair; the existing API refuses re-mining past an invalid
+  There are no descendants to re-mine; the existing API refuses re-mining past an invalid
   ledger block. Undo and reset discard unfinished evidence.
 - **Mission progress** — version 2 in `localStorage` (`proofofwork-missions`): `completed` is a set
   of mission ids, `skipped` the ones a learner passed over. The **active mission** is the first in

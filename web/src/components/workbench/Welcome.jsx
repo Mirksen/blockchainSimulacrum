@@ -31,7 +31,7 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
         {payments > 0 && <>{payments === 1 ? t('1 payment is ready.') : t('{payments} payments are ready.', { payments })}{' '}</>}
         {t('Miners race to find a block fingerprint (hash) that starts with at least {zeros}. The winner earns virtual coins. Follow each spark to a wallet.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
         {settings.autoMine ? t('Mining continues until you pause.') : t('Mine one block at a time.')}
-      </> : t('Repair the chain before mining the next block. The seal shows the stored hash.')}</p>
+      </> : t('The chain must be valid before you mine the next block. The seal shows the stored hash.')}</p>
       <MinerName identity={identity} rows={boardRows} welcome />
       <div className="welcome-actions">
         {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose(); onMine(); }}>

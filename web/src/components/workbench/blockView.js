@@ -342,7 +342,7 @@ export function candidateCopy(candidate, { short = false } = {}) {
   }
   const what = t('{n} tx waiting', { n: txCount });
   if (state === 'paused') {
-    return { tag: t('paused'), time, what, down: t('Repair below'),
+    return { tag: t('paused'), time, what, down: t('Continue below'),
       label: t('Candidate block {index}, paused while the chain is invalid, {transactions} waiting', { index, transactions }) };
   }
   return { tag: null, time, what, action: candidate.start ? (short ? t('Mine') : t('Press to mine')) : null,
