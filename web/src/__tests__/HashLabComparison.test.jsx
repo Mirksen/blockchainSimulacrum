@@ -15,10 +15,11 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
+const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['One zero', 'Two zeros', 'Three zeros'][zeros - 1] }));
 const comparison = () => screen.getByRole('region', { name: 'Proof-of-work search comparison' });
 const row = target => within(comparison()).getByRole('row', { name: new RegExp(`^${target} `) });
-async function find(target) {
-  fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: String(target) } });
+async function find(zeros) {
+  target(zeros);
   fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
   await act(async () => { await vi.runAllTimersAsync(); });
 }
@@ -31,7 +32,7 @@ describe('measured work-lesson comparison', () => {
     const one = Number(screen.getByLabelText(/Nonce/).value);
     expect(within(row('One zero')).getAllByRole('cell')[0].textContent).toBe((one + 1).toLocaleString());
     expect(row('One zero').textContent).toContain(createTrial('Hello, block.', one, 1).hash);
-    fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: '2' } });
+    target(2);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
     expect(row('One zero').textContent).toContain(createTrial('Hello, block.', one, 1).hash);
     expect(row('Two zeros').textContent).toContain('Not found yet');
@@ -51,7 +52,7 @@ describe('measured work-lesson comparison', () => {
     render(<HashLab lesson="work" onLessonEvent={onLessonEvent} onWorkComparison={onWorkComparison} />);
     await find(1);
     onLessonEvent.mockClear();
-    fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: '2' } });
+    target(2);
     fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop search' }));
     await act(async () => { await vi.runAllTimersAsync(); });
@@ -83,7 +84,7 @@ describe('measured work-lesson comparison', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).review).toBe('earn-proof-of-work');
     fireEvent.click(screen.getAllByRole('button', { name: 'Same winner, time may vary' })[0]);
     // The next mission is in Chain lab; App now mounts the free-play lab.
-    expect(screen.getByRole('button', { name: 'Back to Panorama' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Hash lab experiment' })).toBeTruthy();
     expect(row('One zero').textContent).toBe(first);
     expect(row('Two zeros').textContent).not.toContain('Not found yet');
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).completed).toEqual(['change-fingerprint', 'earn-proof-of-work']);

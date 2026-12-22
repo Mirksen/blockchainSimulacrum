@@ -3,7 +3,7 @@ import { verifyTextHashLab } from './text-hash.acceptance.mjs';
 import { join } from 'node:path';
 import { headerHash, labHeader, openTab, settle, snapshot } from './workbench.helpers.mjs';
 
-const nonceLabel = 'Nonce a number you can change';
+const nonceLabel = 'Nonce';
 const TWO_ZEROS = 0x2000ffff;
 const initialHash = headerHash(labHeader({ data: 'Hello, block.', bits: TWO_ZEROS, nonce: 0 }));
 const hashName = async lab => lab.getByRole('img', { name: /^Double SHA-256 hash:/ }).getAttribute('aria-label');
@@ -12,7 +12,7 @@ const hashName = async lab => lab.getByRole('img', { name: /^Double SHA-256 hash
 export async function verifyHashLab(page, output, before) {
   const textResults = await verifyTextHashLab(page, output);
   await openTab(page, 'Hash lab');
-  await page.getByRole('button', { name: 'Explore block headers', exact: true }).click();
+  await page.getByRole('button', { name: 'Block header', exact: true }).click();
   const lab = page.locator('section.hash-lab');
   await lab.waitFor();
   assert.match(page.url(), /#\/hash-lab$/);
@@ -35,7 +35,7 @@ export async function verifyHashLab(page, output, before) {
   // This deterministic message has no three-zero match in its first 25,000 candidates.
   await lab.getByLabel('Message', { exact: true }).fill('Stop experiment 264');
   await lab.getByLabel(nonceLabel, { exact: true }).fill('0');
-  await lab.getByLabel('Find a hash starting with').selectOption('3');
+  await lab.getByRole('button', { name: 'Three zeros', exact: true }).click();
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).press('Enter');
   await lab.getByRole('button', { name: 'Stop search', exact: true }).press('Enter');
   await lab.getByRole('status').filter({ hasText: 'Stopped after' }).waitFor();
@@ -48,9 +48,8 @@ export async function verifyHashLab(page, output, before) {
     const bounds = await lab.boundingBox();
     assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width, JSON.stringify({ width, bounds }));
     await lab.getByLabel('Message', { exact: true }).fill('A'.repeat(1000));
-    if (!(await lab.locator('.hash-lab-preimage').evaluate(element => element.open))) {
-      await lab.getByText('What exactly are we hashing?', { exact: true }).click();
-    }
+    const question = lab.getByText('What exactly are we hashing?', { exact: true });
+    if (!(await question.evaluate(element => element.parentElement.open))) await question.click();
     const size = await page.evaluate(() => {
       const panel = document.querySelector('.hash-lab');
       return { viewport: innerWidth, pageWidth: document.documentElement.scrollWidth, panelWidth: panel.clientWidth, contentWidth: panel.scrollWidth };
@@ -61,11 +60,11 @@ export async function verifyHashLab(page, output, before) {
     await page.screenshot({ path: join(output, `hash-lab-${width}.png`) });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
+  await openTab(page, 'Panorama');
   await lab.waitFor({ state: 'hidden' });
   assert.deepEqual(await snapshot(page), before, 'The hash lab leaves the chain and wallets untouched');
   await openTab(page, 'Hash lab');
-  await page.getByRole('button', { name: 'Explore block headers', exact: true }).click();
+  await page.getByRole('button', { name: 'Block header', exact: true }).click();
   assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`, 'Reopening restores the sample');
   await openTab(page, 'Panorama');
   return [...textResults, 'Hash lab fingerprints and exact search result verified', 'Lab keyboard Stop and reset verified',

@@ -160,7 +160,7 @@ describe('mission track', () => {
       hint: 'A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a sibling, keeping all 64 characters. Reset example starts over.'
     },
     'sign-a-payment': {
-      hint: 'A private key signs. Its public partner lets anyone check the signed text. Edit only the copy under Check so you can compare it with the original.'
+      hint: 'A private key signs. Its public partner lets anyone check the signed text. Change the payment after signing it: the old signature no longer fits.'
     },
     'test-a-signature': {
       hint: 'Work protects the order of the pages; a signature protects each payment. Use the newest block and a transfer, not the coinbase. Re-mining repairs the hash, but only the sender’s key can sign the changed payment. Undo starts over.'

@@ -23,25 +23,27 @@ export function ShippingQuestion({ random, guided }) {
     });
   }
 
-  return <details className="shipping-question" open={!guided}>
+  return <details className="shipping-question stage-card" open={!guided}>
     <summary {...hint('shipping.question')}>{t('Would you ship the order now?')}</summary>
     <p>{t('The buyer has 25% of the mining power. You can see the payment, but no block includes it yet.')}</p>
-    <fieldset disabled={Boolean(results)}>
+    <fieldset className="stage-field" disabled={Boolean(results)}>
       <legend>{t('When would you ship?')}</legend>
+      <div className="shipping-choices">
       {[t('Ship now'), t('Wait for six confirmations')].map((option, index) =>
         <label key={index} {...hint('shipping.choice', index)}><input type="radio" name={name} checked={choice === index}
           onChange={() => setChoice(index)} /> {option}</label>)}
+      </div>
     </fieldset>
-    <label htmlFor={name}>{t('Why? Write your reason here or say it aloud.')}</label>
+    <label className="stage-label" htmlFor={name}>{t('Why? Write your reason here or say it aloud.')}</label>
     <textarea {...hint('shipping.reason')} id={name} value={reason} rows={2} maxLength={500} readOnly={Boolean(results)}
       placeholder={t('Your reason stays on this page.')} onChange={event => setReason(event.target.value)} />
-    <div className="double-spend-options">
+    <div className="stage-actions">
       <span className="hint-wrap" {...hint('shipping.compare', choice !== null)}>
         <button type="button" className="btn btn-default" disabled={choice === null} {...hint('shipping.compare', choice !== null)} onClick={compare}>
           {results ? t('Run the comparison again') : t('Compare 100 orders each')}
         </button>
       </span>
-      {results && <button type="button" className="btn btn-transparent" {...hint('shipping.reset')} onClick={() => {
+      {results && <button type="button" className="btn btn-default" {...hint('shipping.reset')} onClick={() => {
         setResults(null);
         setReason('');
         setChoice(null);
@@ -51,7 +53,7 @@ export function ShippingQuestion({ random, guided }) {
       <h3>{t('Payments reversed in this simulation')}</h3>
       {results.map((count, i) => <div key={i} className="shipping-result">
         <span>{i === 0 ? t('Ship now') : t('Wait for six confirmations')}</span>
-        <strong>{count} {t('of')} {COUNT}</strong>
+        <strong>{t('{count} of {total}', { count, total: COUNT })}</strong>
         <meter aria-label={i === 0 ? t('Reversed when shipping now') : t('Reversed after six confirmations')}
           min={0} max={COUNT} value={count} />
       </div>)}

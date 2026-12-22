@@ -1,64 +1,19 @@
-.chain-lab {
-  container: chain-lab / inline-size;
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.chain-lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
-.chain-lab-header > div { min-width: 0; }
-.chain-lab-header p { margin: var(--s-1) 0 0; max-width: 78ch; color: var(--text-2); }
-.chain-lab-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-1); }
-.chain-lab-links .lesson-link { min-width: 0; }
-.chain-lab-links .btn, .chain-lab-summary .btn { padding-inline: var(--s-3); font-size: 13px; }
-.chain-lab-experiments {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-1);
-  margin: var(--s-4) 0; padding: var(--s-1); border-radius: 22px; background: var(--bg);
-}
-.chain-lab .chain-lab-experiments > .btn {
-  min-width: 0; min-height: 36px; padding: 6px var(--s-1); border-radius: 20px; border-color: transparent;
-  color: var(--text-2); font: 500 13px/1.3 var(--ui); white-space: normal;
-}
-.chain-lab .chain-lab-experiments > .btn:hover { color: var(--text); background: var(--panel-2); }
-.chain-lab .chain-lab-experiments > .btn[aria-pressed="true"] {
-  color: var(--text); font-weight: 700; border-color: var(--blue-line); background: var(--blue-bg);
-}
-.chain-lab :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.chain-lab label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
-.chain-lab textarea, .chain-lab input {
-  width: 100%; min-width: 0; padding: 9px 10px; font: inherit; color: var(--text);
-  background: var(--panel); border: 1px solid var(--line-3); border-radius: var(--r-sm);
-}
-.chain-lab textarea { resize: vertical; min-height: 70px; max-height: 180px; }
-.chain-lab code { display: block; font: 12px/1.5 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
-.chain-lab summary { cursor: pointer; }
-
-.chain-lab-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); font-size: 13px; }
-.chain-lab-summary p { margin: 0; }
-.chain-lab-summary .btn { margin-left: auto; }
-.chain-lab-feedback { flex: 1 1 28ch; color: var(--text-2); }
-.chain-lab-positive { color: var(--green); }
-.chain-lab-negative { color: var(--red); }
-.chain-lab-dependent { color: var(--amber); }
-.chain-lab-help, .chain-lab-note { color: var(--text-2); font-size: 13px; margin-top: var(--s-2); }
-.chain-lab-note { border-top: 1px solid var(--line); padding-top: var(--s-3); margin-top: var(--s-3); }
-
-/* The three stored seals stay together even when the editors have to stack. */
-.chain-lab-trace, .chain-lab-blocks {
-  --gap: var(--s-3);
+/* Repair a chain: three housings on one stage, each above its own editor. */
+.chain-lab-trace {
+  --gap: 14px;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap);
-  margin: var(--s-3) 0; padding: 0; list-style: none;
+  margin: 0; padding: 0; list-style: none; isolation: isolate; text-align: center;
 }
-.chain-lab-trace > li, .chain-lab-blocks > li { min-width: 0; }
+.chain-lab-trace > li { position: relative; min-width: 0; }
 .chain-lab [data-state="intact"] { --condition: var(--text-2); }
 .chain-lab [data-state="broken"] { --condition: var(--red); }
 .chain-lab [data-state="dependent"] { --condition: var(--amber); }
-.chain-lab-trace {
-  isolation: isolate; text-align: center; padding-block: var(--s-2) var(--s-3); border-radius: var(--r-lg);
-  background: radial-gradient(ellipse at 50% 115%, var(--lamp-floor), transparent 68%), linear-gradient(var(--panel), var(--bg), var(--panel));
+.chain-lab-model {
+  --size: min(100%, clamp(150px, 33vh, 420px));
+  display: block; width: var(--size); margin: auto; padding: 0; border: 0; border-radius: 20%; background: none; cursor: pointer;
 }
-.chain-lab-housing { position: relative; }
 .chain-lab-link {
-  position: absolute; z-index: -1; top: 50%; right: 50%; width: calc(100% + var(--gap));
+  position: absolute; z-index: -1; top: calc(50% - 14px); right: 50%; width: calc(100% + var(--gap));
   border-top: 1px solid var(--link-line); color: var(--link-dot);
 }
 .chain-lab-link::after {
@@ -69,67 +24,28 @@
 .chain-lab-link[data-broken="true"]::after {
   width: 10px; height: 12px; border-inline: 2px solid currentColor; border-radius: 0; transform: skewX(-20deg); background: var(--bg);
 }
-.chain-lab-model { position: relative; width: min(144px, 100%); aspect-ratio: 1; margin: auto; }
-.chain-lab-model[data-lifted="true"] .block-stamp { transform: translateY(-30%) scaleY(.63); }
-.chain-lab-model[data-lifted="true"] .seal-disc { outline: 2px solid var(--red); }
-.chain-lab-screen {
-  position: absolute; top: 70%; left: 41.45%; transform: translate(-50%, -50%) skewY(7.54deg);
-  font: 600 11px/1.15 var(--mono); white-space: nowrap; color: var(--polar-print); background: var(--polar-ink);
-}
-.chain-lab-model .block-assembly + .chain-lab-screen { background: transparent; }
-.chain-lab-screen span { color: var(--bitcoin); }
-.chain-lab-caption { display: block; color: var(--condition); font: 600 12px/1.4 var(--ui); text-wrap: balance; }
+.chain-lab-caption { display: block; margin-top: 2px; color: var(--condition); font: 600 15px/1.35 var(--ui); text-wrap: balance; }
+.stage-cards.chain-lab-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chain-lab-blocks > li { display: grid; min-width: 0; }
+.chain-lab-blocks .stage-card:not([data-state="intact"]) { border-color: color-mix(in srgb, var(--condition) 55%, var(--line)); }
+.chain-lab-blocks :is(.hint-wrap, .btn) { width: 100%; }
+.chain-lab-blocks .stage-card > .coach-mark:last-child:not(.is-active) .hint-wrap { margin-top: auto; }
 
-.chain-lab-block {
-  min-width: 0; padding: var(--s-4); border: 1px solid var(--line); border-radius: 16px;
-  background: linear-gradient(155deg, var(--panel), var(--bg-2));
-}
-.chain-lab-block:not([data-state="intact"]) { border-color: color-mix(in srgb, var(--condition) 55%, var(--line)); }
-.chain-lab-block > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1); }
-.chain-lab-block h3 { margin: 0; font-size: 18px; letter-spacing: -.035em; }
-.chain-lab-block > header span { font-size: 12px; color: var(--condition); }
-.chain-lab-block textarea { display: block; min-height: 0; padding: 6px var(--s-2); font-size: 13px; }
-.chain-lab-nonce { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-2); margin: var(--s-3) 0; }
-.chain-lab-nonce label { margin: 0; }
-.chain-lab-nonce input { padding: var(--s-2); font: 13px/1.4 var(--mono); }
-.chain-lab-nonce input[aria-invalid="true"] { border-color: var(--red); }
-.chain-lab-block [role="alert"] { margin-bottom: var(--s-3); font-size: 13px; }
-.chain-lab-block .hint-wrap, .chain-lab-block .btn { width: 100%; }
-.chain-lab-block .btn { min-height: 40px; }
-.chain-lab-block .btn-default, .chain-lab-summary .btn-default { color: var(--text); border-color: var(--line-3); }
-.chain-lab-hashes { margin: var(--s-3) 0; padding-top: var(--s-1); border-top: 1px solid var(--line); }
-.chain-lab-hashes dt { font-size: 12px; color: var(--text-2); margin-top: var(--s-2); }
-.chain-lab-hashes dd { margin: var(--s-1) 0 0; }
-.chain-lab-checks { margin: var(--s-3) 0; padding-left: var(--s-4); font-size: 12px; }
-.chain-lab-checks li { margin: var(--s-1) 0; }
-.chain-lab-checks .chain-lab-positive { color: var(--text-2); }
-.chain-lab-input { padding-top: var(--s-3); border-top: 1px solid var(--line); font-size: 12px; }
-.chain-lab-input > summary { color: var(--blue); font-weight: 600; }
-.chain-lab-input > p { margin-block: var(--s-2); color: var(--text-2); }
-.chain-lab-input .header-bytes-field { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+.chain-lab-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 16px; margin: 14px 0; padding: 0; list-style: none; }
+.chain-lab-checks li { padding-left: 20px; position: relative; }
+.chain-lab-checks li::before { content: '✓'; position: absolute; left: 0; color: var(--green); }
+.chain-lab-checks li:is(.is-negative, .is-dependent)::before { content: '×'; color: inherit; }
 
-@container chain-lab (max-width: 935px) {
-  .chain-lab-experiments { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .chain-lab-block { padding: var(--s-3); }
-}
-@container chain-lab (max-width: 760px) {
-  .chain-lab-header { flex-direction: column; gap: var(--s-2); }
-  .chain-lab-links { justify-content: flex-start; }
-  .chain-lab-links .btn { padding-inline: var(--s-2); }
-}
-@container chain-lab (max-width: 625px) {
-  .chain-lab-blocks { grid-template-columns: minmax(0, 1fr); }
-  .chain-lab-feedback { order: 1; flex-basis: 100%; }
-}
-@container chain-lab (max-width: 460px) {
-  .chain-lab-experiments { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: var(--s-3); }
-  .chain-lab-summary { gap: var(--s-2); }
-  .chain-lab-summary .btn { padding-inline: var(--s-2); }
-  .chain-lab-screen span { display: none; }
-  .chain-lab-trace { --gap: var(--s-2); }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .chain-lab-model .block-stamp { transition: transform .24s; }
+  .chain-lab-model { transition: translate .18s ease-out; }
+  .chain-lab-model:is(:hover, :focus-visible) { translate: 0 -3px; }
+}
+@container stage-view (max-width: 700px) {
+  .chain-lab-trace { --gap: 6px; }
+  .chain-lab-caption { font-size: 14px; }
+  .chain-lab-digits { display: none; }
+  .chain-lab-model .stage-block-screen { font-size: 12px; }
+  .stage-cards.chain-lab-blocks { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .chain-lab *, .chain-lab *::before, .chain-lab *::after { transition: none; animation: none; }

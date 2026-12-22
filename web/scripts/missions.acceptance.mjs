@@ -154,13 +154,13 @@ export async function verifyMissions(page, output) {
   const row = target => comparison.getByRole('row', { name: new RegExp(`^${target} `) });
   const first = await row('One zero').innerText();
   assert.equal(await row('One zero').getByRole('cell').first().innerText(), '12');
-  await lab.getByLabel('Find a hash starting with').selectOption('2');
+  await lab.getByRole('button', { name: 'Two zeros', exact: true }).click();
   assert.equal(await row('One zero').innerText(), first, 'Changing target retains the real first result');
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).click();
   await applyIdea(page, 'earn-proof-of-work');
   await done(7).waitFor({ timeout: 30000 });
   assert.deepEqual(await completed(), firstIds(7));
-  await lab.getByRole('button', { name: 'Back to Panorama' }).waitFor();
+  await page.getByRole('navigation', { name: 'Hash lab experiment' }).waitFor();
   assert.equal(await row('One zero').innerText(), first, 'Mission completion retains the first result');
   assert.equal(await row('Two zeros').getByRole('cell').first().innerText(), '188');
   assert.match(await comparison.innerText(), /more or fewer attempts than the average/);
@@ -206,14 +206,14 @@ export async function verifyMissions(page, output) {
   const chain = page.locator('section.chain-lab');
   await activeCoach('chain-lab.block-1').waitFor();
   await chain.getByLabel('Block 1 data', { exact: true }).fill('A synthetic edited record.');
-  await chain.getByText('Toy chain inconsistent', { exact: true }).waitFor();
+  await chain.getByText('Chain invalid', { exact: true }).waitFor();
   await activeCoach('chain-lab.remine').waitFor();
   assert.equal(await done(7).count(), 1, 'An edit alone does not repair the past');
   for (const number of [1, 2, 3]) {
     await chain.getByRole('button', { name: `Re-mine Block ${number}`, exact: true }).click();
     await chain.getByRole('status').filter({ hasText: `Block ${number} re-mined in` }).waitFor({ timeout: 30000 });
   }
-  await chain.getByText('Toy chain consistent', { exact: true }).waitFor();
+  await chain.getByText('Chain valid', { exact: true }).waitFor();
   await applyIdea(page, 'change-the-past');
   await done(8).waitFor();
   assert.deepEqual(await completed(), firstIds(8));

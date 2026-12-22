@@ -13,7 +13,7 @@ const TEXT = 'Alice pays Bob 5 coins';
 const button = name => screen.getByRole('button', { name, exact: true });
 const status = () => screen.getByRole('status').textContent;
 const group = name => within(screen.getByRole('group', { name }));
-const signatureField = () => screen.getByLabelText('Signature to check');
+const signatureField = () => screen.getByLabelText('Signature');
 
 function renderExperiment() {
   const events = [];
@@ -32,7 +32,7 @@ describe('SignatureExperiment', () => {
   it('shows each public key and keeps each private key behind a details toggle', () => {
     renderExperiment();
     for (const [name, person] of [['Alice', 'alice'], ['Bob', 'bob']]) {
-      const card = within(screen.getByRole('article', { name }));
+      const card = within(screen.getByRole('article', { name: `${name}’s keys` }));
       expect(card.getByText(KEYS[person].publicKey)).toBeTruthy();
       const summary = card.getByText(`Show ${name}’s private key (secret)`);
       expect(summary.tagName).toBe('SUMMARY');
@@ -40,19 +40,20 @@ describe('SignatureExperiment', () => {
       expect(summary.closest('details').textContent).toContain(KEYS[person].privateKey);
     }
     expect(status()).toBe('Sign a payment first.');
-    expect(screen.getByText(/never leave it/).className).toBe('chain-lab-note');
+    expect(screen.getByText(/never leave it/).closest('details').className).toBe('stage-notes');
   });
 
   it('has one filled primary action, labelled fields, pressed choices and hints', () => {
     const { view } = renderExperiment();
     expect(view.container.querySelectorAll('.btn-emphasized')).toHaveLength(1);
     expect(button('Sign as Alice').className).toContain('btn-emphasized');
-    expect(screen.getByLabelText('Payment to sign').value).toBe(TEXT);
-    expect(screen.getByLabelText('Payment to check').value).toBe('');
+    expect(screen.getByLabelText('Payment').value).toBe(TEXT);
+    expect(signatureField().value).toBe('');
+    expect(signatureField().readOnly).toBe(true);
     expect(group('Signer').getByRole('button', { name: 'Alice' }).getAttribute('aria-pressed')).toBe('true');
     expect(group('Signer').getByRole('button', { name: 'Bob' }).getAttribute('aria-pressed')).toBe('false');
-    expect(group('Check with').getByRole('button', { name: 'Alice’s public key' }).getAttribute('aria-pressed')).toBe('true');
-    for (const control of view.container.querySelectorAll('button, textarea, summary')) {
+    expect(group('Check with the public key of').getByRole('button', { name: 'Alice’s public key' }).getAttribute('aria-pressed')).toBe('true');
+    for (const control of view.container.querySelectorAll('button, textarea, summary:not(.stage-notes > summary)')) {
       const text = control.getAttribute('data-hint');
       expect(text, control.outerHTML).toBeTruthy();
       expect(text.length).toBeLessThanOrEqual(320);
@@ -63,14 +64,16 @@ describe('SignatureExperiment', () => {
 
   it('walks the three mission steps to completion', () => {
     const { view, events, follow, progress } = renderExperiment();
-    fireEvent.change(signatureField(), { target: { value: 'ab' } });
+    // Editing the payment before anyone signed it is no check.
+    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: 'Draft' } });
+    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: TEXT } });
     expect(events).toEqual([]);
 
     // 1. Sign as Alice and check with Alice's public key.
     fireEvent.click(button('Sign as Alice'));
     const aliceSignature = signatureField().value;
     expect(verifyMessage(KEYS.alice.publicKey, TEXT, aliceSignature)).toBe(true);
-    expect(screen.getByLabelText('Payment to check').value).toBe(TEXT);
+    expect(screen.getByLabelText('Payment').value).toBe(TEXT);
     expect(events.at(-1)).toEqual({ type: 'signature_checked', valid: true, signer: 'alice', checkedWith: 'alice',
       messageChanged: false, signatureChanged: false });
     expect(status()).toBe('Signature valid: this key signed exactly this text.');
@@ -79,7 +82,7 @@ describe('SignatureExperiment', () => {
     expect(view.container.querySelector('[data-coach-target="chain-lab.keys-check"].is-active')).toBeTruthy();
 
     // 2. Change the amount in the checked payment.
-    fireEvent.change(screen.getByLabelText('Payment to check'), { target: { value: 'Alice pays Bob 50 coins' } });
+    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: 'Alice pays Bob 50 coins' } });
     expect(events.at(-1)).toMatchObject({ valid: false, signer: 'alice', checkedWith: 'alice', messageChanged: true, signatureChanged: false });
     expect(status()).toBe('Signature does not fit this key and text. Why: the text differs from the signed one.');
     expect(progress().step).toBe(2);
@@ -89,7 +92,8 @@ describe('SignatureExperiment', () => {
     // 3. Sign the same payment as Bob and check it with Alice's public key.
     fireEvent.click(group('Signer').getByRole('button', { name: 'Bob' }));
     fireEvent.click(button('Sign as Bob'));
-    expect(screen.getByLabelText('Payment to check').value).toBe(TEXT);
+    // Bob signs the payment as it stands on the stage: the edited one.
+    expect(screen.getByLabelText('Payment').value).toBe('Alice pays Bob 50 coins');
     expect(signatureField().value).not.toBe(aliceSignature);
     expect(events.at(-1)).toEqual({ type: 'signature_checked', valid: false, signer: 'bob', checkedWith: 'alice',
       messageChanged: false, signatureChanged: false });
@@ -100,7 +104,7 @@ describe('SignatureExperiment', () => {
     expect(view.container.querySelector('.coach-mark.is-active')).toBeNull();
 
     // Bob's own public key accepts Bob's signature.
-    fireEvent.click(group('Check with').getByRole('button', { name: 'Bob’s public key' }));
+    fireEvent.click(group('Check with the public key of').getByRole('button', { name: 'Bob’s public key' }));
     expect(events.at(-1)).toMatchObject({ valid: true, signer: 'bob', checkedWith: 'bob' });
     expect(status()).toBe('Signature valid: this key signed exactly this text.');
   });

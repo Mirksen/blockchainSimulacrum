@@ -18,6 +18,8 @@ vi.mock('../lib/wallet', async importOriginal => ({ ...await importOriginal(), d
 } }));
 const flip = hash => (hash[0] === '0' ? '1' : '0') + hash.slice(1);
 const hashBytes = hex => createHash('sha256').update(createHash('sha256').update(Buffer.from(hex, 'hex')).digest()).digest().reverse().toString('hex');
+// The pill states the verdict; the status line explains it.
+const verdictPill = () => screen.getByText(/^Inclusion (not )?proven$/).textContent;
 const setup = () => createBlockchain({ participants: ['Miner One', 'Wallet Two', 'Wallet Three'], miners: ['Miner One'], miningDifficulty: 1 });
 function mine(chain) {
   const candidate = chain.prepareCandidate(chain.getActiveMiner());
@@ -89,15 +91,16 @@ describe('workbench inclusion experiment', () => {
     const report = vi.fn();
     render(<MerkleProof source={source} onLessonEvent={report} />);
     expect(screen.getByRole('region', { name: 'Panorama block copy' })).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Block size' })).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull(); // The copied block has one size.
     expect(screen.getByLabelText('Transaction ID of transaction 1').value).toBe(source.txids[1]);
     const verdict = () => screen.getByRole('status').textContent;
-    expect(verdict()).toMatch(/^Inclusion proven/);
+    expect(verdictPill()).toBe('Inclusion proven');
     const sibling = screen.getByLabelText(/^Sibling at level 0/);
     fireEvent.change(sibling, { target: { value: flip(sibling.value) } });
-    expect(verdict()).toMatch(/Inclusion not proven.*fails at level 1/);
+    expect(verdictPill()).toBe('Inclusion not proven');
+    expect(verdict()).toMatch(/fails at level 1/);
     fireEvent.click(screen.getByRole('button', { name: 'Reset proof' }));
-    expect(verdict()).toMatch(/^Inclusion proven/);
+    expect(verdictPill()).toBe('Inclusion proven');
     fireEvent.change(screen.getByLabelText('Transaction ID of transaction 1'), { target: { value: flip(source.txids[1]) } });
     expect(verdict()).toMatch(/fails at level 0/);
     fireEvent.change(screen.getByLabelText('Transaction ID of transaction 1'), { target: { value: 'abc' } });
@@ -115,7 +118,7 @@ describe('workbench inclusion experiment', () => {
     expect(screen.queryByLabelText(/^Sibling at/)).toBeNull();
     expect(screen.getByText(/one-transaction block needs no siblings/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Transaction ID of transaction 0'), { target: { value: flip(source.txids[0]) } });
-    expect(screen.getByRole('status').textContent).toMatch(/^Inclusion not proven/);
+    expect(verdictPill()).toBe('Inclusion not proven');
   });
   it('shows an existing header mismatch honestly and reset never repairs that block', () => {
     const chain = funded();
@@ -125,9 +128,9 @@ describe('workbench inclusion experiment', () => {
     expect(screen.getByText(/transactions no longer match the mined header/)).toBeTruthy();
     expect(screen.getByText('Does not match the mined header’s root')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toContain('copied transactions produce a different root from the mined header');
-    expect(screen.getByRole('status').textContent).toMatch(/^Inclusion not proven/);
+    expect(verdictPill()).toBe('Inclusion not proven');
     fireEvent.click(screen.getByRole('button', { name: 'Reset proof' }));
-    expect(screen.getByRole('status').textContent).toMatch(/^Inclusion not proven/);
+    expect(verdictPill()).toBe('Inclusion not proven');
     expect(chain.isChainValid()).toBe(false);
   });
   it('isolates mission coaching and replaces a previous copy without retaining its edits', () => {
@@ -143,7 +146,7 @@ describe('workbench inclusion experiment', () => {
     rerender(<ChainLab experiment="merkle" proofSource={next} onClose={onBack} onUseExample={useExample} onLessonEvent={report} />);
     expect(screen.getByLabelText('Transaction ID of transaction 0').value).toBe(next.txids[0]);
     expect(within(screen.getByRole('list', { name: 'Proof path' })).getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('status').textContent).toMatch(/^Inclusion proven/);
+    expect(verdictPill()).toBe('Inclusion proven');
     fireEvent.click(screen.getByRole('button', { name: 'Back to Panorama' }));
     fireEvent.click(screen.getByRole('button', { name: 'Use example block' }));
     expect(onBack).toHaveBeenCalledOnce();

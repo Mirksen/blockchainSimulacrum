@@ -34,9 +34,10 @@ alone is not enough. Compare the same object on both sides of a transition.
   fork histories. On the always-dark inset display use the fixed bright
   `--bitcoin` orange in both themes for contrast. Keep the remaining hash neutral. A successful validation
   may be green; its hash does not turn green. Red can identify a missed digit.
-- **One home.** The bridge mark and wordmark link back to Panorama. Use the same
-  brand treatment and one **Back to Panorama** action per view, preserving the
-  chain. Keep direct, bilingual lesson URLs usable without a simulator session.
+- **One home.** The bridge mark, the wordmark and the Panorama tab lead home and
+  keep the chain. A view adds no **Back to Panorama** button of its own; only a
+  copy opened from a Panorama block offers the way back to that block. Keep
+  direct, bilingual lesson URLs usable without a simulator session.
 - **Verify the transition.** Compare a populated ticker with the chain; open
   and close a fork block; follow a lesson link with the OS set to the opposite
   theme. Check dark and light, desktop and narrow phones, including 320 px.
@@ -157,16 +158,23 @@ for fun: nothing is at stake", not "Back this miner".
   workbench they need. The Basics scenes are the exception: they come before
   the workbench and need a screen with nothing else on it.
 - Hash lab and Chain lab stay separate tools.
-- Chain lab offers six experiments within the same view: **Repair a chain**,
+- Both labs use the [stage frame](#stage-frame). Hash lab offers **Text** and
+  **Block header**. Chain lab offers six experiments: **Repair a chain**,
   **Competing branches**, **Prove a payment**, **Two nodes**, **Double spend** and
-  **Sign a payment**. The fork experiment has Competition and Rewrite history scenarios, a
-  nominal hash-power split, two labelled histories and a visible selected branch.
-  The fork picture puts the shared prefix on one line. Both paths remain visible
-  after a switch. A check identifies the selected path. Keep labels readable by
-  scrolling inside the picture for long histories (ForkExperiment.test.jsx).
-  Keep Run/Stop and one-block stepping above the growing history. Runs stop after
-  twelve new blocks. Shared ancestry is shown once; each branch states its valid
-  block count and accumulated expected target work. At the fixed one-zero target,
+  **Sign a payment**.
+- **Repair a chain** shows three housings joined by their links. Each caption
+  names the state: sealed, hash mismatch, broken link, or built on a broken block.
+  A press opens the block in the inspector with its checks, nonce, stored hash and
+  80 header bytes. One card per block holds the data and **Re-mine Block N**; the
+  first broken block has the filled action. Re-mining starts at nonce 0, so an
+  invalid nonce never blocks the repair (`ChainLab.test.jsx`).
+- **Competing branches** has Competition and Rewrite history scenarios, a
+  nominal hash-power split and one fork picture. The shared prefix is drawn once
+  and both paths remain visible after a switch; a check identifies the selected
+  path. A long history scrolls inside the picture and keeps the newest block in
+  view (`ForkPicture.jsx`, `ForkExperiment.test.jsx`). Each block opens its record.
+  Runs stop after twelve new blocks. Each branch states its block count, validity
+  and accumulated expected target work. At the fixed one-zero target,
   every valid block adds 16 work units. Extra zeros and observed attempts add no
   extra work. A tie retains the incumbent; strictly more valid work can switch it.
   Changing power cancels unfinished work and keeps history; scenario/reset starts
@@ -174,33 +182,36 @@ for fun: nothing is at stake", not "Back this miner".
   forged signature, real ledger or measured attack probability. Mission completion
   leaves the observed outcome visible. Closing guidance cancels pending lesson work
   and hides coaching; completed mission rewards remain.
-- **Prove a payment** shows a Merkle proof. The learner chooses a block of 4, 16,
+- **Prove a payment** draws the block's tree. The learner chooses a block of 4, 16,
   256 or 4,096 toy payments ("12 hashes instead of 4,096 transactions") and one
-  transaction; only the 4- and 16-transaction blocks list every transaction. The
-  path runs level by level from the txid to the computed root, each sibling with
-  its side, then compares it with the header's full 64-character Merkle root and
-  says "Payment proven" or "Payment not proven". An edited payment text or sibling
-  hash turns only the first diverging level red, with its level named in text. The
-  verdict is live, so the experiment adds no filled action; "Reset example" restores
-  the 16-transaction example.
+  transaction. With 4 or 16 transactions the whole tree is drawn and each leaf is
+  a button; larger blocks show only the path and its siblings (`MerkleTree.jsx`).
+  Below, the path runs level by level from the txid to the computed root, each
+  sibling with its side, next to the header's full 64-character Merkle root. The
+  pill says "Inclusion proven" or "Inclusion not proven" and the status line why.
+  An edited payment text or sibling hash marks only the first diverging level, with
+  its level named in text. The verdict is live, so the experiment adds no filled
+  action; "Reset example" restores the 16-transaction example.
 - **Two nodes** asks one prediction before each of its three deliveries (a fieldset
-  with two radio options). The deliver button, the one filled action, stays disabled
+  with two radio options). Each node draws the histories it knows with the fork
+  picture; the pill says whether both hold the same tip. The deliver button, the one filled action, stays disabled
   until a prediction is picked; the reveal names the prediction, whether it held and
   why, in the status line under the observation. Reset clears the predictions and
   moves focus to the first question.
 - **Double spend** sets the attacker's hash share (10, 25, 40 %) and the
   confirmations the merchant waits (0, 1, 2, 3, 6). "Run one attempt" is the filled
   action; "Run 100 attempts" is quieter. The last attempt shows the honest and the
-  attacker's secret chain as two rows of blocks with a "Merchant ships" marker; a
-  table compares reversed attempts with the model estimate per setting. Blocks are
+  attacker's secret chain as two rows of blocks on one scale with a "Merchant
+  ships" marker, and the pill says whether the payment stayed. Before the first
+  attempt the rows show empty positions. A table compares reversed attempts with the model estimate per setting. Blocks are
   drawn by hash share, nothing is hashed; the note says so and that the estimate
   assumes an attacker who never gives up, while this one gives up 20 blocks behind.
-- **Sign a payment** shows Alice's and Bob's keys (private keys only behind a
-  disclosure), a Sign card with the signer choice and the filled "Sign as …"
-  action, and a Check card whose text and signature can be edited, a public key
-  choice and a live verdict. A quiet line names the cause the lab knows (changed
-  text, other key, edited signature). Keys are created per visit and never leave
-  the browser.
+- **Sign a payment** keeps one payment, its signature and the seal drawn from it on
+  the stage. **Sign as …** signs the text as it stands; every later edit of text or
+  signature, and the choice of public key, is checked live. The status line names
+  the cause the lab knows (changed text, other key, edited signature). Alice's and
+  Bob's keys have a card each, private keys only behind a disclosure. Keys are
+  created per visit and never leave the browser.
 
 ### Existing features in the workbench
 
@@ -610,6 +621,30 @@ decision, 2026-10-27):
 - **Activity** (only on tall screens): recent confirmed transactions and
   block times.
 
+### Stage frame
+
+Every lab experiment has the same frame (`Stage.jsx`, `Stage.css`), top to bottom:
+
+1. **Tabs** in one pill row (`.stage-seg`) for the experiments of a lab. On a phone
+   the row scrolls sideways and shows the chosen tab.
+2. **Stage:** the question as the title, one verdict pill, reset and share as round
+   icon buttons, one lead sentence, then the picture. The picture is the largest
+   thing on the page and shows the mechanism itself, before anything has run too.
+3. **Status line** at the foot of the stage: what just happened and why. It is
+   announced to screen readers. The pill names the state, the line explains it; neither
+   repeats the other.
+4. **Cards** with the controls, at most three beside each other. The filled action
+   sits at the foot of its card. A wide table or path gets a card of its own below.
+5. **How this model works** as a closed disclosure for limits and assumptions.
+
+Choices between few options are a pill row, not a select. The view scrolls as one
+page; only a long picture scrolls inside its own box. Unit tests check states and
+names, `learning-views.acceptance.mjs` the page width from 390 to 2560 px, and the
+lab scripts from 320 px. Judge the picture's weight and the wording by eye.
+**Target picture – remaining views:** Starting point, Basics, the page challenge,
+the leaderboard and miner profiles get the same frame; Basics and the
+leaderboard keep their **Back to Panorama** button until then.
+
 ### Learning views
 
 Starting point, Basics, the page challenge, both labs, the leaderboard and
@@ -800,7 +835,7 @@ visible input is the entire preimage, matching ordinary SHA-256 text tools.
 The first challenge asks for one leading zero: type a name, then append or
 change a number by hand. A successful edit reveals the first proof, says on
 which try it came and calls an early hit a lucky roll, explains nonce and
-difficulty, and offers automatic attempts and a two-zero target.
+difficulty, and offers automatic attempts with a choice of one or two zeros.
 Changing this target does not change the hash. The original proof stays visible.
 The experiment is free play; its guided form is the Basics scene "Guess a
 fingerprint". Text and
@@ -821,7 +856,7 @@ workbench edit means the current transactions no longer match it.
 The learner can edit the TXID or sibling hashes, follow the recomputed levels and
 see the first divergence. A one-transaction block needs no siblings; its TXID is the
 root. **Reset proof** restores the selected copied transaction and path, preserving
-the copied header and any preexisting mismatch. **Back to workbench** returns to the
+the copied header and any preexisting mismatch. **Back to Panorama** returns to the
 held block. **Use example block** returns to the independent text experiment.
 Imported exploration has no mission coaching or progress effects. A matching path
 proves inclusion only, not signatures, balances, block validity or network consensus.
@@ -942,7 +977,7 @@ and validity states are semantic tokens.
   use a 28 px tile. Keep the miniature display tied to the physical model.
   The block inspector uses these roles first. **Target picture – type rollout:**
   use the same role for the same object across the three Panorama cards, wallet
-  and transaction details, lessons, labs, leaderboard and settings. In miner lanes
+  and transaction details, lessons, leaderboard and settings; the labs use it. In miner lanes
   give the checked digits, remaining hash and last four digits the same pitch;
   elide the middle, not the suffix. Review narrow controls and long translations
   before replacing the older 11–16 px scale on each remaining surface.
@@ -973,6 +1008,8 @@ and validity states are semantic tokens.
 | Key-value rows | Label, mono value, quiet explanation |
 | Wallet row | Avatar, name, role, hash rate for miners, balance in mono |
 | Mission rail | Open and collapsed forms, steps with done/current/locked |
+| Stage head | Question, verdict pill (quiet, ok, warn or bad, always worded), reset and share, one lead sentence |
+| Pill row | Tabs and choices with few options; pressed or checked shows a raised pill with an accent line |
 | Tooltip | Overlay surface, mono content, Copy |
 | Hint | Overlay surface, bold title, plain explaining text in the UI font, arrow to its element; one at a time (see "Hints") |
 
