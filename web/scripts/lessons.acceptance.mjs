@@ -29,6 +29,9 @@ export async function verifyLessons(browser, base, audit) {
         for (const colorScheme of ['light', 'dark']) {
           await page.emulateMedia({ colorScheme });
           await page.locator(`html[data-theme=${colorScheme}]`).waitFor();
+          // The block housing is a script of its own. Until it arrives its label stands on the
+          // bare page, and the contrast there is not the one a visitor reads.
+          await page.waitForFunction(() => [...document.querySelectorAll('.net-model')].every(model => model.querySelector('.block-assembly')));
           assert.deepEqual(await audit(page), [], `${label}: ${width} ${colorScheme}`);
         }
       }
