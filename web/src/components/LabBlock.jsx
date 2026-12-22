@@ -10,30 +10,33 @@ import { HashText } from './workbench/blockParts';
 import './LabBlock.css';
 
 const { hint } = createHints({
-  inspect: (title, proof) => ({ title, text: proof
+  inspect: (title, proof, start) => ({ title, text: start
+    ? t('Both chains continue from this block. Open it to see why only one of the two payments can count.')
+    : proof
     ? t('Open this block to see its record, stored hash and link to the previous block.')
     : t('Open this block to see which payment it protects. This experiment draws blocks without computing hashes.') })
 });
 
-// A drawn position has a number, not a fictional hash, target or seal.
-export function LabBlock({ context, block, position, children }) {
+// A drawn position has a number, not a fictional hash, target or seal. `start` is the text on
+// the last block two drawn chains share, which has no number of its own.
+export function LabBlock({ context, block, position, start, children }) {
   const [origin, setOrigin] = useState(null);
   const number = block?.label ?? block?.number ?? position;
-  const title = `${context} · Block ${number}`;
+  const title = start ? context : `${context} · Block ${number}`;
   return <>
     <button type="button" className="lab-block" aria-haspopup="dialog" aria-label={title}
-      {...hint('inspect', title, block)} onClick={event => setOrigin(event.currentTarget)}>
+      {...hint('inspect', title, block, start)} onClick={event => setOrigin(event.currentTarget)}>
       <BlockModel hash={block?.hash} />
-      <span className="lab-block-id">{block ? `#${number}` : number}</span>
+      <span className="lab-block-id">{start ?? (block ? `#${number}` : number)}</span>
     </button>
     {origin && createPortal(<BlockInspector label={title} origin={origin} onClose={() => setOrigin(null)}
       model={<div className="pan-model"><BlockModel hash={block?.hash} />
-        <span className="pan-screen"><b>#{number}</b>
+        <span className="pan-screen"><b>{start ?? `#${number}`}</b>
           {block ? <code><HashText hash={shortHash(block.hash, 10)} zeroClass="chain-band-lz" /></code> : <span>{t('Model only')}</span>}
         </span>
       </div>}>
       <section className="lab-block-facts">
-        <p>{context}</p><h2>Block {number}</h2>
+        {start ? <h2>{context}</h2> : <><p>{context}</p><h2>Block {number}</h2></>}
         {children}
         {block ? <><p>{recordText(block)}</p><dl>
           <dt>Nonce</dt><dd>{block.nonce}</dd>

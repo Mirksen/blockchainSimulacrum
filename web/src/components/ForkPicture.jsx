@@ -38,7 +38,7 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
       <div className="fork-picture-branch is-shared">
         <div className="fork-picture-label">{shared.length ? t('Shared ancestor') : t('Shared start')}</div>
         {shared.length ? <Track blocks={shared} name={t('Shared ancestor')} initial={shared.length} />
-          : <div className="fork-picture-track"><span className="fork-picture-root">{t('Start')}</span></div>}
+          : <div className="fork-picture-track"><span className="fork-picture-root">{t('start')}</span></div>}
       </div>
       {BRANCHES.map((id, index) => {
         const selected = check.selected === id && tails[index].length > 0;

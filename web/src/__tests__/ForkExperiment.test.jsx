@@ -130,7 +130,7 @@ describe('ForkExperiment', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Rewrite history' }));
     expect(screen.getByText('Shared start')).toBeTruthy();
     const picture = screen.getByRole('group', { name: /^Shared start/ });
-    expect(within(picture).getByText('Start')).toBeTruthy();
+    expect(within(picture).getByText('start')).toBeTruthy();
     expect(within(picture).getAllByText('#1')).toHaveLength(2);
     expect(within(branch('Alternative')).getByText('16 work units')).toBeTruthy();
     expect(onLessonEvent).toHaveBeenCalledExactlyOnceWith({ type: 'fork_reset' });
