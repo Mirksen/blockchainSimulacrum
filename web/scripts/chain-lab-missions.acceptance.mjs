@@ -109,13 +109,13 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
     assert.equal(await lab.getByRole('button', { name: '0 confirmations', exact: true }).getAttribute('aria-pressed'), 'true', 'The merchant starts at 0 confirmations');
     const status = lab.getByRole('status');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
-    await status.filter({ hasText: /^100 attempts at 40 % and 0 confirmations: \d+ reversed\.$/ }).waitFor();
+    await status.filter({ hasText: /^100 attempts at 40% and 0 confirmations: \d+ reversed\.$/ }).waitFor();
     await stepIs(page, 1);
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
     await lab.getByRole('button', { name: '6 confirmations', exact: true }).click();
     assert.equal(await lab.getByRole('button', { name: '6 confirmations', exact: true }).getAttribute('aria-pressed'), 'true');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
-    await status.filter({ hasText: /^100 attempts at 40 % and 6 confirmations: \d+ reversed\.$/ }).waitFor();
+    await status.filter({ hasText: /^100 attempts at 40% and 6 confirmations: \d+ reversed\.$/ }).waitFor();
     await completed(page, 'wait-for-confirmations');
     await verifyMissionEvents(page, events, 'wait-for-confirmations');
     const rows = await resultRows(lab);
