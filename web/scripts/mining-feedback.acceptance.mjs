@@ -45,12 +45,16 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     // Observe the actual SVG while frames are drawn, including the staggered demo payments.
     await page.evaluate(() => {
       const paid = new Set();
-      const seen = globalThis.trails = { reward: false, payments: 0 };
+      const seen = globalThis.trails = { reward: false, payments: 0, bright: false };
       const observer = new MutationObserver(() => {
         for (const tail of document.querySelectorAll('.light-tail[d]')) {
-          if (Number(tail.style.opacity) < 0.1) continue;
-          if (tail.closest('.nova-flight')) seen.reward = true;
+          // At a few frames per second a trail may only be caught while it fades in, so every
+          // payment has to be drawn in its color, but only one has to be caught bright.
+          const opacity = Number(tail.style.opacity);
+          if (!opacity) continue;
+          if (tail.closest('.nova-flight') && opacity >= 0.1) seen.reward = true;
           const payment = tail.closest('.pending-flights g');
+          if (payment && opacity >= 0.1) seen.bright = true;
           if (!payment || paid.has(payment)) continue;
           const sender = [...document.querySelectorAll('.wallets-card-row')].find(row =>
             row.querySelector('.wallets-card-nm').textContent === payment.dataset.from);
@@ -59,7 +63,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
             seen.payments = paid.size;
           }
         }
-        if (seen.reward && paid.size === 5) observer.disconnect();
+        if (seen.reward && seen.bright && paid.size === 5) observer.disconnect();
       });
       observer.observe(document.body, { subtree: true, attributeFilter: ['d'] });
     });
@@ -92,7 +96,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       'The found block keeps the same circuit board as the lid starts closing');
     assert.equal(await first.evaluate(el => getComputedStyle(el).getPropertyValue('--bitcoin').trim()), '#f7931a');
     assert.equal(await page.locator('.chain-band-cand .block-stamp').count(), 0);
-    await page.waitForFunction(() => globalThis.trails.reward && globalThis.trails.payments === 5);
+    await page.waitForFunction(() => globalThis.trails.reward && globalThis.trails.bright && globalThis.trails.payments === 5);
     assert.equal(await page.locator('.wallets-card-row[data-incoming]').count(), 5);
     const balances = await page.locator('.wallets-card-bal').allTextContents();
     await page.getByRole('button', { name: 'Replay last block' }).click();
