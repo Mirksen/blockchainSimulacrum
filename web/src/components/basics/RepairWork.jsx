@@ -10,26 +10,27 @@ function compare(original, edited, target) {
   return repairPages(baseline.map((page, i) => ({ ...page, text: edited[i].text })), target);
 }
 
-export function RepairWork({ repair }) {
+export function RepairWork({ repair, children }) {
   const [sample, setSample] = useState(repair);
   function choose(zeros) {
     if (zeros === sample.zeros) return;
     setSample(zeros === repair.zeros ? repair : { ...compare(repair.original, repair.before, zeros), zeros });
   }
-  return <section className="seal-work" aria-label={t('Repair work')}>
+  return <section className="stage-card seal-work" aria-label={t('Repair work')}>
     <header>
       <h3>{t('How much work did that edit take?')}</h3>
-      <div role="group" aria-label={t('Compare the same edit')}>
-        {GUESSING.map(n => <button key={n} type="button" className="btn"
+      <div className="stage-seg" role="group" aria-label={t('Compare the same edit')}>
+        {GUESSING.map(n => <button key={n} type="button"
           aria-pressed={sample.zeros === n} onClick={() => choose(n)}>{n ? t('{p0} zeros', { p0: n }) : t('Off')}</button>)}
       </div>
     </header>
     <p aria-live="polite">
-      {sample === repair ? t('Your repair') : t('Same edit at another target')} · {sample.total.toLocaleString(locale())} {sample.total === 1 ? t('hash') : t('hashes')}{t('. Each bar shows a page’s share of those attempts.')}
+      {sample === repair ? t('Your repair') : t('Same edit, other Guessing setting')} · {sample.total === 1 ? t('1 try') : t('{n} tries', { n: sample.total.toLocaleString(locale()) })}{t('. Each bar shows a page’s share of those attempts.')}
     </p>
     {sample.hashes.map((tries, i) => <div key={i} className="seal-work-row">
       <span>{t('Page')} {i + 1}</span><i style={{ width: `${100 * tries / sample.total}%` }} />
       <b>{tries.toLocaleString(locale())}</b>
     </div>)}
+    {children}
   </section>;
 }

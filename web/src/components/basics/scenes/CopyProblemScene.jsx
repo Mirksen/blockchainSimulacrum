@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { t } from '../../../i18n.js';
 import { CoachMark } from '../../workbench/CoachMark';
+import { StagePill } from '../../Stage';
 import { hint } from '../../../lib/hints/basics';
 
 // Scene 1, mission "copy-problem": sending copies data. Photo, double spend, shared list.
@@ -68,7 +69,7 @@ function Person({ name, color, items, recipient = false, blocked = false }) {
         <span className="basics-chips" aria-hidden="true">
           {items.map(item => (
             <span key={item} className={`basics-chip is-${item.toLowerCase()}${opening.includes(item) ? '' : ' is-new'}`}>
-              <svg viewBox="0 0 20 20" width="32" height="32" focusable="false">{ICONS[item]}</svg>
+              <svg viewBox="0 0 20 20" width="44" height="44" focusable="false">{ICONS[item]}</svg>
               {itemName(item)}
             </span>
           ))}
@@ -78,7 +79,8 @@ function Person({ name, color, items, recipient = false, blocked = false }) {
   );
 }
 
-export function CopyProblemScene({ coach, onEvent, done = false }) {
+export function CopyProblemScene({ head, coach, onEvent, done = false }) {
+  const id = useId();
   const [photo, setPhoto] = useState(false);
   const [list, setList] = useState(false);
   const [copies, setCopies] = useState({ bob: false, carol: false });
@@ -138,21 +140,37 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
     setNote(on ? 'listOn' : 'listOff');
   }
 
-  return (
-    <div className="basics-scene-body basics-copy">
-      <ul className="basics-people" aria-label={t('People')}>
-        <Person name="Alice" color="alice" items={holdings.alice} />
-        <Person name="Bob" color="bob" items={holdings.bob} recipient />
-        <Person name="Carol" color="chris" items={holdings.carol} recipient blocked={rejected} />
-      </ul>
-      <div className="basics-actions">
-        <CoachMark target="basics.copy-photo" coach={coach}>
+  const verdict = note === 'rejected' ? <StagePill tone="ok">{t('Spent once')}</StagePill>
+    : !list && copies.bob && copies.carol ? <StagePill tone="bad">{t('Spent twice')}</StagePill> : null;
+
+  return <>
+    <div className="stage">
+      {head(verdict)}
+      <div className="stage-body basics-copy">
+        <ul className="basics-people" aria-label={t('People')}>
+          <Person name="Alice" color="alice" items={holdings.alice} />
+          <Person name="Bob" color="bob" items={holdings.bob} recipient />
+          <Person name="Carol" color="chris" items={holdings.carol} recipient blocked={rejected} />
+        </ul>
+      </div>
+      <p className={`stage-say${kind === 'positive' ? ' is-positive' : kind ? ' is-dependent' : ''}`} role="status">
+        {kind === 'positive' && <strong>{t('The list stopped a double spend.')} </strong>}
+        <span>{NOTES[note]()}</span>
+      </p>
+    </div>
+    <div className="stage-cards">
+      <section className="stage-card" aria-labelledby={`${id}-photo`}>
+        <h3 id={`${id}-photo`}>{t('Send a photo')}</h3>
+        <CoachMark target="basics.copy-photo" coach={coach} className="stage-last">
           <span className="hint-wrap" {...hint('basics.copy.photo')}>
             <button type="button" className={look('photo')} disabled={photo} onClick={sendPhoto}>{t('Send photo to Bob')}</button>
           </span>
         </CoachMark>
-        <CoachMark target="basics.copy-coin" coach={coach}>
-          <span className="basics-actions">
+      </section>
+      <section className="stage-card" aria-labelledby={`${id}-coin`}>
+        <h3 id={`${id}-coin`}>{t('Pay with a coin')}</h3>
+        <CoachMark target="basics.copy-coin" coach={coach} className="stage-last">
+          <span className="stage-actions">
             <span className="hint-wrap" {...hint('basics.copy.coin-bob')}>
               <button type="button" className={look('bob')} disabled={bobHasCoin} onClick={sendToBob}>{t('Send coin to Bob')}</button>
             </span>
@@ -162,24 +180,20 @@ export function CopyProblemScene({ coach, onEvent, done = false }) {
             </span>
           </span>
         </CoachMark>
-      </div>
-      <p className={`basics-status${kind ? ` is-${kind}` : ''}`} role="status">
-        {kind === 'positive' && <strong>{t('The list stopped a double spend.')} </strong>}
-        <span>{NOTES[note]()}</span>
-      </p>
-      <div className="basics-list-row">
+      </section>
+      <section className="stage-card" aria-labelledby={list ? `${id}-list` : undefined}>
         <CoachMark target="basics.copy-list" coach={coach}>
           <label className="basics-switch" {...hint('basics.copy.list')}>
             <input type="checkbox" role="switch" checked={list} onChange={event => toggleList(event.target.checked)} />
             <span>{t('Shared list')}</span>
           </label>
         </CoachMark>
-        <span className="basics-quiet">{list && coach?.target === 'basics.copy-coin' ? t('Switch the list off first. Compare what happens without a record of the payment.') : t('The list is a shared record, called a ledger. Here everyone sees it instantly.')}</span>
-      </div>
-      {list && <section className="basics-ledger" aria-labelledby="basics-ledger-title">
-        <h3 id="basics-ledger-title">{t('Shared list: who paid whom')}</h3>
-        {paid ? <ol><li>{payment()}</li></ol> : <p className="basics-quiet">{t('No payments yet.')}</p>}
-      </section>}
+        {list && <div className="basics-ledger">
+          <h4 id={`${id}-list`}>{t('Shared list: who paid whom')}</h4>
+          {paid ? <ol><li>{payment()}</li></ol> : <p>{t('No payments yet.')}</p>}
+        </div>}
+        <p>{list && coach?.target === 'basics.copy-coin' ? t('Switch the list off first. Compare what happens without a record of the payment.') : t('The list is a shared record, called a ledger. Here everyone sees it instantly.')}</p>
+      </section>
     </div>
-  );
+  </>;
 }

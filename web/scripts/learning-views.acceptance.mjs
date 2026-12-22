@@ -26,7 +26,7 @@ const views = [
   ...MISSIONS.filter(m => m.view === 'basics').map((m, i) => [lessonHash('basics', m.id).slice(2), `.basics-kicker:text("Scene ${i + 1} of")`]),
   ['basics/bridge', '.basics-kicker:text("The end")'], ['page-challenge', '.page-challenge'],
   ['hash-lab', '.hash-lab'],
-  ...CHAIN_EXPERIMENTS.map(id => [lessonHash('chain-lab', id).slice(2), id === 'repair' ? '.chain-lab-model .block-assembly' : '.chain-lab']),
+  ...CHAIN_EXPERIMENTS.map(id => [lessonHash('chain-lab', id).slice(2), id === 'repair' ? '.stage-model .block-assembly' : '.chain-lab']),
   ['pool', '.pool-panel'], ['pool/Example', '.miner-profile']
 ];
 
