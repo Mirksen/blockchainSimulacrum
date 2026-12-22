@@ -1,9 +1,8 @@
 import { t } from '../../i18n.js';
 import { shortHash as short } from '../../lib/shortHash';
 import { StageBlock } from '../Stage';
+import { CONDITION } from './condition';
 
-// How a page's check (lib/sealedPages.js) reads on the stage.
-export const CONDITION = { fits: 'intact', broken: 'broken', 'built-on-broken': 'dependent' };
 
 // The three pages as linked blocks. A page whose text changed lifts its stored seal;
 // an outdated copy of the previous seal cuts the link instead.

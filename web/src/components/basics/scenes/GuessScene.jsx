@@ -164,7 +164,7 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
         {autoStatus && <p role="status">{autoStatus}</p>}
       </section> : <section className="stage-card">
         <h3>{t('Why 16 rolls?')}</h3>
-        <p>{t('The first character is one of 16: 0–9 or a–f. So about 1 in 16 texts starts with 0.')}</p>
+        <p>{t('The first character is one of 16: 0–9 or a–f. So about 1 in 16 fingerprints starts with 0.')}</p>
       </section>}
     </div>
   </>;

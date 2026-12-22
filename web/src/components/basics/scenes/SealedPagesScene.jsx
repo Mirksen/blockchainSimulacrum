@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { useSealReplay } from '../useSealReplay';
 import { RepairWork } from '../RepairWork';
-import { CONDITION, SealChain } from '../SealChain';
+import { CONDITION } from '../condition';
+import { SealChain } from '../SealChain';
 import { locale, t } from '../../../i18n.js';
 import { shortHash as short } from '../../../lib/shortHash';
 import { CoachMark } from '../../workbench/CoachMark';

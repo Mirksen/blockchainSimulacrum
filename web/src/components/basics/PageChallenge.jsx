@@ -4,7 +4,9 @@ import { telemetry } from '../../lib/telemetry';
 import { t } from '../../i18n.js';
 import { shortHash } from '../../lib/shortHash';
 import { inspectPages, repairPages } from '../../lib/sealedPages';
-import SealDisc from '../SealDisc';
+import { StageHead, StagePill } from '../Stage';
+import { CONDITION } from './condition';
+import { SealChain } from './SealChain';
 import './Basics.css';
 import './PageChallenge.css';
 
@@ -60,27 +62,21 @@ function NotebookPage({ page, index, before, check, revealed }) {
   const observation = stale ? t('This page still points to the old seal on page {p0}.', { p0: index })
     : replaced ? t('The replacement seal fits.') : observationText(check.status);
 
-  return <li className="challenge-sheet" data-check={revealed ? check.status : undefined}>
-    {before && <span className={`challenge-link${stale ? ' is-stale' : ''}`} aria-hidden="true">
-      {stale && <svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 4l8 8m0-8-8 8" /></svg>}
-    </span>}
-    <div className="challenge-copy">
-      <span className="challenge-page">{t('Page')} {index + 1}</span>
-      <strong>{pageText(page.text)}</strong>
-    </div>
-    <div className="challenge-imprint"><SealDisc hash={page.seal} /></div>
-    <dl className="challenge-values">
-      <div><dt {...term('seal')}>{t('Stored seal')}</dt><dd><SealValue value={page.seal} /></dd></div>
-      {before ? <div className={stale ? 'is-stale' : undefined}>
-        <dt {...term('link')}>{t('From page')} {index}</dt><dd><SealValue value={page.previous} /></dd>
-      </div> : <div><dt>{t('Previous page')}</dt><dd>{t('None')}</dd></div>}
-      {revealed && check.current !== page.seal && <div className="is-stale">
+  return <li><div className="stage-card challenge-sheet" data-check={revealed ? check.status : undefined} data-state={CONDITION[check.status]}>
+    <h3>{t('Page')} {index + 1}</h3>
+    <strong>{pageText(page.text)}</strong>
+    <dl className="basics-seals">
+      <div className="basics-seal"><dt><span {...term('seal')}>{t('Stored seal')}</span></dt><dd><SealValue value={page.seal} /></dd></div>
+      {before ? <div className={`basics-seal${stale ? ' is-negative' : ''}`}>
+        <dt><span {...term('link')}>{t('From page')} {index}</span></dt><dd><SealValue value={page.previous} /></dd>
+      </div> : <div className="basics-seal"><dt>{t('Previous page')}</dt><dd>{t('None')}</dd></div>}
+      {revealed && check.current !== page.seal && <div className="basics-seal is-negative">
         <dt>{t('With the edit')}</dt><dd><SealValue value={check.current} /></dd>
       </div>}
-      {replaced && <div><dt>{t('Replaced')}</dt><dd><s><SealValue value={first.seal} /></s></dd></div>}
+      {replaced && <div className="basics-seal"><dt>{t('Replaced')}</dt><dd><s><SealValue value={first.seal} /></s></dd></div>}
     </dl>
     {revealed && <p className="challenge-observation">{observation}</p>}
-  </li>;
+  </div></li>;
 }
 
 export function PageChallenge() {
@@ -115,30 +111,24 @@ export function PageChallenge() {
     setPages(original);
   }
   const after = <strong>{t('“{text}”', { text: pageText(changedText) })}</strong>;
-  return <section className="basics page-challenge" aria-labelledby="challenge-heading">
-    <h2 id="challenge-heading">{t('Which seals need replacing?')}</h2>
-    <p className="challenge-prompt">{revealed
-      ? t('Page 2 changed from “{before}” to {after}.', { before: pageText(texts[1]), after })
-      : t('Page 2 will change from “{before}” to {after}. Predict which pages need new seals to make the chain valid again.',
-        { before: pageText(texts[1]), after })}</p>
-    <ol className="challenge-notebook" aria-label={t('Notebook pages')}>
-      {pages.map((page, i) => <NotebookPage key={i} page={page} index={i} before={pages[i - 1]}
-        check={checks.pages[i]} revealed={revealed} />)}
-    </ol>
-    {revealed && <section className="challenge-comparison" aria-label={t('Compare your prediction')}>
-      <p role="status">{matched ? t('Your prediction matches the checks.') : t('Not quite: pages 2 and 3 need new seals, page 1 does not.')}</p>
-      <p role="status">{checks.valid ? t('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.') :
-        nextBroken === 1 ? t('Start by sealing the changed text on page 2.') :
-        t('Page 2 now fits. Update the link on page 3 and seal it again.')}</p>
-      <div className="challenge-actions">
-        {!checks.valid && <button type="button" className="btn btn-emphasized" onClick={repairNext} {...hint('repair', nextBroken === 2)}>
-          {nextBroken === 1 ? t('Reseal page 2') : t('Relink and reseal page 3')}
-        </button>}
-        <button type="button" className={`btn ${checks.valid ? 'btn-emphasized' : 'btn-default'}`} onClick={reset} {...hint('retry')}>{t('Try again')}</button>
-      </div>
-    </section>}
-    <div className="challenge-response">
-      <fieldset disabled={revealed}>
+  // Same stage as the Sealed pages scene, without its playback.
+  const replay = { shown: pages, count: 0, repair: { hashes: pages.map((page, i) => Number(page.seal !== original[i].seal)) } };
+  return <section className="basics stage-view page-challenge" aria-labelledby="challenge-heading">
+    <div className="stage">
+      <StageHead id="challenge-heading" title={t('Which seals need replacing?')}
+        pill={revealed && <StagePill tone={checks.valid ? 'ok' : 'bad'}>{checks.valid ? t('Notebook valid') : t('Notebook broken')}</StagePill>}
+        lead={revealed
+          ? t('Page 2 changed from “{before}” to {after}.', { before: pageText(texts[1]), after })
+          : t('Page 2 will change from “{before}” to {after}. Predict which pages need new seals to make the chain valid again.',
+            { before: pageText(texts[1]), after })} />
+      <div className="stage-body"><SealChain replay={replay} checks={checks.pages} /></div>
+      {revealed && <section className="challenge-comparison" aria-label={t('Compare your prediction')}>
+        <p className={`stage-say${matched ? ' is-positive' : ' is-dependent'}`} role="status">{matched ? t('Your prediction matches the checks.') : t('Not quite: pages 2 and 3 need new seals, page 1 does not.')}</p>
+        <p role="status">{checks.valid ? t('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.') :
+          nextBroken === 1 ? t('Start by sealing the changed text on page 2.') :
+          t('Page 2 now fits. Update the link on page 3 and seal it again.')}</p>
+      </section>}
+      <fieldset className="challenge-question" disabled={revealed}>
         <legend>{t('Choose every page that needs a new seal')}</legend>
         <div className="challenge-choices">
           {texts.map((_, i) => <label key={i} {...hint('predict')}>
@@ -150,20 +140,30 @@ export function PageChallenge() {
           </label>
         </div>
       </fieldset>
-      <div className="challenge-reason">
-        <label htmlFor="page-reason">{t('Why? Give your reason here or say it aloud.')}</label>
-        <textarea id="page-reason" maxLength={500} rows={2} value={reason} readOnly={revealed} {...hint('reason')}
-          onChange={event => setReason(event.target.value)} placeholder={t('Your explanation stays on this page.')} />
+      <div className="challenge-actions">
+        {!revealed && <span className="hint-wrap" {...hint('reveal', ready)}>
+          <button type="button" className="btn btn-emphasized" disabled={!ready} onClick={() => {
+            setPages(edited);
+            void telemetry.track('experiment_action', { view: 'page-challenge', action: 'prediction_revealed', correct: matched });
+          }}>{t('Change page 2 and check')}</button>
+        </span>}
+        {!checks.valid && <button type="button" className="btn btn-emphasized" onClick={repairNext} {...hint('repair', nextBroken === 2)}>
+          {nextBroken === 1 ? t('Reseal page 2') : t('Relink and reseal page 3')}
+        </button>}
+        {revealed && <button type="button" className={`btn ${checks.valid ? 'btn-emphasized' : 'btn-default'}`} onClick={reset} {...hint('retry')}>{t('Try again')}</button>}
       </div>
     </div>
-    <div className="challenge-actions">
-      {!revealed && <span className="hint-wrap" {...hint('reveal', ready)}>
-        <button type="button" className="btn btn-emphasized" disabled={!ready} onClick={() => {
-          setPages(edited);
-          void telemetry.track('experiment_action', { view: 'page-challenge', action: 'prediction_revealed', correct: matched });
-        }}>{t('Change page 2 and check')}</button>
-      </span>}
-      <a className="btn btn-transparent" href="#/basics/sealed-pages" {...hint('back')}>{t('Back to Sealed pages')}</a>
+    <ol className="stage-cards is-linked" aria-label={t('Notebook pages')}>
+      {pages.map((page, i) => <NotebookPage key={i} page={page} index={i} before={pages[i - 1]}
+        check={checks.pages[i]} revealed={revealed} />)}
+    </ol>
+    <div className="stage-card stage-field">
+      <label htmlFor="page-reason">{t('Why? Give your reason here or say it aloud.')}</label>
+      <textarea id="page-reason" maxLength={500} rows={2} value={reason} readOnly={revealed} {...hint('reason')}
+        onChange={event => setReason(event.target.value)} placeholder={t('Your explanation stays on this page.')} />
+    </div>
+    <div className="basics-foot">
+      <a className="btn btn-default" href="#/basics/sealed-pages" {...hint('back')}>{t('Back to Sealed pages')}</a>
     </div>
   </section>;
 }

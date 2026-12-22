@@ -9,7 +9,9 @@ import { createHints } from './index';
 export const POOL_HINTS = {
   'pool.inspect': { get text() { return t('Show the data behind this check: the block header, its hash and the fingerprint of name and round.'); } },
   // ---------- leaderboard page ----------
-  'pool.back': { get title() { return t('Back to Panorama'); }, get text() { return t('Return to Panorama and stop mining on this page. Your accepted blocks stay on the leaderboard.'); } },
+  'pool.more': { get title() { return t('Show the whole board'); }, get text() { return t('List the remaining names below the first ten.'); } },
+  'pool.more-rounds': { get title() { return t('Show all finished rounds'); }, get text() { return t('List the older finished rounds as well.'); } },
+  'pool.rules': { get title() { return t('How the leaderboard counts'); }, get text() { return t('What decides the order, what the genesis hash and the round are for, and what the server stores.'); } },
   get 'pool.recent'() { return {
     title: t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW }),
     text: t('Each name ranks by its smallest hash in rounds tied to the latest {n} Bitcoin blocks (about a day). Older rounds still count toward the all-time ranking.', { n: ROUND_WINDOW })

@@ -65,7 +65,7 @@ function Person({ name, color, items, recipient = false, blocked = false }) {
       <span className="basics-person-avatar" aria-hidden="true">{name[0]}</span>
       <span className="basics-person-name">{name}</span>
       {items.length ? <span className="basics-person-items">
-        <span className="basics-visually-hidden">{t('Holds: {items}', { items: items.map(itemName).join(', ') })}</span>
+        <span className="card-kit-sr">{t('Holds: {items}', { items: items.map(itemName).join(', ') })}</span>
         <span className="basics-chips" aria-hidden="true">
           {items.map(item => (
             <span key={item} className={`basics-chip is-${item.toLowerCase()}${opening.includes(item) ? '' : ' is-new'}`}>
