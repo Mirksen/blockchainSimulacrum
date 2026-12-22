@@ -418,7 +418,7 @@ decision, 2026-10-27):
   the transient block feedback. Replay in Wallets repeats the last live animation
   without mining, submitting a result or changing any balance.
 - Bitcoin orange links the winning lane to the credited wallet. Each spark has
-  its own flight and a faint tapered trail. A new win leaves earlier flights intact.
+  its own flight and a tapered trail. A new win leaves earlier flights intact.
   Payments start at the sender initial in its wallet color. A dashed outline
   marks incoming payments until confirmation. A count distinguishes multiple
   receipts. On confirmation, green and red show the signed net balance changes.
@@ -1189,8 +1189,16 @@ and the handoff to hover, focus and selection visually. No idle light on the
 open candidate, during a find or with reduced motion (`scripts/panorama.acceptance.mjs`).
 
 Payment trails start at the mined rows on acceptance. A tapered light ribbon
-and two layers of sharp sparks follow the same route, orange for the reward
-and sender-coloured for payments (`spark.js`, `walletTrail.js`, `sparkCanvas.js`;
-check `scripts/mining-feedback.acceptance.mjs`). The rows stay visible
+and two layers of glowing sparks follow the same route, orange for the reward
+and sender-coloured for payments (`spark.js`, `walletTrail.js`, `emberBrush.js`;
+check `scripts/mining-feedback.acceptance.mjs`). Each spark has a white-hot core
+and a coloured halo and cools as it falls behind. The flight lights the cards
+below it: a bright spot under the head, small spots under single sparks, a flash
+on arrival and a path that glows on, from orange to red, for up to 2.2 s.
+Dark ground, hairlines and text brighten; avatars and the main action keep their
+colour, because it identifies a wallet. The light theme gets a warm tint instead.
+The cards stay unlit without hardware WebGL 2 (`emberLights.js`, `floorLight.js`).
+Check the lights in `emberLights.test.js`; review the flight across the whole desk
+in both themes. The rows stay visible
 for about 400 ms after the last arrival. New and waiting payments remain in the
 live ledger through that transition. Replay is a visual action only.

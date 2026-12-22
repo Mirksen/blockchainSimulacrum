@@ -1,5 +1,7 @@
 import { lightTrail } from './spark';
 import { walletTrail } from './walletTrail';
+import { AFTERGLOW } from './emberLights';
+
 export function rewardFlight(flights, origin) {
   const { target, dest, name, block, panel, launch, startPoint, right } = origin;
   if (!dest.isConnected || !panel.isConnected) return;
@@ -95,7 +97,7 @@ export function rewardFlight(flights, origin) {
       const bottom = innerHeight - (side === 'pair' ? 215 : 76);
       if (offset === null) {
         const occupied = [...document.querySelectorAll('.nova-receipt:not([hidden])')]
-          .filter((e) => e !== receipt && e !== miniSource)
+          .filter((e) => e !== receipt && e !== miniSource && e.style.opacity !== '0')
           .map((e) => rect(e).top + 20);
         const options = Array.from({ length: Math.floor(innerHeight / 45) }, (_, i) => [i * 46, -i * 46]).flat();
         offset = options.find((d) => {
@@ -174,7 +176,7 @@ export function rewardFlight(flights, origin) {
   function draw(now) {
     if (!dest.isConnected) return false;
     const ms = now - start;
-    if (ms > 2190) return false;
+    if (ms > 1210 + AFTERGLOW) return false;
     if (ms < 355 || !layout()) return;
     if (!host.isConnected) document.body.append(host);
     const t = clamp((ms - 420) / 790),

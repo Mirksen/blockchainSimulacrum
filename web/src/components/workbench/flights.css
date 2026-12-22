@@ -14,6 +14,15 @@
   z-index: 5;
 }
 .nova-receipt, .pending-source { z-index: 6; }
+/* Light on the cards, below the sparks (floorLight.js). */
+.floor-light {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 36;
+  mix-blend-mode: color-dodge;
+}
+html[data-theme='light'] .floor-light { mix-blend-mode: multiply; }
 
 .nova-receipt:not([hidden]) {
   position: absolute;

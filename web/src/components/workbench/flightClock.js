@@ -1,5 +1,6 @@
 import { paymentFlights } from './paymentFlights';
 import { rewardFlight } from './rewardFlight';
+import { drawFloor } from './floorLight';
 import { forge } from './forge';
 import './flights.css';
 
@@ -17,6 +18,7 @@ export function flightClock() {
     frame = 0;
     for (const flight of active) flight.dispose();
     active.clear();
+    drawFloor();
   }
   function tick(now) {
     frame = 0;
@@ -30,6 +32,7 @@ export function flightClock() {
         flight.dispose();
       }
     }
+    drawFloor();
     if (active.size) frame = requestAnimationFrame(tick);
   }
   function add(draw, dispose) {
