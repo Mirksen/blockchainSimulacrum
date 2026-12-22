@@ -54,15 +54,15 @@ export const BASICS_HINTS = {
   // ---------- fingerprints ----------
   get 'basics.text'() { return {
     title: t('Your text'),
-    text: t('Exactly this text goes into SHA-256. Letters, spaces and capitals all count. Its fingerprint updates as you type.')
+    text: t('The fingerprint is calculated from exactly this text. Letters, spaces and capitals all count. It updates as you type.')
   }; },
   get 'basics.hash'() { return {
     title: t('Fingerprint (SHA-256 hash)'),
-    text: t('A 64-character code using 0–9 and a–f, calculated from the entire text. The same text always gives the same hash. You cannot reverse the hash to recover the text; you can only test guesses.')
+    text: t('SHA-256 is the name of the calculation. It turns the entire text into 64 characters, 0–9 and a–f. The same text always gives the same hash. You cannot calculate back to the text; you can only test guesses.')
   }; },
   get 'basics.drawing'() { return {
     title: t('Drawn fingerprint'),
-    text: t('A picture drawn from the 64 characters, so you can compare two hashes at a glance. Equal hashes give equal pictures.')
+    text: t('Our own drawing of the 64 characters, so you can compare two hashes at a glance. Equal hashes give equal pictures. Bitcoin itself has no such picture.')
   }; },
   'basics.first': { get title() { return t('Your first fingerprint'); }, get text() { return t('The fingerprint of the text you chose. Type that text again later and the same fingerprint returns.'); } },
   get 'basics.compare.left'() { return {
@@ -77,7 +77,7 @@ export const BASICS_HINTS = {
   // ---------- guessing ----------
   get 'basics.guess.input'() { return {
     title: t('Your text'),
-    text: t('Type your name or anything else. Every new text is one roll: its fingerprint starts with one of 16 characters, 0–9 or a–f.')
+    text: t('Type your name or anything else, then choose Roll. Each roll adds a new number, and the fingerprint starts with one of 16 characters, 0–9 or a–f.')
   }; },
   get 'basics.guess.roll'() { return {
     title: t('Roll'),
@@ -129,7 +129,7 @@ export const BASICS_HINTS = {
   }; },
   get 'basics.seal.number'() { return {
     title: t('Lucky number'),
-    text: t('A number hashed with the page. With Guessing off, any number works. Otherwise, Repair tries 0, 1, 2… until the seal has the required leading zeros.')
+    text: t('The changing number from scene 4 (nonce). It goes into the seal. With Guessing off, any number works. Otherwise, Repair tries 0, 1, 2… until the seal has the required leading zeros.')
   }; },
   'basics.seal.text': number => ({
     title: t('Page {number} text', { number }),

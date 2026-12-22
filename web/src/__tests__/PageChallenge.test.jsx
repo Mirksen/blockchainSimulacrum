@@ -56,7 +56,7 @@ describe('PageChallenge', () => {
     fireEvent.click(reveal());
 
     expect(screen.getByText('Pack four boxes')).toBeTruthy();
-    expect(screen.getByText('Your selection differed from the pages that needed new seals.')).toBeTruthy();
+    expect(screen.getByText('Not quite: pages 2 and 3 need new seals, page 1 does not.')).toBeTruthy();
     expect(screen.getByRole('group').disabled).toBe(true);
     expect(reason.value).toBe('The seals might still fit.');
     expect(reason.readOnly).toBe(true);
@@ -138,7 +138,7 @@ describe('PageChallenge', () => {
 
     fireEvent.click(button('Reseal page 2'));
     fireEvent.click(button('Relink and reseal page 3'));
-    expect(screen.getByText('All three pages fit together again. Page 1 kept its original seal.')).toBeTruthy();
+    expect(screen.getByText('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.')).toBeTruthy();
     expect(screen.getByText('Your prediction matches the checks.')).toBeTruthy();
   });
 });

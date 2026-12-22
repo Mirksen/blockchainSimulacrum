@@ -60,7 +60,7 @@ describe('the stops', () => {
     const technical = stopsFor('technical');
     expect(technical.map(stop => stop.title)).toEqual(['The chain', 'The selected block', 'The next block', 'The mempool', 'Wallets']);
     expect(technical[0].text).toBe('Every tile is a block that commits to its predecessor’s hash. Genesis is already mined.');
-    expect(technical[2].text).toBe('The candidate block and its mining race. Choose Start demo to mine block #1.');
+    expect(technical[2].text).toBe('The candidate block and its mining race. The large button starts the race.');
     expect(technical[4].text).toBe('Balances derived from the chain’s unspent outputs.');
   });
 

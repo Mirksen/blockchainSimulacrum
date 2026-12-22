@@ -26,12 +26,12 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
   const titleId = useId();
   const choices = [
     {
-      id: 'new', title: t('Hashes are new to me'),
+      id: 'new', title: t('Bitcoin is new to me'),
       text: t('Start with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.')
     },
     {
       id: 'hash', title: t('I know what a hash is'),
-      text: t('Skip the two fingerprint exercises and try finding a hash that starts with zero.')
+      text: t('Start with the copy problem, then skip the two fingerprint exercises.')
     },
     {
       id: 'play', title: t('Just let me play'),
@@ -69,7 +69,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
       </div>
       <a className="start-panorama" href="#/panorama">
         <span className="start-panorama-model" aria-hidden="true"><BlockModel /></span>
-        <span><strong>{t('Open Panorama')}</strong> <span className="start-choice-text">{t('Watch mining and payments together →')}</span></span>
+        <span><strong>{t('Open Panorama')}</strong> <span className="start-choice-text">{t('Watch a blockchain grow live →')}</span></span>
       </a>
       <div className="start-choice-footer">
         <details className="start-questions">

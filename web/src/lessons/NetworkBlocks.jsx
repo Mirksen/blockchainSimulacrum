@@ -58,7 +58,7 @@ function BlockDetail({ state, selected, block, source, de, dismiss }) {
       <CloseButton className="net-dismiss" aria-label={de ? 'Block schließen' : 'Close block'} onClick={close} />
       <div ref={model} className="net-display">
         <NetworkModel id={id} />
-        <span aria-hidden="true"><b>Block {id}</b><span>{parent ? `${parent} → ${id}` : 'Genesis'}</span><span>{tx ? `1 tx · ${tx}` : '0 tx'}</span></span>
+        <span aria-hidden="true"><b>Block {id}</b><span>{parent ? `${parent} ← ${id}` : 'Genesis'}</span><span>{tx ? `${de ? 'Zahlung' : 'Payment'} ${tx}` : de ? 'Keine Zahlung' : 'No payment'}</span></span>
       </div>
       <div className="net-facts">
         <h2>{title}</h2>
@@ -101,7 +101,7 @@ export function NodeBlocks({ state, selected, de, pause }) {
         inspect({ source: event.currentTarget.querySelector('.net-model'), block });
       }}>
       <NetworkModel id={id} />
-      <span>{side && `${block.parent}→`}{id}{block.parent && <small>{tx ?? '–'}</small>}</span>
+      <span>{side && `${block.parent}←`}{id}{block.parent && <small>{tx ?? '–'}</small>}</span>
     </button>;
   }
   return <>

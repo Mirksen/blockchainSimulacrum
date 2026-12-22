@@ -7,7 +7,7 @@ function describe(event, state, de) {
     if (!at) return de ? 'Wieder verbunden. Die zurückgehaltenen Nachrichten gehen auf die Reise.' : 'Reconnected. Held messages can travel again.';
     return de ? `${at} ist getrennt. Nachrichten von und zu ${at} warten.` : `${at} is isolated. Messages to and from ${at} wait.`;
   }
-  if (type === 'delay') return de ? `${event.link}: ${seconds(event.ticks)} s pro Nachricht. Die Strecke startet neu.`
+  if (type === 'delay') return de ? `${event.link}: ${seconds(event.ticks, de)} s pro Nachricht. Die Strecke startet neu.`
     : `${event.link}: ${seconds(event.ticks)} s per message. This link restarts.`;
   if (type === 'send') return de ? `Nur ${at} kennt die neue Zahlung ${event.tx}. Sie wartet im lokalen Mempool.`
     : `Only ${at} knows the new payment ${event.tx}. It waits in the local mempool.`;
@@ -41,7 +41,7 @@ function describe(event, state, de) {
 }
 
 export function caption(frame, de) {
-  if (!frame.events.length) return de ? 'Alle starten bei G. Vergleiche die lokalen Mempools.' : 'Everyone starts at G. Compare the local mempools.';
+  if (!frame.events.length) return de ? 'Alle starten mit demselben Block G. Jeder Rechner führt seine eigene Liste wartender Zahlungen (Mempool).' : 'Everyone starts with the same block G. Each computer keeps its own list of waiting payments (mempool).';
   return frame.events.map(event => describe(event, frame.state, de)).join(' ');
 }
 

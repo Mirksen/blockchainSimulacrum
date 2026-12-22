@@ -98,7 +98,7 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
 - **Miner (created)** — a participant the learner adds with `chain.addMiner(name)`: a wallet that
   also races, with the wallets' name rules and name space, the average hashpower of the racing
   miners (an equal share) and no coins. It joins from
-  the next race; at most `MAX_MINERS` (4) miners, so next to the defaults Hal, Dorian and Laszlo
+  the next race; at most `MAX_MINERS` (6) miners, so next to the defaults Hal, Dorian and Laszlo
   one more; it takes the spare miner color. Not to be confused with the visitor's **miner name**
   on the leaderboard.
 - **Rename** — `chain.renameParticipant(name, next)`: a new display name for this session, with the

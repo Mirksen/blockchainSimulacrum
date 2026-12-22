@@ -30,8 +30,8 @@ export function Challenge({ lang }) {
       <Prediction lesson={lesson} de={de} submit={i => setCode(code + 'AB'[i])} />
     </section> : <section>
       <h2 tabIndex={-1} ref={node => { node?.focus(); }}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
-      <p>{de ? 'Euer Antwortcode' : 'Your answer code'}: <code>{code}</code></p>
-      <p>{de ? 'Lies den Code vor oder zeige ihn der Lehrkraft. Er enthält nur deine vier Antworten. Er ist kein geprüfter Punktestand.' : 'Read the code aloud or show your teacher. It contains only your four choices. This is not a verified score.'}</p>
+      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code>{code}</code></p>
+      <p>{de ? 'Ein Buchstabe pro Frage: A ist die erste Antwort, B die zweite. Lies den Code vor oder zeige ihn der Lehrkraft. Er ist kein geprüfter Punktestand.' : 'One letter per question: A is the first choice, B the second. Read the code aloud or show your teacher. This is not a verified score.'}</p>
       {topics.map((id, i) => <details key={id}><summary>{catalog[lang][id].name} · {result[i] ? (de ? 'richtig' : 'correct') : (de ? 'noch einmal ansehen' : 'review')}</summary>
         <p>{catalog[lang][id].why}</p><a href={url(lang, id)}>{catalog[lang][id].title}</a>
       </details>)}
@@ -53,7 +53,7 @@ export function Classroom({ lang }) {
     <a href={challenge}>{new URL(challenge, window.location.origin).href}</a>
     <CopyLink path={challenge} de={de} />
     <h2>{de ? '2 · Vergleichen (5 Minuten)' : '2 · Compare (5 minutes)'}</h2>
-    <p>{de ? 'Pro Gruppe genau einmal eingeben. Gleiche Antworten zählen mehrfach. Die Auswertung bleibt in diesem Tab und verschwindet beim Neuladen.' : 'Enter each pair once. Identical answers count separately. Results stay in this tab and disappear on reload.'}</p>
+    <p>{de ? 'Pro Gruppe genau einmal eingeben. A ist die erste Antwort einer Frage, B die zweite. Gleiche Antworten zählen mehrfach. Die Auswertung bleibt in diesem Tab und verschwindet beim Neuladen.' : 'Enter each pair once. A is the first choice of a question, B the second. Identical answers count separately. Results stay in this tab and disappear on reload.'}</p>
     <form className="actions" onSubmit={event => {
       event.preventDefault();
       if (!parsed) return;
@@ -71,7 +71,7 @@ export function Classroom({ lang }) {
         <td>{rows.filter(row => row[i]).length} / {rows.length}</td></tr>)}</tbody>
     </table>}
     <h2>{de ? '3 · Begründen (10 Minuten)' : '3 · Explain (10 minutes)'}</h2>
-    <p>{de ? 'Wählt die Frage mit den meisten unterschiedlichen Antworten. Zwei Gruppen begründen ihre Wahl. Öffnet den Versuch und verändert eine Bedingung.' : 'Pick the most divided question. Hear two teams explain their choices. Open that lab and change one condition.'}</p>
+    <p>{de ? 'Wählt die Frage, bei der etwa die Hälfte richtig lag. Zwei Gruppen begründen ihre Wahl. Öffnet den Versuch und verändert eine Bedingung.' : 'Pick the question where about half the pairs were right. Hear two pairs explain their choices. Open that lab and change one condition.'}</p>
     <details><summary>{de ? 'Lösungen und Transferfragen' : 'Answers and follow-up questions'}</summary>
       {topics.map(topic => {
         const lesson = catalog[lang][topic];

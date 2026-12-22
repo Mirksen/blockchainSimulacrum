@@ -7,7 +7,7 @@ export const WORKBENCH_HINTS = {
   // ---------- ticker ----------
   get 'pool.ticker'() { return {
     title: t('Leaderboard'),
-    text: t('The best miners on this site’s shared leaderboard, ranked by the most leading zeros in one hash. “Best today” covers the last {n} Bitcoin blocks, about a day. Click to open the leaderboard and mine for a better hash yourself.', { n: ROUND_WINDOW })
+    text: t('The best miners on this site’s shared leaderboard. The smallest hash leads. The number after the zeros is its score: the smaller the hash, the higher. “Best today” covers the last {n} Bitcoin blocks, about a day. Click to open the leaderboard.', { n: ROUND_WINDOW })
   }; },
 
   // ---------- usage sharing ----------
@@ -58,7 +58,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'nav.chain-lab'() { return {
     title: t('Chain lab'),
-    text: t('Three toy blocks you edit by hand. Change old data, watch the links break and repair them by re-mining. Also: competing branches and payment proofs.')
+    text: t('Three toy blocks you edit by hand. Change old data, watch the links break and repair them by re-mining. Also: competing branches, two nodes, double spends, payment proofs and signatures.')
   }; },
   get 'nav.pool'() { return {
     title: t('Leaderboard'),
@@ -70,16 +70,16 @@ export const WORKBENCH_HINTS = {
       ? t('Explain mode is on: tap any button, number or word to see what it means. Tap here or Done to use the simulator again.')
       : t('For touch screens. Turn it on, then tap any button, number or word to see what it means. Nothing you tap acts until you tap Done.')
   }),
-  'menu.more': { get title() { return t('More'); }, get text() { return t('Change settings, choose a starting point or restart the simulation.'); } },
-  'menu.reset': { get title() { return t('Reset'); }, get text() { return t('Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; unfinished simulator steps restart, but an open question stays.'); } },
+  'menu.more': { get title() { return t('More'); }, get text() { return t('Settings, tour, short experiments, starting point, usage sharing and restart.'); } },
+  'menu.reset': { get title() { return t('Restart chain'); }, get text() { return t('Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; unfinished simulator steps restart, but an open question stays.'); } },
   get 'menu.start'() { return {
     title: t('Starting point'),
     text: t('Answer the first question again: start with the Basics course, skip its fingerprint scenes, or just play with the simulator. Completed missions stay completed.')
   }; },
-  'menu.tour': { get title() { return t('Tour of the simulator'); }, get text() { return t('A five-stop tour of Panorama: the chain, the selected block, the next block, the mempool and the wallets. Nothing is changed or paused.'); } },
+  'menu.tour': { get title() { return t('Tour of the simulator'); }, get text() { return t('A five-stop tour of Panorama: the chain, the selected block, the next block, the mempool and the wallets. It uses the step-by-step view and pauses automatic mining. Your chain stays as it is.'); } },
   get 'menu.settings'() { return {
     title: t('Settings'),
-    text: t('Coin name, mining difficulty, halving interval and target block time.')
+    text: t('Coin name, target block time, halving interval, language and the M key. In the step-by-step view also the difficulty.')
   }; },
   'menu.sound': muted => ({
     title: t('Sound'),
@@ -111,7 +111,7 @@ export const WORKBENCH_HINTS = {
     text: t('The blockchain: a row of blocks, oldest on the left. Each block stores the previous block’s hash. Changing an old block invalidates it and the chain built on it. Click a block to see its details below.')
   }; },
   get 'chain.details'() { return {
-    text: t('Show difficulty, rewards and gaps between blocks. During mining, see the round rules, attempts, elapsed time and all miners’ streams.')
+    text: t('Show the target time, average attempts, reward and the gaps between blocks. During mining, also the round rule, attempts, elapsed time and all miners’ streams.')
   }; },
   'chain.health': (valid, open) => (valid
     ? {
@@ -130,31 +130,23 @@ export const WORKBENCH_HINTS = {
     ? { title: t('Row'), text: t('Show the blocks in a row you can swipe sideways.') }
     : { title: t('List'), text: t('Show the blocks as a list, newest on top. Tap a block for its full hash, Copy and “Open in Chain lab”.') }),
   // The key figures carry their rule and its forecast (web/DESIGN.md, "Key figures").
-  'chain.block-time': pace => ({
+  get 'chain.block-time'() { return {
     title: t('Block time'),
-    text: pace
-      ? t('The average the next difficulty check measures: {average}, against the {target} target. The marker shows where it sits; the shaded band ({low}–{high}) keeps the difficulty as it is. Bitcoin aims at 10 minutes.', {
-          average: pace.blocks
-            ? t('the last {blocks} blocks took {seconds} each', { blocks: pace.blocks, seconds: pace.seconds })
-            : t('no block times measured since the last check'),
-          target: pace.target, low: pace.low, high: pace.high
-        })
-      : t('How long blocks take to be found: the recent average against the target. Every 10 blocks the difficulty adjusts so the average moves toward the target, as in Bitcoin (every 2,016 blocks, aiming at 10 minutes).')
-  }),
-  get 'chain.difficulty'() { return {
-    title: t('Difficulty'),
-    text: t('How many zeros a block hash must start with. Each extra zero makes a valid hash about 16 times rarer, so finding one takes about 16 times longer.')
+    text: t('The average time between blocks this chain aims for. Single blocks come much faster or slower, that is luck. Bitcoin aims at 10 minutes.')
   }; },
-  'chain.check': check => ({
+  get 'chain.attempts'() { return {
+    title: t('Average attempts'),
+    text: t('How many hashes all miners together need on average to find one block. A smaller target means more attempts.')
+  }; },
+  get 'chain.check'() { return {
     title: t('Difficulty check'),
-    text: t('After every 10th block the last ten are averaged: faster than {low} adds a leading zero (about 16 times the work), slower than {high} removes one, between those limits, difficulty stays the same. {forecast} Bitcoin checks every 2,016 blocks.', { low: check.low, high: check.high, forecast: check.forecast })
-  }),
+    text: t('After this block the target changes to fit the miners’ speed: smaller if blocks came too fast, larger if too slow, by at most 16 times. Bitcoin does this every 2,016 blocks, by at most 4 times.')
+  }; },
   'chain.reward': halving => ({
     title: t('Block reward'),
     text: t('New coins created for the miner that finds the next block. The miner also receives fees from the payments it includes. This is how new coins come into existence.')
       + (halving ? ' ' + t('It halves every {every} blocks: #{at} pays {reward}, like Bitcoin’s halving every 210,000 blocks.', { every: halving.every, at: halving.at, reward: halving.reward }) : '')
   }),
-  'chain.halving': { get title() { return t('Next halving'); }, get text() { return t('From this block on, the new coins per block (subsidy) halve. Fees do not. Bitcoin halves its subsidy every 210,000 blocks, about four years.'); } },
   'chain.change': mark => ({
     title: { halving: t('Halving'), check: t('Difficulty check') }[mark.kind] ?? t('Difficulty change'),
     text: mark.title
@@ -169,7 +161,7 @@ export const WORKBENCH_HINTS = {
   'block.status': kind => statusSentence(kind),
   get 'block.hash'() { return {
     title: t('Hash'),
-    text: t('The block’s fingerprint: a double SHA-256 of its 80-byte header. Changing a transaction or a header field changes the hash. The highlighted leading zeros are the proof of work.')
+    text: t('The block’s fingerprint: its 80-byte header hashed twice with SHA-256. Change anything in the block and the hash changes, and with it the ring picture drawn from it. The highlighted zeros show the proof of work.')
   }; },
   get 'block.hash-now'() { return {
     title: t('Hash now'),
@@ -177,7 +169,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'block.as-mined'() { return {
     title: t('As mined'),
-    text: t('The hash the block had when it was mined. The next block still stores this one as its link.')
+    text: t('The hash the block had when it was mined. If another block follows, it still stores this hash as its link.')
   }; },
   'block.previous': isGenesis => ({
     title: t('Previous'),
@@ -195,7 +187,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'block.nonce'() { return {
     title: t('Nonce'),
-    text: t('“Number used once”. Miners try nonce after nonce until the block’s hash starts with enough zeros. Finding it is the work in proof of work; checking it takes one double SHA-256 calculation.')
+    text: t('“Number used once”. Miners try number after number until the block’s hash is small enough, so it starts with many zeros. Finding it is the work in proof of work. Checking it takes a single calculation.')
   }; },
   get 'block.volume'() { return {
     title: t('Volume incl. coinbase'),
@@ -207,7 +199,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'block.mined-at'() { return {
     title: t('Mined at'),
-    text: t('The time the miner wrote into the block header, in your local time. It is part of the hashed header, so changing it would break the hash.')
+    text: t('The time in the block header, in your local time. Here the miner sets it when the search starts. It is part of the hashed header, so changing it would break the hash.')
   }; },
   get 'block.miner'() { return {
     title: t('Miner'),
@@ -233,11 +225,11 @@ export const WORKBENCH_HINTS = {
     title: t('Tamper with this block'),
     text: canTamper
       ? t('Play the attacker: change the amount of one payment in this block after it was mined, then watch the chain catch the change.')
-      : t('This block has no payment to change.')
+      : t('The genesis block is fixed. Every chain on this site starts with it, so choose a later block to tamper with.')
   }),
   get 'block.undo'() { return {
     title: t('Undo edit'),
-    text: t('Puts the original amount back, as if nothing happened.')
+    text: t('Puts the original amount back. If you already re-mined this block, re-mine it once more afterwards.')
   }; },
   get 'block.change-amount'() { return {
     title: t('Change amount'),
@@ -297,7 +289,7 @@ export const WORKBENCH_HINTS = {
   }),
   get 'next.raise'() { return {
     title: t('Raise difficulty'),
-    text: t('One zero more: blocks take about 16 times longer. High settings can take longer than you want to wait; Pause stops the search.')
+    text: t('One zero more. A full step takes about 16 times longer, after an automatic adjustment it can be less. High settings can take very long; Pause stops the search.')
   }; },
   get 'next.start-demo'() { return {
     title: t('Start demo'),
@@ -332,11 +324,11 @@ export const WORKBENCH_HINTS = {
   }),
   get 'next.progress'() { return {
     title: t('Leading zeros'),
-    text: t('How many of the required leading zeros this miner’s best hash reached. Full means it found a valid block.')
+    text: t('How many leading zeros this miner’s last hash had when the race ended. Only the winner’s last hash was valid.')
   }; },
   get 'next.live-progress'() { return {
     title: t('Live search'),
-    text: t('The hash changes with each attempt. Peak and the bar show the most leading zeros this miner found in the last second. Each new attempt has the same chance.')
+    text: t('The hash changes with each attempt; every attempt has the same chance. Peak and the bar show the most leading zeros of the last second. A full bar is not yet a win: the hash must also not be above the target.')
   }; },
   'next.back': (name, backed) => (backed
     ? {
@@ -349,7 +341,7 @@ export const WORKBENCH_HINTS = {
       }),
   'next.create-miner': full => (full
     ? { title: t('Create miner'), text: t('At most 6 miners race in this simulation.') }
-    : { title: t('Create miner'), text: t('Add another simulated miner to the race, up to 4. It joins with the next block, with an equal share of the hashpower and with no coins.') }),
+    : { title: t('Create miner'), text: t('Add another simulated miner to the race, up to 6 in total. It joins with the next block, with an equal share of the hashpower and with no coins.') }),
   get 'next.hashpower'() { return {
     title: t('Hashpower'),
     text: t('This miner’s share of all hashpower: how many hashes it tries compared with the others, and so its chance to find the next block. The other miners’ shares adjust proportionally. Works during a race too. In Bitcoin, this is the miner’s share of the network’s total hash rate.')
@@ -363,7 +355,7 @@ export const WORKBENCH_HINTS = {
     : { title: t('All streams'), text: t('Every miner’s newest guesses side by side. More hashpower makes a list run faster.') }),
   'next.remine': (index, target, shortcut = true) => ({
     title: t('Re-mine block #{index}', { index }),
-    text: t('Find a new nonce so the edited block’s hash starts with {target} again. That gives it a new hash, so the block after it must be re-mined too. This is why rewriting history costs so much work.', { target })
+    text: t('Link this block to the one before it and find a nonce whose hash starts with {target}. That gives it a new hash, so the block after it must be re-mined too. This is why rewriting history costs so much work.', { target })
       + (shortcut ? ' ' + t('Shortcut: M.') : '')
   }),
   get 'next.undo-edit'() { return {
@@ -393,7 +385,7 @@ export const WORKBENCH_HINTS = {
         title: t('Auto-transact'),
         text: t('Fill an empty mempool with random sample payments between wallets that have coins. It waits while a block is mined.')
       }),
-  'mempool.space': { get title() { return t('Block space'); }, get text() { return t('A block has limited room. Here a miner compares fee per byte, counting any waiting payments a transfer depends on. A payment that does not fit waits.'); } },
+  'mempool.space': { get title() { return t('Block space'); }, get text() { return t('A block has limited room: here 1,300 bytes for payments, in Bitcoin about a million. The miner takes the highest fees per byte first and counts payments that depend on each other together. The rest waits.'); } },
   get 'mempool.from'() { return {
     title: t('From'),
     text: t('The wallet that pays. It signs the payment with its private key and needs enough coins.')
@@ -410,15 +402,15 @@ export const WORKBENCH_HINTS = {
     title: t('Reference'),
     text: t('An optional note, like a payment reference. It is stored in the transaction and can be read by anyone.')
   }; },
-  'mempool.fee-rate': { get title() { return t('Fee rate'); }, get text() { return t('The fee per byte of the payment’s size, in satoshis (the smallest unit). A higher rate can help, but inclusion is not guaranteed. The fee goes to the miner if the payment is included.'); } },
+  'mempool.fee-rate': { get title() { return t('Fee rate'); }, get text() { return t('What you pay per byte of the payment’s size, in satoshis (sat/B). One satoshi is 0.00000001 coin. A higher rate can help, but does not guarantee a place. The miner gets the fee if the payment is included.'); } },
   get 'mempool.add'() { return {
     title: t('Add to mempool'),
     text: t('Sign the payment and put it in the mempool. It is confirmed once a mined block includes it.')
   }; },
-  'mempool.wait': reason => ({ title: { full: t('Block full'), parent: t('Waits for its parent'), invalid: t('Orphaned by an edit') }[reason], text: {
-    full: t('This payment did not fit. The miner prefers packages with a higher fee per byte, counting pending parents too.'),
-    parent: t('It spends an output from another pending payment, so that payment must be included first.'),
-    invalid: t('An edit changed an output this payment spends. Undo the edit to restore its input.')
+  'mempool.wait': reason => ({ title: { full: t('Block full'), parent: t('Waits for another payment'), invalid: t('Invalid after an edit') }[reason], text: {
+    full: t('No room left for this payment. The miner takes higher fees per byte first. If a payment depends on another waiting one, both count together.'),
+    parent: t('This payment spends coins from another payment that is still waiting (its parent). The parent must be included first.'),
+    invalid: t('Your edit changed a coin this payment depends on. Undo the edit to make the payment valid again.')
   }[reason] }),
   'next.start-mission': title => ({
     title: t('Start mission'),
@@ -440,16 +432,15 @@ export const WORKBENCH_HINTS = {
   // ---------- wallets ----------
   get 'wallets.title'() { return {
     title: t('Wallets'),
-    text: t('Everyone in the simulation. A wallet holds a private key that signs payments; its balance is the sum of the unspent coins it owns. Miners are wallets too.')
+    text: t('Everyone in the simulation. A wallet holds a private key that signs payments. Its balance is the sum of its unspent coins in mined blocks; waiting payments do not count yet. Miners are wallets too.')
   }; },
   get 'wallets.create'() { return {
     title: t('Create wallet'),
     text: t('Add an empty wallet, then send it coins from another wallet.')
   }; },
-  'wallets.row': (name, isMiner) => ({
+  'wallets.row': name => ({
     title: name,
     text: t('Open {name}’s wallet: its balance, the coins it owns, its address and keys, and every payment it made or received.', { name })
-      + (isMiner ? ' ' + t('In the row: the blocks it has won and its H/s, the hashes it tries per second.') : '')
   }),
 
   // ---------- activity ----------
@@ -459,7 +450,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'activity.times'() { return {
     title: t('Block times'),
-    text: t('How long each block took to find, with the average and the target. The difficulty adjusts every 10 blocks to keep the average near the target.')
+    text: t('How long each block took to find, with the average and the target. Every 10 blocks the difficulty adjusts to bring the average closer to the target.')
   }; },
 
   // ---------- settings ----------
@@ -474,7 +465,7 @@ export const WORKBENCH_HINTS = {
   'settings.halving': { get title() { return t('Halving interval'); }, get text() { return t('At each multiple of this interval the new coins per block halve, not the fees. Bitcoin’s interval is 210,000 blocks.'); } },
   get 'settings.block-time'() { return {
     title: t('Target block time'),
-    text: t('Choose a preset or enter 1–600 seconds. Every 10 blocks the target adjusts toward the average you chose.')
+    text: t('Choose a preset or enter 1–600 seconds. Every 10 blocks mining gets harder or easier, so that blocks take about this long on average.')
   }; },
   get 'settings.bitcoin-time'() { return {
     title: t('10 min'),

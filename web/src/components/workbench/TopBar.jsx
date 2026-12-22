@@ -31,7 +31,7 @@ function Logo() {
 }
 
 const SAVE_NOTES = {
-  saved: () => t('Chain saved in this browser · Reset starts over'),
+  saved: () => t('Chain saved in this browser'),
   'too-large': () => t('Chain too long to save in this browser'),
   unavailable: () => t('This browser does not keep the chain')
 };
@@ -198,7 +198,7 @@ export function TopBar({
                 {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]()}</p>}
               </div>
               <button type="button" className="top-bar-item" {...hint('menu.reset')} onClick={() => { close(); onReset?.(); }}>
-                {Icon.reset}<span>{t('Reset')}</span>
+                {Icon.reset}<span>{t('Restart chain')}</span>
               </button>
             </div>
           </div>

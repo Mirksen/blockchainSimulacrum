@@ -10,8 +10,8 @@ const START = 'proofofwork-start';
 const HASH_SKIPS = ['see-a-fingerprint', 'change-one-letter'];
 // "Just let me play": every mission before the first workbench mission.
 const PLAY_SKIPS = skipsOf('play');
-const TITLES = { new: 'Hashes are new to me', hash: 'I know what a hash is', play: 'Just let me play' };
-// The live site is only read: "Hashes are new to me" is chosen against a local preview only.
+const TITLES = { new: 'Bitcoin is new to me', hash: 'I know what a hash is', play: 'Just let me play' };
+// The live site is only read: "Bitcoin is new to me" is chosen against a local preview only.
 const isLocal = baseURL => ['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname);
 const question = page => page.getByRole('region', { name: 'Where do you want to start?' });
 const choice = (page, id) => question(page).getByRole('button', { name: new RegExp(`^${TITLES[id]}`) });
@@ -162,7 +162,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       }
       await page.context().close();
     }
-    results.push(`Start question: ${local ? '"Hashes are new to me" and ' : ''}"I know what a hash is" store the answer, open the missions and the first Basics scene with its coach mark and tone${local ? '' : ' (the beginner answer is checked against a local preview only)'}; the second skips scenes 2 and 3; Starting point reopens the question with the answer marked`);
+    results.push(`Start question: ${local ? '"Bitcoin is new to me" and ' : ''}"I know what a hash is" store the answer, open the missions and the first Basics scene with its coach mark and tone${local ? '' : ' (the beginner answer is checked against a local preview only)'}; the second skips scenes 2 and 3; Starting point reopens the question with the answer marked`);
 
     // "Just let me play": the workbench in free play, its track starting at the first workbench mission.
     // After block #1 a quiet line suggests that mission once; it opens the missions beside the simulator.

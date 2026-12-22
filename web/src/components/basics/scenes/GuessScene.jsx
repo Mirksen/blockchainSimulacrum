@@ -5,8 +5,9 @@ import { hint, term } from '../../../lib/hints/basics';
 import { searchText, textHash } from '../../../lib/textHash';
 
 // Scene 4, mission "change-fingerprint": roll texts until a fingerprint starts with 0.
-// Every distinct non-empty text hashed is one roll, whether typed or rolled. A hit on the
-// very first text is luck and does not count; a later hit is the find.
+// Typing only sets the text and starts the count again. Each press of Roll adds the next
+// number and is one roll. A hit on the text itself or on the first roll is luck and does
+// not count; a later hit is the find, so its text always contains the changing number.
 // Events: manual_hash_found { hash } once, for the find.
 
 // "Ada" -> "Ada 1", "Ada 1" -> "Ada 2": the trailing " <number>" is replaced, as searchText does.
@@ -40,7 +41,6 @@ export function GuessScene({ coach, onEvent, done = false }) {
   const [lucky, setLucky] = useState(false);
   const [found, setFound] = useState(null);
   const [auto, setAuto] = useState({ status: 'idle', attempts: 0 });
-  const seen = useRef(new Set());
   const active = useRef(null);
   const hash = text ? textHash(text) : null;
   const searching = auto.status === 'searching';
@@ -53,11 +53,16 @@ export function GuessScene({ coach, onEvent, done = false }) {
     running?.abort();
     if (running) setAuto(current => ({ ...current, status: 'stopped' }));
   }
-  function roll(next) {
+  function type(next) {
     cancel();
     setText(next);
-    if (!next || seen.current.has(next)) return;
-    seen.current.add(next);
+    setRolls(0);
+    setLucky(false);
+  }
+  function roll() {
+    cancel();
+    const next = nextRoll(text);
+    setText(next);
     const count = rolls + 1;
     setRolls(count);
     const nextHash = textHash(next);
@@ -93,16 +98,15 @@ export function GuessScene({ coach, onEvent, done = false }) {
 
   const countRolls = n => locale() === 'de' ? n.toLocaleString('de') : n;
   const status = found ? t('Found after {n} rolls. Hash the text once and check the leading zero.', { n: countRolls(found.rolls) })
-    : lucky && rolls === 1 ? t('Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.')
-    : !text && rolls ? t('Type a text to roll again.')
-    : hash && rolls ? t('Starts with {first}, not 0. Roll again.', { first: hash[0] })
+    : (lucky && rolls === 1) || (!rolls && hash?.startsWith('0')) ? t('Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.')
+    : hash && rolls ? t('Starts with “{first}”, not “0”. Roll again.', { first: hash[0] })
     : t('Roll until the fingerprint starts with 0.');
   const attempts = auto.attempts.toLocaleString(locale());
   const autoStatus = {
     idle: '',
-    searching: attempts === 1 ? t('Rolling automatically… 1 attempt · 256 on average.') : t('Rolling automatically… {attempts} attempts · 256 on average.', { attempts }),
-    found: attempts === 1 ? t('Found 00 on the first attempt · 256 on average.') : t('Found 00 after {attempts} attempts · 256 on average.', { attempts }),
-    stopped: attempts === 1 ? t('Stopped after one attempt. The last text stays above.') : t('Stopped after {attempts} attempts. The last text stays above.', { attempts }),
+    searching: auto.attempts === 1 ? t('Rolling automatically… 1 attempt · 256 on average.') : t('Rolling automatically… {attempts} attempts · 256 on average.', { attempts }),
+    found: auto.attempts === 1 ? t('Found 00 on the first attempt · 256 on average.') : t('Found 00 after {attempts} attempts · 256 on average.', { attempts }),
+    stopped: auto.attempts === 1 ? t('Stopped after one attempt. The last text stays above.') : t('Stopped after {attempts} attempts. The last text stays above.', { attempts }),
     exhausted: t('No match in 50,000 attempts. Change the text and try again.'),
     error: t('The automatic search could not finish. Try again.')
   }[auto.status];
@@ -112,12 +116,12 @@ export function GuessScene({ coach, onEvent, done = false }) {
       <div className="basics-field">
         <label htmlFor={inputId}>{t('Your text')}</label>
         <input id={inputId} type="text" value={text} maxLength={200} placeholder={t('Type your name')}
-          {...hint('basics.guess.input')} onChange={event => roll(event.target.value)} />
+          {...hint('basics.guess.input')} onChange={event => type(event.target.value)} />
         <div className="basics-actions">
           <CoachMark target="basics.guess" coach={coach}>
             <span className="hint-wrap" {...hint('basics.guess.roll')}>
               <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={!text}
-                onClick={() => roll(nextRoll(text))}>{t('Roll')}</button>
+                onClick={roll}>{t('Roll')}</button>
             </span>
           </CoachMark>
         </div>

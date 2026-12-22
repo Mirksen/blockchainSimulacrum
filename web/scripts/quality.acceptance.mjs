@@ -31,7 +31,7 @@ try {
   })).violations.map(v => ({ id: v.id, targets: v.nodes.map(node => node.target) }))));
   await verifyLessons(browser, base, auditPage);
   // A first visit: Panorama welcome, Starting point, then the first Basics scene after
-  // "I know what a hash is" (the live site is never answered with "Hashes are new to me").
+  // "I know what a hash is" (the live site is never answered with "Bitcoin is new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     await isolateNetwork(context);

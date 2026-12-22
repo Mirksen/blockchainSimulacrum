@@ -31,7 +31,7 @@ export function LowerDifficultyDialog({ from, to, blockCount, onConfirm, onCance
         </div>
         <div id={textId} className="lower-difficulty-text">
           <p>{t('Going from {from} to {to} leading zeros removes the {blocks}, their transactions and any wallets or miners you added. The simulator starts again from the genesis block at difficulty {to}; your other settings stay.', { from, to, blocks })}</p>
-          <p>{t('Why: blocks at a lower difficulty take less work. Without a new chain, easy blocks could make a chain longer than one that took more work, and the longest chain would no longer be the one with the most work.')}</p>
+          <p>{t('Why: this is a rule of the simulator. Easier blocks take less work, so you could build a long chain with little work. In Bitcoin the chain with the most work counts, not the longest one.')}</p>
         </div>
         <div className="settings-dialog-foot lower-difficulty-foot">
           <button type="button" className="settings-dialog-done" ref={keep} onClick={() => onCancel?.()}>{t('Keep chain')}</button>

@@ -61,7 +61,7 @@ export const MISSIONS = freeze([
       get technical() { return t('Sending data creates a copy. Without rules for ownership, a digital coin could be spent twice.'); }
     },
     result: {
-      get plain() { return t('Digital files are easy to copy. Money needs rules that prevent the same coin being spent twice. Everyone must agree on who paid whom. Next, see how to recognize the same message again.'); },
+      get plain() { return t('Digital files are easy to copy. A shared list stops the same coin being spent twice, but only if nobody can quietly change it. Next, meet the tool that reveals every change: the fingerprint.'); },
       get technical() { return t('Without a shared, ordered ledger the same coin can be spent twice. The remaining question is who may append to that ledger when nobody is in charge.'); }
     },
     reward: { xp: 10 }
@@ -73,7 +73,10 @@ export const MISSIONS = freeze([
       { id: 'repeat-text', get coach() { return t('repeat text'); }, get text() { return t('Change it, then type your first text again. The same fingerprint returns.'); }, target: 'basics.text' }
     ],
     get hint() { return t('A hash is a fingerprint of data: a short code calculated from every character.'); },
-    get result() { return t('The same bytes always give the same hash. Here we turn text into UTF-8 bytes and show the 256 bits as 64 digits (0–9 and a–f).'); },
+    result: {
+      get plain() { return t('The same text always gives the same fingerprint, on every computer. Its technical name is hash. Bitcoin uses this kind, called SHA-256: always 64 characters, 0–9 and a–f.'); },
+      get technical() { return t('The same bytes always give the same hash. Here we turn text into UTF-8 bytes and show the 256 bits as 64 digits (0–9 and a–f).'); }
+    },
     reward: { xp: 10 }
   },
   {
@@ -83,7 +86,10 @@ export const MISSIONS = freeze([
       { id: 'keep-small', get coach() { return t('keep small'); }, get text() { return t('Try three more versions, each one character away from the original.'); }, target: 'basics.compare' }
     ],
     get hint() { return t('Add a zero, swap a letter, add a space. Watch the counter.'); },
-    get result() { return t('A tiny edit typically changes about half the bits. Each digit shows four bits, so even one flipped bit changes that digit. Expect about 60 of 64 digits to differ, not 32.'); },
+    result: {
+      get plain() { return t('One changed letter gives a completely new fingerprint. About 60 of 64 characters differ. The rest match by chance, because there are only 16 different characters.'); },
+      get technical() { return t('A tiny edit typically changes about half the bits. Each digit shows four bits, so even one flipped bit changes that digit. Expect about 60 of 64 digits to differ, not 32.'); }
+    },
     reward: { xp: 10 }
   },
   {
@@ -116,7 +122,7 @@ export const MISSIONS = freeze([
       get technical() { return t('Leader election without a leader: every hash is a lottery ticket, so influence follows work, not the number of identities.'); }
     },
     result: {
-      get plain() { return t('The work is like postage for writing a page: the first writer to find a match writes it and earns the reward. Everyone can verify the result by hashing the winning text.'); },
+      get plain() { return t('The work is like postage for a page: the first writer to find a match writes it and earns the reward. Everyone else checks the match, and that no coin on the page was already spent.'); },
       get technical() { return t('Proof of work picks the next writer by lottery and prices every page: writing costs work, verifying costs one hash. The same idea was first proposed as postage against e-mail spam.'); }
     },
     reward: { xp: 20 }
@@ -124,13 +130,13 @@ export const MISSIONS = freeze([
   {
     id: 'sealed-pages', get title() { return t('Sealed pages'); }, chapter: 'basics', view: 'basics',
     steps: [
-      { id: 'break-seal', get coach() { return t('break seal'); }, get text() { return t('With Guessing off, change the text on page 1. Watch the seals break.'); }, target: 'basics.page-1' },
-      { id: 'repair-free', get coach() { return t('repair free'); }, get text() { return t('Repair with Guessing still off. Count the hashes.'); }, target: 'basics.repair' },
+      { id: 'break-seal', get coach() { return t('break seal'); }, get text() { return t('With Guessing off, change the text on page 1. Which seal stops fitting?'); }, target: 'basics.page-1' },
+      { id: 'repair-free', get coach() { return t('repair free'); }, get text() { return t('Repair with Guessing still off. Count the tries.'); }, target: 'basics.repair' },
       { id: 'repair-work', get coach() { return t('repair work'); }, get text() { return t('Set Guessing to 3 zeros, change page 1, then choose Repair.'); }, target: 'basics.repair' }
     ],
     get hint() { return t('Every seal includes the seal of the page before it, so a change travels forward.'); },
     result: {
-      get plain() { return t('The chain makes edits visible. Proof of work makes rewriting it expensive, because the changed page and all later pages need new valid seals.'); },
+      get plain() { return t('An edit breaks the chain until someone replaces the seals. Guessing (proof of work) makes that expensive: the changed page and all later ones need new seals. In Bitcoin, others keep adding pages meanwhile.'); },
       get technical() { return t('A hash chain alone is tamper-evident but cheap to recompute. Proof of work makes rewriting cost the work of every later block again.'); }
     },
     reward: { xp: 30, get badge() { return t('Basics'); } }
@@ -221,7 +227,7 @@ export const MISSIONS = freeze([
       },
       {
         id: 'watch-race', get coach() { return t('watch race'); },
-        text: { get plain() { return t('Press Mine and watch one full draw.'); }, get technical() { return t('Watch one full race.'); } },
+        text: { get plain() { return t('Press Mine block and watch one full draw.'); }, get technical() { return t('Watch one full race.'); } },
         target: 'workbench.mine'
       },
       {
@@ -255,8 +261,8 @@ export const MISSIONS = freeze([
       { id: 'remine-later', get coach() { return t('remine later'); }, get text() { return t('Re-mine every later block in order until the chain is valid.'); }, target: 'workbench.remine' }
     ],
     hint: {
-      get plain() { return t('Like Sealed pages, in the real simulator. Editing a signed payment invalidates its signature. Editing a spent coin also invalidates the payment that spends it. The miner’s payout cannot exceed the reward plus fees. Undo starts over.'); },
-      get technical() { return t('Editing a signed transfer invalidates its signature. Editing a spent output also invalidates the transaction that spends it. A coinbase cannot claim more than the reward plus fees. Undo starts over.'); }
+      get plain() { return t('Like Sealed pages, in the real simulator. A signature is the owner’s consent to a payment; editing the payment breaks it. Editing a spent coin also invalidates the payment that spends it. The miner’s payout cannot exceed the new coins plus fees. Undo starts over.'); },
+      get technical() { return t('Editing a signed transfer invalidates its signature. Editing a spent output also invalidates the transaction that spends it. A coinbase cannot claim more than the new coins plus fees. Undo starts over.'); }
     },
     get result() { return t('The chain is valid again, but only because you redid the work for the changed block and every block after it, and only because a coinbase has no signature and nobody had spent it. On a real network, other miners would have kept adding blocks meanwhile. This simulation has no network.'); },
     reward: { xp: 80, get badge() { return t('Forger'); } }
@@ -268,11 +274,11 @@ export const MISSIONS = freeze([
       { id: 'reach-halving', get coach() { return t('reach halving'); }, get text() { return t('Keep mining until the new coins per block halve.'); }, target: 'workbench.mine' }
     ],
     hint: {
-      get plain() { return t('Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 before the first block of this exercise.'); },
-      get technical() { return t('The subsidy halves at multiples of the interval. Set Halving interval to 2 in Settings to compare sooner. Fees are separate.'); }
+      get plain() { return t('Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 in Settings before your first block here. Set it back to 21 afterwards, or rewards shrink fast.'); },
+      get technical() { return t('The subsidy halves at multiples of the interval. Set Halving interval to 2 in Settings to compare sooner, then back to 21. Fees are separate.'); }
     },
     result: {
-      get plain() { return t('Halving cuts the new coins per block, called the subsidy. It does not cut fees, existing balances or the difficulty.'); },
+      get plain() { return t('A halving cuts the new coins per block, called the subsidy, in half. Fees, existing balances and the difficulty stay.'); },
       get technical() { return t('Only the subsidy halves. The maximum payout is subsidy plus fees. Difficulty follows an independent rule.'); }
     },
     reward: { xp: 60, get badge() { return t('Halving survivor'); } }
@@ -290,8 +296,8 @@ export const MISSIONS = freeze([
       }
     ],
     hint: {
-      get plain() { return t('Choose 1 min in Settings and use Auto. Every 10 blocks the target adjusts. Watch for a change in the number of leading zeros.'); },
-      get technical() { return t('Every tenth block the measured mining rate sets a finer target. To complete this mission, wait for the leading zero count to change automatically.'); }
+      get plain() { return t('In Settings choose 2 s, then 1 min, and use Auto. Every 10 blocks the simulator checks the pace and makes the search harder or easier. Watch for a change in the number of leading zeros.'); },
+      get technical() { return t('Every tenth block the measured mining rate sets a finer target. The mission needs a new count of leading zeros: in Settings choose 2 s, then 1 min, and mine to the next check.'); }
     },
     result: {
       get plain() { return t('The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'); },
@@ -306,17 +312,17 @@ export const MISSIONS = freeze([
       { id: 'overtake-history', get coach() { return t('overtake history'); }, get text() { return t('Let the rewritten branch overtake the original.'); }, target: 'chain-lab.fork-mine' }
     ],
     hint: {
-      get plain() { return t('Compare work, not the luckiest hash. Try giving the alternative 100% of the attempts and step one block at a time. At a tie, which stays selected?'); },
-      get technical() { return t('Change the alternative branch’s hash power. Equal work keeps the current branch; only strictly more work switches it.'); }
+      get plain() { return t('Work is the average number of tries a block’s target demands. Compare it, not the luckiest hash. Give the alternative 100% of the attempts and mine one block at a time. At a tie, which stays selected? No switch after 12 blocks? Reset the experiment.'); },
+      get technical() { return t('Change the alternative branch’s hash power. Equal work keeps the current branch; only strictly more work switches it. No switch after 12 blocks? Reset the experiment.'); }
     },
-    get result() { return t('The rewritten branch became the selected history because its valid blocks accumulated more work. This local text model does not forge signatures or move money, and more hash power never guarantees a win within twelve blocks.'); },
+    get result() { return t('The rewritten branch became the selected history because its valid blocks accumulated more work. This local text model does not forge signatures or move money. While both sides mine, more hash power improves the odds but guarantees no win within twelve blocks.'); },
     reward: { xp: 80, get badge() { return t('Fork watcher'); } }
   },
   {
     id: 'predict-two-nodes', get title() { return t('Predict what two nodes choose'); }, chapter: 'deeper', view: 'chain-lab',
     steps: [
-      { id: 'predict-tie', get coach() { return t('predict tie'); }, get text() { return t('Predict which tip Node 2 selects when both competing blocks arrive, then deliver them.'); }, target: 'chain-lab.nodes-predict' },
-      { id: 'predict-switch', get coach() { return t('predict switch'); }, get text() { return t('Predict what Node 2 selects when block 4A finally reaches it, then deliver it.'); }, target: 'chain-lab.nodes-predict' }
+      { id: 'predict-tie', get coach() { return t('predict tie'); }, get text() { return t('Predict which last block (tip) Node 2 selects when both competing blocks arrive, then deliver them.'); }, target: 'chain-lab.nodes-predict' },
+      { id: 'predict-switch', get coach() { return t('predict switch'); }, get text() { return t('First predict and deliver block 4A to Node 1. Then do the same for Node 2.'); }, target: 'chain-lab.nodes-predict' }
     ],
     hint: {
       get plain() { return t('Two computers each keep their own copy of the notebook and hear about new pages in a different order. Make your guess before every delivery, then compare it with what each computer does.'); },
@@ -346,8 +352,8 @@ export const MISSIONS = freeze([
       { id: 'confirm-package', get coach() { return t('confirm package'); }, get text() { return t('Mine a block that includes both payments.'); }, target: 'workbench.mine' }
     ],
     hint: {
-      get plain() { return t('Send a low-fee payment to a new wallet. Add other payments until it waits. Spend a smaller amount from that wallet at 20 sat/B. Here the miner compares the pair’s fees per byte.'); },
-      get technical() { return t('Send a low-fee payment to a new wallet, then add high-fee transfers until it waits. From that wallet send a smaller amount at 20 sat/B. Its child fee can pull both into the block.'); }
+      get plain() { return t('Send a payment at 1 sat/B to a new wallet (sat: the smallest coin unit, B: byte). Add payments at 5 sat/B until it waits. Spend a smaller amount from that wallet at 20 sat/B. The miner compares the pair’s fees per byte.'); },
+      get technical() { return t('Send a payment at 1 sat/B to a new wallet, then add transfers at 5 sat/B until it waits. From that wallet send a smaller amount at 20 sat/B. Its child fee can pull both into the block.'); }
     },
     get result() { return t('Your waiting payment and its higher-fee child were mined together. Miners choose packages by fee per byte within 1,300 bytes of payment space here. This is child pays for parent: the child helps pay for its pending ancestor.'); },
     reward: { xp: 80, get badge() { return t('Fee planner'); } }
@@ -355,11 +361,11 @@ export const MISSIONS = freeze([
   {
     id: 'prove-a-payment', get title() { return t('Prove a payment'); }, chapter: 'deeper', view: 'chain-lab', hintKey: 'mission.merkle',
     steps: [
-      { id: 'check-path', get coach() { return t('check path'); }, get text() { return t('Choose a payment and follow its proof to the header’s Merkle root.'); }, target: 'chain-lab.merkle-payment' },
-      { id: 'change-sibling', get coach() { return t('change sibling'); }, get text() { return t('Change one character of one sibling hash. Find the first diverging level.'); }, target: 'chain-lab.merkle-sibling' }
+      { id: 'check-path', get coach() { return t('check path'); }, get text() { return t('Choose a payment and follow its proof up to the top hash of the tree (Merkle root) in the header.'); }, target: 'chain-lab.merkle-payment' },
+      { id: 'change-sibling', get coach() { return t('change sibling'); }, get text() { return t('Change one character of a neighbor (sibling) hash. Find the first level that differs.'); }, target: 'chain-lab.merkle-sibling' }
     ],
     hint: {
-      get plain() { return t('A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a sibling, keeping all 64 characters. Reset example starts over.'); },
+      get plain() { return t('A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a neighbor (sibling) hash, keeping all 64 characters. Reset example starts over.'); },
       get technical() { return t('Choose a transaction to check its real proof. Then replace one hex character (0–9 or a–f) in a sibling, keeping all 64 characters. Reset example starts over.'); }
     },
     get result() { return t('The original path matched the header’s Merkle root. Changing one sibling changed the computed root, with the first diverging level marked. These toy payment texts prove inclusion only; they are not signed transfers.'); },

@@ -358,7 +358,7 @@ describe('Basics scenes complete their missions', () => {
     expect(screen.getByText('Seal no longer fits')).toBeTruthy();
     // Page 2 still stores page 1's stored seal; it is page 1's text that no longer fits.
     expect(ties()).toEqual(['Matches the seal of page 1', 'Matches the seal of page 2']);
-    expect(screen.getAllByText('Broken: built on a broken page')).toHaveLength(2);
+    expect(screen.getAllByText('Own seal fits, but an earlier page is broken')).toHaveLength(2);
     expect(events.at(-1)).toEqual({
       type: 'seals_checked', valid: false, edited: true, page: 1, zeros: 0, pageOneBroken: true
     });

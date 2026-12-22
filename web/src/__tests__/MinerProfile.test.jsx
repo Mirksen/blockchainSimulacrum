@@ -131,7 +131,7 @@ describe('MinerProfile', () => {
       .className).toBe('miner-profile-verify-ok');
     fireEvent.click(screen.getByRole('button', { name: 'Verify the block of round 900010' }));
     expect(verify.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByText('Verification failed. The hash or miner commitment does not match.').className).toBe('miner-profile-verify-bad');
+    expect(screen.getByText('Check failed. The hash is different, or the block is not tied to this name and round.').className).toBe('miner-profile-verify-bad');
   });
 
   it('shows a dash for a rank the name does not hold, and marks the visitor\'s own name', async () => {

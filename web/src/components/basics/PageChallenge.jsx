@@ -34,7 +34,7 @@ function observationText(status) {
 }
 
 const { hint, term } = createHints({
-  seal: { get text() { return t('The print comes from the seal saved on this page. The characters show the start and end of that seal.'); } },
+  seal: { get text() { return t('A seal is a fingerprint of this page’s text, a lucky number and the seal before it. Here it must start with 00. You see its first and last characters, and a drawing of it above.'); } },
   link: { get text() { return t('This is the copy of the preceding page’s seal stored on this page.'); } },
   reason: { get text() { return t('You can write your prediction in your own words or leave this blank. Try again clears your answer.'); } },
   repair: relink => ({ text: relink
@@ -126,8 +126,8 @@ export function PageChallenge() {
         check={checks.pages[i]} revealed={revealed} />)}
     </ol>
     {revealed && <section className="challenge-comparison" aria-label={t('Compare your prediction')}>
-      <p role="status">{matched ? t('Your prediction matches the checks.') : t('Your selection differed from the pages that needed new seals.')}</p>
-      <p role="status">{checks.valid ? t('All three pages fit together again. Page 1 kept its original seal.') :
+      <p role="status">{matched ? t('Your prediction matches the checks.') : t('Not quite: pages 2 and 3 need new seals, page 1 does not.')}</p>
+      <p role="status">{checks.valid ? t('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.') :
         nextBroken === 1 ? t('Start by sealing the changed text on page 2.') :
         t('Page 2 now fits. Update the link on page 3 and seal it again.')}</p>
       <div className="challenge-actions">

@@ -199,7 +199,7 @@ async function run(width, theme) {
     await history.getByRole('link', { name: fixture.name }).click();
     await page.locator('.miner-profile-stats').waitFor();
     await page.getByRole('button', { name: 'Verify the block of round 900001' }).click();
-    await page.getByText('Verification failed. The hash or miner commitment does not match.').waitFor();
+    await page.getByText('Check failed. The hash is different, or the block is not tied to this name and round.').waitFor();
     await both('profile-proof');
     await page.evaluate(() => {
       localStorage.setItem('proofofwork-rail-collapsed', '0');

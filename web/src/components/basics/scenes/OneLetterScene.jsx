@@ -68,7 +68,7 @@ export function OneLetterScene({ coach, onEvent, comparisons }) {
         <HashGrid hash={rightHash} label={t('Fingerprint of your copy')} marked={marked} small />
       </div>
       <div className="basics-compare-count" role="status">
-        <p className="basics-count"><strong>{changed}</strong> {t('of 64 characters differ')}</p>
+        <p className="basics-count"><strong>{changed}</strong> {t('of 64 characters differ (underlined)')}</p>
         {comparisons > 0 && <p>{comparisons} {t('of 4 different single edits tried')}</p>}
         {lowest !== null && <p className="basics-quiet">{t('Lowest so far:')} {lowest} {t('of 64')}</p>}
       </div>

@@ -40,14 +40,14 @@ function rateLabel(rate) {
 }
 function waitLabel(reason) {
   if (reason === 'full') return t('waits · block full');
-  if (reason === 'parent') return t('waits for its parent');
-  if (reason === 'invalid') return t('orphaned by an edit');
+  if (reason === 'parent') return t('waits for another payment');
+  if (reason === 'invalid') return t('invalid after an edit');
 }
 
 // What the form will spend, before anything is signed.
 function SpendPreview({ plan, to }) {
   if (!plan) return null;
-  if (!plan.funded) return <p className="card-kit-t3 mempool-card-preview" role="status">{t('Not enough coins: this wallet can spend {balance}.', { balance: amountText(plan.balance / 1e8) })}</p>;
+  if (!plan.funded) return <p className="card-kit-t3 mempool-card-preview" role="status">{t('Not enough coins for amount plus fee: this wallet has {balance}.', { balance: amountText(plan.balance / 1e8) })}</p>;
   const total = plan.coins.reduce((sum, coin) => sum + coin.value, 0);
   const recipient = to || t('recipient');
   return (

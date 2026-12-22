@@ -14,12 +14,11 @@ import { createPages, GUESSING, inspectPages, repairPages } from '../../../lib/s
 const STATUS_TEXT = {
   fits: () => t('Seal fits'),
   broken: () => t('Seal no longer fits'),
-  'built-on-broken': () => t('Broken: built on a broken page')
+  'built-on-broken': () => t('Own seal fits, but an earlier page is broken')
 };
 const GUESSING_TEXT = {
   0: () => t('off'), 2: () => t('2 zeros'), 3: () => t('3 zeros')
 };
-const hashCount = count => count === 1 ? t('1 hash') : t('{n} hashes', { n: count.toLocaleString(locale()) });
 const tryCount = count => count === 1 ? t('1 try') : t('{n} tries', { n: count.toLocaleString(locale()) });
 
 function Seal({ label, termKey, value, children = null }) {
@@ -103,7 +102,7 @@ export function SealedPagesScene({ coach, onEvent, done = false }) {
 
   const status = pending.length ? t('Showing the repair one page at a time.')
     : repair?.total === 0 ? t('All seals already fit. No new seals needed.')
-    : repair ? t('Repaired: {p0} in total ({p1}). All seals fit.', { p0: hashCount(repair.total), p1: repair.hashes.join(' + ') })
+    : repair ? t('Repaired: {p0} in total ({p1}). All seals fit.', { p0: tryCount(repair.total), p1: repair.hashes.map(count => count.toLocaleString(locale())).join(' + ') })
     : check.valid ? t('All three seals fit.')
     : t('Page {p0} no longer fits its seal, and every page after it builds on it.', { p0: firstBroken + 1 });
 
@@ -148,7 +147,7 @@ export function SealedPagesScene({ coach, onEvent, done = false }) {
                     <Seal label={t('Seal of the edited page')} termKey="basics.seal" value={current} />}
                 </dl>
                 <p className="basics-page-status">{index > 0 && page.previous !== shown[index - 1].seal ? t('Previous seal is out of date') : STATUS_TEXT[pageStatus]()}</p>
-                {repair && !pending.includes(index) && <p className="basics-quiet">{repair.hashes[index] === 0 ? t('Original seal kept.') : t('Re-sealed in {p0}.', { p0: hashCount(repair.hashes[index]) })}</p>}
+                {repair && !pending.includes(index) && <p className="basics-quiet">{repair.hashes[index] === 0 ? t('Original seal kept.') : t('Re-sealed in {p0}.', { p0: tryCount(repair.hashes[index]) })}</p>}
               </div>
             </li>
           );
@@ -157,8 +156,8 @@ export function SealedPagesScene({ coach, onEvent, done = false }) {
       <p className={`basics-status${check.valid ? '' : ' is-warning'}`} role="status">{status}</p>
       {repair?.total > 0 && <RepairWork repair={repair} />}
       {free !== null && work !== null && <p className="basics-count">
-        {t('Chain alone: repaired in {hashes}. With work: {tries}.', {
-          hashes: hashCount(free), tries: tryCount(work.total)
+        {t('Guessing off: repaired in {hashes}. With guessing: {tries}.', {
+          hashes: tryCount(free), tries: tryCount(work.total)
         })}
       </p>}
     </div>
