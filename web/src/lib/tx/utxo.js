@@ -101,11 +101,18 @@ export function validateChain(blocks, memPool = [], verified = new Map()) {
   const results = blocks.map((block, index) => (index === 0 ? { issues: [], fees: 0 } : checkBlock(block, index, utxo, spenders, verified)));
   const confirmed = new Map(utxo);
   const pending = memPool.map(tx => {
-    const txid = tx.createHash();
-    const { issues, fee } = checkSpend(tx, txid, utxo, spenders, verified);
-    const valid = issues.length === 0;
-    if (valid) spend(tx, txid, utxo, spenders, { blockIndex: null });
-    return { valid, issues, fee };
+    const entry = checkNext(tx, { pending: utxo, spenders }, verified);
+    if (entry.valid) spend(tx, tx.createHash(), utxo, spenders, { blockIndex: null });
+    return entry;
   });
   return { confirmed, pending: utxo, spenders, blocks: results, memPool: pending };
+}
+
+/**
+ * Checks `tx` as the next mempool entry behind the `pending` coins and `spenders` of a
+ * validateChain walk, without walking again.
+ */
+export function checkNext(tx, { pending, spenders }, verified) {
+  const { issues, fee } = checkSpend(tx, tx.createHash(), pending, spenders, verified);
+  return { valid: issues.length === 0, issues, fee };
 }

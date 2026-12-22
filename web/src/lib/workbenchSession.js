@@ -130,7 +130,8 @@ function chainViewOf(chain) {
   return {
     blocks: Object.freeze(chain.blockArray.map((block, index) => blockViewOf(block, blockStatus[index]))),
     blockStatus,
-    chainValid: chain.isChainValid(),
+    // The rule of chain.isChainValid(), read from the statuses above instead of inspecting twice.
+    chainValid: blockStatus.every(check => check.status === 'valid'),
     memPool: Object.freeze([...chain.memPool]),
     participants: chain.participants.map(p => ({ ...p })),
     balances: chain.getAllBalances(),

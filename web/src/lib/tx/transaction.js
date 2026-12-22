@@ -3,7 +3,7 @@
 
 import { ec as EC } from 'elliptic';
 import { displayHash, le, push, reverseHex, utf8Hex, varint } from '../../../../shared/bitcoin-block.mjs';
-import { sha256d } from '../blockHeader';
+import { lastResult, sha256d } from '../blockHeader';
 import { hexUtf8 } from './encoding';
 import { evaluateScript, memoOf, opReturnScript, p2pkhScriptSig, parseScript, scriptNumberPush } from './script';
 
@@ -40,11 +40,8 @@ class Reader {
 }
 
 export class Transaction {
-  // The bytes createHash last hashed and their txid. Private, so they never show in
-  // Object.keys, JSON or a saved chain; compared on every call, so an edit in place never
-  // returns a stale txid (issue #113).
-  #hashedBytes = null;
-  #txid = null;
+  // Private, so it never shows in Object.keys, JSON or a saved chain (issue #113).
+  #txid = lastResult();
 
   // inputs: [{ txid (display order), vout, scriptSig, sequence }], outputs: [{ value (satoshis), scriptPubKey }]
   constructor({ version = 1, inputs = [], outputs = [], locktime = 0 } = {}) {
@@ -81,11 +78,7 @@ export class Transaction {
    */
   createHash() {
     const bytes = this.serialize();
-    if (bytes !== this.#hashedBytes) {
-      this.#txid = displayHash(bytes, sha256d);
-      this.#hashedBytes = bytes;
-    }
-    return this.#txid;
+    return this.#txid(bytes, () => displayHash(bytes, sha256d));
   }
 
   /** Legacy signature hash of one input: every scriptSig blanked, this one set to the output script it spends. */
