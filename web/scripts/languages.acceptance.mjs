@@ -174,7 +174,7 @@ async function run(width, theme) {
       }
       if (view === 'hash-lab') {
         assert.equal(await page.inputValue('#text-hash-input'), 'Alice → Bob {n}');
-        await page.getByText('Explore block headers').click();
+        await page.getByRole('button', { name: 'Block header', exact: true }).click();
         await page.fill('#hash-lab-nonce', '-1');
         await both('header-error');
         assert.equal(await page.inputValue('#hash-lab-nonce'), '-1');

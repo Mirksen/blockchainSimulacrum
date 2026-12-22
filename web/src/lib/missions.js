@@ -379,7 +379,7 @@ export const MISSIONS = freeze([
       { id: 'sign-as-bob', get coach() { return t('sign as bob'); }, get text() { return t('Sign the same payment as Bob and check it with Alice’s public key.'); }, target: 'chain-lab.keys-sign' }
     ],
     hint: {
-      get plain() { return t('A private key signs. Its public partner lets anyone check the signed text. Edit only the copy under Check so you can compare it with the original.'); },
+      get plain() { return t('A private key signs. Its public partner lets anyone check the signed text. Change the payment after signing it: the old signature no longer fits.'); },
       get technical() { return t('ECDSA on secp256k1 over the payment text’s SHA-256. The private key signs; the matching public key verifies. Any change to the text, or a signature from another key, fails the check.'); }
     },
     get result() { return t('Only Alice’s private key made a signature that her public key accepted, and only for exactly the signed text. Bob could sign, but not as Alice. The keys were created in this browser for this experiment and never leave it.'); },

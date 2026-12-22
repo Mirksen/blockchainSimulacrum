@@ -714,7 +714,7 @@ try {
   assert.equal(labPayload.action, 'double_spend_run');
   assert.equal(labPayload.attempt_count, 100);
   await experiments.getByRole('button', { name: 'Repair a chain', exact: true }).click();
-  await page.getByRole('button', { name: 'Back to Panorama', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Panorama', exact: true }).click();
   const demoRace = summaries[0].properties;
   assert.equal(demoRace.mode, 'demo');
   assert.equal(demoRace.operation_id, telemetryRequests.find(event => event.event === 'mining_started').properties.operation_id);

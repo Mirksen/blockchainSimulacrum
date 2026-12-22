@@ -134,9 +134,9 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     const source = lab.getByRole('region', { name: 'Panorama block copy', exact: true });
     await source.getByRole('heading', { name: `Your block #3 · ${block.transactions.length} transactions`, exact: true }).waitFor();
     const txid = () => lab.getByLabel(`Transaction ID of transaction ${index}`, { exact: true });
-    const verdict = text => lab.getByRole('status').filter({ hasText: new RegExp(`^${text} ·`) });
-    const computedRoot = () => lab.locator('.merkle-proof-compare dd code').first().innerText();
-    const fixedHeader = () => lab.locator('.merkle-proof-header-card .merkle-proof-kv dd code').allTextContents();
+    const verdict = text => lab.locator('.stage-pill').getByText(text, { exact: true });
+    const computedRoot = () => lab.locator('.merkle-proof-level > code').last().innerText();
+    const fixedHeader = () => lab.locator('.merkle-proof-header dd code').allTextContents();
     await verdict('Inclusion proven').waitFor();
     assert.equal(await txid().inputValue(), selectedTxid);
     assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash]);
@@ -151,7 +151,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     assert.equal(headerHash(header), block.hash);
     assert.equal(reverse(header.slice(72, 136)), block.txRoot);
     await lab.getByText('Copied raw transaction bytes', { exact: true }).click();
-    assert.equal(await lab.locator('.merkle-proof-payment details code').innerText(), block.transactions[index]);
+    assert.equal(await lab.locator('details', { hasText: 'Copied raw transaction bytes' }).locator('code').innerText(), block.transactions[index]);
 
     const sibling = lab.getByLabel(/^Sibling at level 0 /);
     const originalSibling = await sibling.inputValue();
@@ -181,7 +181,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
         assert.ok(fits.page <= fits.viewport && fits.contents <= fits.width, JSON.stringify({ theme, ...fits }));
         await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.chain-lab').scrollTop = 0; });
         await page.screenshot({ path: join(output, `workbench-proof-${theme}-${width}.png`), fullPage: true });
-        await lab.locator('.merkle-proof-verdict').scrollIntoViewIfNeeded();
+        await lab.locator('.merkle-proof-path').scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(output, `workbench-proof-path-${theme}-${width}.png`), fullPage: true });
       }
     }
@@ -200,7 +200,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     assert.equal(await txid().inputValue(), selectedTxid);
     await source.getByRole('button', { name: 'Use example block', exact: true }).click();
     await source.waitFor({ state: 'hidden' });
-    await lab.getByRole('group', { name: 'Block size', exact: true }).waitFor();
+    await lab.getByRole('group', { name: 'Transactions in the block', exact: true }).first().waitFor();
     await lab.getByLabel('Payment text of transaction 5', { exact: true }).waitFor();
     await verdict('Inclusion proven').waitFor();
     assert.deepEqual(await savedState(page), before, 'Switching to an example leaves the saved workbench and progress untouched');

@@ -25,6 +25,7 @@ function found(state, winner = 'alternative', attempts = 7) {
 const click = name => fireEvent.click(screen.getByRole('button', { name, exact: true }));
 const step = async () => { await act(async () => click('Mine one block')); };
 const branch = name => screen.getByRole('article', { name, exact: true });
+const split = () => [...document.querySelectorAll('.fork-experiment-power > span')].map(item => item.textContent);
 const change = action => {
   if (action === 'stop') click('Stop experiment');
   if (action === 'reset') click('Reset fork experiment');
@@ -37,27 +38,26 @@ describe('ForkExperiment', () => {
     const report = vi.fn();
     render(<ForkExperiment onLessonEvent={report} />);
     fireEvent.click(screen.getByText('Can a shorter chain win?'));
-    const select = screen.getByLabelText('Work per B block');
-    fireEvent.change(select, { target: { value: '32' } });
+    const weight = name => within(screen.getByRole('group', { name: 'Work per B block' })).getByRole('button', { name });
+    fireEvent.click(weight('32'));
     expect(screen.getByText(/Keep A. Equal work/)).toBeTruthy();
-    fireEvent.change(select, { target: { value: '48' } });
+    fireEvent.click(weight('48'));
     expect(screen.getByText(/Switch to B. Fewer/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('B contains an invalid payment'));
     expect(screen.getByText(/Reject B before comparing/)).toBeTruthy();
     expect(report).not.toHaveBeenCalled();
     click('Reset fork experiment');
-    expect(screen.getByLabelText('Work per B block').value).toBe('16');
+    expect(weight('16').getAttribute('aria-pressed')).toBe('true');
   });
   it('explains equal work, shared ancestry and the local model without emitting evidence', () => {
     const onLessonEvent = vi.fn();
     render(<ForkExperiment onLessonEvent={onLessonEvent} coach={{ target: 'chain-lab.fork-scenario', label: 'Choose the scenario' }} />);
     expect(screen.getByText('Shared ancestor')).toBeTruthy();
     expect(screen.getByText(/Work is tied/)).toBeTruthy();
-    expect(screen.getByText(/Actual attempts vary with luck/)).toBeTruthy();
-    expect(screen.getByText(/simulator, wallets and mining pool stay untouched/)).toBeTruthy();
+    expect(screen.getByText(/Attempts vary with luck/)).toBeTruthy();
+    expect(screen.getByText(/Your simulator and wallets stay unchanged/)).toBeTruthy();
     expect(screen.getByRole('note').textContent).toBe('Choose the scenario');
-    expect(screen.getByText('Original 50%')).toBeTruthy();
-    expect(screen.getByText('Alternative 50%')).toBeTruthy();
+    expect(split()).toEqual(['50%Original', '50%Alternative']);
     expect(within(branch('Original')).getByText('48 work units')).toBeTruthy();
     expect(within(branch('Alternative')).getByText('48 work units')).toBeTruthy();
     expect(onLessonEvent).not.toHaveBeenCalled();
@@ -156,8 +156,7 @@ describe('ForkExperiment', () => {
     change('power');
     expect(screen.getByText('1 / 12 new blocks')).toBeTruthy();
     expect(within(branch('Alternative')).getByText('64 work units')).toBeTruthy();
-    expect(screen.getByText('Original 20%')).toBeTruthy();
-    expect(screen.getByText('Alternative 80%')).toBeTruthy();
+    expect(split()).toEqual(['20%Original', '80%Alternative']);
     expect(onLessonEvent).not.toHaveBeenCalled();
     await step();
     expect(mineForkRound.mock.calls[1][1]).toBe(80);

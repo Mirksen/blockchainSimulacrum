@@ -220,7 +220,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
 
     // Deep links are never redirected, and they do not end the first visit.
     const linked = await visit({ path: '/#/hash-lab' });
-    await linked.getByRole('heading', { name: 'Mine by hand', exact: true }).waitFor();
+    await linked.getByRole('heading', { name: 'Can you mine by hand?', exact: true }).waitFor();
     assert.equal(await question(linked).count(), 0);
     assert.match(linked.url(), /#\/hash-lab$/);
     await linked.goto('about:blank');
@@ -258,7 +258,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await blocked.getByRole('button', { name: 'Close missions', exact: true }).click();
     await hide(blocked).click();
     await navigate(blocked, 'Hash lab');
-    await blocked.getByRole('button', { name: 'Back to Panorama', exact: true }).waitFor();
+    await blocked.getByRole('navigation', { name: 'Hash lab experiment' }).waitFor();
     await expectCollapsed(blocked);
     assert.equal(await question(blocked).count(), 0);
     for (const id of courseChoices) {

@@ -7,6 +7,7 @@ import { createTrial, findNonce } from '../lib/hashLab';
 vi.mock('../lib/hashLab', async importOriginal => ({ ...await importOriginal(), findNonce: vi.fn() }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
+const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['One zero', 'Two zeros', 'Three zeros'][zeros - 1] }));
 const success = (difficulty = 1) => ({ status: 'found', attempts: difficulty === 1 ? 4 : 72,
   trial: createTrial('Hello, block.', difficulty === 1 ? 3 : 71, difficulty) });
 const start = () => fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));
@@ -21,12 +22,12 @@ describe('work comparison accepts completed searches only', () => {
     const view = render(<HashLab lesson="work" onWorkComparison={onWorkComparison} onLessonEvent={onLessonEvent} />);
     await act(async () => start());
     expect(onWorkComparison).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: '2' } });
+    target(2);
     start();
     // Even a valid-looking final trial is no evidence after cancellation.
     if (action === 'stop') fireEvent.click(screen.getByRole('button', { name: 'Stop search' }));
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset lab' }));
-    if (action === 'target') fireEvent.change(screen.getByLabelText('Find a hash starting with'), { target: { value: '1' } });
+    if (action === 'target') target(1);
     if (action === 'unmount') view.unmount();
     onWorkComparison.mockClear();
     onLessonEvent.mockClear();

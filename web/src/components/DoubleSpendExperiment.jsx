@@ -4,6 +4,7 @@ import { CONFIRMATIONS, GIVE_UP_BEHIND, SHARES, reversalChance, runAttempt, runB
 import { createHints } from '../lib/hints';
 import { LabBlock } from './LabBlock';
 import { ShippingQuestion } from './ShippingQuestion';
+import { StageHead, StagePill } from './Stage';
 import { CoachMark } from './workbench/CoachMark';
 import './DoubleSpendExperiment.css';
 
@@ -58,28 +59,31 @@ function rowItems(count, kind, shipAt) {
   return items;
 }
 
-function ChainRow({ id, kind, label, count, shipAt }) {
-  return <div className={`double-spend-row is-${kind}`}>
-    <h4><span id={id} {...term(kind)}>{label}</span> <span className="double-spend-count">{blocksText(count)}</span></h4>
-    {count === 0 && shipAt === null ? <p className="double-spend-empty">{t('No blocks')}</p>
-      : <ol className="double-spend-chips" aria-labelledby={id}>
-        {rowItems(count, kind, shipAt).map(item => item.ship
-          ? <li key={item.key} className="double-spend-ship"><span {...term('ship')}>{t('Merchant ships')}</span></li>
-          : item.hidden !== undefined
-            ? <li key={item.key} className="double-spend-gap"><span {...term('hidden')}>{item.hidden} {t('more')}</span></li>
-            : <li key={item.key} className={`double-spend-chip${item.number === 1 ? ' is-payment' : ''}`}
-              aria-label={item.number === 1 ? t('Block 1, {p0}', { p0: kind === 'honest' ? t('pays the merchant') : t('pays the coin back') }) : t('Block {p0}', { p0: item.number })}>
-              <LabBlock context={label} position={item.number}>
-                <p>{kind === 'honest' ? t('Block 1 pays the merchant.') : t('Block 1 pays the coin back to the attacker.')}</p>
-                <p>{count === 1 ? t('This is the only block on this branch.')
-                  : t('{remaining} of {count} blocks from here to the tip, including this one.', { remaining: count - item.number + 1, count })}</p>
-              </LabBlock>
-            </li>)}
-      </ol>}
+function ChainRow({ id, kind, label, count, shipAt, columns }) {
+  const drawn = count !== null;
+  const items = drawn ? rowItems(count, kind, shipAt) : [];
+  return <div className={`double-spend-row is-${kind}`} style={{ '--cols': columns }}>
+    <h3><span id={id} {...term(kind)}>{label}</span> {drawn && <span className="double-spend-count">{blocksText(count)}</span>}</h3>
+    {drawn && items.length > 0 ? <ol className="double-spend-chips" aria-labelledby={id}>
+      {items.map(item => item.ship
+        ? <li key={item.key} className="double-spend-ship"><span {...term('ship')}>{t('Merchant ships')}</span></li>
+        : item.hidden !== undefined
+          ? <li key={item.key} className="double-spend-gap"><span {...term('hidden')}>{t('{n} more', { n: item.hidden })}</span></li>
+          : <li key={item.key} className={`double-spend-chip${item.number === 1 ? ' is-payment' : ''}`}
+            aria-label={item.number === 1 ? t('Block 1, {p0}', { p0: kind === 'honest' ? t('pays the merchant') : t('pays the coin back') }) : t('Block {p0}', { p0: item.number })}>
+            <LabBlock context={label} position={item.number}>
+              <p>{kind === 'honest' ? t('Block 1 pays the merchant.') : t('Block 1 pays the coin back to the attacker.')}</p>
+              <p>{count === 1 ? t('This is the only block on this branch.')
+                : t('{remaining} of {count} blocks from here to the tip, including this one.', { remaining: count - item.number + 1, count })}</p>
+            </LabBlock>
+          </li>)}
+    </ol> : <div className="double-spend-chips" aria-hidden="true">
+      {drawn ? <span className="double-spend-none">{t('No blocks')}</span> : [1, 2, 3, 4].map(slot => <span key={slot} className="double-spend-slot" />)}
+    </div>}
   </div>;
 }
 
-export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = defaultRandom }) {
+export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, random = defaultRandom }) {
   const id = useId();
   const [share, setShare] = useState(25);
   const [confirmations, setConfirmations] = useState(0);
@@ -116,71 +120,78 @@ export function DoubleSpendExperiment({ onLessonEvent, coach = null, random = de
 
   const atShip = last ? last.blocks.slice(0, last.shippedAfter).filter(block => block === 'attacker').length : 0;
 
-  return <div className="double-spend">
-    <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
-    <h3>{t('Try your own settings')}</h3>
-    <div className="double-spend-settings">
-      <fieldset className="double-spend-group">
-        <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>
-        <div className="double-spend-options">
-          {SHARES.map(value => <button key={value} type="button" className="btn btn-default" aria-pressed={share === value}
-            {...hint('share-option', value)} onClick={() => setShare(value)}>{value} %</button>)}
-        </div>
-      </fieldset>
-      <fieldset className="double-spend-group">
-        <legend><span {...term('confirmations')}>{t('Merchant waits for')}</span></legend>
-        <div className="double-spend-options">
-          {CONFIRMATIONS.map(value => <button key={value} type="button" className="btn btn-default" aria-pressed={confirmations === value}
-            aria-label={confirmationsText(value)} {...hint('confirmations-option', value)} onClick={() => setConfirmations(value)}>{value}</button>)}
-          <span className="double-spend-unit" aria-hidden="true">{t('confirmations')}</span>
-        </div>
-      </fieldset>
+  // Both rows share one scale, so their lengths compare. The ship marker takes about a block.
+  const columns = last ? Math.max(6, rowItems(last.honest, 'honest', last.confirmations).length + .5, rowItems(last.attacker, 'attacker', null).length) : 6;
+
+  return <section className="double-spend stage-view" aria-labelledby={`${id}-title`}>
+    <div className="stage">
+      <StageHead id={`${id}-title`} title={t('When is it safe to ship?')} link={link}
+        lead={t('An attacker pays the merchant, then secretly mines a second history that pays the coin back.')}
+        pill={last && <StagePill tone={last.reversed ? 'bad' : 'ok'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</StagePill>} />
+      <div className="stage-body double-spend-tracks" role="group" aria-label={t('Last attempt')}>
+        <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last ? last.honest : null} shipAt={last?.confirmations} columns={columns} />
+        <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last ? last.attacker : null} shipAt={null} columns={columns} />
+        {last && <p className="double-spend-summary">{t('{share} % attacker · merchant waits for {confirmations}. The secret chain had {blocks} when the goods were shipped.', {
+          share: last.share, confirmations: confirmationsText(last.confirmations), blocks: blocksText(atShip) })}</p>}
+      </div>
+      <p className="stage-say" role="status">{status()}</p>
     </div>
 
-    <div className="double-spend-actions">
-      <CoachMark target="chain-lab.confirmations-run" coach={coach}>
-        <button type="button" className="btn btn-emphasized" {...hint('run')} onClick={runOne}>{t('Run one attempt')}</button>
-      </CoachMark>
-      <CoachMark target="chain-lab.confirmations-batch" coach={coach}>
-        <button type="button" className="btn btn-default" {...hint('batch')} onClick={runMany}>{t('Run')} {BATCH} {t('attempts')}</button>
-      </CoachMark>
+    <div className="stage-cards">
+      <section className="stage-card" aria-labelledby={`${id}-settings`}>
+        <h3 id={`${id}-settings`}>{t('Try your own settings')}</h3>
+        <fieldset className="stage-field">
+          <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>
+          <div className="stage-seg">
+            {SHARES.map(value => <button key={value} type="button" aria-pressed={share === value}
+              {...hint('share-option', value)} onClick={() => setShare(value)}>{value} %</button>)}
+          </div>
+        </fieldset>
+        <fieldset className="stage-field">
+          <legend><span {...term('confirmations')}>{t('The merchant waits for this many confirmations')}</span></legend>
+          <div className="stage-seg">
+            {CONFIRMATIONS.map(value => <button key={value} type="button" aria-pressed={confirmations === value}
+              aria-label={confirmationsText(value)} {...hint('confirmations-option', value)} onClick={() => setConfirmations(value)}>{value}</button>)}
+          </div>
+        </fieldset>
+        <div className="stage-actions">
+          <CoachMark target="chain-lab.confirmations-run" coach={coach}>
+            <button type="button" className="btn btn-emphasized" {...hint('run')} onClick={runOne}>{t('Run one attempt')}</button>
+          </CoachMark>
+          <CoachMark target="chain-lab.confirmations-batch" coach={coach}>
+            <button type="button" className="btn btn-default" {...hint('batch')} onClick={runMany}>{t('Run {n} attempts', { n: BATCH })}</button>
+          </CoachMark>
+        </div>
+      </section>
+      <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
     </div>
-    <p className="double-spend-status" role="status">{status()}</p>
+    {results.length > 0 && <section className="stage-card" aria-labelledby={`${id}-results`}>
+        <h3 id={`${id}-results`}>{t('Results this visit')}</h3>
+        <div className="double-spend-results">
+          <table aria-labelledby={`${id}-results`}>
+            <thead><tr>
+              <th scope="col"><span {...term('share')}>{t('Attacker hash share')}</span></th>
+              <th scope="col"><span {...term('confirmations')}>{t('Confirmations')}</span></th>
+              <th scope="col">{t('Attempts')}</th>
+              <th scope="col"><span {...term('reversed')}>{t('Reversed')}</span></th>
+              <th scope="col"><span {...term('observed')}>{t('Observed')}</span></th>
+              <th scope="col"><span {...term('model')}>{t('Model estimate')}</span></th>
+            </tr></thead>
+            <tbody>{results.map(row => <tr key={`${row.share}-${row.confirmations}`}>
+              <th scope="row">{row.share} %</th>
+              <td>{row.confirmations}</td>
+              <td>{row.attempts.toLocaleString(locale())}</td>
+              <td>{row.reversed.toLocaleString(locale())}</td>
+              <td>{percent(row.reversed / row.attempts)}</td>
+              <td>{percent(reversalChance(row.share, row.confirmations))}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <button type="button" className="btn btn-default double-spend-clear" {...hint('clear')} onClick={() => { setResults([]); onLessonEvent?.({ type: 'lesson_reset' }); }}>{t('Clear results')}</button>
+      </section>}
 
-    <section className="double-spend-last" aria-labelledby={`${id}-last`}>
-      <h3 id={`${id}-last`}>{t('Last attempt')}</h3>
-      {last ? <>
-        <p className="double-spend-summary">{last.share} {t('% attacker · merchant waits for')} {confirmationsText(last.confirmations)} ·{' '}
-          <strong className={last.reversed ? 'is-reversed' : 'is-kept'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</strong></p>
-        <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last.honest} shipAt={last.confirmations} />
-        <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last.attacker} shipAt={null} />
-        <p className="double-spend-summary">{t('When the merchant shipped, the secret chain had')} {blocksText(atShip)}.</p>
-      </> : <p className="double-spend-empty">{t('No attempt yet.')}</p>}
-    </section>
-
-    {results.length > 0 && <div className="double-spend-results">
-      <table>
-        <caption>{t('Results this visit')}</caption>
-        <thead><tr>
-          <th scope="col"><span {...term('share')}>{t('Attacker hash share')}</span></th>
-          <th scope="col"><span {...term('confirmations')}>{t('Confirmations')}</span></th>
-          <th scope="col">{t('Attempts')}</th>
-          <th scope="col"><span {...term('reversed')}>{t('Reversed')}</span></th>
-          <th scope="col"><span {...term('observed')}>{t('Observed')}</span></th>
-          <th scope="col"><span {...term('model')}>{t('Model estimate')}</span></th>
-        </tr></thead>
-        <tbody>{results.map(row => <tr key={`${row.share}-${row.confirmations}`}>
-          <th scope="row">{row.share} %</th>
-          <td>{row.confirmations}</td>
-          <td>{row.attempts.toLocaleString(locale())}</td>
-          <td>{row.reversed.toLocaleString(locale())}</td>
-          <td>{percent(row.reversed / row.attempts)}</td>
-          <td>{percent(reversalChance(row.share, row.confirmations))}</td>
-        </tr>)}</tbody>
-      </table>
-      <button type="button" className="btn btn-transparent" {...hint('clear')} onClick={() => { setResults([]); onLessonEvent?.({ type: 'lesson_reset' }); }}>{t('Clear results')}</button>
-    </div>}
-
-    <p className="chain-lab-note">{t('Blocks are drawn by hash share: each new block goes to the attacker with the chance of its share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here the attacker gives up')} {GIVE_UP_BEHIND} {t('blocks behind.')}</p>
-  </div>;
+    <details className="stage-notes"><summary>{t('How this model works')}</summary>
+      <p>{t('Each new block goes to the attacker with the chance of their share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here they give up {n} blocks behind.', { n: GIVE_UP_BEHIND })}</p>
+    </details>
+  </section>;
 }

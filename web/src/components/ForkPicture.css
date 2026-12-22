@@ -1,0 +1,35 @@
+/* Two histories side by side. The blocks fill the stage and shrink as a branch grows. */
+.fork-picture { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; container-type: inline-size; }
+.fork-picture-paths {
+  --lab-size: clamp(46px, calc(80cqi / var(--cols)), min(var(--lab-max, 190px), 19vh));
+  --gap: clamp(5px, calc(12cqi / var(--cols)), 28px); --label: 28px; --row: 6px;
+  display: grid; grid-template-columns: auto auto; width: max-content; margin: auto; align-items: center;
+  column-gap: calc(var(--gap) * 2); row-gap: var(--row);
+}
+.fork-picture-branch { position: relative; --wire: var(--link-line); }
+.fork-picture-branch.is-selected { --wire: var(--proof-color); }
+.fork-picture-branch.is-shared { grid-row: span 2; min-width: min-content; overflow-wrap: normal; --wire: var(--link-dot); }
+/* A label may be wider than its blocks; it must not widen the column. */
+.fork-picture-label { display: flex; align-items: flex-end; width: 0; min-width: 100%; height: var(--label); padding-bottom: 4px; color: var(--text-2); font: 600 15px/1.25 var(--ui); }
+.fork-picture-label > span { flex: none; position: sticky; left: 0; width: max-content; overflow-wrap: normal; max-width: max(100%, calc((var(--cols) - var(--shared)) * (var(--lab-size) + var(--gap)))); }
+.fork-picture-label svg { margin-right: 6px; color: var(--proof-color); }
+.fork-picture-branch.is-selected .fork-picture-label { color: var(--text); }
+.fork-picture-track { position: relative; display: flex; align-items: center; gap: var(--gap); min-height: var(--lab-size); }
+.fork-picture-track > div { position: relative; }
+.fork-picture-root { padding: 8px 12px; border: 1px solid var(--line-3); border-radius: 20px; font-weight: 600; }
+.fork-picture-slot { width: calc(var(--lab-size) * .76); height: calc(var(--lab-size) * .76); margin: calc(var(--lab-size) * .12); border: 1.5px dashed var(--line-3); border-radius: 20%; }
+.fork-picture-track > div + div::before, .is-shared > .fork-picture-track::after {
+  content: ''; position: absolute; top: 50%; width: var(--gap); border-top: 1px solid var(--wire);
+}
+.fork-picture-track > div + div::before { right: 100%; }
+.is-shared > .fork-picture-track::after { left: 100%; }
+/* From one track centre to the fork: half a block, half a label and half the row gap. */
+.fork-picture-branch:not(.is-shared) .fork-picture-track::before {
+  content: ''; position: absolute; right: 100%; top: 50%; width: var(--gap); height: calc(50% + (var(--label) + var(--row)) / 2);
+  border: solid var(--wire); border-width: 1px 0 0 1px; border-radius: var(--gap) 0 0;
+}
+.fork-picture-branch:last-child .fork-picture-track::before { transform-origin: top; transform: scaleY(-1); }
+@container (max-width: 560px) {
+  .fork-picture-paths { --label: 44px; }
+}
+.fork-picture-paths .lab-block { font-size: clamp(11px, calc(var(--lab-size) * .1), 17px); }

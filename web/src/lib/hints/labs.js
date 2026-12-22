@@ -59,7 +59,7 @@ export const LAB_HINTS = {
     text: t('Stop the automated search. The last text tried stays visible, so you can check or edit it by hand.')
   }; },
   get 'lab.text.harder'() { return {
-    title: t('Try two zeros'),
+    title: t('Target'),
     text: t('Ask for 00 instead of 0. This changes only the rule: the text and hash stay the same. A match is about 16 times rarer per attempt.')
   }; },
   get 'lab.text.headers'() { return {
@@ -171,22 +171,19 @@ export const LAB_HINTS = {
 
   // ---------- chain lab: repair ----------
   'lab.chain.status': consistent => (consistent ? {
-    title: t('Toy chain consistent'),
+    title: t('Chain valid'),
     text: t('Every block passes every check: its stored hash fits its input and starts with a zero, and it stores the hash of the block before it (Block 1: the starting anchor).')
   } : {
-    title: t('Toy chain inconsistent'),
+    title: t('Chain invalid'),
     text: t('At least one block fails a check, and so does every block after it. Re-mine in order, starting with the first invalid block.')
   }),
   get 'lab.chain.reset'() { return {
     title: t('Reset chain lab'),
     text: t('Put the three example blocks back: original data, nonces, stored hashes and links. A running re-mine stops.')
   }; },
-  'lab.chain.valid': valid => (valid ? {
-    title: t('Valid through here'),
-    text: t('This block and every block before it pass all checks.')
-  } : {
-    title: t('Invalid through here'),
-    text: t('This block or one before it fails a check. A block counts only if every earlier block is valid too.')
+  'lab.chain.open': number => ({
+    title: t('Look inside Block {number}', { number }),
+    text: t('Open this block to see its checks, nonce, stored hash and the hash of the block before it.')
   }),
   'lab.chain.data': number => ({
     title: t('Block {number} data', { number }),
@@ -297,13 +294,6 @@ export const LAB_HINTS = {
     title: t('Attempts and switches'),
     text: t('Attempts: how many hashes the last search tried before a branch found a block, which is luck. A selection switch happens when the other branch gets more work and becomes the followed history.')
   }; },
-  'lab.fork.ancestor': shared => (shared ? {
-    title: t('Shared ancestor'),
-    text: t('Blocks both branches have in common. The two histories split after the last of them.')
-  } : {
-    title: t('Shared starting anchor'),
-    text: t('The branches share no block. Both start from the same root hash, 64 zeros, and differ from Block 1 on.')
-  }),
   'lab.fork.selected': selected => (selected ? {
     title: t('Selected history'),
     text: t('The history this local network model follows now: the fully valid branch with the most accumulated work. On a tie the current one stays.')
@@ -315,11 +305,6 @@ export const LAB_HINTS = {
     title: t('Work units'),
     text: t('Work is calculated from the target, not measured attempts. Each valid block adds {work} units, even if it was found on the first try or has extra zeros.', { work: BLOCK_WORK })
   }; },
-  'lab.fork.inspect': number => ({
-    title: t('Inspect block {number}', { number }),
-    text: t('Show Block {number}’s nonce, its stored hash and the hash of the block before it, which links the two.', { number })
-  }),
-
   // ---------- chain lab: prove a payment ----------
   'lab.merkle.reset-proof': { get title() { return t('Reset proof'); }, get text() { return t('Restore the transaction you opened and its original sibling hashes from this copy. The copied header stays fixed; this does not undo an edit made in Panorama.'); } },
   get 'lab.merkle.txid'() { return {

@@ -1,6 +1,5 @@
 /* One simulator grid. For lessons keep the inspected block below the race. */
 .app-shell.is-panorama {
-  --page-x: clamp(12px, 2.2vw, 36px);
   height: auto; overflow: visible; min-height: 100dvh;
 }
 .is-panorama .wb-shell { flex: 1 0 auto; }

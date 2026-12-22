@@ -48,11 +48,11 @@ export async function verifyLearningLinks(browser, baseURL, output) {
       assert.deepEqual(starts(), []);
       await direct('chain-lab/keys');
       await button('Sign as Alice').click();
-      const field = page.getByLabel('Payment to check', { exact: true });
+      const field = page.getByLabel('Payment', { exact: true });
       await field.pressSequentially('123456');
       await direct('chain-lab/merkle');
-      await page.locator('.merkle-proof-tx').first().click();
-      await page.locator('.merkle-proof-payment textarea').fill('Synthetic private explanation');
+      await page.getByRole('button', { name: /^Tx 0 / }).click();
+      await page.getByLabel(/^Payment text of transaction/).fill('Synthetic private explanation');
       await direct('hash-lab');
       const found = received(e => e.properties.action === 'manual_hash_found');
       await page.locator('#text-hash-input').fill('Learner');
