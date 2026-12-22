@@ -6,7 +6,7 @@ import { NodeViews } from '../components/NodeViews';
 afterEach(cleanup);
 
 const QUESTIONS = {
-  tie: 'When both blocks have arrived, which tip will Node 2 select?',
+  tie: 'Node 2 gets block 3B first, then 3A. Which tip will Node 2 select?',
   extend: 'Block 4A reaches only Node 1. Which tip will Node 1 select?',
   switch: 'Block 4A now reaches Node 2. Which tip will Node 2 select?',
 };
@@ -48,7 +48,7 @@ describe('NodeViews', () => {
     expect(work(2)).toEqual(['Branch A · 64 work units', 'Branch B · 48 work units']);
     hasTip(1, '4A');
     hasTip(2, '4A');
-    expect(status()).toContain('Both nodes select the same tip.');
+    expect(status()).toContain('This switch is called a reorganization (reorg).');
     expect(screen.queryByRole('radio')).toBeNull();
 
     fireEvent.click(button('Replay example'));

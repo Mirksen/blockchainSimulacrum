@@ -151,7 +151,7 @@ export function TextHashLab({ onHeaders }) {
     <div className="stage-cards">
       {proof ? <section className="stage-card text-hash-proof" aria-label={t('Your first proof of work')}>
         <h3>{t('You mined by hand')}</h3>
-        <p>{t('Found on try {n}.', { n: proof.tries.toLocaleString(locale()) })}{proof.tries <= LUCKY_TRIES && <> {t('That was a lucky roll: on average it takes {n} tries.', { n: AVERAGE_TRIES })}</>} {t('Finding it takes trial and error. Checking it takes one hash.')}</p>
+        <p>{t('Found on try {n}.', { n: proof.tries.toLocaleString(locale()) })}{proof.tries <= LUCKY_TRIES && <> {t('That was a lucky roll: on average it takes {n} tries.', { n: AVERAGE_TRIES })}</>} {t('Every new text counts as a try, even one more letter.')} {t('Finding it takes trial and error. Checking it takes one hash.')}</p>
         <details><summary {...hint('lab.text.proof')}>{t('Your first proof')}</summary><pre>{proof.text}</pre><code>{proof.hash}</code></details>
       </section> : <section className="stage-card" aria-labelledby="text-hash-challenge">
         <h3 id="text-hash-challenge">{t('Your challenge')}</h3>

@@ -141,7 +141,7 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
   return <section className="hash-lab" aria-labelledby="hash-lab-title">
     <div className="stage">
       <StageHead id="hash-lab-title" title={work ? t('Same message. A stricter target.') : t('Which nonce meets the target?')}
-        lead={work ? t('Compare two searches, each beginning at nonce 0.') : t('A block header holds the message, the target and a number you may change freely: the nonce.')}
+        lead={work ? t('Compare two searches, each beginning at nonce 0.') : t('A block header holds a hash of the message, the target and a number you may change freely: the nonce.')}
         pill={<StagePill tone={error ? 'warn' : targetMet ? 'ok' : 'quiet'} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? t('Waiting for valid input') : targetMet ? t('Target met') : t('Looking for {target}', { target: '0'.repeat(difficulty) })}</StagePill>}>
         <ResetButton label={t('Reset lab')} {...hint('lab.hash.reset')} onClick={reset} />
       </StageHead>
@@ -201,7 +201,8 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
     </div>
     <SearchComparison comparison={state.comparison} />
     <details className="stage-notes"><summary>{t('How this model works')}</summary>
-      <p>{t('Same message, target and nonce = same hash.')} {t('Blocks in the simulator use the same 80 bytes with a real merkle root and the previous block’s hash. Your lab experiments never change the chain.')}</p>
+      <p>{t('Same message, target and nonce = same hash.')} {t('Blocks in the simulator use the same 80-byte format with a real Merkle root and the previous block’s hash. Your lab experiments never change the chain.')}</p>
+      <p>{t('Counting zeros is a simplification. Bitcoin’s target is a number, and the hash must not be larger. That allows finer steps than whole zeros.')}</p>
     </details>
   </section>;
 }

@@ -29,6 +29,10 @@
   border: solid var(--wire); border-width: 1px 0 0 1px; border-radius: var(--gap) 0 0;
 }
 .fork-picture-branch:last-child .fork-picture-track::before { transform-origin: top; transform: scaleY(-1); }
+/* A wide stage has room beside a single block, so a long label stays on one line. */
+@container (min-width: 800px) {
+  .fork-picture-label > span { max-width: none; }
+}
 @container (max-width: 560px) {
   .fork-picture-paths { --label: 44px; }
 }

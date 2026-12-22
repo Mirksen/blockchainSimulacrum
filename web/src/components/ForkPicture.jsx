@@ -26,7 +26,7 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
 
   const ancestry = shared.length
     ? t('Shared blocks {p0}.', { p0: shared.map(block => block.number).join(', ') })
-    : t('Shared starting anchor.');
+    : t('Shared start.');
   const summary = BRANCHES.map((id, index) => {
     const { valid, work } = check.branches[id];
     const total = branches[id].length;
@@ -36,9 +36,9 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
   return <div className="fork-picture" role="region" aria-label={label} tabIndex={0} ref={view}>
     <div className="fork-picture-paths" style={{ '--cols': count, '--shared': shared.length || 1 }} role="group" aria-label={`${ancestry} ${summary}${check.tied ? t(' Work is tied.') : ''}`}>
       <div className="fork-picture-branch is-shared">
-        <div className="fork-picture-label">{shared.length ? t('Shared ancestor') : t('Shared starting anchor')}</div>
+        <div className="fork-picture-label">{shared.length ? t('Shared ancestor') : t('Shared start')}</div>
         {shared.length ? <Track blocks={shared} name={t('Shared ancestor')} initial={shared.length} />
-          : <div className="fork-picture-track"><span className="fork-picture-root">{t('Root')}</span></div>}
+          : <div className="fork-picture-track"><span className="fork-picture-root">{t('Start')}</span></div>}
       </div>
       {BRANCHES.map((id, index) => {
         const selected = check.selected === id && tails[index].length > 0;

@@ -5,6 +5,7 @@ import { createHints } from '../lib/hints';
 import { LabBlock } from './LabBlock';
 import { ShippingQuestion } from './ShippingQuestion';
 import { StageHead, StagePill } from './Stage';
+import { percentText } from '../lib/percentText';
 import { CoachMark } from './workbench/CoachMark';
 import './DoubleSpendExperiment.css';
 
@@ -16,11 +17,11 @@ const ROW_TAIL = 8;
 
 const blocksText = count => `${count} ${count === 1 ? t('block') : t('blocks')}`;
 const confirmationsText = count => `${count} ${count === 1 ? t('confirmation') : t('confirmations')}`;
-const percent = value => `${(value * 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+const percent = value => percentText((value * 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 const { hint, term } = createHints({
   share: { get title() { return t('Attacker hash share'); }, get text() { return t('The attacker’s part of all hash power. Each new block goes to the attacker with this chance, otherwise to the honest network.'); } },
-  'share-option': share => ({ text: t('Give the attacker {p0} % of the hash power. The next runs use this share; results for each setting are kept apart in the table.', { p0: share }) }),
+  'share-option': share => ({ text: t('Give the attacker {p0}% of the hash power. The next runs use this share; results for each setting are kept apart in the table.', { p0: share }) }),
   confirmations: { get title() { return t('Confirmations'); }, get text() { return t('The number of honest blocks that hold or build on the payment. The merchant ships the goods once the honest chain has this many.'); } },
   'confirmations-option': count => ({ text: count === 0
     ? t('The merchant ships as soon as the payment is broadcast, before any block holds it.')
@@ -74,7 +75,7 @@ function ChainRow({ id, kind, label, count, shipAt, columns }) {
             <LabBlock context={label} position={item.number}>
               <p>{kind === 'honest' ? t('Block 1 pays the merchant.') : t('Block 1 pays the coin back to the attacker.')}</p>
               <p>{count === 1 ? t('This is the only block on this branch.')
-                : t('{remaining} of {count} blocks from here to the tip, including this one.', { remaining: count - item.number + 1, count })}</p>
+                : t('From here to the end of this chain: {remaining} of {count} blocks, including this one. On this chain, the block has that many confirmations.', { remaining: count - item.number + 1, count })}</p>
             </LabBlock>
           </li>)}
     </ol> : <div className="double-spend-chips" aria-hidden="true">
@@ -114,7 +115,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
 
   function runMany() {
     const batch = runBatch({ share, confirmations, count: BATCH, random });
-    setStatus(() => () => t('{p0} attempts at {p1} % and {p2}: {p3} reversed.', { p0: BATCH, p1: share, p2: confirmationsText(confirmations), p3: batch.reversed }));
+    setStatus(() => () => t('{p0} attempts at {p1}% and {p2}: {p3} reversed.', { p0: BATCH, p1: share, p2: confirmationsText(confirmations), p3: batch.reversed }));
     record(batch.attempts, batch.reversed);
   }
 
@@ -126,12 +127,12 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
   return <section className="double-spend stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('When is it safe to ship?')} link={link}
-        lead={t('An attacker pays the merchant, then secretly mines a second history that pays the coin back.')}
+        lead={t('An attacker pays the merchant, then secretly mines a second chain that pays the coin back. If it gets more work than the honest chain, the payment disappears.')}
         pill={last && <StagePill tone={last.reversed ? 'bad' : 'ok'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</StagePill>} />
       <div className="stage-body double-spend-tracks" role="group" aria-label={t('Last attempt')}>
         <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last ? last.honest : null} shipAt={last?.confirmations} columns={columns} />
         <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last ? last.attacker : null} shipAt={null} columns={columns} />
-        {last && <p className="double-spend-summary">{t('{share} % attacker · merchant waits for {confirmations}. The secret chain had {blocks} when the goods were shipped.', {
+        {last && <p className="double-spend-summary">{t('{share}% attacker · merchant waits for {confirmations}. The secret chain had {blocks} when the goods were shipped.', {
           share: last.share, confirmations: confirmationsText(last.confirmations), blocks: blocksText(atShip) })}</p>}
       </div>
       <p className="stage-say" role="status">{status()}</p>
@@ -144,7 +145,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
           <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>
           <div className="stage-seg">
             {SHARES.map(value => <button key={value} type="button" aria-pressed={share === value}
-              {...hint('share-option', value)} onClick={() => setShare(value)}>{value} %</button>)}
+              {...hint('share-option', value)} onClick={() => setShare(value)}>{percentText(value)}</button>)}
           </div>
         </fieldset>
         <fieldset className="stage-field">
@@ -178,7 +179,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
               <th scope="col"><span {...term('model')}>{t('Model estimate')}</span></th>
             </tr></thead>
             <tbody>{results.map(row => <tr key={`${row.share}-${row.confirmations}`}>
-              <th scope="row">{row.share} %</th>
+              <th scope="row">{percentText(row.share)}</th>
               <td>{row.confirmations}</td>
               <td>{row.attempts.toLocaleString(locale())}</td>
               <td>{row.reversed.toLocaleString(locale())}</td>
@@ -191,7 +192,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
       </section>}
 
     <details className="stage-notes"><summary>{t('How this model works')}</summary>
-      <p>{t('Each new block goes to the attacker with the chance of their share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here they give up {n} blocks behind.', { n: GIVE_UP_BEHIND })}</p>
+      <p>{t('Each new block goes to the attacker with the chance of their share. Nothing is hashed, and no real coins or network are involved. The model estimate assumes an attacker who never gives up; here they give up {n} blocks behind. It adapts section 11 of the Bitcoin white paper. Here the attacker must get ahead, not just draw level, so the values differ from the paper’s. Replacing an unconfirmed payment without mining is not modeled.', { n: GIVE_UP_BEHIND })}</p>
     </details>
   </section>;
 }

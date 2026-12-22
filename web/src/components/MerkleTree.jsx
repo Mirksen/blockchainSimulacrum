@@ -33,7 +33,7 @@ export function MerkleTree({ levels, index, path, result, full, onChoose, descri
       {nodes.map(({ position, column, span }) => {
         const role = position === own ? 'path' : position === sibling ? 'sibling' : 'rest';
         const hash = role === 'path' ? result.steps[level].hash : role === 'sibling' ? path[level].hash : levels[level][position];
-        const props = { className: 'merkle-tree-node', 'data-role': role, 'data-broken': role === 'path' && broken(level), style: { gridColumn: `${column * span + 1} / span ${span}` } };
+        const props = { className: 'merkle-tree-node', 'data-role': role, 'data-broken': role === 'path' ? broken(level) : role === 'sibling' && hash !== levels[level][position], style: { gridColumn: `${column * span + 1} / span ${span}` } };
         const text = level === 0 ? <b>{position}</b> : <span>{hash ? shortHash(hash, 4) : '?'}</span>;
         return full && level === 0
           ? <button key={position} type="button" {...props} aria-pressed={position === index} aria-label={describe(position)} {...hint('lab.merkle.tx', position)} onClick={() => onChoose(position)}>{text}</button>

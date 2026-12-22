@@ -128,9 +128,9 @@ describe('ForkExperiment', () => {
     mineForkRound.mockImplementation(state => Promise.resolve(found(state)));
     render(<ForkExperiment onLessonEvent={onLessonEvent} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Rewrite history' }));
-    expect(screen.getByText('Shared starting anchor')).toBeTruthy();
-    const picture = screen.getByRole('group', { name: /^Shared starting anchor/ });
-    expect(within(picture).getByText('Root')).toBeTruthy();
+    expect(screen.getByText('Shared start')).toBeTruthy();
+    const picture = screen.getByRole('group', { name: /^Shared start/ });
+    expect(within(picture).getByText('Start')).toBeTruthy();
     expect(within(picture).getAllByText('#1')).toHaveLength(2);
     expect(within(branch('Alternative')).getByText('16 work units')).toBeTruthy();
     expect(onLessonEvent).toHaveBeenCalledExactlyOnceWith({ type: 'fork_reset' });
@@ -247,7 +247,7 @@ describe('ForkExperiment', () => {
     expect(screen.getByRole('status').textContent).toContain('search could not finish');
     expect(screen.getByRole('button', { name: 'Retry experiment' }).disabled).toBe(false);
     await act(async () => click('Retry experiment'));
-    expect(screen.getByRole('status').textContent).toContain('No proof found within this search limit');
+    expect(screen.getByRole('status').textContent).toContain('No block found within this search limit');
     expect(screen.getByText('0 / 12 new blocks')).toBeTruthy();
     expect(onLessonEvent).not.toHaveBeenCalled();
   });

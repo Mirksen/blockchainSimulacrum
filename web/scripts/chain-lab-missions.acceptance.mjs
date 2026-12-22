@@ -104,8 +104,8 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
     assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission');
     // Compare matched batches without conditioning progress on a rare outcome.
-    await lab.getByRole('button', { name: '40 %', exact: true }).click();
-    assert.equal(await lab.getByRole('button', { name: '40 %', exact: true }).getAttribute('aria-pressed'), 'true');
+    await lab.getByRole('button', { name: '40%', exact: true }).click();
+    assert.equal(await lab.getByRole('button', { name: '40%', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await lab.getByRole('button', { name: '0 confirmations', exact: true }).getAttribute('aria-pressed'), 'true', 'The merchant starts at 0 confirmations');
     const status = lab.getByRole('status');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
@@ -120,8 +120,8 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
     await verifyMissionEvents(page, events, 'wait-for-confirmations');
     const rows = await resultRows(lab);
     assert.equal(rows.length, 2, `Both settings in the table: ${JSON.stringify(rows)}`);
-    assert.deepEqual(rows[0].slice(0, 3), ['40 %', '0', '100'], `0 confirmations row: ${JSON.stringify(rows)}`);
-    assert.deepEqual(rows[1].slice(0, 3), ['40 %', '6', '100'], `6 confirmations row: ${JSON.stringify(rows)}`);
+    assert.deepEqual(rows[0].slice(0, 3), ['40%', '0', '100'], `0 confirmations row: ${JSON.stringify(rows)}`);
+    assert.deepEqual(rows[1].slice(0, 3), ['40%', '6', '100'], `6 confirmations row: ${JSON.stringify(rows)}`);
     for (const row of rows) assert.ok(Number(row[3]) >= 0 && Number(row[3]) <= 100);
     await page.screenshot({ path: join(output, 'mission-confirmations-complete.png'), fullPage: true });
     assert.deepEqual(errors, []);
@@ -138,7 +138,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
     const verdict = text => lab.getByRole('status').filter({ hasText: text }).waitFor();
     const signAsAlice = async () => {
       await lab.getByRole('button', { name: 'Sign as Alice', exact: true }).click();
-      await verdict('Signature valid: this key signed exactly this text.');
+      await verdict('Signature valid: the matching private key signed exactly this text.');
       await stepIs(page, 1);
       await coach(page, 'chain-lab.keys-check').waitFor();
     };

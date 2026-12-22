@@ -5,6 +5,7 @@ import { CoachMark } from './workbench/CoachMark';
 import { ForkPicture } from './ForkPicture';
 import { ResetButton, StageHead, StagePill } from './Stage';
 import { hint, term } from '../lib/hints/labs';
+import { percentText } from '../lib/percentText';
 import './ForkExperiment.css';
 
 const nameOf = branch => branch === 'alternative' ? t('Alternative') : t('Original');
@@ -15,12 +16,12 @@ function feedbackText({ type, round, winner, attempts, selected, reorganized }) 
     case 'stop': return t('Experiment stopped. Completed blocks stay; unfinished work was discarded.');
     case 'search': return t('Mining block {n} of {limit}…', { n: round, limit: ROUND_LIMIT });
     case 'stopped': return t('Search stopped. No block was added. Run the experiment to try again.');
-    case 'miss': return t('No proof found within this search limit. No block was added. Run the experiment to try again.');
+    case 'miss': return t('No block found within this search limit. Run the experiment to try again.');
     case 'error': return t('The search could not finish. Completed blocks remain. Select Retry experiment to continue.');
     case 'found': {
       const proof = attempts === 1
-        ? t('{winner} found a proof in 1 attempt.', { winner: nameOf(winner) })
-        : t('{winner} found a proof in {n} attempts.', { winner: nameOf(winner), n: attempts.toLocaleString(locale()) });
+        ? t('{winner} found a block in 1 attempt.', { winner: nameOf(winner) })
+        : t('{winner} found a block in {n} attempts.', { winner: nameOf(winner), n: attempts.toLocaleString(locale()) });
       const selection = reorganized
         ? t('Selection switched to {branch}.', { branch: nameOf(selected) })
         : t('{branch} stays selected.', { branch: nameOf(selected) });
@@ -155,7 +156,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Which history wins?')} link={link}
         lead={rewrite
-          ? t('The original has three blocks. The alternative changes one payment and starts over from the same anchor.')
+          ? t('The original has three blocks. The alternative changes the payment in block 1, so it has to start over.')
           : t('Both branches share two blocks, then record different histories with equal starting work.')}
         pill={<StagePill {...term('lab.fork.rounds')}>{t('{n} / {limit} new blocks', { n: experiment.rounds, limit: ROUND_LIMIT })}</StagePill>}>
         <ResetButton label={t('Reset fork experiment')} {...hint('lab.fork.reset')} onClick={() => reset()} />
@@ -189,11 +190,11 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
       <section className="stage-card" aria-labelledby={`${id}-power-title`}>
         <h3 id={`${id}-power-title`}>{t('Hash power')}</h3>
         <div className="fork-experiment-power" aria-hidden="true">
-          <span><b>{100 - power}%</b>{nameOf('original')}</span><span><b>{power}%</b>{nameOf('alternative')}</span>
+          <span><b>{percentText(100 - power)}</b>{nameOf('original')}</span><span><b>{percentText(power)}</b>{nameOf('alternative')}</span>
         </div>
         <label className="card-kit-sr" htmlFor={`${id}-power`}>{t('Alternative hash power')}</label>
-        <input id={`${id}-power`} type="range" min="0" max="100" step="1" value={power} aria-valuetext={`${power}%`} onChange={event => changePower(Number(event.target.value))} aria-describedby={`${id}-power-help`} {...hint('lab.fork.power')} />
-        <p id={`${id}-power-help`}>{t('Power changes the odds. Completed blocks stay.')}</p>
+        <input id={`${id}-power`} type="range" min="0" max="100" step="1" value={power} aria-valuetext={percentText(power)} onChange={event => changePower(Number(event.target.value))} aria-describedby={`${id}-power-help`} {...hint('lab.fork.power')} />
+        <p id={`${id}-power-help`}>{t('Hash power is how many guesses a branch makes. More guesses mean better odds for the next block. Above 50%, the alternative gets ahead in the long run.')}</p>
       </section>
 
       <section className="stage-card" aria-labelledby={`${id}-result`}>
@@ -207,7 +208,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
         {['original', 'alternative'].map(branch => <article key={branch} aria-labelledby={`${id}-${branch}`} className={`fork-experiment-branch${check.selected === branch ? ' is-selected' : ''}`}>
           <h4 id={`${id}-${branch}`} {...term('lab.fork.selected', check.selected === branch)}>{nameOf(branch)}</h4>
           <span {...term('lab.fork.work')}><strong>{t('{n} work units', { n: check.branches[branch].work })}</strong></span>
-          <span>{experiment.branches[branch].length === 1 ? t('1 block') : t('{n} blocks', { n: experiment.branches[branch].length })} · {check.branches[branch].valid ? t('All proofs valid') : t('Invalid branch')}</span>
+          <span>{experiment.branches[branch].length === 1 ? t('1 block') : t('{n} blocks', { n: experiment.branches[branch].length })} · {check.branches[branch].valid ? t('All blocks valid') : t('Invalid branch')}</span>
         </article>)}
         <p className="fork-experiment-attempts" {...term('lab.fork.attempts')}>{running ? t('Current or last search') : t('Last search')}: {attempts === 1 ? t('{n} observed attempt', { n: 1 }) : t('{n} observed attempts', { n: attempts.toLocaleString(locale()) })} · {experiment.reorganizations === 1 ? t('1 selection switch') : t('{n} selection switches', { n: experiment.reorganizations })}</p>
       </section>

@@ -44,7 +44,7 @@ export const LAB_HINTS = {
   }; },
   get 'lab.text.difficulty'() { return {
     title: t('Difficulty'),
-    text: t('How hard a matching hash is to find. Here one leading zero is enough. Each extra zero makes a match about 16 times rarer per attempt, on average.')
+    text: t('How hard a matching hash is to find. Here you set it with the number of zeros. Each extra zero makes a match about 16 times rarer per attempt.')
   }; },
   get 'lab.text.proof'() { return {
     title: t('Your first proof'),
@@ -60,7 +60,7 @@ export const LAB_HINTS = {
   }; },
   get 'lab.text.harder'() { return {
     title: t('Target'),
-    text: t('Ask for 00 instead of 0. This changes only the rule: the text and hash stay the same. A match is about 16 times rarer per attempt.')
+    text: t('Choose how many zeros the hash must start with. This changes only the rule: the text and hash stay the same. With two zeros a match is about 16 times rarer per attempt than with one.')
   }; },
   get 'lab.text.headers'() { return {
     title: t('Continue to block mining'),
@@ -148,7 +148,7 @@ export const LAB_HINTS = {
   }; },
   get 'lab.hash.preimage'() { return {
     title: t('What exactly are we hashing?'),
-    text: t('Show the exact 80 bytes that get hashed: a real Bitcoin block header. The Merkle root represents your message; bits encodes the target. Changing either field or the nonce changes the hash.')
+    text: t('Show the exact 80 bytes that get hashed, in Bitcoin’s block header format. The Merkle root represents your message; bits encodes the target. Changing either field or the nonce changes the hash.')
   }; },
 
   // ---------- chain lab: tabs ----------
@@ -202,7 +202,7 @@ export const LAB_HINTS = {
   }),
   get 'lab.chain.stored'() { return {
     title: t('Stored hash'),
-    text: t('The hash written down when this block was last mined. Editing data or nonce does not update it; that is how the checks notice a change.')
+    text: t('The hash written down when this block was last mined. Editing data or nonce does not update it, so the checks notice a change. A real Bitcoin block does not contain its own hash: every node computes it and compares it with the next block.')
   }; },
   'lab.chain.check-hash': ok => (ok ? {
     title: t('Hash matches input'),
@@ -292,7 +292,7 @@ export const LAB_HINTS = {
   }; },
   get 'lab.fork.attempts'() { return {
     title: t('Attempts and switches'),
-    text: t('Attempts: how many hashes the last search tried before a branch found a block, which is luck. A selection switch happens when the other branch gets more work and becomes the followed history.')
+    text: t('Attempts: how many hashes the last search needed to find a block, which is luck. A selection switch happens when the other branch gets more work and is followed instead. In Bitcoin this is called a reorganization (reorg).')
   }; },
   'lab.fork.selected': selected => (selected ? {
     title: t('Selected history'),
@@ -303,7 +303,7 @@ export const LAB_HINTS = {
   }),
   get 'lab.fork.work'() { return {
     title: t('Work units'),
-    text: t('Work is calculated from the target, not measured attempts. Each valid block adds {work} units, even if it was found on the first try or has extra zeros.', { work: BLOCK_WORK })
+    text: t('Work is the expected effort. One leading zero takes {work} tries on average, so each valid block adds {work} units, even if it was found on the first try or has extra zeros. The shared blocks count too.', { work: BLOCK_WORK })
   }; },
   // ---------- chain lab: prove a payment ----------
   'lab.merkle.reset-proof': { get title() { return t('Reset proof'); }, get text() { return t('Restore the transaction you opened and its original sibling hashes from this copy. The copied header stays fixed; this does not undo an edit made in Panorama.'); } },
@@ -324,7 +324,7 @@ export const LAB_HINTS = {
   },
   get 'lab.merkle.saving'() { return {
     title: t('Proof size'),
-    text: t('What a light client needs to check this one payment: the payment, a few sibling hashes and the 80-byte header, instead of every payment in the block.')
+    text: t('What a light wallet needs to check this one payment: the payment, a few sibling hashes and the 80-byte header, instead of every payment in the block.')
   }; },
   'lab.merkle.tx': position => ({
     title: t('Tx {position}', { position }),
@@ -332,15 +332,15 @@ export const LAB_HINTS = {
   }),
   get 'lab.merkle.pick'() { return {
     title: t('Transaction number'),
-    text: t('Which payment to prove, counted from 0. The other payments stay hidden: the proof does not need them. A new number undoes your edits.')
+    text: t('Which payment to prove, counted from 0. The proof does not need the text of the other payments. A new number undoes your edits.')
   }; },
   get 'lab.merkle.header'() { return {
     title: t('Block header'),
-    text: t('A light client can check inclusion using the transaction ID, its sibling hashes and the Merkle root in an 80-byte header. This alone does not validate the transaction or chain.')
+    text: t('A light wallet can check inclusion using the transaction ID, its sibling hashes and the Merkle root in an 80-byte header. This alone does not validate the transaction or chain.')
   }; },
   get 'lab.merkle.root'() { return {
     title: t('Merkle root'),
-    text: t('One hash that sums up every payment in the block: hash the payments in pairs, then those results in pairs, up to a single hash. Change any payment and the root changes.')
+    text: t('One hash that sums up every payment in the block: hash each payment, then hash those hashes in pairs, level by level, until one is left. Change any payment and the root changes.')
   }; },
   get 'lab.merkle.block-hash'() { return {
     title: t('Block hash'),

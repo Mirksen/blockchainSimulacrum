@@ -104,7 +104,18 @@ describe('ChainLab interaction', () => {
     expect(checksOf(3)).toContain('Previous link does not match');
     await mine(3);
     expect(screen.getByText('Chain valid')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/Block 3 re-mined in \d+ attempts?\./);
+    expect(screen.getByRole('status').textContent).toMatch(/Block 3 re-mined in \d+ attempts?\. Your chain is valid again\. But other computers still have the original/);
+  });
+
+  it('says when a reverted edit brings the original chain back', () => {
+    render(<ChainLab onClose={() => {}} />);
+    const input = screen.getByLabelText('Block 1 data');
+    const original = input.value;
+    fireEvent.change(input, { target: { value: `${original}!` } });
+    expect(screen.getByRole('status').textContent).toContain('Input changed.');
+    fireEvent.change(input, { target: { value: original } });
+    expect(screen.getByText('Chain valid')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('The original input is back, so every check passes again.');
   });
 
   it('explains invalid nonce input and restores the deterministic sample', () => {
