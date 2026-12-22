@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { candidateHash, createBlockchain } from '../lib/blockchain';
 import { sha256d } from '../lib/blockHeader';
 import { Transaction } from '../lib/tx/transaction';
-import { displayHash, meetsTarget } from '../../../shared/bitcoin-block.mjs';
+import { checkNext, validateChain } from '../lib/tx/utxo';
+import { displayHash, headerHex, meetsTarget, merkleRoot } from '../../../shared/bitcoin-block.mjs';
 
 // Every txid hash goes through sha256d; the log shows which bytes createHash really hashed.
 const hashed = vi.hoisted(() => []);
@@ -18,6 +19,9 @@ const NAMES = ['Miner One', 'Miner Two', 'Wallet Three', 'Wallet Four'];
 const setup = () => createBlockchain({ participants: NAMES, miners: ['Miner One', 'Miner Two'], miningDifficulty: 1 });
 // The txid computed here from the current bytes, without the remembered one.
 const referenceTxid = tx => displayHash(tx.serialize(), sha256d);
+// The block hash its current content gives, without any remembered hash.
+const referenceBlockHash = block => displayHash(headerHex({ ...block.header(),
+  merkleRoot: merkleRoot(block.transactions.map(referenceTxid), sha256d) }), sha256d);
 
 function findNonce(candidate) {
   let nonce = 0;
@@ -179,5 +183,68 @@ describe('Transaction#createHash remembers the txid of its current bytes', () =>
     // The histories really edited and repaired blocks, so a stale txid would have been caught.
     expect(edits).toBeGreaterThan(SEQUENCES * 3);
     expect(remines).toBeGreaterThan(SEQUENCES);
+  });
+});
+
+describe('An unchanged chain is not worked through again', () => {
+  const grown = () => {
+    const chain = setup();
+    for (let i = 0; i < 4; i++) {
+      mine(chain, chain.getParticipantByName('Miner One'));
+      chain.createTransaction('Miner One', 'Wallet Three', 0.5, 0.0001, 'synthetic note');
+    }
+    return chain;
+  };
+
+  it('inspects unchanged blocks without hashing and an edited block with its new bytes', () => {
+    const chain = grown();
+    const before = chain.inspectBlocks();
+    hashed.length = 0;
+    expect(chain.inspectBlocks()).toEqual(before);
+    expect(hashed).toEqual([]);
+
+    // Edited behind the chain's back: no revision, no setter.
+    chain.blockArray[2].nonce++;
+    expect(chain.inspectBlocks()[2].status).toBe('hash-mismatch');
+    chain.blockArray[2].nonce--;
+    chain.blockArray[3].transactions[1].outputs[0].value++;
+    expect(chain.inspectBlocks()[3].computedHash).toBe(referenceBlockHash(chain.blockArray[3]));
+    chain.blockArray[3].transactions[1].outputs[0].value--;
+    expect(chain.inspectBlocks()).toEqual(before);
+    expect(Object.keys(chain.blockArray[2])).not.toContain('leaves');
+  });
+
+  it('gives every block its current hash and every payment the verdict of a full walk after each step', () => {
+    const random = seeded(20261222);
+    let rejected = 0;
+    for (let sequence = 0; sequence < 6; sequence++) {
+      const chain = setup();
+      mine(chain);
+      const steps = [];
+      for (let step = 0; step < 30; step++) {
+        steps.push(STEPS[random.pick(SCHEDULE)](chain, random));
+        const stale = chain.blockArray.findIndex(block => block.createHash() !== referenceBlockHash(block));
+        if (stale !== -1) expect.fail(`sequence ${sequence}, after [${steps.join(', ')}]: block ${stale} has a stale hash`);
+        // Every pending payment as the next one behind the entries before it, and once more behind itself.
+        chain.memPool.forEach((tx, index) => {
+          for (const before of [chain.memPool.slice(0, index), chain.memPool.slice(0, index + 1)]) {
+            const next = checkNext(tx, validateChain(chain.blockArray, before, chain.verified), chain.verified);
+            expect(next).toEqual(validateChain(chain.blockArray, [...before, tx], chain.verified).memPool.at(-1));
+            if (!next.valid) rejected++;
+          }
+        });
+      }
+    }
+    expect(rejected).toBeGreaterThan(6);
+  });
+
+  it('accepts a payment without walking the blocks a second time', () => {
+    const chain = grown();
+    chain.ledger();
+    const read = vi.spyOn(chain.blockArray[2].transactions[0], 'createHash');
+    chain.createTransaction('Miner One', 'Wallet Four', 0.1, 0.0001, '');
+    expect(read).not.toHaveBeenCalled();
+    expect(chain.ledger().memPool.at(-1)).toMatchObject({ valid: true, issues: [] });
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

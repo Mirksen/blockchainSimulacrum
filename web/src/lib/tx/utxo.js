@@ -109,3 +109,12 @@ export function validateChain(blocks, memPool = [], verified = new Map()) {
   });
   return { confirmed, pending: utxo, spenders, blocks: results, memPool: pending };
 }
+
+/**
+ * Checks `tx` as the next mempool entry after a validateChain walk, without walking again:
+ * the entry validateChain would report for it behind the same blocks and mempool.
+ */
+export function checkNext(tx, { pending, spenders }, verified = new Map()) {
+  const { issues, fee } = checkSpend(tx, tx.createHash(), pending, spenders, verified);
+  return { valid: issues.length === 0, issues, fee };
+}
