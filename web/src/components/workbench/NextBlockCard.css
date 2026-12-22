@@ -11,11 +11,11 @@
 .next-block.is-mining { border-style: solid; border-color: var(--blue); }
 
 .next-block-head { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; white-space: nowrap; }
-.next-block-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
-.next-block-meta { font-size: 12px; color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.next-block-title { margin: 0; }
+.next-block-meta { font-size: var(--type-meta); color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .next-block-head .card-kit-pill { align-self: center; }
 .next-block-head .card-kit-aside { margin-left: auto; }
-.next-block-paused { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.next-block-paused { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-meta); color: var(--text-2); }
 
 .next-block-actions { display: flex; align-items: center; gap: var(--s-5); margin-top: var(--s-3); white-space: nowrap; }
 .next-block-action {
@@ -23,24 +23,22 @@
   border: 1px solid var(--blue-line); border-radius: var(--r-md);
   background: var(--panel); padding: 0; gap: 0; overflow: hidden;
 }
-.next-block-action .btn-primary, .next-block-action > .card-kit-btn { height: 32px; }
-.next-block-action .repeat-toggle { min-height: 36px; }
 .next-block.is-repair .next-block-stepper { opacity: .55; }
 
-.next-block-stepper { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.next-block-stepper { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--type-control); color: var(--text-2); white-space: nowrap; }
 .next-block-stepper-box {
-  display: inline-flex; align-items: center; height: 28px; overflow: hidden;
-  border: 1px solid var(--line-3); border-radius: var(--r-sm); background: var(--panel);
+  display: inline-flex; align-items: center; height: 34px; overflow: hidden;
+  border: 1px solid var(--line-3); border-radius: var(--r-md); background: var(--panel);
 }
 .next-block-stepper button {
-  width: 24px; height: 100%; padding: 0; border: 0; display: grid; place-items: center;
+  width: 32px; height: 100%; padding: 0; border: 0; display: grid; place-items: center;
   background: transparent; color: var(--text-2); cursor: pointer;
 }
 .next-block-stepper button:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
 .next-block-stepper button:disabled { cursor: not-allowed; color: var(--text-3); }
 .next-block-stepper button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .next-block-stepper output {
-  min-width: 26px; text-align: center; font-weight: 600; font-size: 13px; line-height: 26px; color: var(--text);
+  min-width: 26px; text-align: center; font-weight: 600; font-size: var(--type-control); line-height: 32px; color: var(--text);
   border-left: 1px solid var(--line); border-right: 1px solid var(--line);
 }
 .next-block-stepper.is-locked { opacity: .55; }
@@ -51,37 +49,50 @@
 
 /* ---------- body: last round, live race, repair path ---------- */
 .next-block-body { margin-top: 14px; padding-top: var(--s-3); border-top: 1px solid var(--line); min-height: 0; }
-.next-block-summary { margin-top: var(--s-3); font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Two lines stay reserved for the round, also while a search runs and there is nothing to say. */
+.next-block-body[data-round="live"]:not(:has(.next-block-summary)) { padding-bottom: calc(var(--s-3) + 2.7 * var(--type-meta)); }
+.next-block-summary { min-height: 2.7em; margin-top: var(--s-3); font-size: var(--type-meta); line-height: 1.35; color: var(--text-2); }
 .next-block-summary b { color: var(--text); font-weight: 600; }
-.next-block-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-2); margin-top: var(--s-2); overflow-wrap: anywhere; }
-.next-block-payment .card-kit-link { color: var(--blue); min-height: 32px; }
+.next-block-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-2); margin-top: var(--s-2); font-size: var(--type-meta); line-height: 1.35; overflow-wrap: anywhere; }
+.next-block-payment .card-kit-link { color: var(--blue); min-height: 32px; font-size: inherit; }
 .next-block-suggestion {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2);
-  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-2);
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: var(--type-meta); line-height: 1.35; color: var(--text-2);
 }
 .next-block-suggestion .card-kit-btn { flex: none; }
 .next-block-winner { font-weight: 600; }
 .next-block-tgt { font-family: var(--mono); color: var(--proof-color); font-weight: 700; }
 
-.next-block-lanes { display: grid; gap: 6px; }
+/* A lane is two rows: miner and button, then the hash over its track. A wide card puts all in one. */
+.next-block-lanes { --lane-end: 96px; display: grid; gap: 4px; }
+:lang(de) .next-block-lanes { --lane-end: 126px; }
 .next-block-lane {
-  position: relative; display: grid; grid-template-columns: 164px minmax(0, 1fr) 96px; align-items: center; gap: var(--s-4);
-  min-height: 40px; padding: 0 var(--s-2); border-radius: var(--r-md); background: var(--lane-bg); border: 1px solid var(--line);
+  position: relative; display: grid; grid-template: 42px auto / minmax(0, 1fr) var(--lane-end); align-items: center;
+  gap: 6px 8px; padding-block: 8px 10px; border-bottom: 1px solid var(--line);
 }
-.next-block-who { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-.next-block-nm { display: grid; line-height: 15px; white-space: nowrap; min-width: 0; }
-.next-block-nm b { font-size: 13px; font-weight: 600; }
-.next-block-nm small { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
+.next-block-lane-wrap:last-child .next-block-lane { border-bottom-color: transparent; }
+/* The tint reaches past the text, the text keeps the edge of the card. */
+.next-block-lane.is-winner {
+  margin-inline: -8px; padding-inline: 8px; border-radius: 12px;
+  background: linear-gradient(90deg, var(--amber-bg), transparent);
+}
+.next-block-lane > :is(.next-block-live, .next-block-track) { grid-area: 2 / 1 / auto / -1; }
+.next-block-who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.next-block-who .card-kit-av { width: var(--avatar-size); height: var(--avatar-size); font-size: var(--type-meta); border-radius: 8px; }
+.next-block-nm { display: grid; line-height: 1.24; white-space: nowrap; min-width: 0; }
+.next-block-nm > * { overflow: hidden; text-overflow: ellipsis; }
+.next-block-nm b { font-size: var(--type-body); font-weight: 600; }
+.next-block-nm small { font-size: var(--type-meta); letter-spacing: -.012em; color: var(--text-3); }
 .next-block-nm em { font-style: normal; }
 .next-block-nm em.is-win { color: var(--proof-color); }
 .next-block-nm em.is-backed { color: var(--coach); }
-.next-block-lanes.is-compact { gap: 4px; }
-.next-block-lanes.is-compact .next-block-lane { min-height: 34px; }
-.next-block-lanes.is-compact .next-block-nm { line-height: 14px; }
-.next-block-lane-end { justify-self: end; }
-.next-block-lane-end .card-kit-btn { width: 96px; padding: 0 1px; font-size: 11px; }
-.next-block-lane-end .card-kit-btn.is-pressed { border-color: var(--coach); color: var(--text); }
-.next-block-lane-end .card-kit-pill { width: 96px; justify-content: center; }
+/* One width for "Peak 3/4" and "Back Hal", so the tracks stay equally long in every round. */
+.next-block-lane-end { text-align: right; }
+.next-block-lane-end .card-kit-btn {
+  display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: right;
+  font-size: var(--type-control); overflow: hidden; text-overflow: ellipsis;
+}
+.next-block-lane-end .card-kit-btn:hover:not(:disabled) { background: none; color: var(--blue); }
 
 .next-block-track { position: relative; height: 16px; min-width: 0; }
 .next-block-track-rail { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: var(--panel-3); }
@@ -93,32 +104,44 @@
   background: var(--miner-color, var(--blue)); border: 2px solid var(--bg-2);
 }
 
-.next-block-live { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
-.next-block-hx { display: flex; min-width: 0; align-items: center; gap: 2px; font-family: var(--mono); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.next-block-live { container-type: inline-size; min-width: 0; }
+/* Every digit of the hash sits on the same pitch: boxes, middle and the last four. The grid
+   holds whole columns only, so the middle gives way digit by digit and the end stays. */
+.next-block-hx {
+  --pitch: min(19px, (100cqi - .1px) / (var(--d) + 5));
+  display: grid; grid-template-columns: repeat(auto-fill, var(--pitch)); align-items: center; height: 24px;
+  font: 550 min(15px, var(--pitch) * .8)/22px var(--mono); font-variant-ligatures: none; color: var(--text-2); white-space: nowrap;
+}
+.next-block-hx > * { grid-row: 1; }
+/* Stretch the pitch to whole columns, so the last digit ends with the track. */
+@supports (width: calc(1px * round(down, tan(atan2(2px, 1px)), 1))) {
+  .next-block-hx { --pitch: calc((100cqi - .1px) / max(var(--d) + 5, round(down, tan(atan2(100cqi, 19px)), 1))); }
+}
 .next-block-hx-c {
-  display: grid; place-items: center; width: 16px; height: 20px; border-radius: 4px;
-  border: 1px solid var(--line-3); background: var(--panel-3); color: var(--text-2);
+  width: calc(100% - 2px); height: 22px; line-height: 20px; border-radius: 4px; text-align: center;
+  border: 1px solid var(--line-3); background: var(--panel-3);
 }
 .next-block-hx-c.is-empty { border-style: dashed; background: transparent; }
-.next-block-hx-c.is-hit { border-color: var(--proof-color); background: var(--amber-bg); color: var(--proof-color); font-weight: 700; }
-.next-block-hx-rest {
-  flex: 1 1 0; min-width: 2.5ch; max-width: max-content; margin: 0 -2px 0 2px;
-  overflow: hidden; text-overflow: ellipsis; color: var(--text-2);
+.next-block-hx-c.is-hit { border-color: var(--proof-color); background: var(--amber-bg); color: var(--proof-color); }
+.next-block-hx-rest, .next-block-hx-rest + span {
+  padding-left: calc((var(--pitch) - 2px - 1ch) / 2); letter-spacing: calc(var(--pitch) - 1ch); overflow: hidden;
 }
-.next-block-hx-rest + span { color: var(--text-2); }
+.next-block-hx-rest { grid-column: calc(var(--d) + 1) / -5; width: calc(100% - var(--pitch)); }
+.next-block-hx-rest + span { grid-column: -6 / -1; }
+.next-block-hx-rest + span::before { content: '…'; }
 
 .next-block-create-wrap { flex: none; margin-left: auto; align-self: center; }
 .next-block-create-wrap .btn-tinted { border-radius: 24px; }
 .next-block-create-wrap .btn-tinted:disabled { color: var(--text-3); cursor: not-allowed; }
 
 .next-block-foot {
-  display: flex; align-items: center; gap: var(--s-2); min-height: 22px; margin-top: 10px;
-  font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 22px; margin-top: 10px;
+  font-size: var(--type-meta); color: var(--text-3);
 }
 .next-block-foot b { color: var(--text-2); font-weight: 600; }
 .next-block-new {
   flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
-  color: var(--blue); font: 500 12px/16px var(--ui); cursor: pointer; white-space: nowrap;
+  color: var(--blue); font: 500 var(--type-control)/1.3 var(--ui); cursor: pointer; white-space: nowrap;
 }
 .next-block-new:hover:not(:disabled) { text-decoration: underline; }
 .next-block-new:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -127,14 +150,14 @@
 .next-block-timebar { position: relative; display: inline-block; width: 64px; height: 4px; border-radius: 2px; background: var(--panel-3); overflow: hidden; flex: none; }
 .next-block-timebar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--blue); }
 
-.next-block-repair-head { display: flex; align-items: center; gap: var(--s-2); font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; }
+.next-block-repair-head { display: flex; align-items: center; gap: var(--s-2); font-size: var(--type-control); line-height: 1.3; color: var(--text-2); white-space: nowrap; }
 .next-block-repair-head b { color: var(--text); font-weight: 600; }
-.next-block-order { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.next-block-order { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: var(--type-meta); font-weight: 500; color: var(--text-2); }
 .next-block-order-item { display: inline-flex; align-items: center; gap: 6px; }
 .next-block-order-ar { color: var(--text-3); }
 .next-block-ob {
-  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 3px; border-radius: 11px;
-  border: 1px solid var(--line-3); font-size: 12px; color: var(--text-2); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 3px; border-radius: 12px;
+  border: 1px solid var(--line-3); color: var(--text-2); white-space: nowrap;
 }
 .next-block-ob i {
   width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
@@ -147,7 +170,7 @@
   position: relative; display: flex; align-items: center; gap: var(--s-3); margin-top: 10px; padding: var(--s-2);
   border-radius: var(--r-md); background: var(--lane-bg); border: 1px solid var(--line);
 }
-.next-block-repair-row small { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.next-block-repair-row small { font-size: var(--type-meta); line-height: 1.35; color: var(--text-2); }
 
 /* ---------- narrow card (phone): the primary takes the full width, lanes stack ---------- */
 @container next-block (max-width: 510px) {
@@ -156,30 +179,18 @@
   .next-block-action { order: -1; flex: 1 0 100%; margin-left: 0; }
   .next-block-action > .btn-primary, .next-block-action > .card-kit-btn,
   .next-block-action > .coach-mark { flex: 1; min-width: 0; }
-  .next-block-action .btn-primary { width: 100%; height: 40px; }
+  .next-block-action .btn-primary { width: 100%; }
   .next-block-head { flex-wrap: wrap; row-gap: 2px; }
-  .next-block-foot { white-space: normal; flex-wrap: wrap; }
   .next-block-paused { margin-left: 0; flex-basis: 100%; }
-  .next-block-lane { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; padding: 6px var(--s-2) var(--s-2) 10px; }
-  .next-block-lane > .next-block-track { grid-column: 1 / -1; grid-row: 2; }
-  .next-block-lane.is-live { grid-template-columns: minmax(0, 1fr) auto; }
-  .next-block-live { display: contents; }
-  .next-block-lane.is-live .next-block-hx { grid-column: 1 / -1; grid-row: 2; }
-  .next-block-lane.is-live .next-block-track { grid-column: 1 / -1; grid-row: 3; }
-  .next-block-lane.is-live .next-block-lane-end { grid-column: 2; grid-row: 1; }
-  .next-block-summary { white-space: normal; }
   .next-block-repair-head { flex-wrap: wrap; row-gap: 6px; }
   .next-block-order { margin-left: 0; }
   .next-block-repair-row { flex-direction: column; align-items: stretch; }
 }
 
 /* Joined controls: Repeat is tinted when on, never filled; an inset seam keeps it apart from Play. */
-.next-block-action .btn-primary { height: 36px; border-radius: var(--r-sm) 0 0 var(--r-sm); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--on-accent) 18%, transparent); }
+.next-block-action .btn-primary { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--on-accent) 18%, transparent); }
 .next-block-track-fill { transition: width 360ms cubic-bezier(.16, 1, .3, 1); }
 .next-block-track-runner { transition: left 360ms cubic-bezier(.16, 1, .3, 1); }
-@container next-block (max-width: 510px) {
-  .next-block-action .btn-primary, .next-block-action .repeat-toggle { min-height: 40px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .next-block-track-fill, .next-block-track-runner { transition: none; }
 }
@@ -190,6 +201,19 @@ html[data-theme="light"] .next-block-action :is(.btn-primary, .repeat-toggle[ari
 
 /* ---------- a click on a miner opens its popover (MinerDetails.css); between races it holds the name ---------- */
 .next-block-lane-wrap { display: grid; gap: 4px; min-width: 0; }
+/* Room for miner, button and nine digits of 15 px in one row; German buttons are longer. */
+@container next-block (min-width: 375px) {
+  :lang(en) .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: 58px; padding-block: 0; }
+  :lang(en) .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane > * { grid-area: auto; }
+}
+@container next-block (min-width: 405px) {
+  .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: 58px; padding-block: 0; }
+  .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane > * { grid-area: auto; }
+}
+@container next-block (min-width: 520px) {
+  .wb-grid .next-block-lanes .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: 58px; padding-block: 0; }
+  .wb-grid .next-block-lanes .next-block-lane > * { grid-area: auto; }
+}
 .next-block-who.is-button {
   margin: 0 0 0 -4px; padding: 2px 4px; border: 0; border-radius: var(--r-sm); background: transparent;
   color: inherit; font: inherit; text-align: left; cursor: pointer;

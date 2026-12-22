@@ -61,6 +61,13 @@ describe('NextBlockCard', () => {
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('stacks the lanes from six zeros on, where the hash needs the full row', () => {
+    const { rerender } = render(<NextBlockCard {...base} mode="idle" difficulty={5} />);
+    expect(document.querySelector('.next-block-lanes').classList.contains('is-long')).toBe(false);
+    rerender(<NextBlockCard {...base} mode="idle" difficulty={6} />);
+    expect(document.querySelector('.next-block-lanes').classList.contains('is-long')).toBe(true);
+  });
+
   it('Create miner opens a name form under the lanes and reports the name', () => {
     const onCreateMiner = vi.fn(() => ({ ok: true, error: null }));
     render(<NextBlockCard {...base} mode="idle" lastRound={lastRound} onCreateMiner={onCreateMiner} />);
@@ -81,7 +88,6 @@ describe('NextBlockCard', () => {
     const three = [{ name: 'Lars', hashpower: 5, hashrate: 12000 }, { name: 'Minas', hashpower: 5, hashrate: 9000 }, { name: 'Hal', hashpower: 10 }];
     render(<NextBlockCard {...base} mode="idle" miners={three} onShare={vi.fn()} />);
     expect(card().textContent).not.toContain('Odds per block');
-    expect(document.querySelector('.next-block-lanes').classList.contains('is-compact')).toBe(true);
     const shareOf = async name => {
       fireEvent.click(screen.getByRole('button', { name: `${name}: hashpower, attempts and name` }));
       const popover = await screen.findByRole('group', { name: `Miner ${name}` }, { timeout: 5000 });

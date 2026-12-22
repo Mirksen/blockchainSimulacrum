@@ -50,7 +50,7 @@
 .pan-identity { color: var(--blue); border-color: var(--blue-line); margin-right: 8px; min-width: 0; max-width: 18ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pan-identity:hover, .pan-buttons button:hover, .pan-target-trigger:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
 .is-panorama .wb-main .wb-grid {
-  display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1.15fr) minmax(0,1.12fr) minmax(0,.95fr);
+  display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1.2fr) minmax(0,1.17fr) minmax(0,.85fr);
   grid-template-rows: auto; gap: clamp(10px,1.3vw,22px); padding: 18px var(--page-x);
   align-items: stretch; overflow: visible;
 }
@@ -65,39 +65,67 @@
   border-radius: 20px; background: linear-gradient(155deg,var(--panel),var(--bg-2)); border: 1px solid var(--line);
   height: 100%; min-height: 0;
 }
-.is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 600 clamp(18px,1.65vw,24px)/1.3 var(--ui); letter-spacing: -.045em; }
+.is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 620 var(--type-title)/1.3 var(--ui); letter-spacing: -.035em; }
 .is-panorama .wb-grid .next-block { padding: clamp(12px,1.3vw,22px); padding-top: 0; overflow: visible; }
 .is-panorama :is(.wallets-card-aside,.mempool-card-aside,.kf-bar-anchor),
 .wb-grid:not(.is-stepped) :is(.next-block-meta,.next-block-head > .card-kit-pill) { display: none; }
 .is-stepped .next-block-head { flex-wrap: wrap; }
 .is-panorama .wb-grid :is(.next-block-head,.card-kit-head) {
-  height: auto; min-height: 60px; padding-block: 14px; align-items: center; flex-wrap: wrap; border: 0;
+  gap: 8px; height: auto; min-height: 64px; padding-block: 14px; align-items: center; flex-wrap: wrap; border: 0;
 }
 .is-panorama .wb-grid .card-kit-head { padding-inline: 18px; }
 .is-panorama .wb-grid .wallets-card-new { margin-left: auto; }
-.is-panorama .wallets-card-list > li { min-height: 44px; max-height: 64px; }
-.is-panorama .wallets-card-list .wallets-card-row { grid-template-columns: 30px minmax(0,1fr) auto; gap: 10px; grid-template-rows: auto; }
+.is-panorama .wallets-card-list .wallets-card-row { grid-template-columns: var(--avatar-size) minmax(0,1fr) auto; gap: 9px;}
 .is-panorama .wallets-card-row :is(.wallets-card-role,.wallets-card-hp) { display: none; }
-.is-panorama .wallets-card-row :is(.card-kit-av,.wallets-card-nm,.wallets-card-bal) { grid-area: auto; font-size: 14px; font-weight: 600; }
-.is-panorama .wallets-card-row .card-kit-av { height: 30px; width: 30px; border-radius: 9px; }
-.is-panorama .wb-grid .mempool-card-list, .is-panorama .wb-grid .wallets-card-list { max-height: 475px; }
-.is-panorama .wb-grid .mempool-card-tx { min-height: 43px; max-height: 58px; }
+.is-panorama .wallets-card-row :is(.wallets-card-nm,.wallets-card-bal) { font-size: var(--type-body); font-weight: 600; }
+/* The three cards share one scale (web/DESIGN.md, "Foundation"); the inspector keeps its own. */
+.is-panorama :is(.wb-next, .wb-mempool, .wb-wallets) {
+  & .card-kit-head .card-kit-pill, & .next-block-head .card-kit-pill, & .next-block-lane-end .card-kit-pill { height: 24px; border-radius: 12px; font-size: var(--type-meta); }
+  & :is(.btn-tinted, .pan-target-trigger, .mempool-card-action .repeat-toggle) { height: 34px; padding-inline: 12px; font-size: var(--type-control); }
+  & .repeat-toggle { font-size: var(--type-control); }
+  & :is(.card-kit-empty, .card-kit-field, .card-kit-t3, .card-kit-error, .card-kit-empty small) { font-size: var(--type-meta); line-height: 1.35; }
+  & form .card-kit-btn { font-size: var(--type-control); }
+}
+.is-panorama :is(.wallets-card-row, .mempool-card-tx .tx-path) .card-kit-av, .is-panorama .mempool-card-tx .tx-cube {
+  width: var(--avatar-size); height: var(--avatar-size); font-size: var(--type-meta); border-radius: 8px;
+}
+.is-panorama .wb-grid .mempool-card-list, .is-panorama .wb-grid .wallets-card-list { max-height: 582px; }
+.is-panorama .wb-grid .mempool-card-tx { min-height: 54px; max-height: 60px; }
 .is-panorama .mempool-card-action { margin-left: auto; }
+/* The status changes with every round; the header keeps its rows: one, or always two in a narrow card. */
+.is-panorama .mempool-card .card-kit-head { flex-wrap: nowrap; }
+.is-panorama .mempool-card .card-kit-head .card-kit-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+@container mempool-card (max-width: 505px) {
+  .is-panorama .mempool-card .card-kit-head { gap: 4px; }
+  .is-panorama .mempool-card .card-kit-head .card-kit-pill { padding-inline: 6px; letter-spacing: -.02em; }
+  .is-panorama .mempool-card-action :is(.btn-tinted, .repeat-toggle) { padding-inline: 10px; }
+  .mempool-card-action .repeat-toggle span { display: none; }
+}
+@container mempool-card (max-width: 450px) {
+  .is-panorama .mempool-card .card-kit-head { flex-wrap: wrap; row-gap: 8px; }
+  .is-panorama .wb-grid .mempool-card .card-kit-title { line-height: 34px; }
+  .is-panorama .mempool-card-action { flex: 1 0 100%; justify-content: flex-end; }
+  .mempool-card-action .repeat-toggle span { display: inline; }
+}
+@container next-block (max-width: 480px) {
+  .is-panorama .next-block-head { gap: 6px; }
+  .is-panorama .next-block-head :is(.btn-tinted, .pan-target-trigger) { padding-inline: 10px; }
+  .pan-target b { letter-spacing: .06em; }
+}
 .is-panorama .wb-grid .mempool-card-tx.is-mining { grid-template-columns: minmax(0,1fr) auto; }
 .is-panorama .mempool-card-tx.is-mining .mempool-card-state { display: none; }
 .is-panorama .wb-grid .next-block-action { margin: 0; width: 100%; flex: auto; }
 .is-panorama .next-block-action > :first-child { flex: 1; }
-.is-panorama .next-block-action .btn-primary { width: 100%; height: 48px; font-size: 16px; border-radius: 28px 0 0 28px; }
-.is-panorama .next-block-action .repeat-toggle { height: 48px; border-radius: 0 28px 28px 0; }
-.is-panorama .wb-grid .next-block-body { border: 0; padding: 0; }
-.is-panorama .wb-grid .next-block-lane { min-height: 55px; }
+.is-panorama .next-block-action .btn-primary { width: 100%; height: 58px; font-size: var(--type-body); border-radius: 30px 0 0 30px; }
+.is-panorama .next-block-action .repeat-toggle { height: 58px; padding-inline: 14px; border-radius: 0 30px 30px 0; }
+.is-panorama .wb-grid .next-block-body { border: 0; padding-top: 0; }
 .is-panorama .is-winner :is(.next-block-track-fill,.next-block-track-runner) { background: var(--bitcoin); box-shadow: 0 0 12px var(--lamp-win); }
 .pan-target { margin-left: auto; position: relative; }
 @container next-block (max-width: 410px) {
   .next-block-head { position: relative; }
   .pan-target { position: static; }
 }
-.pan-target-trigger { display: block; height: 28px; padding-block: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.pan-target-trigger { display: block; padding-block: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; }
 .pan-target-trigger:disabled { cursor: default; }
 .pan-target-trigger[aria-expanded=true] { border-color: var(--proof-color); }
 .pan-target b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
@@ -166,7 +194,9 @@
   .is-panorama .chain-band-header .chain-band-stats { display: none; }
   .is-panorama .chain-band-header h2 { max-width: 35%; }
   .is-panorama .chain-band-header { flex-wrap: wrap; height: auto; }
-  .is-panorama .wallets-card-row .wallets-card-bal { font-size: 12px; }
+  .is-panorama :is(.wb-next, .wb-mempool, .wb-wallets) {
+    --type-title: min(21px, 5.5vw); --type-body: min(16px, 4.35vw); --type-control: 14px; --type-meta: 13px; --avatar-size: 24px;
+  }
   .pan-success { font-size: 11px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -184,25 +214,7 @@
 .is-panorama .next-block-action, .is-panorama .next-block-action:has(.repeat-toggle) { border-radius: 30px; }
 .is-panorama .wb-next .next-block-actions { margin-top: 12px; }
 .is-panorama .wb-next .next-block-body { margin-top: 12px; }
-.is-panorama .wb-grid .next-block-lane {
-  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding-inline: 0;
-}
-.is-panorama .wb-grid .next-block-lane-wrap:last-child .next-block-lane { border-bottom-color: transparent; }
-/* The tint reaches past the text, the text keeps the edge of the card. */
-.is-panorama .wb-grid .next-block-lane.is-winner {
-  margin-inline: -8px; padding-inline: 8px; border-radius: 12px;
-  background: linear-gradient(90deg, var(--amber-bg), transparent);
-}
-.is-panorama .next-block-lane .next-block-live { display: flex; flex-direction: column; min-width: 0; gap: 1px; align-items: stretch; }
-.is-panorama .next-block-live .next-block-track { width: 100%; }
-.is-panorama .next-block-lane .next-block-track-cp.is-goal { background: var(--proof-color); }
-/* One width for "Peak 3/4" and "Back Hal", so the tracks stay equally long in every round. */
-.is-panorama .next-block-lane-end { width: 96px; text-align: right; }
-.is-panorama .next-block-lane-end .card-kit-btn {
-  width: 100%; padding: 0; border-color: transparent; border-inline-width: 0; justify-content: flex-end;
-  font-size: 11px; text-overflow: ellipsis; overflow: hidden;
-}
-.is-panorama .next-block-lane-end .card-kit-pill { width: auto; font-size: 11px; }
+.is-panorama .is-winner .next-block-track-cp.is-goal { background: var(--proof-color); }
 .pan-model { container-type: inline-size; }
 .pan-screen {
   position: absolute; top: 70.3%; left: 41.15%; width: 50.5%; transform: translate(-50%, -50%) skewY(7.857deg);
@@ -235,14 +247,13 @@
 .is-panorama .wb-grid .mempool-card-tx.is-mining .mempool-card-amt { grid-area: 1 / 2; }
 /* Rows keep one height, whatever their state, so a round never moves the row below. */
 @media (min-width: 741px) {
-  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: 0 0 54px; min-height: 54px; }
-  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: 0 0 48px; min-height: 48px; max-height: 48px; padding-block: 0; }
+  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: 0 0 58px; }
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: 0 0 58px; padding-block: 0; }
   .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting { align-content: center; row-gap: 1px; }
-  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting .mempool-card-state { font-size: 11px; line-height: 14px; }
 }
 /* Keep the inline editors part of the desk, including in narrow columns. */
 .is-panorama :is(.create-name-form, .mempool-card-form) { padding-block: 14px; gap: 12px; }
-.is-panorama :is(.card-kit-input, .card-kit-select) { height: 38px; border-radius: 10px; }
+.is-panorama :is(.card-kit-input, .card-kit-select) { height: 38px; border-radius: 10px; font-size: var(--type-control); }
 .is-panorama .card-kit-input { padding-inline: 12px; }
 /* The same field as an input: own padding and a chevron clear of the round corner. */
 .is-panorama .card-kit-select { appearance: none; padding: 0 34px 0 12px; }
@@ -266,22 +277,7 @@
 .is-panorama .mempool-card-action { border-radius: 24px; }
 .is-panorama .mempool-card-action .btn-tinted { border-radius: 24px 0 0 24px; }
 .is-panorama .mempool-card-action .repeat-toggle { border-radius: 0 24px 24px 0; }
-.is-panorama .wb-grid .wallets-card-list > li { min-height: 41px; }
 .is-panorama .wb-grid .wallets-card-list > li:last-child { border-bottom: 0; }
-@container next-block (min-width: 345px) {
-  .is-panorama .wb-next .next-block-lanes .next-block-lane {
-    grid-template-columns: minmax(82px, 1fr) minmax(110px, 1.65fr) 96px; height: 58px;
-    align-items: center; column-gap: 8px; padding-block: 9px;
-  }
-  .is-panorama .next-block-lanes .next-block-lane > * { grid-area: auto; }
-  /* Step by step also names the zeros under the miner. */
-  .is-panorama .is-stepped .next-block-lanes .next-block-lane { grid-template-columns: minmax(140px, 1.3fr) minmax(110px, 1.4fr) 96px; }
-  .is-panorama .next-block-nm small { font-size: 10px; line-height: 12px; }
-}
-@container next-block (max-width: 344px) {
-  .is-panorama .next-block-lane .next-block-live { grid-area: 2 / 1 / 3 / -1; }
-  .is-panorama .next-block-lane.is-live .next-block-lane-end { grid-row: 1; }
-}
 .is-panorama .top-bar { gap: 0; }
 .is-panorama .top-bar-nav { margin-left: 16px; }
 .is-panorama #pan-controls { margin-left: auto; min-width: 0; }
