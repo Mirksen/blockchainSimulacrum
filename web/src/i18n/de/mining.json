@@ -415,7 +415,6 @@
   "Paused after one attempt · {time}. Mining again starts a fresh search.": "Nach einem Versuch pausiert · {time}. Beim nächsten Start beginnt die Suche von vorn.",
   "1 attempt · {time}": "1 Versuch · {time}",
   "Waiting payments already spend this reward. Your edit changes its ID, so they become invalid until you undo it.": "Wartende Zahlungen geben diese Belohnung schon aus. Deine Änderung gibt ihr eine neue ID. Bis du sie rückgängig machst, sind diese Zahlungen ungültig.",
-  "found in {time}": "gefunden in {time}",
   "{n} tries by all miners": "{n} Versuche aller Miner",
   "{age} ago": "vor {age}"
 }
