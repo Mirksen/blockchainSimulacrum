@@ -50,11 +50,8 @@ jobs:
           VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject
           EXPECT_POSTHOG: '1'
           SCREENSHOT_DIR: ${{ github.workspace }}/web/screenshots
-      # Safari on iPhone runs WebKit; the Chrome acceptance above does not see its layout.
       # Uses the build from test:browser.
-      - run: npx playwright install --with-deps webkit
       - run: node scripts/quality.acceptance.mjs
-      - run: node scripts/webkit-layout.mjs
       # The reference views (web/DESIGN.md, "Rebuild") for review on every PR.
       - uses: actions/upload-artifact@v7.0.2
         if: always()
@@ -66,11 +63,36 @@ jobs:
       - run: npm run deploy:check
         env:
           WRANGLER_LOG_PATH: /tmp/proofofwork-wrangler.log
+  # Safari on iPhone runs WebKit; the Chrome acceptance above does not see its layout.
+  # Playwright's image brings WebKit and its 221 MB of Ubuntu packages. Installing them
+  # with apt took between 39 s and over 8 min and ran into the job limit.
+  # The tag must match `playwright` in web/package-lock.json; a step checks it.
+  webkit:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.64.1-noble
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: The image matches the locked Playwright version
+        run: |
+          locked="$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")"
+          grep -qF "container: mcr.microsoft.com/playwright:v$locked-noble" ../.github/workflows/web.yml \
+            || { echo "::error::Set the Playwright image in web.yml to v$locked-noble"; exit 1; }
+      - run: npm ci
+      - run: npm run test:webkit
   # A merge to master publishes the site once the checks above pass, then
   # accepts the live domain with the same browser flow (PostHog mocked, pool
   # requests refused, so no live data changes).
   deploy:
-    needs: [web, languages]
+    needs: [web, languages, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
