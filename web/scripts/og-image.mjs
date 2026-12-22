@@ -34,6 +34,8 @@ try {
     await bench.tile(index).waitFor();
   }
   await page.mouse.move(0, 0);
+  // A passing notice would cover the corner of the picture.
+  await page.addStyleTag({ content: '.wb-announce { visibility: hidden !important; }' });
   const band = await page.locator('section.chain-band').screenshot({ animations: 'disabled' });
 
   // The card renders at its final size; the band was taken at twice the density and is scaled down.
