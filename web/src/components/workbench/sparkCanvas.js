@@ -41,19 +41,13 @@ export function fit(el, w, h) {
   g.clearRect(0, 0, w, h);
   return g;
 }
-// Bake one soft point per colour. The metal core and its sharp edge stay vector paths.
-export function brush(g, ink) {
+// Bake one soft point per colour. Sharp dots and strokes stay vector paths.
+export function brush(g) {
   const light = document.documentElement.dataset.theme === 'light';
   const css = getComputedStyle(document.documentElement);
   const token = (k) => css.getPropertyValue('--' + k).trim();
-  const base = ink || token('nova-ember'),
-    hot = ink ? base : token('nova-rim'),
-    pale = token('nova-glint');
-  const blend = (a, b, f) => `color-mix(in srgb,${a} ${100 - 100 * f}%,${b})`;
-  const hue = ink
-    ? blend(base, light ? 'black' : 'white', light ? 0.09 : 0.04)
-    : token(light ? 'nova-deep' : 'lamp-halo');
-  const line = light ? hue : blend(hot, 'white', ink ? 0.22 : 0.14);
+  // The one stroke colour: molten orange, paler on a dark page.
+  const line = light ? token('nova-deep') : `color-mix(in srgb,${token('nova-rim')} 86%,white)`;
   const texture = document.createElement('canvas');
   texture.width = texture.height = 96;
   const stamp = texture.getContext('2d'),
@@ -66,7 +60,7 @@ export function brush(g, ink) {
     [0.78, 4],
     [1, 0],
   ])
-    halo.addColorStop(f, `color-mix(in srgb, ${ink || token('lamp-spark')} ${a}%, transparent)`);
+    halo.addColorStop(f, `color-mix(in srgb, ${token('lamp-spark')} ${a}%, transparent)`);
   stamp.fillStyle = halo;
   stamp.fillRect(0, 0, 96, 96);
   function begin() {
@@ -87,40 +81,6 @@ export function brush(g, ink) {
     g.arc(x, y, r, 0, tau);
     g.fill();
   }
-  function spark(tip, back, r, a, hotTip = false) {
-    if (a < 0.018) return;
-    const [x, y] = tip,
-      [u, v] = back,
-      len = Math.hypot(x - u, y - v) || 1,
-      ox = ((y - v) / len) * r,
-      oy = ((u - x) / len) * r;
-    g.beginPath();
-    g.moveTo(u, v);
-    g.lineTo(x + ox, y + oy);
-    g.lineTo(x - ox, y - oy);
-    g.closePath();
-    g.globalAlpha = clamp(a * 0.94);
-    g.fillStyle = hue;
-    g.fill();
-    if (hotTip || r > 0.91) {
-      glow(x, y, r * 6, 0.63 * a);
-      g.strokeStyle = line;
-      g.lineWidth = r * 0.74;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(lerp(x, u, 0.69), lerp(y, v, 0.69));
-      g.globalAlpha = clamp(a * 0.89);
-      g.stroke();
-    }
-    dot(x, y, r, line, a);
-    if (hotTip) dot(x, y, r * 0.58, pale, a);
-  }
-  function pin([x, y], r, a) {
-    glow(x, y, 6 * r, a * 0.88);
-    glow(x, y, 9 * r, a * 0.67, r * 1.1);
-    dot(x, y, r * 1.22, hue, a);
-    dot(x, y, r * 0.77, pale, a);
-  }
   function stroke(path, left, right, w, alpha, color = line, steps = 32) {
     if (alpha < 0.005 || right <= left) return;
     g.globalAlpha = clamp(alpha);
@@ -131,5 +91,5 @@ export function brush(g, ink) {
     g.lineWidth = w;
     g.stroke();
   }
-  return { begin, glow, dot, spark, pin, stroke, light, token };
+  return { begin, glow, dot, stroke, light, token };
 }

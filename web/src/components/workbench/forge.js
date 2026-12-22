@@ -18,7 +18,7 @@ export function forge(clock, el, index) {
   el.dataset.forging = '';
   const canvas = layer(el, 'block'),
     g = fit(canvas, W, H),
-    p = brush(g, null);
+    p = brush(g);
   const { dot, glow, stroke, light, token } = p,
     mirror = sparkReflections(el, w, h, token);
   const x0 = W / 2,
