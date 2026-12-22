@@ -9,12 +9,12 @@ import { meanSeconds, MIN_CHALLENGE, nextTarget, validBits } from './miningTarge
 import { deriveWallet } from './wallet';
 import genesis from '../../../shared/genesis.json';
 import { bitsOfZeros, displayHash, headerHex, meetsTarget, merkleRoot, utf8Hex, zerosOfTarget } from '../../../shared/bitcoin-block.mjs';
-import { BLOCK_VERSION, hashAtNonce, headerPrefix, isNonce, sha256d } from './blockHeader';
+import { BLOCK_VERSION, hashAtNonce, headerPrefix, isNonce, lastResult, sha256d } from './blockHeader';
 import { addressOf, hash160 } from './tx/encoding';
 import { createDescriber } from './tx/describe';
 import { MAX_MEMO_BYTES, opReturnScript, p2pkhScript, p2pkScript } from './tx/script';
 import { createCoinbase, Transaction } from './tx/transaction';
-import { MAX_MONEY, selectCoins, validateChain } from './tx/utxo';
+import { checkNext, MAX_MONEY, selectCoins, validateChain } from './tx/utxo';
 import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
 
 import { walletKey } from './walletColors';
@@ -68,6 +68,9 @@ export function transactionRoot(transactions) {
 // compact bits, nonce) committing to its transactions through the root. `difficulty` is
 // the number of leading hex zeros `bits` demands, the unit the UI speaks in.
 export class Block {
+  // Private like the txid of a Transaction: an unchanged block costs no SHA-256.
+  #hash = lastResult();
+
   constructor(time, transactions, previousHash, bits) {
     this.version = BLOCK_VERSION;
     this.time = time;
@@ -89,7 +92,10 @@ export class Block {
   // Recomputes the root from the current transactions, so editing any
   // transaction after mining changes this hash.
   createHash() {
-    return displayHash(headerHex({ ...this.header(), merkleRoot: transactionRoot(this.transactions) }), sha256d);
+    const txids = this.transactions.map(tx => tx.createHash());
+    const header = this.header();
+    return this.#hash(txids + headerHex(header),
+      () => displayHash(headerHex({ ...header, merkleRoot: merkleRoot(txids, sha256d) }), sha256d));
   }
 
   isValid() {
@@ -534,7 +540,7 @@ export class Blockchain {
   // Mempool policy: the transaction must spend existing unspent coins with valid scripts and
   // create no value. A coin already spent by a pending transaction is a double spend.
   acceptToMempool(tx) {
-    const check = validateChain(this.blockArray, [...this.memPool, tx], this.verified).memPool.at(-1);
+    const check = checkNext(tx, this.ledger(), this.verified);
     if (!check.valid) return { success: false, reason: check.issues[0].reason };
     this.memPool.push(tx);
     this.revision++;
@@ -890,11 +896,6 @@ export class Blockchain {
     const names = new Map(this.participants.map(p => [p.scriptPubKey, p.name]));
     names.set(p2pkScript(genesis.coinbase.pubkey), genesis.coinbase.recipient);
     return createDescriber({ blocks: this.blockArray, memPool: this.memPool, ledger: this.ledger(), names, verified: this.verified });
-  }
-
-  // Get block details
-  getBlockDetails(index) {
-    return this.blockArray[index] || null;
   }
 
   // The saved form of this chain, a plain JSON object: everything it cannot recompute, the

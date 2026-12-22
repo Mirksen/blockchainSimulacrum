@@ -112,8 +112,11 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     const notes = page.getByRole('complementary', { name: 'What changed' });
     await notes.locator('.kf-note.is-up.is-live').waitFor();
     await notes.locator('.kf-note.is-halving.is-live').waitFor();
-    const notice = await page.locator('.wb-announce').boundingBox();
-    assert.ok(notice.y < 150, 'Found-block notice appears at the top');
+    // Found-block notice appears at the top. Each block replaces the notice, so find and measure it in one step.
+    await page.waitForFunction(() => {
+      const box = document.querySelector('.wb-announce')?.getBoundingClientRect();
+      return box?.height > 0 && box.y < 150;
+    });
     const layout = await page.evaluate(() => {
       const footer = document.querySelector('.wb-notes').getBoundingClientRect();
       const grid = document.querySelector('.wb-grid').getBoundingClientRect();
