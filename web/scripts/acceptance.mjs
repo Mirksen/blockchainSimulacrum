@@ -140,7 +140,7 @@ try {
  const question = page.getByRole('region',{name:'Where do you want to start?'});
  await question.waitFor();
  assert.equal(await question.getByRole('heading',{name:'Where do you want to start?',exact:true}).count(), 1);
- const choices = ['Hashes are new to me','I know what a hash is','Just let me play'];
+ const choices = ['Bitcoin is new to me','I know what a hash is','Just let me play'];
  assert.deepEqual(await question.locator('.start-choice-title').allInnerTexts(), choices, 'Three choices in this order');
  for (const choice of choices) assert.equal(await question.getByRole('button',{name:new RegExp(`^${choice}`)}).count(), 1, choice);
  const filled = page.getByRole('main').locator('.is-primary, .btn-primary, .btn-emphasized');
@@ -346,7 +346,7 @@ try {
  assert.equal(await page.getByRole('list',{name:'Wallets'}).innerText(), balancesBefore, 'Balances survive a reload');
  assert.equal(await page.getByRole('button',{name:'Start demo',exact:true}).count(), 0);
  await page.getByRole('button',{name:/^(More|Menu)$/}).click();
- await page.locator('.top-bar-menu').getByText('Chain saved in this browser · Reset starts over').waitFor();
+ await page.locator('.top-bar-menu').getByText('Chain saved in this browser').waitFor();
  await page.keyboard.press('Escape');
  results.push('A reload restores the saved chain, its balances and the next block; the menu says the chain is saved');
  await referenceViews('workbench');

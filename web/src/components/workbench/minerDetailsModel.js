@@ -1,4 +1,3 @@
-import { bitsOfZeros, targetOf } from '../../../../shared/bitcoin-block.mjs';
 import { locale, t } from '../../i18n.js';
 import { colorOf } from './minerColors';
 
@@ -16,8 +15,6 @@ export const colorFor = ({ color, colorKey, name }) => color ?? colorOf(colorKey
 export const minerColor = miner => colorFor(miner) ?? 'var(--text-3)';
 // Attempts per second: the current rate the race measures, else the average so far; 0 before any.
 export const rateOf = progress => progress?.rate ?? (progress?.iterations && progress.elapsedMs ? progress.iterations / (progress.elapsedMs / 1000) : 0);
-// Attempts a hash needs on average to meet the target of `zeros` leading zeros.
-export const expectedAttempts = zeros => Number((2n ** 256n) / (targetOf(bitsOfZeros(zeros)) + 1n));
 // Keep the same rounding and trailing zeros in both languages.
 export function fixed(value, digits = 1) {
   const text = value.toFixed(digits);

@@ -89,7 +89,7 @@ export async function verifyBasics(browser, baseURL, output) {
           }
           await status.filter({ hasText: 'Page 1 no longer fits its seal, and every page after it builds on it.' }).waitFor();
           assert.deepEqual(await page.locator('.basics-page-status').allInnerTexts(),
-            ['Seal no longer fits', 'Broken: built on a broken page', 'Broken: built on a broken page']);
+            ['Seal no longer fits', 'Own seal fits, but an earlier page is broken', 'Own seal fits, but an earlier page is broken']);
           break;
         default: throw new Error(`No preparation for ${SCENES[index].id}`);
       }
@@ -158,7 +158,7 @@ export async function verifyBasics(browser, baseURL, output) {
     assert.equal(await challenge.getByRole('textbox').inputValue(), '');
     await challenge.getByLabel('Page 1', { exact: true }).check();
     await challenge.getByRole('button', { name: 'Change page 2 and check' }).click();
-    await challenge.getByText('Your selection differed from the pages that needed new seals.').waitFor();
+    await challenge.getByText('Not quite: pages 2 and 3 need new seals, page 1 does not.').waitFor();
     await challenge.getByRole('button', { name: 'Try again' }).click();
     assert.equal(await challenge.getByLabel('Page 1', { exact: true }).isChecked(), false);
     await challenge.getByRole('link', { name: 'Back to Sealed pages' }).click();

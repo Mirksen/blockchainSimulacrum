@@ -49,7 +49,7 @@ describe('StartChoice', () => {
   });
 
   it.each([
-    ['Hashes are new to me', 'new'],
+    ['Bitcoin is new to me', 'new'],
     ['I know what a hash is', 'hash'],
     ['Just let me play', 'play']
   ])('"%s" chooses %s', (title, choice) => {

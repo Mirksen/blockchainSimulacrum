@@ -29,6 +29,7 @@ export function ParticipantDetailsModal({
     participant,
     balance,
     blocks,
+    validUpTo,
     describeTx,
     onClose,
     toggleMiner,
@@ -224,7 +225,7 @@ export function ParticipantDetailsModal({
                     </div>
 
                     <div className="details-modal-section">
-                        <div className="details-modal-label" {...term('details.address')}>{t('Wallet address')} <CopyButton look="card" text={participant.address} label={t('Copy address')} /></div>
+                        <div className="details-modal-label" {...term('details.address')}>{t('Demo address')} <CopyButton look="card" text={participant.address} label={t('Copy address')} /></div>
                         <div className="details-modal-hash">{participant.address}</div>
                     </div>
 
@@ -235,7 +236,7 @@ export function ParticipantDetailsModal({
 
                     <div className="details-modal-section">
                         <div className="details-modal-label" {...term('details.recovery-phrase')}>{t('Demo recovery phrase (BIP39)')}</div>
-                        <p className="details-modal-note">{t('These words recover this demo key. Resetting still clears the simulated ledger. Never use this simulation for real funds.')}</p>
+                        <p className="details-modal-note">{t('These words restore this demo key. A reset still deletes the simulated chain and its coins. Never use this simulation for real money.')}</p>
                         <div className="details-modal-seed">
                             {participant.seedPhrase?.split(' ').map((word, idx) => (
                                 <div key={idx} className="details-modal-seed-word">
@@ -244,7 +245,7 @@ export function ParticipantDetailsModal({
                                 </div>
                             )) || <span>{t('No seed phrase available')}</span>}
                         </div>
-                        <p className="details-modal-note">{t('Derivation: {path}, empty passphrase.', { path: <code>{WALLET_DERIVATION_PATH}</code> })}</p>
+                        <p className="details-modal-note">{t('For experts: key path {path}, no extra passphrase.', { path: <code>{WALLET_DERIVATION_PATH}</code> })}</p>
                         <span className="hint-wrap" {...hint('details.verify-recovery')}>
                             <button type="button" className="details-modal-btn" onClick={verifyRecovery} disabled={isMining}>
                                 {t('Verify recovery')}
@@ -264,6 +265,7 @@ export function ParticipantDetailsModal({
                 <TransactionDetailsModal height={blocks.length - 1} expanded
                     transaction={selectedTransaction.view}
                     blockIndex={selectedTransaction.blockIndex}
+                    chainValid={selectedTransaction.blockIndex == null || !validUpTo || validUpTo(selectedTransaction.blockIndex)}
                     onClose={() => setSelectedTransaction(null)}
                     coinName={coinName}
                 />

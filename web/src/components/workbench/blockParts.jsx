@@ -26,7 +26,7 @@ const clock = {
 export function Age({ time, className = 'chain-band-age' }) {
   const read = () => formatAge(time, clock.now);
   const text = useSyncExternalStore(clock.subscribe, read, read);
-  return text ? <span className={className}>{text}</span> : null;
+  return text ? <span className={className}>{t('{age} ago', { age: text })}</span> : null;
 }
 
 // The parts a block is drawn with in the chain band, the chain list and the cards:

@@ -121,7 +121,7 @@ function blockViewOf(block, check) {
   return Object.freeze({
     version: block.version, previousHash: block.previousHash, txRoot: block.txRoot, time: block.time, bits: block.bits,
     nonce: block.nonce, hash: block.hash, difficulty: block.difficulty, subsidy: block.subsidy, halved: block.halved,
-    retarget: block.retarget ?? null, transactions: Object.freeze([...block.transactions]), computedHash: check.computedHash
+    retarget: block.retarget ?? null, seconds: block.seconds ?? null, transactions: Object.freeze([...block.transactions]), computedHash: check.computedHash
   });
 }
 
@@ -353,7 +353,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     };
     if (state.race || (state.setup && state.setup !== setup)) return reject('busy', 'Mining is already running.');
     if (setup?.aborted) return aborted();
-    if (!miners.length) return reject('no_miners', 'Enable at least one miner in Participants.');
+    if (!miners.length) return reject('no_miners', 'Enable at least one miner in its wallet details.');
     // A new block would only extend an invalid chain; repair or undo first.
     if (!chain.canExtend()) return reject('chain_invalid', 'Mining is paused because the chain is invalid. Re-mine or undo the changed block first.', 'invalid_state');
     const height = chain.blockArray.length;
@@ -478,7 +478,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       return result;
     };
     if (busy()) return reject({ success: false, error: 'Mining is already running.', code: 'busy' }, 'busy');
-    if (!miners.length) return reject({ success: false, error: 'Enable at least one miner in Participants.', code: 'no_miners' }, 'no_miners');
+    if (!miners.length) return reject({ success: false, error: 'Enable at least one miner in its wallet details.', code: 'no_miners' }, 'no_miners');
     const prepared = chain.prepareRemine(index);
     if (!prepared.success) return reject(prepared, 'invalid_state');
     const race = lockRace(chain, miners, 'remine', index);

@@ -125,7 +125,7 @@ describe('mission track', () => {
     'win-mining-race': {
       steps: {
         'back-miner': 'Pick a miner to cheer for with Back.',
-        'watch-race': 'Press Mine and watch one full draw.',
+        'watch-race': 'Press Mine block and watch one full draw.',
         'compare-winners': 'Mine once more. Did the same miner win?'
       },
       hint: 'This is the draw from the course, with real blocks. A stronger miner rolls more often, but every roll is a fresh chance.',
@@ -133,19 +133,19 @@ describe('mission track', () => {
     },
     'forge-a-block': {
       steps: { tamper: 'Open a mined block and lower the reward its miner received (the coinbase), in a block whose coin nobody has spent.' },
-      hint: 'Like Sealed pages, in the real simulator. Editing a signed payment invalidates its signature. Editing a spent coin also invalidates the payment that spends it. The miner’s payout cannot exceed the reward plus fees. Undo starts over.'
+      hint: 'Like Sealed pages, in the real simulator. A signature is the owner’s consent to a payment; editing the payment breaks it. Editing a spent coin also invalidates the payment that spends it. The miner’s payout cannot exceed the new coins plus fees. Undo starts over.'
     },
     'survive-halving': {
-      hint: 'Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 before the first block of this exercise.',
-      result: 'Halving cuts the new coins per block, called the subsidy. It does not cut fees, existing balances or the difficulty.'
+      hint: 'Watch the new coins separately from fees. To see the change sooner, set Halving interval to 2 in Settings before your first block here. Set it back to 21 afterwards, or rewards shrink fast.',
+      result: 'A halving cuts the new coins per block, called the subsidy, in half. Fees, existing balances and the difficulty stay.'
     },
     'beat-difficulty-adjustment': {
       steps: { 'change-pace': 'Watch the pace. Mine to a check that adds or removes a zero.' },
-      hint: 'Choose 1 min in Settings and use Auto. Every 10 blocks the target adjusts. Watch for a change in the number of leading zeros.',
+      hint: 'In Settings choose 2 s, then 1 min, and use Auto. Every 10 blocks the simulator checks the pace and makes the search harder or easier. Watch for a change in the number of leading zeros.',
       result: 'The simulator adjusted difficulty to bring block times toward the target. Real mining networks can use different rules and much longer intervals.'
     },
     'follow-stronger-chain': {
-      hint: 'Compare work, not the luckiest hash. Try giving the alternative 100% of the attempts and step one block at a time. At a tie, which stays selected?'
+      hint: 'Work is the average number of tries a block’s target demands. Compare it, not the luckiest hash. Give the alternative 100% of the attempts and mine one block at a time. At a tie, which stays selected? No switch after 12 blocks? Reset the experiment.'
     },
     'predict-two-nodes': {
       hint: 'Two computers each keep their own copy of the notebook and hear about new pages in a different order. Make your guess before every delivery, then compare it with what each computer does.'
@@ -154,10 +154,10 @@ describe('mission track', () => {
       hint: 'A shop hands over the goods after a number of new pages. Meanwhile a cheat secretly writes pages in which the payment never happened. Waiting usually helps against a smaller miner, but a lucky streak can still reverse a payment.'
     },
     'get-payment-in': {
-      hint: 'Send a low-fee payment to a new wallet. Add other payments until it waits. Spend a smaller amount from that wallet at 20 sat/B. Here the miner compares the pair’s fees per byte.'
+      hint: 'Send a payment at 1 sat/B to a new wallet (sat: the smallest coin unit, B: byte). Add payments at 5 sat/B until it waits. Spend a smaller amount from that wallet at 20 sat/B. The miner compares the pair’s fees per byte.'
     },
     'prove-a-payment': {
-      hint: 'A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a sibling, keeping all 64 characters. Reset example starts over.'
+      hint: 'A block’s fingerprint covers its payments through a tree of hashes. A short path through that tree can prove that one payment is included. Choose a transaction, then change one hex character (0–9 or a–f) in a neighbor (sibling) hash, keeping all 64 characters. Reset example starts over.'
     },
     'sign-a-payment': {
       hint: 'A private key signs. Its public partner lets anyone check the signed text. Change the payment after signing it: the old signature no longer fits.'

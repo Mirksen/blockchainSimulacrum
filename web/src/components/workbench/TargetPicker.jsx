@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { targetOf } from '../../../../shared/bitcoin-block.mjs';
+import { bitsOfZeros, targetOf } from '../../../../shared/bitcoin-block.mjs';
 import { locale, t } from '../../i18n.js';
 import { MAX_DIFFICULTY } from '../../lib/difficulty';
 import { MIN_CHALLENGE, workOf } from '../../lib/miningTarget';
@@ -18,6 +18,9 @@ export function TargetPicker({ nextBlock, locked, onDifficulty, onResume }) {
   const [preview, setPreview] = useState(null);
   const editing = view === 'pick' && !locked;
   const zeros = '0'.repeat(difficulty);
+  const target = targetOf(bits).toString(16).padStart(64, '0');
+  // An adjusted target is finer than whole zeros: show its first digits, so a change is visible.
+  const digits = bits === bitsOfZeros(difficulty) ? '' : target.slice(difficulty, 8);
   const number = n => Math.round(n).toLocaleString(locale());
 
   function close() {
@@ -97,12 +100,12 @@ export function TargetPicker({ nextBlock, locked, onDifficulty, onResume }) {
       onPointerMove={event => { if (press.current?.id === event.pointerId) setPreview(Number(hit(event)?.dataset.zeros) || null); }}
       onPointerCancel={close} onLostPointerCapture={event => { if (press.current?.id === event.pointerId) close(); }}
       onContextMenu={event => event.preventDefault()} onClick={event => { if (event.detail === 0) view === 'pick' ? close() : setView('pick'); }}>
-      {t('Target')} <b>{zeros}</b>
+      {t('Target')} <b>{zeros}</b>{digits}
     </button>
     {view && <div popover="manual" ref={panel} className="target-inspector" role={editing ? 'group' : 'tooltip'} aria-label={t('Target')}>
       <div id={id}>
         <strong>{t('Valid when hash ≤ target')}</strong>
-        <code><b>{zeros}</b>{targetOf(bits).toString(16).padStart(64, '0').slice(difficulty)}</code>
+        <code><b>{zeros}</b>{target.slice(difficulty)}</code>
         <p>{t('Compare from left to right. At the first different digit the hash must be smaller. An exact tie also counts.')}</p>
         <p>{t('Average attempts per block: {count}', { count: number(workOf(bits)) })}</p>
       </div>
@@ -114,7 +117,7 @@ export function TargetPicker({ nextBlock, locked, onDifficulty, onResume }) {
             onFocus={() => setPreview(n)} onPointerEnter={() => setPreview(n)} onPointerLeave={() => setPreview(null)}
             onMouseDown={event => event.preventDefault()} onClick={() => choose(n)}>{n}</button>)}
         </div>
-        <small>{preview ? t('About {count} attempts on average.', { count: number(16 ** preview) }) : t('Each extra zero takes about 16× the work.')} {t('No automatic adjustment.')}</small>
+        <small>{preview && <>{t('About {count} attempts on average.', { count: number(16 ** preview) })} </>}{t('Each extra zero takes about 16× the work: 6 often takes minutes, 8 hours, 10 months.')} {t('No automatic adjustment.')}</small>
         {challenge && <button className="target-resume" type="button" onClick={() => choose(null)}>{t('Resume automatic adjustment')}</button>}
       </> : <small>{locked ? t('Pause mining to change the target.') : t('Click to choose a challenge.')}</small>}
     </div>}

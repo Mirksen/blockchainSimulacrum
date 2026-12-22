@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // plausible misconception first; an observation or wrong choice must not finish.
 const answers = {
   'copy-problem': 'The coin is already spent',
-  'see-a-fingerprint': 'The exact input bytes',
+  'see-a-fingerprint': 'The exact text, spaces included',
   'change-one-letter': 'The counts cannot tell us',
   'change-fingerprint': 'Hash it once and check for 0',
   'why-guess': 'No advantage from names',

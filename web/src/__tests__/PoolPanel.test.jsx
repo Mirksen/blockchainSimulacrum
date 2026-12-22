@@ -362,11 +362,11 @@ describe('PoolPanel', () => {
     check = within(allTime).getByRole('status');
     expect(within(check).getByText(header)).toBeTruthy();
     expect(within(check).getByText(recomputed)).toBeTruthy();
-    expect(within(check).getByText('Verification failed. The hash or miner commitment does not match.')).toBeTruthy();
+    expect(within(check).getByText('Check failed. The hash is different, or the block is not tied to this name and round.')).toBeTruthy();
     expect(within(check).queryByText(/^Matches/)).toBeNull();
 
     fireEvent.click(within(allTime).getByRole('button', { name: 'Verify the proof of stolen-name' }));
-    expect(within(within(allTime).getByRole('status')).getByText('Verification failed. The hash or miner commitment does not match.')).toBeTruthy();
+    expect(within(within(allTime).getByRole('status')).getByText('Check failed. The hash is different, or the block is not tied to this name and round.')).toBeTruthy();
   });
 
   it('opens a miner profile from a name on the board; the profile replaces both lists', async () => {

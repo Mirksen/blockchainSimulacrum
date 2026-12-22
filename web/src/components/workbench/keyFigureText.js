@@ -5,11 +5,10 @@ import { locale, t } from '../../i18n.js';
 import { formatSeconds, ordinal } from './blockView';
 import { CHECK_EVERY, FASTER_THAN, paceBand, SLOWER_THAN } from '../../lib/difficulty';
 
-/** A reward in a few significant digits: 3.125, 0.0488, 0.00122. */
+/** A reward to the satoshi, without trailing zeros: 3.125, 1.5625, 0.78125. */
 export function formatReward(value) {
   if (!Number.isFinite(value)) return null;
-  const rounded = Number(value >= 1 ? value.toFixed(3) : value.toPrecision(3));
-  return decimal(rounded);
+  return decimal(value.toFixed(8).replace(/\.?0+$/, ''));
 }
 
 function decimal(value) {

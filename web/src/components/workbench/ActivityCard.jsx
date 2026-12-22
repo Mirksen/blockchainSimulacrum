@@ -65,7 +65,7 @@ export function ActivityCard({ people, confirmed = [], blockTimes = [], targetSe
           <ul className="activity-card-list" aria-label={average != null
             ? t('Block times, scale 0 to {scale}, target {target} s, average {average}', { scale: secondsText(scale), target, average: secondsText(average) })
             : t('Block times, scale 0 to {scale}, target {target} s', { scale: secondsText(scale), target })}>
-            {times.length === 0 && <li className="card-kit-empty">{t('No blocks mined yet.')}<small>{t('Each mined block adds its time here.')}</small></li>}
+            {times.length === 0 && <li className="card-kit-empty">{t('No block times yet.')}<small>{t('Each mined block adds its time here.')}</small></li>}
             {times.map(time => {
               const value = Number(time.seconds);
               const over = targetSeconds && value > targetSeconds;

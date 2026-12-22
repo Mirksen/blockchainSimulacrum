@@ -32,16 +32,16 @@ function FullHash({ hash }) {
 function ProofVerification({ block, onBoard = false }) {
   const check = verifyRow(block);
   const prefix = onBoard ? 'pool-panel' : 'miner-profile';
-  const count = block.bestZeros;
+  const count = leadingZeros(check.hash);
   const zeros = count === 1 ? t('{count} zero', { count }) : t('{count} zeros', { count });
   return <div className={`${prefix}-verify`} role="status">
     <p {...term('pool.header-check')}>{t('80-byte block header')}</p>
     <code className={`${prefix}-preimage`}>{check.header}</code>
     <p>{t('Recomputed hash')} <code className={`${prefix}-preimage`}>{check.hash}</code></p>
-    <p {...term('pool.commitment')}>{t('Commitment in the coinbase transaction')} <code className={`${prefix}-preimage`}>{check.commitment}</code></p>
+    <p {...term('pool.commitment')}>{t('Fingerprint of site, chain, round and name in the coinbase (commitment)')} <code className={`${prefix}-preimage`}>{check.commitment}</code></p>
     <p className={check.matches ? `${prefix}-verify-ok` : onBoard ? 'pool-panel-error' : 'miner-profile-verify-bad'}>
       {check.matches ? t('Matches the listed hash: {zeros}, recorded for {name} in round {round}.', { zeros, name: block.name, round: block.round.height })
-        : t('Verification failed. The hash or miner commitment does not match.')}</p>
+        : t('Check failed. The hash is different, or the block is not tied to this name and round.')}</p>
   </div>;
 }
 
@@ -55,7 +55,7 @@ function Rounds({ blocks }) {
   return <div className="miner-profile-table" tabIndex={0} role="region" aria-labelledby="miner-profile-rounds-title">
     <table role="table">
       <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" {...term('pool.round-block')}>{t('Bitcoin block')}</th><th role="columnheader" scope="col" {...term('pool.zeros')}>{t('Zeros')}</th>
-        <th role="columnheader" scope="col" {...term('pool.difficulty')}>{t('Difficulty')}</th><th role="columnheader" scope="col" {...term('pool.round-blocks')}>{t('Blocks')}</th>
+        <th role="columnheader" scope="col" {...term('pool.difficulty')}>{t('Rarity')}</th><th role="columnheader" scope="col" {...term('pool.round-blocks')}>{t('Blocks')}</th>
         <th role="columnheader" scope="col" {...term('pool.found')}>{t('Found')}</th><th role="columnheader" scope="col"><span className="miner-profile-sr">{t('Rank and check')}</span></th></tr></thead>
       <tbody role="rowgroup">{blocks.map(block => {
         const key = `${block.round.height}:${block.round.hash}`;
@@ -147,13 +147,13 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
         <h4 id="miner-profile-summary-title">{t('Ranks and totals')}</h4>
         <p className="miner-profile-help">{t('Totals and the best hash cover all rounds still on the board. When space runs low, the board drops weaker entries.')}</p>
         <dl className="miner-profile-stats">
-          <div><dt {...term('pool.rank-recent')}>{t('Rank · last {p0} blocks', { p0: ROUND_WINDOW })}</dt><dd>{formatRank(miner.rank.window)}</dd></div>
+          <div><dt {...term('pool.rank-recent')}>{t('Rank · last {p0} Bitcoin blocks', { p0: ROUND_WINDOW })}</dt><dd>{formatRank(miner.rank.window)}</dd></div>
           <div><dt {...term('pool.rank-all-time')}>{t('Rank · all time')}</dt><dd>{formatRank(miner.rank.allTime)}</dd></div>
           <div><dt {...term('pool.rounds')}>{t('Rounds')}</dt><dd>{formatNumber(miner.summary?.allTime.rounds ?? blocks.length)}</dd></div>
           <div><dt {...term('pool.blocks-sent')}>{t('Blocks sent')}</dt><dd>{formatNumber(sent)}</dd></div>
         </dl>
         {miner.summary?.window && <div className="miner-profile-window">
-          <p><span {...term('pool.personal-window')}>{t('Last')} {ROUND_WINDOW} {t('blocks')}</span>: {formatNumber(miner.summary.window.proofs)} {miner.summary.window.proofs === 1 ? t('block') : t('blocks')} {t('· best')} {zerosLabel(miner.summary.window.bestZeros ?? '—')}</p>
+          <p><span {...term('pool.personal-window')}>{t('Rounds of the last {n} Bitcoin blocks', { n: ROUND_WINDOW })}</span>: {formatNumber(miner.summary.window.proofs)} {miner.summary.window.proofs === 1 ? t('block') : t('blocks')}{miner.summary.window.bestHash && <> {t('· best')} {zerosLabel(miner.summary.window.bestZeros)}</>}</p>
           {miner.summary.window.bestHash && <FullHash hash={miner.summary.window.bestHash} />}
         </div>}
       </section>

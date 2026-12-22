@@ -42,7 +42,7 @@ describe('TransactionDetailsModal', () => {
     expect(outputs[1]).toMatch(/^ChangeMiner1\.00000000/);
     expect(outputs[2]).toMatch(/^Memo0\.00000000Coffee · cannot be spent/);
     expect(screen.getByRole('group', { name: 'Fee' }).textContent).toContain('6.25000000 − 6.00000000 = 0.25000000');
-    expect(screen.getByText('Every input passes its script')).toBeTruthy();
+    expect(screen.getByText('The owner’s signature fits every input')).toBeTruthy();
     expect(screen.getByText('Mempool')).toBeTruthy();
   });
 
@@ -59,7 +59,7 @@ describe('TransactionDetailsModal', () => {
   it('shows a coinbase as new coins without inputs', () => {
     const coinbase = chain.describer()(chain.blockArray[1].transactions[0]);
     render(<TransactionDetailsModal transaction={coinbase} blockIndex={1} onClose={() => {}} />);
-    expect(screen.getByText('Coinbase: subsidy and fees, no earlier output spent')).toBeTruthy();
+    expect(screen.getByText('Coinbase: new coins and fees, no earlier output spent')).toBeTruthy();
     expect(screen.getByText('No signature required for a coinbase')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Fee' })).toBeNull();
   });
@@ -71,7 +71,7 @@ describe('TransactionDetailsModal', () => {
     edited.tamperTransaction(1, 0, 2);
     render(<TransactionDetailsModal transaction={edited.describer()(pending)} blockIndex={null} onClose={() => {}} />);
     expect(screen.getByText('output no longer exists')).toBeTruthy();
-    expect(screen.getByText('An input fails its script or its coin is gone')).toBeTruthy();
+    expect(screen.getByText('A signature does not fit, or a spent coin no longer exists')).toBeTruthy();
   });
 });
 

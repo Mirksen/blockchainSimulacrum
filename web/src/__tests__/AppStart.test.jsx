@@ -124,9 +124,9 @@ describe('Starting point link', () => {
     expect(localStorage.getItem(SEEN)).toBeNull();
   });
 
-  it('"Hashes are new to me" opens the first scene of the course in plain words', async () => {
+  it('"Bitcoin is new to me" opens the first scene of the course in plain words', async () => {
     render(<App />);
-    await choose('Hashes are new to me');
+    await choose('Bitcoin is new to me');
     expect(localStorage.getItem(START_KEY)).toBe('new');
     expect(collapsed()).toBe(false);
     expect(localStorage.getItem(RAIL)).toBe('0');
@@ -252,7 +252,7 @@ describe('Starting point', () => {
     const current = screen.getByRole('button', { name: /^Just let me play/ });
     expect(within(current).getByText('current')).toBeTruthy();
     expect(screen.getAllByText('current')).toHaveLength(1);
-    await choose('Hashes are new to me');
+    await choose('Bitcoin is new to me');
     expect(localStorage.getItem(START_KEY)).toBe('new');
     await findCourse();
     expect(course.props.tone).toBe('plain');
@@ -273,7 +273,7 @@ describe('Starting point', () => {
       skipped: BEFORE_WORKBENCH.filter(id => id !== 'change-one-letter') });
     expect(activeMission(stored()).id).toBe('send-first-coin');
     // Hashes are new after all: the course is open again from its first scene.
-    await answer('Hashes are new to me');
+    await answer('Bitcoin is new to me');
     await findCourse();
     expect(stored()).toMatchObject({ completed: ['change-one-letter'], skipped: [] });
     expect(activeMission(stored()).id).toBe('copy-problem');
@@ -390,7 +390,7 @@ describe('counting the start and the missions', () => {
     history.replaceState(null, '', '/#/start');
     render(<StrictMode><App /></StrictMode>);
     expect(counted('start_chosen')).toEqual([]);
-    await choose({ new: 'Hashes are new to me', hash: 'I know what a hash is', play: 'Just let me play' }[choice]);
+    await choose({ new: 'Bitcoin is new to me', hash: 'I know what a hash is', play: 'Just let me play' }[choice]);
     expect(counted('start_chosen')).toEqual([{ choice }]);
     if (choice !== 'play') await findCourse();
     expect(counted('start_chosen')).toEqual([{ choice }]);

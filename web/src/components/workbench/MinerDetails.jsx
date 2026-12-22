@@ -1,10 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { headerFields, le } from '../../../../shared/bitcoin-block.mjs';
+import { headerFields, le, meetsTarget } from '../../../../shared/bitcoin-block.mjs';
+import { workOf } from '../../lib/miningTarget';
 import { MAX_SHARE, MIN_SHARE } from '../../lib/blockchain';
 import { COUNT_ZEROS, SLOW_MS } from '../../lib/powSearch';
 import { hint } from '../../lib/hints';
+import { term } from '../../lib/hints/details';
 import { locale, t } from '../../i18n.js';
-import { duration, expectedAttempts, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
+import { duration, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
 import { Avatar } from './blockParts';
 import { shortHash, zerosOf } from './blockView';
 import './cardKit.css';
@@ -124,18 +126,20 @@ export function ZeroHistogram({ counts = [], difficulty }) {
 
 // The header this miner hashes. Only the nonce changes from attempt to attempt; the merkle
 // root is its own, because its coinbase pays itself.
+const HEADER_TERMS = { version: 'details.version', previousHash: 'details.previous-hash', merkleRoot: 'details.merkle-root',
+  time: 'details.time', bits: 'details.bits', nonce: 'details.nonce' };
 export function MinerHeader({ header, nonce, difficulty }) {
   if (!header || nonce == null) return <p className="miner-note">{t('The header appears with the first attempt.')}</p>;
   const fields = headerFields(header + le(nonce, 4));
   const labels = { version: t('Version'), previousHash: t('Previous hash'), merkleRoot: t('Merkle root'),
     time: t('Time'), bits: t('Bits'), nonce: t('Nonce') };
-  const shown = { version: v => v, previousHash: v => shortHash(v, 16), merkleRoot: v => t('{hash} (its own coinbase)', { hash: shortHash(v, 16) }),
+  const shown = { version: v => v, previousHash: v => shortHash(v, 16), merkleRoot: v => t('{hash} (includes its own reward payment)', { hash: shortHash(v, 16) }),
     time: v => v, bits: v => `0x${v.toString(16).padStart(8, '0')} · ${zeroCount(difficulty)}`, nonce: v => count(v) };
   return (
     <dl className="miner-header">
       {fields.map(field => (
         <div key={field.name} className={field.name === 'nonce' ? 'is-nonce' : undefined}>
-          <dt>{labels[field.name]}</dt><dd>{shown[field.name](field.value)}</dd>
+          <dt {...term(HEADER_TERMS[field.name])}>{labels[field.name]}</dt><dd>{shown[field.name](field.value)}</dd>
         </div>
       ))}
     </dl>
@@ -161,15 +165,15 @@ function Luck({ luck, miner }) {
 }
 
 // The newest attempt in slow motion, step by step.
-function SlowStep({ attempt, difficulty }) {
+function SlowStep({ attempt, difficulty, bits }) {
   if (!attempt) return null;
   return (
     <p className="miner-slow" role="status">
       {t('Nonce {nonce} → header → SHA-256 twice → {hash}', {
         nonce: <b>{count(attempt.nonce)}</b>, hash: <MarkedHash hash={shortHash(attempt.hash, 12)} difficulty={Math.min(difficulty, 12)} />
       })}
-      {' '}{attempt.zeros >= difficulty ? <b className="miner-hash-hit">{t('{zeros}: block found!', { zeros: zeroCount(attempt.zeros) })}</b>
-        : t('{n} of {difficulty} zeros, too large. Next nonce.', { n: attempt.zeros, difficulty })}
+      {' '}{meetsTarget(attempt.hash, bits) ? <b className="miner-hash-hit">{t('{zeros}: block found!', { zeros: zeroCount(attempt.zeros) })}</b>
+        : t('{n} of {difficulty} zeros, too large. Next nonce.', { n: Math.min(attempt.zeros, difficulty), difficulty })}
     </p>
   );
 }
@@ -181,7 +185,7 @@ function statusOf({ miner, isMining, winner }) {
 }
 
 // The drawer: everything about one miner, beside the race. Not modal: the race stays usable.
-export function MinerDrawer({ miner, miners, progress, difficulty, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onOpenForkLab, onClose }) {
+export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onOpenForkLab, onClose }) {
   // Freeze keeps the attempts of that moment on screen while the race goes on.
   const [frozen, setFrozen] = useState(null);
   const closeRef = useRef(null);
@@ -190,7 +194,7 @@ export function MinerDrawer({ miner, miners, progress, difficulty, isMining, win
   const racing = miners.some(m => m.name === miner.name);
   const rate = rateOf(progress);
   const stream = progress?.stream ?? [];
-  const attempts = expectedAttempts(difficulty);
+  const attempts = workOf(bits);
   const winnerNonce = winner === miner.name ? progress?.nonce : null;
   return (
     <aside className="miner-drawer" aria-labelledby="miner-drawer-title" style={{ '--miner-color': minerColor(miner) }}
@@ -229,12 +233,12 @@ export function MinerDrawer({ miner, miners, progress, difficulty, isMining, win
                 title={t('One attempt every quarter second for the whole race, until this view closes or the block is found')}>{t('Slow motion')}</button>
             </span>
           </div>
-          <p className="miner-note">{t('A block needs a hash that starts with')} <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>{t('. The first character that misses the target is red.')}</p>
+          <p className="miner-note">{t('A block needs a hash not above the target. It starts with at least')} <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>{t('. The first character that should be 0 but is not is red.')}</p>
           <AttemptStream miner={miner} stream={frozen ?? stream} difficulty={difficulty} rows={20} winnerNonce={winnerNonce} />
           <p className="miner-note">{slowMotion
             ? t('Slow motion: every attempt, one at a time. At {p0} tries per second a block takes about {p1}. It speeds up again when you close this view or the block is found.', { p0: Math.round(1000 / SLOW_MS), p1: duration(attempts / (1000 / SLOW_MS)) })
             : rate ? t('About {p0} attempts per second; the list shows up to 20 recent attempts.', { p0: count(rate) }) : t('The newest attempts appear here while it mines.')}</p>
-          {slowMotion && isMining && <SlowStep attempt={stream.at(-1)} difficulty={difficulty} />}
+          {slowMotion && isMining && <SlowStep attempt={stream.at(-1)} difficulty={difficulty} bits={bits} />}
         </section>
         <section className="miner-sec" aria-labelledby="miner-sec-best">
           <div className="miner-sec-head"><h3 id="miner-sec-best">{t('Best hash this round')}</h3></div>
@@ -262,7 +266,7 @@ export function MinerDrawer({ miner, miners, progress, difficulty, isMining, win
 
 // The popover under a race lane: share, a few attempts, the way to the drawer. `children`
 // carries what only the card knows (the name field between races).
-export function MinerPopover({ miner, miners, progress, difficulty, onShare, onOpenDetails, onClose, children }) {
+export function MinerPopover({ miner, miners, progress, difficulty, bits, onShare, onOpenDetails, onClose, children }) {
   const root = useRef(null);
   useLayoutEffect(() => {
     const opener = document.activeElement;
@@ -278,7 +282,7 @@ export function MinerPopover({ miner, miners, progress, difficulty, onShare, onO
       {children}
       {racing && <ShareSlider miner={miner} miners={miners} onShare={onShare} compact />}
       <p className="miner-note">{rate
-        ? t('{rate} attempts/s · chance {share} % · alone about {time} per block', { rate: count(rate), share: shareOf(miner, miners), time: duration(expectedAttempts(difficulty) / rate) })
+        ? t('{rate} attempts/s · chance {share} % · alone about {time} per block', { rate: count(rate), share: shareOf(miner, miners), time: duration(workOf(bits) / rate) })
         : t('chance {share} %', { share: shareOf(miner, miners) })}</p>
       {progress?.stream?.length > 0 && <AttemptStream miner={miner} stream={progress.stream} difficulty={difficulty} rows={5} />}
       <div className="miner-pop-foot">
