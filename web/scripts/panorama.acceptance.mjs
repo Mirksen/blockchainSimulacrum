@@ -358,11 +358,14 @@ export async function verifyPanorama(browser, baseURL, output) {
     await space.waitFor();
     await detailsToggle.click();
     assert.equal(await space.count(), 0);
-    await page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space');
-    await page.locator('.pending-flights [data-confirmed]').first().waitFor();
-    await page.locator('.pending-flights canvas[data-route="payment"]').first().waitFor();
-    await page.getByText('Confirmed in #2', { exact: true }).waitFor();
-    await page.locator('.pan-success').waitFor();
+    // The receipt stays for 1.5 s. Watch for all of them at once, or a slow runner misses one.
+    await Promise.all([
+      page.locator('.pending-flights [data-confirmed]').first().waitFor(),
+      page.locator('.pending-flights canvas[data-route="payment"]').first().waitFor(),
+      page.getByText('Confirmed in #2', { exact: true }).waitFor(),
+      page.locator('.pan-success').waitFor(),
+      page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space')
+    ]);
     if (await page.locator('.leaderboard-ticker-viewport').count()) {
       await page.waitForFunction(() => !document.querySelector('.pan-success') ||
         getComputedStyle(document.querySelector('.leaderboard-ticker-viewport')).opacity === '0');
