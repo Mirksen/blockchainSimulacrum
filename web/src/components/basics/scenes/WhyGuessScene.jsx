@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { locale, t } from '../../../i18n.js';
 import { shortHash } from '../../../lib/shortHash';
 import { CoachMark } from '../../workbench/CoachMark';
+import { HashText } from '../../workbench/blockParts';
 import { hint, term } from '../../../lib/hints/basics';
 import { PAGE_TEXTS } from '../../../lib/sealedPages';
 import { textHash } from '../../../lib/textHash';
@@ -60,7 +61,7 @@ function complete(state, draw) {
 }
 const finishedEvent = draw => ({ type: 'draw_finished', winner: WRITERS[draw.winner].name, rolls: draw.sequence.length });
 
-export function WhyGuessScene({ coach, onEvent, done = false }) {
+export function WhyGuessScene({ head, coach, onEvent, done = false }) {
   const [state, setState] = useState(initial);
   const report = useRef(onEvent);
   useEffect(() => { report.current = onEvent; });
@@ -111,40 +112,52 @@ export function WhyGuessScene({ coach, onEvent, done = false }) {
   // Keep the page that was just won in view until the next draw starts.
   const page = (running ?? last)?.page ?? state.page;
 
-  return (
-    <div className="basics-scene-body basics-draw">
-      <p className="basics-page-line">{t('Page {page}: {payment}', { page, payment: paymentOn(page) })}</p>
-      <ul className="basics-writers" aria-label={t('Writers')}>
-        {WRITERS.map((writer, index) => {
-          const won = !running && last?.winner === index;
-          return (
-            <li key={writer.name} className={`basics-writer${won ? ' is-winner' : ''}`} style={{ '--person': `var(--${writer.color})` }}>
-              <span className="basics-person-avatar" aria-hidden="true">{writer.name[0]}</span>
-              <span className="basics-person-name">{writer.name}{won && <span className="basics-tag"> · {t('Winner')}</span>}</span>
-              <span className="basics-writer-rolls">{t('Rolls: {n}', { n: count(current[index].rolls) })}</span>
-              <span className="basics-writer-latest">{t('Last fingerprint: {hash}', {
-                hash: <code>{current[index].latest ? shortHash(current[index].latest) : '–'}</code>
-              })}</span>
-              <span className="basics-writer-wins">{t('Wins: {n}', { n: count(state.wins[index]) })}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="basics-actions">
-        <CoachMark target="basics.draw" coach={coach}>
+  // Everyone rolls at the same pace, so the lanes fill together; only the winning roll differs.
+  const longest = shownDraw ? Math.ceil(shownDraw.sequence.length / WRITERS.length) : 1;
+
+  return <>
+    <div className="stage">
+      {head()}
+      <div className="stage-body">
+        <ul className="basics-writers" aria-label={t('Writers')}>
+          {WRITERS.map((writer, index) => {
+            const won = !running && last?.winner === index;
+            const { rolls, latest } = current[index];
+            return (
+              <li key={writer.name} className={`basics-writer${won ? ' is-winner' : ''}`} style={{ '--person': `var(--${writer.color})` }}>
+                <span className="basics-person-avatar" aria-hidden="true">{writer.name[0]}</span>
+                <span className="basics-person-name">{writer.name}{won && <span className="basics-tag"> · {t('Winner')}</span>}</span>
+                <span className="basics-lane" aria-hidden="true"><i style={{ width: `${100 * rolls / longest}%` }} /></span>
+                <span className="basics-writer-latest">{t('Last fingerprint: {hash}', {
+                  hash: <code>{latest ? <HashText hash={shortHash(latest)} zeroClass="basics-zeros" /> : '–'}</code>
+                })}</span>
+                <span className="basics-writer-rolls">{t('Rolls: {n}', { n: count(rolls) })}</span>
+                <span className="basics-writer-wins">{t('Wins: {n}', { n: count(state.wins[index]) })}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <p className={`stage-say${last && !running ? ' is-positive' : ''}`} role="status">{status}</p>
+    </div>
+    <div className="stage-cards">
+      <section className="stage-card">
+        <h3 className="basics-page-line">{t('Page {page}: {payment}', { page, payment: paymentOn(page) })}</h3>
+        <CoachMark target="basics.draw" coach={coach} className="stage-last">
           <span className="hint-wrap" {...hint('basics.draw.run')}>
             <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={Boolean(running)}
               onClick={run}>{t('Run the draw')}</button>
           </span>
         </CoachMark>
-      </div>
-      <p className={`basics-status${last && !running ? ' is-positive' : ''}`} role="status">{status}</p>
-      <p className="basics-count">{t('{postage}: {n} rolls in total', {
-        postage: <span {...term('basics.draw.postage')}>{t('Postage paid')}</span>, n: count(state.postage)
-      })}</p>
-      {last && !running && <p className="basics-quiet">{t('Winning text: {text}. Check it yourself: copy it into scene 2. Its fingerprint starts with 00.', {
-        text: <code className="basics-winning-text">{last.text}</code>
-      })}</p>}
+      </section>
+      <section className="stage-card">
+        <p className="basics-count">{t('{postage}: {n} rolls in total', {
+          postage: <span {...term('basics.draw.postage')}>{t('Postage paid')}</span>, n: <strong>{count(state.postage)}</strong>
+        })}</p>
+        {last && !running && <p>{t('Winning text: {text}. Check it yourself: copy it into scene 2. Its fingerprint starts with 00.', {
+          text: <code className="basics-winning-text">{last.text}</code>
+        })}</p>}
+      </section>
     </div>
-  );
+  </>;
 }

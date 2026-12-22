@@ -28,25 +28,19 @@ export async function verifyBasics(browser, baseURL, output) {
     await page.getByRole('heading', { level: 2, name: SCENES[0].title, exact: true }).waitFor();
     const notice = page.locator('.usage-consent');
     if (await notice.count()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
-    const status = page.locator('.basics-scene-body > .basics-status');
+    const status = page.locator('.stage > .stage-say');
     const button = name => page.getByRole('button', { name, exact: true });
 
-    const outline = button('Course outline');
+    const steps = page.locator('.basics-step');
     // Opens scene `index` from the stepper, then gives it something to show.
     const open = async index => {
-      if (page.viewportSize().width < 768) {
-        assert.equal(await outline.getAttribute('aria-expanded'), 'false');
-        assert.equal(await page.locator('.basics-step:visible').count(), 0);
-        await outline.click();
-        assert.equal(await page.locator('.basics-step-title:visible').count(), SCENES.length);
-        assert.equal(await page.locator('.basics-step-status:visible').count(), SCENES.length);
-      } else {
-        assert.equal(await outline.isVisible(), false);
-      }
+      // Every scene stays one press away; only its written title gives way on a narrow screen.
+      assert.equal(await page.locator('.basics-step:visible').count(), SCENES.length);
+      assert.equal(await page.locator('.basics-step[aria-current] .basics-step-title').isVisible(), page.viewportSize().width >= 768);
       await page.getByRole('button', { name: new RegExp(`^Scene ${index + 1}: `) }).click();
       await page.getByRole('heading', { level: 2, name: SCENES[index].title, exact: true }).waitFor();
-      assert.equal(await page.locator('.basics-kicker').innerText(), `Basics · Scene ${index + 1} of ${SCENES.length}`);
-      await page.waitForFunction(() => document.activeElement?.matches('.basics-header h2'));
+      assert.equal(await steps.nth(index).getAttribute('aria-current'), 'step');
+      await page.waitForFunction(() => document.activeElement?.matches('.stage-head h2'));
       switch (SCENES[index].id) {
         case 'copy-problem':
           await button('Send photo to Bob').click();
@@ -69,7 +63,7 @@ export async function verifyBasics(browser, baseURL, output) {
           // "Learner" hashes to 0…: luck, named as such and not counted as the find. Typing is no roll.
           await page.getByLabel('Your text', { exact: true }).fill('Learner');
           await status.filter({ hasText: 'Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.' }).waitFor();
-          assert.equal(await page.locator('.basics-guess-output .basics-count').innerText(), 'Rolls: 0 · 16 on average');
+          assert.equal(await page.locator('.basics-guess .basics-count').innerText(), 'Rolls: 0 · 16 on average');
           assert.equal(await page.getByRole('img', { name: 'Die shows 0', exact: true }).count(), 1);
           assert.equal(await page.getByRole('region', { name: 'Your first proof' }).count(), 0, 'A lucky first roll is no proof');
           break;
@@ -80,16 +74,11 @@ export async function verifyBasics(browser, baseURL, output) {
           break;
         case 'sealed-pages':
           await page.getByLabel('Page 1 text', { exact: true }).fill('Alice pays Bob 1000');
-          assert.deepEqual(await page.locator('.seal-strip li').evaluateAll(items => items.map(item => item.dataset.state)),
-            ['broken', 'built-on-broken', 'built-on-broken']);
-          for (const view of ['Layers', 'Prints', 'Blocks']) {
-            await button(view).click();
-            assert.equal(await page.locator('.seal-strip').getAttribute('data-view'), view);
-            if (view !== 'Prints') await page.locator('.seal-model img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
-          }
+          assert.deepEqual(await page.locator('.seal-chain .stage-trace > li').evaluateAll(items => items.map(item => item.dataset.state)),
+            ['broken', 'dependent', 'dependent']);
           await status.filter({ hasText: 'Page 1 no longer fits its seal, and every page after it builds on it.' }).waitFor();
-          assert.deepEqual(await page.locator('.basics-page-status').allInnerTexts(),
-            ['Seal no longer fits', 'Own seal fits, but an earlier page is broken', 'Own seal fits, but an earlier page is broken']);
+          assert.deepEqual(await page.locator('.seal-chain .stage-caption').allTextContents(),
+            ['Page 1: Seal no longer fits', 'Page 2: Earlier page broken', 'Page 3: Earlier page broken']);
           break;
         default: throw new Error(`No preparation for ${SCENES[index].id}`);
       }
@@ -110,18 +99,18 @@ export async function verifyBasics(browser, baseURL, output) {
           await step.press('Home');
           await step.press('ArrowRight');
           await page.locator('.seal-difference').waitFor();
-          assert.deepEqual(await page.locator('.seal-strip code').allTextContents(),
-            await page.locator('.basics-page .basics-seal:last-child code').allTextContents());
+          const drawn = await page.locator('.seal-chain .stage-trace > li').evaluateAll(items => items.map(item => item.dataset.seal));
+          assert.deepEqual(drawn, await page.locator('.basics-page').evaluateAll(cards => cards.map(card => card.querySelectorAll('.basics-seal code')[2].title)));
           await button('Show result').click();
-          await button('2 zeros').click();
-          assert.equal(await page.getByLabel('Guessing', { exact: true }).inputValue(), '0');
+          await page.getByRole('region', { name: 'Repair work' }).getByRole('button', { name: '2 zeros' }).click();
+          assert.equal(await page.getByRole('radio', { name: 'off', exact: true }).isChecked(), true, 'Comparing leaves the notebook alone');
         }
         if (SCENES[index].id === 'change-fingerprint' && width === 1440) {
           // The next roll is "Learner 1", which does not start with 0.
           await button('Roll').click();
           assert.equal(await page.getByLabel('Your text', { exact: true }).inputValue(), 'Learner 1');
           await status.filter({ hasText: `Starts with “${sha('Learner 1')[0]}”, not “0”. Roll again.` }).waitFor();
-          assert.equal(await page.locator('.basics-guess-output .basics-count').innerText(), 'Rolls: 1 · 16 on average');
+          assert.equal(await page.locator('.basics-guess .basics-count').innerText(), 'Rolls: 1 · 16 on average');
         }
       }
     }
@@ -175,12 +164,11 @@ export async function verifyBasics(browser, baseURL, output) {
     await page.getByRole('heading', { level: 2, name: SCENES[0].title, exact: true }).waitFor();
     const words = await page.locator('.basics-step').evaluateAll(steps => steps.map(step => step.getAttribute('aria-label')));
     assert.deepEqual(words, SCENES.map((scene, index) => `Scene ${index + 1}: ${scene.title}, ${index === 0 ? 'now' : HASH_SKIPS.includes(scene.id) ? 'skipped' : 'later'}`));
-    assert.deepEqual(await page.locator('.basics-step.is-skipped .basics-step-status').allTextContents(), ['skipped', 'skipped']);
+    assert.equal(await page.locator('.basics-step.is-skipped').count(), HASH_SKIPS.length);
     const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
     assert.deepEqual([progress.completed, progress.skipped], [[], HASH_SKIPS]);
     assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-start')), 'hash');
     await page.evaluate(() => scrollTo(0, 0));
-    await outline.click();
     await page.screenshot({ path: join(output, 'basics-skipped-light-390.png'), fullPage: true });
     await button('Send photo to Bob').click();
     await button('Send coin to Bob').click();
@@ -194,24 +182,14 @@ export async function verifyBasics(browser, baseURL, output) {
     await next.waitFor();
     assert.equal(await page.locator('.basics-step[aria-current="step"]').getAttribute('aria-label'),
       `Scene 4: ${SCENES[3].title}, now`);
-    await page.waitForFunction(() => document.activeElement?.matches('.basics-header h2'));
+    await page.waitForFunction(() => document.activeElement?.matches('.stage-head h2'));
     await page.screenshot({ path: join(output, 'basics-continue-after-skip-390.png'), fullPage: true });
 
     // Selecting the displayed lesson by keyboard returns focus even when its id stays the same.
-    await outline.press('Enter');
     await page.getByRole('button', { name: /^Scene 4: / }).press('Enter');
-    assert.equal(await outline.getAttribute('aria-expanded'), 'false');
     assert.ok(await next.evaluate(element => element === document.activeElement));
 
-    // Escape dismisses the list without changing the scene.
-    await outline.click();
-    await page.getByRole('button', { name: /^Scene 2: / }).press('Escape');
-    assert.equal(await outline.getAttribute('aria-expanded'), 'false');
-    assert.ok(await outline.evaluate(element => element === document.activeElement));
-    assert.ok(await next.isVisible());
-
     // A skipped scene stays open to do later.
-    await outline.click();
     await page.getByRole('button', { name: /^Scene 2: / }).click();
     await page.getByRole('heading', { level: 2, name: SCENES[1].title, exact: true }).waitFor();
     assert.deepEqual(errors, []);

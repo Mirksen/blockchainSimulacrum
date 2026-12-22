@@ -32,7 +32,6 @@ export async function verifyLearningLinks(browser, baseURL, output) {
       const captured = name => events.filter(e => e.event === name).map(e => e.properties);
       assert.equal(captured('lesson_link_opened')[0].lesson, 'confirmations');
       await direct('start');
-      await page.getByText('Try a question', { exact: true }).click();
       const practiced = received(e => e.event === 'practice_completed');
       await page.getByRole('link', { name: 'Can I spend the same coin twice?' }).click();
       for (const action of ['Send photo to Bob', 'Send coin to Bob', 'Send same coin to Carol']) await button(action).click();

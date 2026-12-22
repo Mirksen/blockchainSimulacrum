@@ -12,6 +12,7 @@ import { hint, term } from '../lib/hints/pool';
 import { MinerProfile } from './MinerProfile';
 import { RoundHistory } from './RoundHistory';
 import SealDisc from './SealDisc';
+import { StageHead } from './Stage';
 import './PoolPanel.css';
 
 // How long one search runs before the panel asks the pool again whether its round is still in the window.
@@ -55,16 +56,20 @@ function BoardName({ name, onOpenProfile }) {
   }}>{name}</a>;
 }
 
+// The record on the stage: its seal, its miner and the full hash. The place stays reserved until the board is there.
 function AllTimeRecord({ row, onOpenProfile }) {
+  if (!row) return <div className="pool-panel-record" aria-hidden="true"><span className="pool-panel-record-seal is-empty" /></div>;
   return <section className="pool-panel-record" aria-labelledby="pool-panel-record-title">
     <SealDisc hash={row.bestHash} className="pool-panel-record-seal" />
-    <h3 id="pool-panel-record-title" {...term('pool.rank-all-time')}>{t('Rank #1 of all time')}</h3>
-    <p className="pool-panel-record-name"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></p>
-    <p className="pool-panel-record-zeros" {...term('pool.zeros')}>
-      {row.bestZeros === 1 ? t('{n} leading zero', { n: <strong>1</strong> })
-        : t('{n} leading zeros', { n: <strong>{row.bestZeros}</strong> })}
-    </p>
-    <BoardHash hash={row.bestHash} full />
+    <div className="pool-panel-record-facts">
+      <h3 id="pool-panel-record-title"><span {...term('pool.rank-all-time')}>{t('Rank #1 of all time')}</span></h3>
+      <p className="pool-panel-record-name"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></p>
+      <p className="pool-panel-record-zeros"><span {...term('pool.zeros')}>
+        {row.bestZeros === 1 ? t('{n} leading zero', { n: <strong>1</strong> })
+          : t('{n} leading zeros', { n: <strong>{row.bestZeros}</strong> })}
+      </span></p>
+      <BoardHash hash={row.bestHash} full />
+    </div>
   </section>;
 }
 
@@ -93,8 +98,12 @@ function BoardMetric({ className, label, hintKey, children }) {
   </td>;
 }
 
-function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
-  return <div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-labelledby={id}>
+// A board opens with its first ten rows.
+const FIRST_ROWS = 10;
+function BoardTable({ id, rows, ownName, open, onToggle, onOpenProfile }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, FIRST_ROWS);
+  return <><div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-labelledby={id}>
     <table role="table">
       <thead role="rowgroup"><tr role="row">
         <th role="columnheader" scope="col" {...term('pool.rank')}>{t('Rank')}</th>
@@ -105,11 +114,11 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
         <th role="columnheader" scope="col" {...term('pool.blocks')}>{t('Blocks')}</th>
         <th role="columnheader" scope="col"><span className="pool-panel-sr">{t('Check')}</span></th>
       </tr></thead>
-      <tbody role="rowgroup">{rows.map((row, index) => {
+      <tbody role="rowgroup">{shown.map((row, index) => {
         const key = `${id}:${row.name}-${row.bestHash}`;
         const isOpen = open === key;
         return <Fragment key={key}>
-          <tr className="pool-panel-entry" role="row">
+          <tr className="pool-panel-entry" role="row" data-own={row.name === ownName || undefined}>
             <td className="pool-panel-cell-rank" role="cell">{index + 1}</td>
             <td className="pool-panel-cell-name" role="cell"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></td>
             <BoardMetric className="pool-panel-cell-hash" label={t('Best hash')} hintKey="pool.best-hash"><BoardHash hash={row.bestHash} /></BoardMetric>
@@ -125,12 +134,14 @@ function BoardTable({ id, rows, open, onToggle, onOpenProfile }) {
         </Fragment>;
       })}</tbody>
     </table>
-  </div>;
+  </div>
+  {!all && rows.length > FIRST_ROWS && <button type="button" className="btn btn-default pool-panel-more" {...hint('pool.more')}
+    onClick={() => setAll(true)}>{t('Show all {n}', { n: rows.length })}</button>}</>;
 }
 
 // `profile` is the miner name whose profile replaces the two lists (from the URL, `#/pool/<name>`);
 // a name on the board calls onOpenProfile, the profile's back link onCloseProfile.
-export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
+export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
   profile = null, onOpenProfile, onCloseProfile }) {
   const [triedJoin, setTriedJoin] = useState(false);
   const [phase, setPhase] = useState('idle');
@@ -299,81 +310,94 @@ export function PoolPanel({ name, onNameChange, onClose, onAccepted, refreshKey 
   if (phase === 'error' && miningError) status = t('{error} Mining stopped. Start mining to try again.', { error: miningErrorMessage(miningError) });
 
   const recent = board.recent;
-  return <section className="pool-panel" aria-labelledby="pool-panel-title">
-    <header className="pool-panel-header">
-      <div><h2 id="pool-panel-title">{t('Leaderboard')}</h2>
-        <p>{t('The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. The number of blocks does not count. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin. Select Verify to check a result in your browser.')}</p></div>
-      <button className="btn btn-transparent" {...hint('pool.back')} onClick={() => { if (run.current) stop(); onClose(); }}>{t('Back to Panorama')}</button>
-    </header>
-
-    {profile !== null && <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey} onBack={onCloseProfile} />}
-    {profile === null && <>
-    {nameValid && <p className="pool-panel-personal"><a href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
-      if (!onOpenProfile || !plainClick(event)) return;
-      event.preventDefault(); onOpenProfile(name);
-    }}>{t('Your personal bests · {name}', { name })}</a></p>}
-    {board.state === 'ready' && board.allTime.length > 0 &&
-      <AllTimeRecord row={board.allTime[0]} onOpenProfile={onOpenProfile} />}
-    <section className="pool-panel-board" aria-labelledby="pool-panel-round-title">
-      <h3 id="pool-panel-round-title" {...term('pool.recent')}>{t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW })}{recent ? <> {t('· #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
-        {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>
-      {board.state === 'loading' && <p className="pool-panel-help">{t('Loading the leaderboard…')}</p>}
-      {board.state === 'unavailable' && <p className="pool-panel-board-note">{unavailable}</p>}
-      {board.state === 'ready' && (!recent || recent.rows.length === 0) &&
-        <p className="pool-panel-help">{t('No entries in this window yet. Mine a block to take first place.')}</p>}
-      {board.state === 'ready' && recent?.rows.length > 0 &&
-        <BoardTable id="pool-panel-round-title" rows={recent.rows} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
-    </section>
-
-    <section className="pool-panel-board" aria-labelledby="pool-panel-board-title">
-      <h3 id="pool-panel-board-title" {...term('pool.all-time')}>{t('All time · top 20')}</h3>
-      {board.state === 'ready' && board.allTime.length === 0 && <p className="pool-panel-help">{t('No blocks yet.')}</p>}
-      {board.state === 'ready' && board.allTime.length > 0 &&
-        <BoardTable id="pool-panel-board-title" rows={board.allTime} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
-      <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
-        {t('Genesis {hash}, points to Bitcoin block {height}.',
-          { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}
-        {GENESIS.status === 'bridge' && t(' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.')}</p>
-    </section>
-    <RoundHistory refreshKey={refreshKey + stats.accepted} />
-    </>}
-
-    <h3 className="pool-panel-mine-title" {...term('pool.mine-title')}>{t('Keep mining for a better hash')}</h3>
-    <p className="pool-panel-help">{t('Blocks you find in Panorama are sent here automatically. On this page your browser searches for smaller hashes until you stop. After each accepted block, it looks for one more leading zero.')}</p>
-
-    <div className="pool-panel-join">
-      <div className="pool-panel-name" {...hint('pool.name')}>
-        <label htmlFor="pool-panel-name">{t('Name on the leaderboard')}</label>
-        <input id="pool-panel-name" value={name} maxLength={20} autoComplete="nickname" spellCheck={false} disabled={joined}
-          onChange={event => onNameChange(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') join(); }}
-          aria-invalid={showNameError || nameRefused}
-          aria-describedby={showNameError || nameRefused ? 'pool-panel-name-error' : 'pool-panel-name-help'} />
-        {showNameError || nameRefused
-          ? <p id="pool-panel-name-error" className="pool-panel-error" role="alert">{nameRefused ? t('This name is not available. Please choose another.') : nameHint}</p>
-          : <p id="pool-panel-name-help" className="pool-panel-help">{nameHint} {t('Your name appears on every block you submit. Anyone using the same name shares your ranking.')}</p>}
+  const ready = board.state === 'ready';
+  const ownRank = nameValid ? board.allTime.findIndex(row => row.name === name) + 1 : 0;
+  // The mining card sits under the board and your own profile, and stays while this page mines.
+  const mining = (profile === null || profile === name || joined) && <section className="stage-card pool-panel-mine" aria-labelledby="pool-panel-mine-title">
+    <div className="pool-panel-mine-act">
+      <h3 id="pool-panel-mine-title"><span {...term('pool.mine-title')}>{t('Keep mining for a better hash')}</span></h3>
+      <div className="pool-panel-join">
+        <div className="pool-panel-name" {...hint('pool.name')}>
+          <label className="stage-label" htmlFor="pool-panel-name">{t('Name on the leaderboard')}</label>
+          <input id="pool-panel-name" value={name} maxLength={20} autoComplete="nickname" spellCheck={false} disabled={joined}
+            onChange={event => onNameChange(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') join(); }}
+            aria-invalid={showNameError || nameRefused}
+            aria-describedby={showNameError || nameRefused ? 'pool-panel-name-error' : 'pool-panel-name-help'} />
+        </div>
+        {joined ? <button className="btn btn-negative" {...hint('pool.stop')} onClick={stop}>{t('Stop')}</button>
+          : <button className="btn btn-emphasized" {...hint('pool.join')} onClick={join}>{t('Start mining')}</button>}
       </div>
-      {joined ? <button className="btn btn-negative" {...hint('pool.stop')} onClick={stop}>{t('Stop')}</button>
-        : <button className="btn btn-emphasized" {...hint('pool.join')} onClick={join}>{t('Start mining')}</button>}
+      {showNameError || nameRefused
+        ? <p id="pool-panel-name-error" className="pool-panel-error" role="alert">{nameRefused ? t('This name is not available. Please choose another.') : nameHint}</p>
+        : <p id="pool-panel-name-help" className="pool-panel-help">{nameHint} {t('Your name appears on every block you submit. Anyone using the same name shares your ranking.')}</p>}
+    </div>
+    <div className="pool-panel-mine-run">
+      <p className={`pool-panel-status${phase === 'unavailable' || phase === 'error' ? ' pool-panel-status-problem' : ''}`} role="status">{status}</p>
+      <dl className="pool-panel-stats">
+        <div><dt><span {...term('pool.round')}>{t('Round')}</span></dt><dd>{round ? <a href={blockLink(round.height)} target="_blank" rel="noreferrer"
+          {...hint('pool.bitcoin-block', round.height)}>#{round.height}</a> : '—'}</dd></div>
+        <div><dt><span {...term('pool.attempts')}>{t('Attempts this round')}</span></dt><dd>{formatNumber(stats.attempts)}</dd></div>
+        <div><dt><span {...term('pool.rate')}>{t('Hashes per second')}</span></dt><dd>{formatNumber(stats.rate)}</dd></div>
+        <div><dt><span {...term('pool.accepted')}>{t('Accepted blocks')}</span></dt><dd>{formatNumber(stats.accepted)}</dd></div>
+        <div><dt><span {...term('pool.best')}>{t('Your best this round')}</span></dt><dd>{stats.bestHash
+          ? `${leadingZeros(stats.bestHash)} · ${formatFindDifficulty(proofScore(stats.bestHash))}` : '—'}</dd></div>
+      </dl>
+      <p className="pool-panel-help">{t('Blocks you find in Panorama are sent here automatically. On this page your browser searches for smaller hashes until you stop. After each accepted block, it looks for one more leading zero.')}</p>
+    </div>
+  </section>;
+
+  if (profile !== null) return <section className="pool-panel stage-view" aria-labelledby="miner-profile-title">
+    <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey} onBack={onCloseProfile} />
+    {mining}
+  </section>;
+
+  return <section className="pool-panel stage-view" aria-labelledby="pool-panel-title">
+    <div className="stage">
+      <StageHead id="pool-panel-title" title={t('Leaderboard')}
+        lead={t('The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin.')} />
+      <div className="stage-body"><AllTimeRecord row={ready ? board.allTime[0] : null} onOpenProfile={onOpenProfile} /></div>
+      {nameValid && <p className="pool-panel-personal"><a className="btn btn-default" href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
+        if (!onOpenProfile || !plainClick(event)) return;
+        event.preventDefault(); onOpenProfile(name);
+      }}>{t('Your personal bests · {name}', { name })}</a>{ownRank > 0 && <span className="stage-pill">{t('Rank #')}{ownRank}</span>}</p>}
     </div>
 
-    <p className={`pool-panel-status${phase === 'unavailable' || phase === 'error' ? ' pool-panel-status-problem' : ''}`} role="status">{status}</p>
+    {mining}
 
-    <dl className="pool-panel-stats">
-      <div><dt {...term('pool.round')}>{t('Round')}</dt><dd>{round ? <a href={blockLink(round.height)} target="_blank" rel="noreferrer"
-        {...hint('pool.bitcoin-block', round.height)}>#{round.height}</a> : '—'}</dd></div>
-      <div><dt {...term('pool.attempts')}>{t('Attempts this round')}</dt><dd>{formatNumber(stats.attempts)}</dd></div>
-      <div><dt {...term('pool.rate')}>{t('Hashes per second')}</dt><dd>{formatNumber(stats.rate)}</dd></div>
-      <div><dt {...term('pool.accepted')}>{t('Accepted blocks')}</dt><dd>{formatNumber(stats.accepted)}</dd></div>
-      <div><dt {...term('pool.best')}>{t('Your best this round')}</dt><dd>{stats.bestHash
-        ? `${leadingZeros(stats.bestHash)} · ${formatFindDifficulty(proofScore(stats.bestHash))}` : '—'}</dd></div>
-    </dl>
+    <div className="stage-cards pool-panel-boards">
+      <section className="stage-card pool-panel-board" aria-labelledby="pool-panel-round-title">
+        <h3 id="pool-panel-round-title"><span {...term('pool.recent')}>{t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW })}</span>{recent ? <> {t('· #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
+          {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>
+        {board.state === 'loading' && <p>{t('Loading the leaderboard…')}</p>}
+        {board.state === 'unavailable' && <p className="pool-panel-board-note">{unavailable}</p>}
+        {ready && (!recent || recent.rows.length === 0) &&
+          <p>{t('No entries in this window yet. Mine a block to take first place.')}</p>}
+        {ready && recent?.rows.length > 0 &&
+          <BoardTable id="pool-panel-round-title" rows={recent.rows} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
+      </section>
 
-    <ul className="pool-panel-explainer">
-      <li>{t('Your name goes into the first transaction (coinbase) of every block you mine, with a fingerprint of {fields}. In Panorama, blocks of all simulated miners count for you, because your browser did the work.',
-        { fields: <code>{t('genesis | round | your name')}</code> })}</li>
-      <li>{t('The genesis hash is the fingerprint of the simulator’s first block. It ties your work to this site. The round is a recent real Bitcoin block. Nobody knows its hash in advance, and it counts only while it is one of the last {n} (about a day). So nobody can stockpile blocks.', { n: ROUND_WINDOW })}</li>
-      <li>{t('Most leading zeros wins. With equal zeros, the smaller hash is ahead.')}</li>
-      <li>{t('The server checks every block again, and Verify does the same in your browser. The board stores your name, the block and the time. The name is generated unless you choose one. There is no account.')}</li>
-    </ul>
+      <section className="stage-card pool-panel-board" aria-labelledby="pool-panel-board-title">
+        <h3 id="pool-panel-board-title"><span {...term('pool.all-time')}>{t('All time · top 20')}</span></h3>
+        {ready && board.allTime.length === 0 && <p>{t('No blocks yet.')}</p>}
+        {ready && board.allTime.length > 0 &&
+          <BoardTable id="pool-panel-board-title" rows={board.allTime} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
+        <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
+          {t('Genesis {hash}, points to Bitcoin block {height}.',
+            { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}
+          {GENESIS.status === 'bridge' && t(' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.')}</p>
+      </section>
+      <RoundHistory refreshKey={refreshKey + stats.accepted} />
+    </div>
+
+    <details className="stage-notes pool-panel-explainer">
+      <summary {...hint('pool.rules')}>{t('How the leaderboard counts')}</summary>
+      <ul>
+        <li>{t('Most leading zeros wins. With equal zeros, the smaller hash is ahead.')} {t('The number of blocks does not count.')}</li>
+        <li>{t('Your name goes into the first transaction (coinbase) of every block you mine, with a fingerprint of {fields}. In Panorama, blocks of all simulated miners count for you, because your browser did the work.',
+          { fields: <code>{t('genesis | round | your name')}</code> })}</li>
+        <li>{t('The genesis hash is the fingerprint of the simulator’s first block. It ties your work to this site. The round is a recent real Bitcoin block. Nobody knows its hash in advance, and it counts only while it is one of the last {n} (about a day). So nobody can stockpile blocks.', { n: ROUND_WINDOW })}</li>
+        <li>{t('The server checks every block again, and Verify does the same in your browser. The board stores your name, the block and the time. The name is generated unless you choose one. There is no account.')}</li>
+      </ul>
+    </details>
   </section>;
 }

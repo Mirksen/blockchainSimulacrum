@@ -76,16 +76,18 @@ describe('PageChallenge', () => {
   it('keeps the stored prints through the edit and breaks only the stale link during repair', () => {
     render(<PageChallenge />);
     const sheets = within(screen.getByRole('list', { name: 'Notebook pages' })).getAllByRole('listitem');
-    const value = (sheet, label) => within(sheet).getByText(label).nextElementSibling.querySelector('code').title;
+    const value = (sheet, label) => within(sheet).getByText(label).closest('dt').nextElementSibling.querySelector('code').title;
     const seals = () => sheets.map(sheet => {
       const stored = value(sheet, 'Stored seal');
       expect(stored).toMatch(/^00[0-9a-f]{62}$/);
-      expect(within(sheet).getByRole('img').getAttribute('aria-label')).toContain(stored.slice(0, 8));
       return stored;
     });
+    // The blocks on the stage carry the same stored seals.
+    const stage = () => within(screen.getByRole('region', { name: 'Page seals' })).getAllByRole('listitem');
     const links = () => [value(sheets[1], 'From page 1'), value(sheets[2], 'From page 2')];
     const initial = seals();
     expect(new Set(initial).size).toBe(3);
+    expect(stage().map(block => block.dataset.seal)).toEqual(initial);
     expect(links()).toEqual(initial.slice(0, 2));
     fireEvent.click(choice('Page 2'));
     expect(screen.queryByText('With the edit')).toBeNull();
@@ -99,7 +101,7 @@ describe('PageChallenge', () => {
     expect(value(sheets[1], 'With the edit')).not.toBe(initial[1]);
     expect(sheets.map(sheet => sheet.dataset.check)).toEqual(['fits', 'broken', 'built-on-broken']);
     expect(within(sheets[2]).getByText(/Its own seal still fits/)).toBeTruthy();
-    expect(sheets[2].querySelector('.challenge-link.is-stale')).toBeNull();
+    expect(stage()[2].querySelector('.stage-link[data-broken="true"]')).toBeNull();
 
     fireEvent.click(button('Reseal page 2'));
     const middle = seals()[1];
@@ -109,7 +111,7 @@ describe('PageChallenge', () => {
     expect(links()).toEqual(initial.slice(0, 2));
     expect(sheets.map(sheet => sheet.dataset.check)).toEqual(['fits', 'fits', 'broken']);
     expect(within(sheets[2]).getByText('This page still points to the old seal on page 2.')).toBeTruthy();
-    expect(sheets[2].querySelector('.challenge-link.is-stale')).toBeTruthy();
+    expect(stage()[2].querySelector('.stage-link[data-broken="true"]')).toBeTruthy();
 
     fireEvent.click(button('Relink and reseal page 3'));
     expect(seals().slice(0, 2)).toEqual([initial[0], middle]);
@@ -117,7 +119,7 @@ describe('PageChallenge', () => {
     expect(value(sheets[2], 'Replaced')).toBe(initial[2]);
     expect(links()).toEqual([initial[0], middle]);
     expect(sheets.every(sheet => sheet.dataset.check === 'fits')).toBe(true);
-    expect(sheets[2].querySelector('.challenge-link.is-stale')).toBeNull();
+    expect(stage()[2].querySelector('.stage-link[data-broken="true"]')).toBeNull();
 
     fireEvent.click(button('Try again'));
     expect(seals()).toEqual(initial);

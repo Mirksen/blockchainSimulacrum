@@ -3,7 +3,7 @@ import { t } from '../../i18n.js';
 import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, reduce, textOf } from '../../lib/missions';
 import { telemetry } from '../../lib/telemetry';
 import { hint } from '../../lib/hints/basics';
-import { LessonLink } from '../LessonLink';
+import { ResetButton, StageHead } from '../Stage';
 import { CopyProblemScene } from './scenes/CopyProblemScene';
 import { FingerprintScene } from './scenes/FingerprintScene';
 import { OneLetterScene } from './scenes/OneLetterScene';
@@ -20,7 +20,8 @@ import './Basics.css';
 // Bridge, whose Continue leaves the course (onContinue).
 //
 // Props: progress (mission progress), tone ('plain' | 'technical'), coach (for CoachMark),
-// onLessonEvent(event) (optional), onContinue(), onClose() ("Back to Panorama").
+// onLessonEvent(event) (optional), onContinue().
+// Each scene draws its own stage and cards; it places the shared title with `head(pill)`.
 
 const BRIDGE = 'bridge';
 const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
@@ -53,7 +54,7 @@ function SceneView({ id, onEvent, ...sceneProps }) {
     case 'change-fingerprint': return <GuessScene {...props} />;
     case 'why-guess': return <WhyGuessScene {...props} />;
     case 'sealed-pages': return <SealedPagesScene {...props} />;
-    default: return <Bridge />;
+    default: return <Bridge head={sceneProps.head} />;
   }
 }
 
@@ -85,13 +86,10 @@ function firstShown(progress, scenes) {
   return active?.view === 'basics' ? active.id : scenes[0].id;
 }
 
-export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue, onClose }) {
+export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue }) {
   const scenes = SCENES;
   const current = progress ?? initialProgress();
   const headingId = useId();
-  const outlineId = useId();
-  const outlineButton = useRef(null);
-  const [outlineOpen, setOutlineOpen] = useState(false);
   const [initial, setInitial] = useState(() => firstShown(current, SCENES));
   const shown = scene ?? initial;
   const step = activeStep(current);
@@ -120,19 +118,11 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
   }, [shown]);
 
   function open(id) {
-    setOutlineOpen(false);
     if (id === shown) { heading.current?.focus(); return; }
     navigated.current = true;
     if (onSceneChange) onSceneChange(id);
     else setInitial(id);
   }
-  function dismissOutline(event) {
-    if (event.key === 'Escape' && outlineOpen && outlineButton.current?.offsetWidth) {
-      setOutlineOpen(false);
-      outlineButton.current.focus();
-    }
-  }
-
   function next() {
     const scene = SCENES.slice(index + 1).find(candidate => !onLessonEvent || missionStatus(current, candidate.id) !== 'skipped');
     open(scene?.id ?? BRIDGE);
@@ -154,19 +144,16 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
     previous.current = { shown, done };
   }, [shown, done]);
 
+  const head = pill => <StageHead id={headingId} headingRef={heading} pill={pill || null}
+    title={mission ? textOf(mission.title, tone) : t('Your words, Bitcoin\'s words')}
+    lead={mission && LEDES[mission.id](tone === 'technical')} link={{ view: 'basics', id: shown }}>
+    {mission && <ResetButton label={t('Reset scene')} {...hint('basics.reset')} onClick={reset} />}
+  </StageHead>;
+
   return (
-    <section className="basics" aria-labelledby={headingId}>
-      <nav className="basics-stepper" aria-label={t('Basics scenes')} onKeyDown={dismissOutline}>
-        <button type="button" ref={outlineButton} className="basics-outline-toggle"
-          aria-expanded={outlineOpen} aria-controls={outlineId} {...hint('basics.outline')}
-          onClick={() => setOutlineOpen(value => !value)}>
-          {t('Course outline')}
-          <span className="basics-outline-track" aria-hidden="true">
-            {SCENES.map(item => <span key={item.id} className={item.id === shown ? 'is-current' : undefined} />)}
-          </span>
-          <span aria-hidden="true">{outlineOpen ? '−' : '+'}</span>
-        </button>
-        <ol id={outlineId}>
+    <section className="basics stage-view" aria-labelledby={headingId}>
+      <nav className="basics-stepper" aria-label={t('Basics scenes')}>
+        <ol>
           {scenes.map((scene, at) => {
             const status = missionStatus(current, scene.id);
             const word = STATUS_WORD[status]();
@@ -176,10 +163,8 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
                 <button type="button" className={`basics-step is-${STATUS_CLASS[status]}`} aria-current={scene.id === shown ? 'step' : undefined}
                   aria-label={t('Scene {n}: {title}, {word}', { n: at + 1, title, word })}
                   {...hint('basics.scene', at + 1, title, word)} onClick={() => open(scene.id)}>
-                  <span className="basics-step-number" aria-hidden="true">{at + 1}</span>
-                  <span className="basics-visually-hidden">{t('Scene {n}:', { n: at + 1 })} </span>
+                  <span className="basics-step-number" aria-hidden="true">{status === 'done' ? '✓' : at + 1}</span>
                   <span className="basics-step-title">{title}</span>
-                  <span className="basics-step-status">{word}</span>
                 </button>
               </li>
             );
@@ -187,41 +172,23 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
         </ol>
       </nav>
 
-      <header className="basics-header">
-        <div>
-          <p className="basics-kicker">{mission
-            ? t('Basics · Scene {n} of {total}', { n: index + 1, total: scenes.length })
-            : t('Basics · The end')}</p>
-          <h2 id={headingId} ref={heading} tabIndex={-1}>{mission ? textOf(mission.title, tone) : t('Your words, Bitcoin\'s words')}</h2>
-          {mission && <p className="basics-lede">{LEDES[mission.id](tone === 'technical')}</p>}
-        </div>
-        <div className="basics-header-actions">
-          <LessonLink key={shown} view="basics" id={shown} />
-          {mission && <button type="button" className="btn btn-transparent" {...hint('basics.reset')} onClick={reset}>{t('Reset scene')}</button>}
-          <button type="button" className="btn btn-transparent" {...hint('basics.back')} onClick={() => onClose?.()}>{t('Back to Panorama')}</button>
-        </div>
-      </header>
-
-      <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach}
+      <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach} head={head}
         comparisons={visible && current.data?.seen?.length} onEvent={visible ? onLessonEvent : undefined} done={done} />
 
-      {mission && current.review === mission.id && <p className="basics-status" role="status">{t('One question left. Answer it under Missions to finish this scene.')}</p>}
+      {mission && current.review === mission.id && <p className="stage-say" role="status">{t('One question left. Answer it under Missions to finish this scene.')}</p>}
 
-      {mission?.id === 'sealed-pages' && <p><a className="btn btn-transparent" href="#/page-challenge">{t('Try a fresh chain: predict which seals need replacing')}</a></p>}
-
-      {mission && !done && !onLessonEvent && <div className="basics-actions">
-        <button type="button" className="btn btn-transparent" {...hint('basics.continue')} onClick={next}>
-          {index === SCENES.length - 1 ? t('See the recap') : t('Next scene')}
-        </button>
-      </div>}
-      {mission && done && <section ref={result} className="basics-result" aria-labelledby={`${headingId}-result`}>
+      {mission && done && <section ref={result} className="stage-card basics-result" aria-labelledby={`${headingId}-result`}>
         <h3 id={`${headingId}-result`}>{t('What you learned')}</h3>
         <p>{textOf(mission.result, tone)}</p>
         <button type="button" className="btn btn-emphasized" {...hint('basics.continue')} onClick={next}>{t('Continue')}</button>
       </section>}
-      {!mission && <div className="basics-actions basics-bridge-actions">
-        <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>{t('Continue')}</button>
-      </div>}
+      <div className="basics-foot">
+        {mission?.id === 'sealed-pages' && <a className="btn btn-default" href="#/page-challenge">{t('Try a fresh chain: predict which seals need replacing')}</a>}
+        {mission && !done && !onLessonEvent && <button type="button" className="btn btn-default" {...hint('basics.continue')} onClick={next}>
+          {index === SCENES.length - 1 ? t('See the recap') : t('Next scene')}
+        </button>}
+        {!mission && <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>{t('Continue')}</button>}
+      </div>
     </section>
   );
 }

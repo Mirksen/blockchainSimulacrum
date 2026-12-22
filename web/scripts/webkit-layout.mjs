@@ -97,15 +97,11 @@ const firstVisit = async (context, label) => {
   assert.equal(boxes.length, 3, `${label}: three answers`);
   for (let i = 0; i < boxes.length; i++) {
     assert.ok(boxes[i][0] >= 0 && boxes[i][1] <= width, `${label}: answer ${i + 1} inside the screen: ${JSON.stringify(boxes)}`);
-    if (i) assert.ok(boxes[i][2] >= boxes[i - 1][3], `${label}: answer ${i + 1} below answer ${i}: ${JSON.stringify(boxes)}`);
+    if (i) assert.ok(boxes[i][2] >= boxes[i - 1][3] || boxes[i][0] >= boxes[i - 1][1], `${label}: answer ${i + 1} clear of answer ${i}: ${JSON.stringify(boxes)}`);
   }
   await question.getByRole('button', { name: /^I know what a hash is/ }).click();
   await page.getByRole('heading', { level: 2, name: 'The copy problem', exact: true }).waitFor();
   await fits('Basics scene 1');
-  if (width < 768) {
-    await page.getByRole('button', { name: 'Course outline' }).click();
-    await fits('expanded Basics outline');
-  }
   await page.getByRole('button', { name: /^Scene 6: / }).click();
   await page.getByRole('heading', { level: 2, name: 'Sealed pages', exact: true }).waitFor();
   await fits('Basics scene 6');

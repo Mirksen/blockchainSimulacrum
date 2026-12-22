@@ -34,7 +34,7 @@ describe('design tokens', () => {
       ['workbench/LeaderboardTicker', '.leaderboard-ticker-zero'],
       ['workbench/ChainBand', '.chain-band-zero'],
       ['HashLab', '.text-hash-zero'],
-      ['basics/Basics', '.basics-zero'],
+      ['basics/Basics', '.basics-zeros'],
       ['Stage', '.stage-seg code, .stage-seg .is-zeros'],
     ]) {
       const css = readFileSync(join(root, 'components', `${file}.css`), 'utf8');
