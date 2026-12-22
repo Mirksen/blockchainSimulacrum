@@ -42,7 +42,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: node --test ../.github/scripts/
+      - run: node --test ../.github/scripts/wait-for-release.test.mjs
       - run: npm run check
       - run: google-chrome --version
       - run: npm run test:browser
