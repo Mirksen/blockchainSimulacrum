@@ -122,6 +122,11 @@ export async function verifyForkMission(browser, baseURL, output) {
   const counted = count => `${count} of ${MISSIONS.length} done`;
   try {
     await page.goto(baseURL);
+    await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
+    // CI builds with usage sharing configured. Answer its independent notice
+    // through the real control before it can cover a lower mission action.
+    const notice = page.locator('.usage-consent');
+    if (await notice.isVisible()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
     await page.evaluate(progress => {
       localStorage.setItem('proofofwork-rail-collapsed', '0');
       localStorage.setItem('proofofwork-missions', JSON.stringify(progress));
