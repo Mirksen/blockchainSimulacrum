@@ -111,7 +111,9 @@ describe('a chain of 1000 blocks', () => {
 
   it('shows the checks under the same blocks as the tiles', async () => {
     render(<ChainBand {...props} healthOpen onToggleHealth={() => {}} />);
-    const strip = await screen.findByRole('list', { name: 'Checks per block' });
+    // A role query over this many tiles is slow on a busy machine: load the checks, then look once.
+    await act(async () => { await import('../components/workbench/ChainChecks'); });
+    const strip = document.querySelector('.chain-band-strip[role=list][aria-label="Checks per block"]');
     scrollTo(500 * 250);
     expect(strip.querySelectorAll('[role=listitem]')).toHaveLength(tiles().length + 1);
     expect(strip.querySelector('[aria-label^="Block 500:"]')).not.toBeNull();

@@ -40,6 +40,8 @@ function renderBand(props = {}) {
   );
   return { ...utils, ...handlers, views };
 }
+// The checks load on demand: let them arrive before looking.
+const loadChecks = () => act(async () => { await import('../components/workbench/ChainChecks'); });
 const tile = index => screen.getByRole('button', { name: new RegExp(`^(Genesis block|Block) ${index}\\b`) });
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -253,7 +255,8 @@ describe('ChainBand health line', () => {
     const open = screen.getByRole('button', { name: 'Chain valid' });
     expect(open.getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' ')).toBe('4 of 4 hashes start with 00·4 of 4 links intact');
-    const strip = await screen.findByRole('list', { name: 'Checks per block' });
+    await loadChecks();
+    const strip = screen.getByRole('list', { name: 'Checks per block' });
     expect(open.getAttribute('aria-controls')).toBe(strip.id);
     const cells = within(strip).getAllByRole('listitem');
     expect(cells.map(cell => cell.getAttribute('aria-label'))).toContain('Block 2: hash starts with 00, link to block 1 intact');
@@ -267,7 +270,8 @@ describe('ChainBand health line', () => {
     expect(screen.getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' '))
       .toBe('3 of 4 hashes start with 00·#2 changed after mining; #3 and #4 are unchanged but built on it');
-    const cells = within(await screen.findByRole('list', { name: 'Checks per block' })).getAllByRole('listitem');
+    await loadChecks();
+    const cells = within(screen.getByRole('list', { name: 'Checks per block' })).getAllByRole('listitem');
     const byLabel = label => cells.find(cell => cell.getAttribute('aria-label').startsWith(label));
     expect(byLabel('Block 2:').textContent).toContain('#2 · hash mismatch');
     expect(byLabel('Block 3:').textContent).toContain('Built on a broken block');
@@ -483,7 +487,8 @@ describe('ChainBand compact (below 1024 px)', () => {
     const { container } = renderBand({ compact: true, views: makeViews(5, TAMPERED), healthOpen: true });
     const broken = container.querySelector('.chain-band-tile.is-mini.is-broken');
     expect(broken.querySelector('.chain-band-tag.is-bad').textContent).toBe('Hash mismatch');
-    const checks = await screen.findByRole('list', { name: 'Checks per block' });
+    await loadChecks();
+    const checks = screen.getByRole('list', { name: 'Checks per block' });
     expect(checks.querySelectorAll('.chain-band-chk.is-two')).toHaveLength(0);
     // Open checks replace the key figures in the compact header.
     expect(container.querySelector('.chain-band-stats')).toBeNull();
