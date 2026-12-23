@@ -13,6 +13,7 @@ import * as missions from './lib/missions';
 import * as startChoice from './lib/startChoice';
 import * as tour from './lib/tour';
 import { evidenceOf } from './lib/missionEvidence';
+import { PHONE } from './hooks/media';
 import { BlockModel } from './components/workbench/BlockModel';
 import { TopBar } from './components/workbench/TopBar';
 import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
@@ -76,14 +77,6 @@ function hasFlag(key) {
 }
 function writeFlag(key, value) { try { globalThis.localStorage?.setItem(key, value ? '1' : '0'); } catch { /* storage may be blocked */ } }
 const browserStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
-// Below 768 px the top bar folds its tabs into the menu.
-const PHONE = '(max-width: 767.98px)';
-const subscribePhone = notify => {
-  const query = globalThis.matchMedia?.(PHONE);
-  query?.addEventListener('change', notify);
-  return () => query?.removeEventListener('change', notify);
-};
-const isPhone = () => Boolean(globalThis.matchMedia?.(PHONE).matches);
 
 // What a mission step's coach mark (or the end of the tour) focuses inside its element.
 const STEP_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]';
@@ -151,7 +144,8 @@ function App() {
   // 0 while the tour is closed, else the number of its current run.
   const [tourRun, setTourRun] = useState(0);
   const [tourView, setTourView] = useState(view);
-  const compact = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  // Below 768 px the top bar folds its tabs into the menu.
+  const compact = useSyncExternalStore(...PHONE);
   const [panControls, setPanControls] = useState(null);
   const { session, snapshot } = useWorkbenchSession(INITIAL_CONFIG, { storage: browserStorage() });
   const { actions } = session;

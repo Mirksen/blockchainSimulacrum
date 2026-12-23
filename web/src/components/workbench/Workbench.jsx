@@ -14,6 +14,7 @@ import { ChevronIcon } from './blockParts';
 import { hint } from '../../lib/hints';
 import { readChainView, storeChainView } from '../../lib/chainView';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
+import { media } from '../../hooks/media';
 import { chainEventsOf, keyFiguresOf, repairOf } from './workbenchModel';
 import { rateOf } from './minerDetailsModel';
 import { ChainEventNotes, KeyFigureBar, KeyFigures } from './KeyFigures';
@@ -56,11 +57,6 @@ const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ defau
 
 // Below 1024 px, and in a window under 800 px tall, the chain band turns compact. Below
 // 1024 px it can also switch to a vertical list; either scrolls with the page under the ticker.
-const media = text => [notify => {
-  const query = globalThis.matchMedia?.(text);
-  query?.addEventListener?.('change', notify);
-  return () => query?.removeEventListener?.('change', notify);
-}, () => Boolean(globalThis.matchMedia?.(text).matches), () => false];
 const NARROW = media('(max-width: 1023.98px)');
 const SHORT = media('(max-height: 799.98px)');
 
