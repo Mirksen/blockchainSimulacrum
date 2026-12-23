@@ -100,6 +100,7 @@ function transactionError(error) {
     case 'Transaction rejected: double-spend': return t('Transaction rejected: double-spend');
     case 'Transaction rejected: signature': return t('Transaction rejected: signature');
     case 'Transaction rejected: overspend': return t('Transaction rejected: overspend');
+    case 'Transaction rejected: too-large': return t('This payment needs too many small coins to fit into a block. Send a smaller amount.');
   }
   const funds = error.match(/^Insufficient funds\. Balance: (.+), Required: (.+)$/);
   if (funds) return t('Insufficient funds. Balance: {balance}, Required: {required}', { balance: decimal(funds[1]), required: decimal(funds[2]) });

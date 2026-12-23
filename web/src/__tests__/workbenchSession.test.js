@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BLOCK_SPACE, createBlockchain } from '../lib/blockchain';
 import { AUTO_MINE_MS, AUTO_TRANSACT_MS, createTestClock, createWorkbenchSession, inlineSearch, memoryStore } from '../lib/workbenchSession';
 
 // The workbench session through its interface: a test clock drives the races and the
@@ -216,6 +217,28 @@ describe('Auto-transact', () => {
     expect(refilled).toBeGreaterThan(0);
     await clock.advance(10 * AUTO_TRANSACT_MS);
     expect(now().memPool).toHaveLength(refilled);
+  });
+
+  it('keeps paying when a wallet holds only small coins, never more than a block takes', async () => {
+    const chain = createBlockchain(config);
+    const { clock, actions, now } = start({ chain });
+    await finish(clock, actions.startDemo());
+    await finish(clock, actions.mine());
+    // Wallet Three trades its coin for twenty of 0.004 coins each.
+    actions.createTransaction('Wallet Three', 'Miner Two', chain.calculateBalance(chain.participants[2].publicKey) - 0.0001, '');
+    for (let i = 0; i < 20; i++) expect(actions.createTransaction('Miner One', 'Wallet Three', 0.004, '').ok).toBe(true);
+    while (now().memPool.length) await finish(clock, actions.mine());
+    Math.random.mockReturnValue(0.99); // the last funded wallet sends: Wallet Three
+    actions.setAutoTransact(true);
+    await clock.advance(AUTO_TRANSACT_MS);
+    const [first] = now().memPool;
+    expect(first.inputs).toHaveLength(8);
+    expect(Math.max(...now().memPool.map(tx => tx.size))).toBeLessThanOrEqual(BLOCK_SPACE);
+    // Every payment of the refill gets into a block, then the next refill follows.
+    let blocks = 0;
+    while (now().memPool.includes(first) || blocks < 1) { await finish(clock, actions.mine()); if (++blocks > 12) break; }
+    expect(blocks).toBeLessThanOrEqual(12);
+    expect(now().blocks.at(-1).transactions.length).toBeGreaterThan(1);
   });
 
   it('waits while a race runs and stops when switched off', async () => {

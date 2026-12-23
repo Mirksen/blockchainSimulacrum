@@ -14,7 +14,7 @@
 // typed results of that change (empty for search progress). Every action returns
 // { ok, reason?, error?, snapshot, events } with the snapshot after its commit; the
 // mining actions return a promise of it.
-import { createBlockchain, DEFAULT_FEE_RATE, FEE_RATES } from './blockchain';
+import { BLOCK_SPACE, createBlockchain, DEFAULT_FEE_RATE, FEE_RATES } from './blockchain';
 import { createSearchControl, runSearch } from './powSearch';
 import { meanSeconds } from './miningTarget';
 import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
@@ -28,8 +28,12 @@ export const AUTO_TRANSACT_MS = 750;
 // One Auto-transact refill: enough to fill a block, few enough to read.
 const SAMPLE_TRANSFERS = 8;
 const SAMPLE_RATES = [1, 2, 5, 10, 20];
-// Satoshis a sample sender keeps for the fee: 20 sat/B on a transfer of up to 1,000 bytes.
-const SAMPLE_FEE_ROOM = 20_000;
+const SAMPLE_REFERENCE = 'Demo transfer';
+// Satoshis a sample sender keeps for the fee: 20 sat/B on a transfer that fills BLOCK_SPACE.
+const SAMPLE_FEE_ROOM = 20 * BLOCK_SPACE;
+// A sample transfer moves between these many satoshis, less when the sender's coins are small.
+const SAMPLE_MIN = 5_000_000;
+const SAMPLE_MAX = 10_000_000;
 const MINING_FAILED = 'Mining could not finish. Restart the chain and try again.';
 const IDLE = Object.freeze({ kind: 'idle', index: null });
 const NO_PROGRESS = Object.freeze({ perMiner: Object.freeze({}), total: null });
@@ -516,19 +520,22 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     for (let i = 0; i < SAMPLE_TRANSFERS; i++) {
       // Pick a sender who can actually fund a sample transfer. Choosing only unfunded
       // wallets must not strand an enabled empty refill.
+      // Every transfer splits coins, so a long chain leaves wallets with many small ones: `maximum`
+      // is what fits into one block, and spending several small coins joins them again.
       const funded = chain.participants.map(participant => ({ participant,
-        available: Math.round(chain.calculateBalance(participant.publicKey) * 1e8) - SAMPLE_FEE_ROOM }))
-        .filter(sender => sender.available >= 5_000_000);
+        available: Math.round(chain.calculateBalance(participant.publicKey) * 1e8) - SAMPLE_FEE_ROOM,
+        maximum: Math.min(SAMPLE_MAX, chain.largestSpend(participant.publicKey, SAMPLE_REFERENCE) - SAMPLE_FEE_ROOM) }))
+        .filter(sender => sender.available >= SAMPLE_MIN && sender.maximum > 0);
       if (!funded.length) break;
-      const { participant: sender, available } = funded[Math.floor(Math.random() * funded.length)];
+      const { participant: sender, maximum } = funded[Math.floor(Math.random() * funded.length)];
       const recipients = chain.participants.filter(p => p !== sender);
       if (!recipients.length) break;
       const recipient = recipients[Math.floor(Math.random() * recipients.length)];
-      const maximum = Math.min(10_000_000, available);
-      const amount = (5_000_000 + Math.floor(Math.random() * (maximum - 5_000_000 + 1))) / 1e8;
+      const minimum = Math.min(SAMPLE_MIN, Math.ceil(maximum / 2));
+      const amount = (minimum + Math.floor(Math.random() * (maximum - minimum + 1))) / 1e8;
       // Mixed fee rates, so a full block shows which transfers a miner takes first.
       const feeRate = SAMPLE_RATES[Math.floor(Math.random() * SAMPLE_RATES.length)];
-      chain.createTransactionAtRate(sender.name, recipient.name, amount, feeRate, 'Demo transfer');
+      chain.createTransactionAtRate(sender.name, recipient.name, amount, feeRate, SAMPLE_REFERENCE);
       count++;
     }
     if (count) void telemetry.track('transaction_created', { source: 'auto', count, pending_count: chain.memPool.length });
