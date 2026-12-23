@@ -5,20 +5,21 @@
 .chain-band {
   container: chain-band / inline-size;
   --chain-band-page-x: var(--s-6);
-  --chain-band-tile-h: 259px;
-  --chain-band-tile-w: 220px;
+  /* One pixel of the block at the reference height; it grows on tall screens (Panorama.css). */
+  --u: 1px;
+  --chain-band-tile-h: calc(259 * var(--u));
+  --chain-band-tile-w: calc(220 * var(--u));
   /* Face center and projection from the 15-degree camera. */
-  --model-w: 265.826px;
-  --model-h: 254.976px;
-  --model-top: -.163px;
-  --screen-x: 86.809px;
-  --screen-y: 177.186px;
-  --screen-w: 140px;
+  --model-w: calc(265.826 * var(--u));
+  --model-h: calc(254.976 * var(--u));
+  --model-top: calc(-.163 * var(--u));
+  --screen-x: calc(86.809 * var(--u));
+  --screen-y: calc(177.186 * var(--u));
+  --screen-w: calc(140 * var(--u));
   --slant: 7.54deg;
-  --joint-w: 160px;
   --chain-band-link-w: 32px;
   /* room above the tiles for their numbers, below them for the full-hash tooltip */
-  --chain-band-above: 26px;
+  --chain-band-above: calc(26 * var(--u));
   --chain-band-below: 280px;
   --chain-band-order-size: 22px;
   --chain-band-link-y: calc(var(--chain-band-tile-h) * .49);
@@ -40,7 +41,7 @@
 .chain-band *, .chain-band *::before, .chain-band *::after { box-sizing: border-box; }
 .chain-band h2 { margin: 0; }
 .chain-band-inner { padding: var(--s-3) var(--chain-band-page-x) 10px; }
-.chain-band-mono { font-family: var(--mono); font-size: 11px; }
+.chain-band-mono { font-family: var(--mono); font-size: calc(11 * var(--u, 1px)); }
 .chain-band-sep { color: var(--text-3); }
 .chain-band-zero { color: var(--proof-color); font-weight: 700; }
 .chain-band-bad { color: var(--red); font-weight: 700; }
@@ -80,8 +81,8 @@
 .chain-band-tile, .chain-band-cand {
   position: relative; flex: none; width: var(--chain-band-tile-w); height: var(--chain-band-tile-h);
   border-radius: var(--r-md); isolation: isolate; color: var(--text);
-  --screen-top: calc(var(--screen-y) - 22px);
-  --screen-line: 15px;
+  --screen-top: calc(var(--screen-y) - 22 * var(--u));
+  --screen-line: calc(15 * var(--u));
 }
 .chain-band-tile-face {
   display: block; width: 100%; height: 100%; margin: 0; padding: 0;
@@ -92,17 +93,17 @@
 .chain-band-tile-face:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .chain-band-num {
   position: absolute; left: 0; top: calc(var(--chain-band-above) * -1); line-height: 18px;
-  font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; pointer-events: none;
+  font-size: calc(14 * var(--u)); font-weight: 600; color: var(--text-2); white-space: nowrap; pointer-events: none;
 }
 .chain-band-num:not(:has(.chain-band-epoch), :has(~ .chain-band-ahead)) { right: 0; justify-content: center; }
-.chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) { --screen-top: calc(var(--screen-y) - 16px); --screen-line: 17px; }
-.chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) .chain-band-tile-hash { font-size: 13px; }
+.chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) { --screen-top: calc(var(--screen-y) - 16 * var(--u)); --screen-line: calc(17 * var(--u)); }
+.chain-band.is-condensed .chain-band-tile:not(.is-mini,.is-broken,.is-dependent) .chain-band-tile-hash { font-size: calc(13 * var(--u)); }
 .chain-band.is-condensed .chain-band-tile[data-status="valid"] .chain-band-age, .is-mini .chain-band-age { left: 0; right: 0; max-width: none; text-align: center; }
 .is-mini .chain-band-tile-prev { right: 0; bottom: 23px; text-align: center; }
 .chain-band-tile.is-selected .chain-band-num { color: var(--text); }
 .chain-band-tile-top {
   position: absolute; inset: 0 2px auto; display: flex; align-items: baseline; gap: 4px;
-  font-size: 11px; line-height: 16px; white-space: nowrap; color: var(--text-2);
+  font-size: calc(11 * var(--u)); line-height: 1.45; white-space: nowrap; color: var(--text-2);
 }
 .chain-band-cand .chain-band-tile-top { top: -5px; }
 .chain-band-tag, .chain-band-time {
@@ -114,22 +115,22 @@
 .chain-band-tile-by, .chain-band-tile-hash, .chain-band-down, .chain-band-cand.is-mini > .chain-band-time {
   position: absolute; left: var(--screen-x); width: var(--screen-w); top: var(--screen-top);
   transform: translateX(-50%) skewY(var(--slant));
-  font: 600 12px/var(--screen-line) var(--mono); white-space: nowrap; color: var(--blk-text);
+  font: 600 calc(12 * var(--u))/var(--screen-line) var(--mono); white-space: nowrap; color: var(--blk-text);
   background: var(--screen-bg, var(--polar-ink));
 }
 .chain-band-tile-by { display: flex; align-items: center; gap: 5px; }
-.chain-band-tile-by .chain-band-av { width: 13px; height: 13px; font-size: 9px; border-radius: 3px; }
+.chain-band-tile-by .chain-band-av { width: calc(13 * var(--u)); height: calc(13 * var(--u)); font-size: calc(9 * var(--u)); border-radius: 3px; }
 .chain-band-who, .chain-band-cand .chain-band-tile-by span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.chain-band-btx { margin-left: auto; font-size: 11px; font-weight: 400; }
+.chain-band-btx { margin-left: auto; font-size: calc(11 * var(--u)); font-weight: 400; }
 .chain-band-tile-hash, .chain-band-down, .chain-band-cand.is-mini > .chain-band-time {
   top: calc(var(--screen-top) + var(--screen-line)); border-radius: 0 0 4px 4px;
 }
 .chain-band-lz { color: var(--bitcoin); font-weight: 700; }
 .chain-band-tile-prev, .chain-band-tile-was, .chain-band-tile-status, .chain-band-age, .chain-band-meets {
-  position: absolute; bottom: 5px; left: 1px; right: 76px; font-size: 11px; line-height: 14px;
+  position: absolute; bottom: 5px; left: 1px; right: calc(76 * var(--u)); font-size: calc(11 * var(--u)); line-height: 1.27;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2);
 }
-.chain-band-age, .chain-band-meets { left: auto; right: 1px; max-width: 75px; }
+.chain-band-age, .chain-band-meets { left: auto; right: 1px; max-width: calc(75 * var(--u)); }
 .chain-band-cand .chain-band-tile-prev { right: 0; }
 
 /* miner chip */
@@ -218,14 +219,14 @@
   position: absolute; right: 0; top: calc(-1 * var(--chain-band-above)); max-width: calc(100% - 34px);
 }
 .chain-band-cand .chain-band-tag { color: var(--coach); }
-.chain-band-cand { --screen-top: calc(var(--screen-y) - 20px); }
+.chain-band-cand { --screen-top: calc(var(--screen-y) - 20 * var(--u)); }
 .chain-band .chain-band-cand.is-mini { --screen-top: calc(var(--screen-y) - 16px); }
 .chain-band-cand.is-mini .chain-band-tile-top { top: 0; }
 .chain-band-cand.is-mining .chain-band-tag { color: var(--polar-ink); background: var(--bitcoin); }
 .chain-band-cand.is-paused .chain-band-tag { color: var(--text-2); }
-.chain-band-down { display: flex; align-items: center; gap: 4px; color: var(--polar-print); font-size: 11px; }
-.chain-band-down svg { height: 12px; }
-.chain-band-cand .chain-band-tile-by { font-size: 11px; font-weight: 400; }
+.chain-band-down { display: flex; align-items: center; gap: 4px; color: var(--polar-print); font-size: calc(11 * var(--u)); }
+.chain-band-down svg { width: 1.1em; height: 1.1em; }
+.chain-band-cand .chain-band-tile-by { font-size: calc(11 * var(--u)); font-weight: 400; }
 
 /* ---------- full-hash tooltip on hover and focus ---------- */
 .chain-band-tip {
@@ -344,7 +345,6 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   --screen-y: 115.693px;
   --screen-w: 88px;
   --slant: 7.857deg;
-  --joint-w: 97px;
   --chain-band-link-w: 16px;
   --chain-band-above: 22px;
   --chain-band-below: 2px;

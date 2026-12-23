@@ -203,15 +203,15 @@ html[data-theme="light"] .next-block-action :is(.btn-primary, .repeat-toggle[ari
 .next-block-lane-wrap { display: grid; gap: 4px; min-width: 0; }
 /* Room for miner, button and nine digits of 15 px in one row; German buttons are longer. */
 @container next-block (min-width: 375px) {
-  :lang(en) .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: 58px; padding-block: 0; }
+  :lang(en) .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: var(--row); padding-block: 0; }
   :lang(en) .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane > * { grid-area: auto; }
 }
 @container next-block (min-width: 405px) {
-  .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: 58px; padding-block: 0; }
+  .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: var(--row); padding-block: 0; }
   .wb-grid:not(.is-stepped) .next-block-lanes:not(.is-long) .next-block-lane > * { grid-area: auto; }
 }
 @container next-block (min-width: 520px) {
-  .wb-grid .next-block-lanes .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: 58px; padding-block: 0; }
+  .wb-grid .next-block-lanes .next-block-lane { grid-template: auto / minmax(128px, 1fr) minmax(0, 1.65fr) var(--lane-end); height: var(--row); padding-block: 0; }
   .wb-grid .next-block-lanes .next-block-lane > * { grid-area: auto; }
 }
 .next-block-who.is-button {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n.js';
+import { PHONE } from '../../hooks/media';
 import { stopsFor } from '../../lib/tour';
 import './cardKit.css';
 import './WorkbenchTour.css';
@@ -15,15 +16,7 @@ import './WorkbenchTour.css';
 const EDGE = 8;
 const GAP = 12;
 const RING = 4;
-const PHONE = '(max-width: 767.98px)';
 const regionOf = id => document.querySelector(`[data-tour="${id}"]`);
-const matches = query => Boolean(globalThis.matchMedia?.(query).matches);
-const subscribePhone = notify => {
-  const query = globalThis.matchMedia?.(PHONE);
-  query?.addEventListener?.('change', notify);
-  return () => query?.removeEventListener?.('change', notify);
-};
-const isPhone = () => matches(PHONE);
 const nextFrame = callback => (globalThis.requestAnimationFrame ? requestAnimationFrame(callback) : setTimeout(callback, 16));
 const cancelFrame = frame => (globalThis.cancelAnimationFrame ? cancelAnimationFrame(frame) : clearTimeout(frame));
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
@@ -54,7 +47,7 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
   const ringRef = useRef(null);
   const end = useRef(onEnd);
   useLayoutEffect(() => { end.current = onEnd; });
-  const docked = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const docked = useSyncExternalStore(...PHONE);
   // The regions on the page right now, as their ids: the workbench renders them beside the tour.
   const subscribeRegions = useMemo(() => notify => {
     if (typeof MutationObserver !== 'function') return () => {};
@@ -84,11 +77,11 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
   useLayoutEffect(() => {
     const region = stopId && regionOf(stopId);
     if (!region) return;
-    const phone = isPhone();
+    const phone = PHONE[1]();
     const top = region.getBoundingClientRect().top;
     if (!phone || top < 0 || top > window.innerHeight / 2) {
       region.scrollIntoView?.({ block: phone ? 'start' : 'nearest', inline: 'nearest',
-        behavior: matches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
+        behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     cardRef.current?.focus({ preventScroll: true });
   }, [stopId]);

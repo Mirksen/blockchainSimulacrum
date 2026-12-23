@@ -106,10 +106,22 @@ function FullHash({ hash, miss = 0 }) {
   );
 }
 
+// Escape closes a tooltip until the pointer comes back or focus returns. A layout shift can
+// slide the block under a resting pointer: that enters (2) but only a real move reopens (0).
+function useTipDismissal(face) {
+  const [dismissed, setDismissed] = useState(0);
+  return [dismissed, {
+    onPointerEnter: () => setDismissed(now => now && 2),
+    onPointerMove: () => setDismissed(now => now === 2 ? 0 : now),
+    onFocus: () => setDismissed(0),
+    onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); face?.current?.focus(); setDismissed(1); } },
+  }];
+}
+
 function Tile({ model, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace, condensed }) {
   const tipId = useId();
-  const [dismissed, setDismissed] = useState(false);
   const face = useRef(null);
+  const [dismissed, tipEvents] = useTipDismissal(face);
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
@@ -120,8 +132,7 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
   const miss = mismatch ? view.difficulty : 0;
   return (
     <div className={`${classes}${dismissed ? ' is-tip-dismissed' : ''}`} data-h={shade} data-status={view.status}
-      onPointerEnter={() => setDismissed(false)} onFocusCapture={() => setDismissed(false)}
-      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); face.current?.focus(); setDismissed(true); } }}>
+      {...tipEvents}>
       {repairPosition ? (
         <span className={`chain-band-order${repairPosition === 1 ? ' is-next' : ''}`} aria-hidden="true">{repairPosition}</span>
       ) : null}
@@ -241,11 +252,10 @@ function MiniCandidate({ candidate }) {
 }
 
 function Link({ link, epoch = false }) {
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, tipEvents] = useTipDismissal();
   return (
     <span className={`chain-band-link is-${link.state}${epoch ? ' is-epoch' : ''}${dismissed ? ' is-tip-dismissed' : ''}`} role="group" tabIndex={0} aria-label={link.label}
-      onPointerEnter={() => setDismissed(false)} onFocus={() => setDismissed(false)}
-      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setDismissed(true); } }}>
+      {...tipEvents}>
       <span className="chain-band-link-dot" aria-hidden="true" />
       <span className="chain-band-ltip" role="tooltip"><b>{link.title}</b> · {link.text}</span>
     </span>

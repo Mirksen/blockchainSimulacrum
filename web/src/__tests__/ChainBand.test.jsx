@@ -285,6 +285,20 @@ describe('ChainBand health line', () => {
 });
 
 describe('ChainBand full-hash tooltip', () => {
+  it('keeps a dismissed tooltip closed when a layout shift moves the block under the pointer', () => {
+    renderBand();
+    const face = tile(2), box = face.closest('.chain-band-tile');
+    const dismissed = () => box.classList.contains('is-tip-dismissed');
+    face.focus();
+    fireEvent.keyDown(face, { key: 'Escape' });
+    fireEvent.pointerMove(face);
+    expect(dismissed(), 'a move inside does not count as coming back').toBe(true);
+    fireEvent.pointerEnter(box);
+    expect(dismissed(), 'the shift enters without a move').toBe(true);
+    fireEvent.pointerMove(face);
+    expect(dismissed(), 'the pointer really came back').toBe(false);
+  });
+
   it('dismisses a full-hash group and a link explanation with Escape without losing position', () => {
     renderBand();
     const face = tile(2);

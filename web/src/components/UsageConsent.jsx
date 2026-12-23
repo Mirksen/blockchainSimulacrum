@@ -45,10 +45,10 @@ export function UsageConsent({ client = telemetry, theme }) {
     }, [visible]);
     if (!visible) return null;
     return <section ref={notice} className={`usage-consent${atTop ? ' is-top' : ''}`} aria-labelledby="usage-consent-title">
-        <h2 id="usage-consent-title">{t('This site counts usage')}</h2>
         <div className="usage-consent-copy">
-            <p>{t('We send usage counts, mining times and technical error reports to PostHog EU. These reports exclude wallet keys, seed words, names and transaction text. We use no cookies, profiles or session replay.')}</p>
-            <p className="usage-consent-later">{t('You can opt out now or turn off Usage sharing in the menu later.')} <a href={privacyLink(theme)}>{t('Privacy policy')}</a></p>
+            <h2 id="usage-consent-title">{t('This site counts usage')}</h2>{' '}
+            {t('Counts, mining times and error reports go to PostHog EU, without names, wallet keys or cookies.')}{' '}
+            <a href={privacyLink(theme)}>{t('Privacy policy')}</a>
         </div>
         <div className="usage-consent-actions">
             <button type="button" className="card-kit-btn is-lg" onClick={() => client.setEnabled(false)}>{t('Opt out')}</button>
