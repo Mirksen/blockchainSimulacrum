@@ -38,9 +38,13 @@ function build() {
   const canvas = document.createElement('canvas');
   canvas.className = 'floor-light';
   canvas.setAttribute('aria-hidden', 'true');
-  // A software renderer would cost more frames than the light is worth.
+  // A software renderer would cost more frames than the light is worth. Chrome lets SwiftShader
+  // pass the caveat check when it is the regular renderer, so its name decides too.
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) return null;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
     const shader = gl.createShader(type);
