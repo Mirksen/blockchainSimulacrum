@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsDialog } from '../components/workbench/SettingsDialog';
 
@@ -50,6 +50,41 @@ describe('SettingsDialog', () => {
     fireEvent.change(field, { target: { value: '601' } });
     fireEvent.blur(field);
     expect(handlers.onTargetBlockTime).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers fixed challenges beside the block time and returns to the adjustment with Auto', () => {
+    const onResume = vi.fn();
+    const handlers = renderDialog({ stepByStep: false, difficulty: 4, onResume });
+    const key = name => within(screen.getByRole('group', { name: 'Challenge' })).getByRole('button', { name });
+    expect(key('Auto').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Follows the target block time.')).toBeTruthy();
+    fireEvent.click(key('Auto'));
+    expect(onResume).not.toHaveBeenCalled();
+    fireEvent.click(key('7'));
+    expect(handlers.onDifficulty).toHaveBeenCalledWith(7, { source: 'challenge' });
+    cleanup();
+    renderDialog({ stepByStep: false, difficulty: 7, challenge: true, onResume });
+    expect(key('7').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('About 268,435,456 attempts on average.')).toBeTruthy();
+    expect(screen.getByLabelText('Target block time').disabled).toBe(true);
+    fireEvent.click(key('Auto'));
+    expect(onResume).toHaveBeenCalledOnce();
+    cleanup();
+    renderDialog({ stepByStep: false, busy: true });
+    expect(key('6').disabled).toBe(true);
+    cleanup();
+    renderDialog({ stepByStep: false, chainValid: false });
+    expect(key('6').disabled).toBe(true);
+    expect(screen.getByText('Paused while the chain is invalid')).toBeTruthy();
+  });
+
+  it('shows the challenge in Step by step only while one is active', () => {
+    renderDialog();
+    expect(screen.queryByRole('group', { name: 'Challenge' })).toBeNull();
+    cleanup();
+    renderDialog({ challenge: true, difficulty: 6 });
+    expect(screen.getByRole('group', { name: 'Challenge' })).toBeTruthy();
+    expect(screen.queryByLabelText('Mining difficulty')).toBeNull();
   });
 
   it('allows ten leading zeros and explains how to stop expensive mining', () => {

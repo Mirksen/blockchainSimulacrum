@@ -1,11 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
-import { t } from '../../i18n.js';
+import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
 import './SettingsDialog.css';
 import { hint, term } from '../../lib/hints';
 import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS } from '../../lib/blockchain';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
+import { MIN_CHALLENGE } from '../../lib/miningTarget';
 import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
 
 // "Settings" dialog of the overflow menu (web/DESIGN.md, "Existing features in the
@@ -14,7 +15,7 @@ import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
 // out through the callbacks; the simulation hook validates and records them.
 // Native <dialog> as in Modal.jsx: focus containment, Escape and focus return.
 
-function BlockTime({ seconds, change, busy, challenge, onResume, lockedBy }) {
+function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
   const [draft, setDraft] = useState(null);
   const label = t('Target block time');
   const value = Number(draft ?? seconds);
@@ -41,13 +42,37 @@ function BlockTime({ seconds, change, busy, challenge, onResume, lockedBy }) {
           {...(n === 600 && hint('settings.bitcoin-time'))} onMouseDown={event => event.preventDefault()} onClick={() => commit(n)}>{text}</button>)}
     </div>
     {!valid && <span className="settings-dialog-help" role="alert">{t('Enter 1–600 seconds.')}</span>}
-    {challenge && <button className="settings-dialog-help resume-time" disabled={busy} type="button" onClick={onResume}>
-      {t('End challenge and resume automatic adjustment')}</button>}
+  </div>;
+}
+
+const challenges = Array.from({ length: MAX_DIFFICULTY - MIN_CHALLENGE + 1 }, (_, i) => MIN_CHALLENGE + i);
+
+// Fixed leading zeros instead of the block time. The value line always holds one line, so no key moves.
+function Challenge({ zeros, busy, chainValid, lockedBy, onDifficulty, onResume }) {
+  const [preview, setPreview] = useState(null);
+  const labelId = useId();
+  const valueId = useId();
+  const helpId = useId();
+  const shown = preview ?? zeros;
+  const key = (n, text, choose) => <button key={n} type="button" disabled={busy || !chainValid} aria-pressed={n === zeros} aria-describedby={valueId}
+    onPointerEnter={() => setPreview(n)} onPointerLeave={() => setPreview(null)} onFocus={() => setPreview(n)} onBlur={() => setPreview(null)}
+    onMouseDown={event => event.preventDefault()} onClick={choose}>{text}</button>;
+  return <div className="settings-dialog-field" role="group" aria-labelledby={labelId} aria-describedby={lockedBy ? `${helpId} ${lockedBy}` : helpId}>
+    <span className="settings-dialog-label" id={labelId} {...term('settings.challenge')}>{t('Challenge')}</span>
+    <span className="settings-dialog-value" id={valueId}>{!chainValid ? t('Paused while the chain is invalid') : shown
+      ? t('About {count} attempts on average.', { count: (16 ** shown).toLocaleString(locale()) })
+      : t('Follows the target block time.')}</span>
+    <div className="block-time-presets is-challenge">
+      {key(0, t('Auto'), () => { if (zeros) onResume?.(); })}
+      {challenges.map(n => key(n, n, () => onDifficulty?.(n, { source: 'challenge' })))}
+    </div>
+    <span className="settings-dialog-help" id={helpId}>
+      {t('Each extra zero takes about 16× the work: 6 often takes minutes, 8 hours, 10 months.')}</span>
   </div>;
 }
 
 function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvingInterval, onHalvingInterval,
-  targetBlockTime, onTargetBlockTime, busy, stepByStep, challenge, onResume }) {
+  targetBlockTime, onTargetBlockTime, busy, stepByStep, challenge, chainValid = true, onResume }) {
   const ref = useRef(null);
   const shortcut = useMiningShortcut();
   const titleId = useId();
@@ -82,7 +107,8 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
               <input aria-label={coinLabel} value={coinName} maxLength={16} onChange={event => onCoinName?.(event.target.value)} />
             </span>
           </label>
-          <BlockTime seconds={targetBlockTime} change={onTargetBlockTime} busy={busy} lockedBy={lockedBy} challenge={challenge} onResume={onResume} />
+          <BlockTime seconds={targetBlockTime} change={onTargetBlockTime} busy={busy} lockedBy={lockedBy} challenge={challenge} />
+          {(!stepByStep || challenge) && <Challenge zeros={challenge ? difficulty : 0} busy={busy} chainValid={chainValid} lockedBy={lockedBy} onDifficulty={onDifficulty} onResume={onResume} />}
           {stepByStep && !challenge && <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.difficulty')}>{difficultyLabel}</span>
             <span className="settings-dialog-target">
