@@ -77,6 +77,12 @@ export async function verifyLongChain(browser, base, output) {
           tiles: items.length, seen: items.filter(inView).map(el => Number(el.dataset.index)), gap: [...scroller.querySelectorAll('.chain-band-gap')].some(inView),
           step: items.at(-1).getBoundingClientRect().width, starts: Object.fromEntries(items.map(el => [el.dataset.index, el.getBoundingClientRect().left - box.left + scroller.scrollLeft])) };
       });
+      // A learner's scroll: only their own hand on the row ends following the newest block.
+      const scrollRow = left => page.evaluate(to => {
+        const scroller = document.querySelector('.chain-band-scroll');
+        scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+        scroller.scrollLeft = to;
+      }, Math.max(0, left));
       const settled = async wanted => {
         const until = Date.now() + 5000;
         for (;;) {
@@ -93,12 +99,7 @@ export async function verifyLongChain(browser, base, output) {
       // From the newest end to Genesis and back: near steps, then jumps.
       const places = [...Array.from({ length: 12 }, (_, i) => start.left - i * width * .8), start.room / 2, start.room / 5, 0, start.room * .7];
       for (const place of places) {
-        // Only the learner's own hand ends following the newest block, so each step is one.
-        await page.evaluate(left => {
-          const scroller = document.querySelector('.chain-band-scroll');
-          scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
-          scroller.scrollLeft = left;
-        }, Math.max(0, place));
+        await scrollRow(place);
         const now = await settled();
         assert.ok(now.tiles <= MOST_TILES, `${at}: ${now.tiles} tiles in the page`);
         assert.ok(now.seen.length >= Math.floor(width / now.step) - 1, `${at}: blocks fill the view at ${place}`);
@@ -151,7 +152,7 @@ export async function verifyLongChain(browser, base, output) {
       // The checks stand under their blocks, also in the middle of the chain.
       await wb.chainPill().click();
       await page.getByRole('list', { name: 'Checks per block' }).waitFor();
-      await page.evaluate(() => { const el = document.querySelector('.chain-band-scroll'); el.scrollLeft = el.scrollWidth / 2; });
+      await scrollRow((await row()).room / 2);
       const { seen } = await settled(now => now.seen[0] < 300);
       const apart = await page.evaluate(index => {
         const check = document.querySelector(`.chain-band-strip [aria-label^="Block ${index}:"]`).getBoundingClientRect();
