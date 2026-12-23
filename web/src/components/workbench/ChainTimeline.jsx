@@ -1,16 +1,18 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
 import { term } from '../../lib/hints';
 import { CoachMark } from './CoachMark';
 import {
-  Age, BlockFacts, CandidateCell, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark, ShortHash
+  Age, BlockFacts, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthLine, MinerMark, ShortHash
 } from './blockParts';
+import { CandidateCell, HealthCell } from './ChainChecks';
 import { KeyFigures } from './KeyFigures';
 import { editText, repairText, triesText, zeroText } from './keyFigureText';
 import {
   brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink, shortHash, stateOf, statusLabel
 } from './blockView';
+import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
 import './ChainTimeline.css';
 
 // Chain as a vertical list below 1024 px, the alternative to the compact band's row
@@ -96,7 +98,7 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
   const classes = ['chain-timeline-row', found && 'is-found', selected && 'is-selected', state !== 'ok' && `is-${state}`,
     link && link.state !== 'ok' && `is-link-${link.state}`].filter(Boolean).join(' ');
   return (
-    <li className={classes}>
+    <li className={classes} data-index={view.index}>
       <span className="chain-timeline-mark" aria-hidden="true"><BlockModel hash={view.storedHash} showPlay={found} /></span>
       {link && <span className={`chain-timeline-link is-${link.state}`} title={`${link.title} · ${link.text}`} aria-hidden="true" />}
       <button type="button" className="chain-timeline-sum" aria-expanded={open} aria-controls={open ? detId : undefined}
@@ -132,12 +134,55 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
   );
 }
 
+// The list and its checks keep at least the height of all their blocks (minHeight), so Safari
+// does not cut the scroll position while rows and spacers change places. ROW is
+// --chain-timeline-row-h, until the rows are measured; CHECK_GAP the space between rows of checks.
+const ROW = 32;
+const CHECK_GAP = 6;
+
+// The rows in view, counted from the newest block, which is always in the list. An open row is
+// taller; the rows kept ready on either side cover that.
+function rowsInView(list) {
+  const [first, second] = list.querySelectorAll('.chain-timeline-row[data-index]');
+  const size = (second ?? first)?.querySelector('.chain-timeline-sum').getBoundingClientRect().height;
+  if (!size) return null;
+  const { top } = first.getBoundingClientRect();
+  return [-top / size, (innerHeight - top) / size, size];
+}
+// The checks in view: a grid of two or three columns that starts with the candidate.
+function checksInView(strip) {
+  const { height } = strip.firstElementChild.getBoundingClientRect();
+  const style = getComputedStyle(strip);
+  if (!height) return null;
+  const size = (height + parseFloat(style.rowGap)) / style.gridTemplateColumns.split(' ').length;
+  const { top } = strip.getBoundingClientRect();
+  return [-top / size, (innerHeight - top) / size, size];
+}
+
+function Checks({ id, views, candidate, twoLine }) {
+  const ref = useRef(null);
+  const { range, size } = useBlockWindow(ref, checksInView, { page: true });
+  return (
+    <div ref={ref} className="chain-timeline-strip" style={{ minHeight: (views.length + 1) * size - CHECK_GAP }} id={id} role="list" aria-label={t('Checks per block')}>
+      {blockSlots(views.length + 1, { range }).map(slot => {
+        if (typeof slot !== 'number') return <div key={`gap-${slot.at}`} className="chain-timeline-gap" style={{ height: slot.skip * size - CHECK_GAP }} aria-hidden="true" />;
+        if (slot === 0) return <CandidateCell key="candidate" candidate={candidate} twoLine={twoLine} />;
+        const view = views[views.length - slot];
+        return <HealthCell key={view.index} view={view} views={views} twoLine={twoLine} />;
+      })}
+    </div>
+  );
+}
+
 export function ChainTimeline({
   views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect, onOpenChainLab,
   keyFigures, foundHash = null, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], viewSwitch = null, details = null
 }) {
   const stripId = useId();
   const [openIndex, setOpenIndex] = useState(null);
+  const listRef = useRef(null);
+  const { range, size } = useBlockWindow(listRef, rowsInView, { page: true });
+  const [focused, focusEvents] = useFocusedBlock();
   const count = views.length;
   const newestIndex = count - 1;
   const summary = healthSummary(views);
@@ -145,7 +190,7 @@ export function ChainTimeline({
   const copy = candidateCopy(candidate, { short: true });
   const state = candidate.state ?? 'idle';
   const pending = count > 0 ? pendingLink(candidate.index, state) : null;
-  const newestFirst = [...views].reverse();
+  const slots = blockSlots(count, { range, keep: [openIndex, selectedIndex, focused].filter(index => index !== null).map(index => newestIndex - index) });
   const blocks = count === 1 ? t('1 block') : t('{count} blocks', { count });
 
   const tap = index => {
@@ -163,7 +208,7 @@ export function ChainTimeline({
       </div>
       {details?.panel}
       <CoachMark target="workbench.chain" coach={coach}>
-        <ol className="chain-timeline-list">
+        <ol ref={listRef} className="chain-timeline-list" style={{ minHeight: count * (size ?? ROW) }} {...focusEvents}>
           <li className="chain-timeline-row is-cand">
             <span className="chain-timeline-mark" aria-hidden="true"><BlockModel showPlay /></span>
             {pending && <span className="chain-timeline-link is-pending" title={`${pending.title} · ${pending.text}`} aria-hidden="true" />}
@@ -179,7 +224,9 @@ export function ChainTimeline({
             </div>
             <CandidateStart candidate={candidate} />
           </li>
-          {newestFirst.map(view => {
+          {slots.map(slot => {
+            if (typeof slot !== 'number') return <li key={`gap-${slot.at}`} className="chain-timeline-gap" style={{ height: slot.skip * (size ?? ROW) }} aria-hidden="true" />;
+            const view = views[newestIndex - slot];
             const position = repairOrder.indexOf(view.index) + 1;
             return (
               <Row key={view.index} view={view} views={views} details={details} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
@@ -190,12 +237,7 @@ export function ChainTimeline({
       </CoachMark>
       <div className={`chain-timeline-health chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
         <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact />
-        {healthOpen && (
-          <div className="chain-timeline-strip" id={stripId} role="list" aria-label={t('Checks per block')}>
-            <CandidateCell candidate={candidate} twoLine={invalid} />
-            {newestFirst.map(view => <HealthCell key={view.index} view={view} views={views} twoLine={invalid} />)}
-          </div>
-        )}
+        {healthOpen && <Checks id={stripId} views={views} candidate={candidate} twoLine={invalid} />}
       </div>
       {!details && <p className="chain-timeline-figs"><KeyFigures keyFigures={keyFigures} short /></p>}
     </section>

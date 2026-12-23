@@ -72,9 +72,17 @@
 .chain-band-scroll > * { pointer-events: auto; }
 
 /* ---------- row: [#0] [link #1] … [link cand depth]; the strip uses the same items ---------- */
-.chain-band-row { display: flex; align-items: stretch; width: max-content; }
+/* The row is never shorter than its --blocks and the candidate: Safari cuts the scroll position
+   while blocks and spacers change places. */
+.chain-band-row {
+  display: flex; align-items: stretch; width: max-content;
+  min-width: calc((var(--blocks) + 1) * (var(--chain-band-tile-w) + var(--chain-band-link-w)) - var(--chain-band-link-w));
+}
 .chain-band-item { position: relative; display: flex; flex: none; }
 .chain-band-depth { flex: 0 0 var(--block-depth); }
+/* stands for --skip blocks out of view; Genesis has no link before it (useBlockWindow.js) */
+.chain-band-gap { flex: none; width: calc(var(--skip) * (var(--chain-band-tile-w) + var(--chain-band-link-w))); }
+.chain-band-gap.is-first { width: calc(var(--skip) * (var(--chain-band-tile-w) + var(--chain-band-link-w)) - var(--chain-band-link-w)); }
 
 /* The housing is the tile. The two display lines stay in the black
    recess, with the previous hash and age below the ceramic edge. */
@@ -320,7 +328,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band-chk.is-dependent { border-style: dashed; background: var(--amber-bg); }
 .chain-band-chk.is-dependent .chain-band-chk-st { color: var(--amber); }
 .chain-band-chk.is-dependent .chain-band-chk-dt { color: var(--text-2); }
-.chain-band-chk-link { position: relative; flex: 0 0 var(--chain-band-link-w); min-height: 26px; }
+.chain-band-chk-link { position: relative; flex: 0 0 var(--chain-band-link-w); width: var(--chain-band-link-w); min-height: 26px; }
 .chain-band-chk-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--link-line); }
 .chain-band-chk-link.is-pending::before { background: repeating-linear-gradient(90deg, var(--link-line) 0 3px, transparent 3px 6px); }
 .chain-band-chk-link.is-dependent::before { background: var(--chain-band-amber-line); }

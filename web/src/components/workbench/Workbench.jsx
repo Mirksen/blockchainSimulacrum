@@ -17,8 +17,7 @@ import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { media } from '../../hooks/media';
 import { chainEventsOf, keyFiguresOf, repairOf } from './workbenchModel';
 import { rateOf } from './minerDetailsModel';
-import { ChainEventNotes, KeyFigureBar, KeyFigures } from './KeyFigures';
-import { eventNote } from './keyFigureText';
+import { KeyFigureBar, KeyFigures } from './KeyFigures';
 import { colorOf } from './minerColors';
 import './Workbench.css';
 import './WalletFeedback.css';
@@ -42,6 +41,7 @@ const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module =
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
 const BlockHeader = lazy(() => import('./BlockHeader'));
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
+const ChangeNotes = lazy(() => import('./ChangeNotes'));
 const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
 // The secondary activity panel is only visible on tall desktop screens.
 const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ default: module.ActivityCard })));
@@ -81,20 +81,12 @@ function useViewState(session, key, initial) {
 // A signed coinbase names its miner in the memo and commits to it in a last output.
 const signerOf = coinbase => (coinbase.outputs.some(output => output.kind === 'commitment') ? coinbase.memo : null);
 
-function WorkbenchNotes({ events, blocks, halvingInterval, targetSeconds, coinName, blockMoment, dismissed, onDismiss }) {
+function WorkbenchNotes({ events, blocks, ...props }) {
   // Restore only recent explanations, then keep each new one for its own lifetime.
   // The first block keys this component, so a reset starts a fresh notice window.
   const [after] = useState(() => blocks.length - 4);
-  const notes = Object.values(events).flat()
-    .filter(event => event.index > after)
-    .map(event => {
-      // A past check names the target block time it used; the current one is only the fallback
-      // for a check saved before that was recorded.
-      const note = eventNote(event, { halvingInterval, targetSeconds, coinName });
-      return note && { ...note, change: event, motion: blockMoment?.changes.find(change => change.kind === event.kind && change.index === event.index), key: `${note.key}@${blocks[event.index - 1]?.hash}` };
-    })
-    .filter(note => note && !dismissed?.has(note.key));
-  return notes.length > 0 && <aside className="wb-notes" aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
+  const recent = Object.values(events).flat().filter(event => event.index > after);
+  return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} blocks={blocks} {...props} /></Suspense>;
 }
 
 export function Workbench({ title, panorama, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {

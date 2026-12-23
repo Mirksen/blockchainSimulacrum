@@ -2,7 +2,7 @@
 import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChainEventNotes } from '../components/workbench/KeyFigures';
+import { ChainEventNotes } from '../components/workbench/ChangeNotes';
 
 const first = { key: 'reward-21', kind: 'halving', title: 'Reward changed', text: 'Synthetic reward notice' };
 const second = { key: 'difficulty-30', kind: 'up', title: 'Difficulty changed', text: 'Synthetic difficulty notice' };

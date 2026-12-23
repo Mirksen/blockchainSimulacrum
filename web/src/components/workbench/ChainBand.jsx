@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
@@ -8,9 +8,12 @@ import {
   brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink,
   shortHash, stateOf, statusLabel
 } from './blockView';
-import { Age, BlockFacts, CandidateCell, CandidateStart, CopyButton, DownIcon, HashText, HealthCell, HealthLine, MinerMark } from './blockParts';
+import { Age, BandGap, BlockFacts, CandidateStart, CopyButton, DownIcon, HashText, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
+import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
 import './ChainBand.css';
+
+const BandChecks = lazy(() => import('./ChainChecks'));
 
 // Chain band (web/DESIGN.md, "Chain band"): #0 … newest left to right, then the
 // open candidate, in one row that scrolls sideways with the touchpad; hairline links,
@@ -296,6 +299,15 @@ function Candidate({ candidate, upcoming = [], condensed }) {
 
 /* ---------- band ---------- */
 
+// The blocks in view, from a tile in the row (all but Genesis are equally wide, with their link).
+function tilesInView(scroller) {
+  const item = scroller.querySelector('.chain-band-item[data-index]:not(.is-first)');
+  const size = item?.getBoundingClientRect().width;
+  if (!size) return null;
+  const at = x => Number(item.dataset.index) + (x - item.offsetLeft) / size;
+  return [at(scroller.scrollLeft), at(scroller.scrollLeft + scroller.clientWidth), size];
+}
+
 // How close to the right edge still counts as following the newest block.
 const END_SLACK = 48;
 
@@ -307,6 +319,8 @@ export function ChainBand({
   const condensed = details && !details.open;
   const stripId = useId();
   const scrollRef = useRef(null);
+  const { range, follow } = useBlockWindow(scrollRef, tilesInView);
+  const [focused, focusEvents] = useFocusedBlock();
   const pace = !condensed && keyFigures?.pace ? { low: keyFigures.pace.low, high: keyFigures.pace.high, target: keyFigures.targetSeconds } : null;
   // The row follows the newest block while it is scrolled to its end; scrolling left stops that.
   const atEnd = useRef(true);
@@ -317,6 +331,7 @@ export function ChainBand({
   const newestIndex = count - 1;
   const summary = healthSummary(views);
   const invalid = !summary.valid;
+  const slots = blockSlots(count, { range, newestLast: true, keep: [selectedIndex, focused].filter(index => index !== null) });
   const cand = { ...candidate, prevHash: candidate.prevHash ?? views[newestIndex]?.storedHash };
   // Compact cells sit under compact tiles on one line; the block card explains the details.
   const twoLine = invalid && !compact;
@@ -327,6 +342,7 @@ export function ChainBand({
     const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - END_SLACK;
     if (end) following.current = false;
     if (end || !following.current) atEnd.current = end;
+    follow();
   };
   const takeOver = () => { following.current = false; };
   const toEnd = smooth => {
@@ -384,9 +400,11 @@ export function ChainBand({
 
         <CoachMark target="workbench.chain" coach={coach}>
           <div className="chain-band-scroll" ref={scrollRef} onScroll={onScroll}
-            onWheel={takeOver} onTouchStart={takeOver} onPointerDown={takeOver} onKeyDown={takeOver}>
-            <div className="chain-band-row">
-              {views.map(view => {
+            {...focusEvents} onWheel={takeOver} onTouchStart={takeOver} onPointerDown={takeOver} onKeyDown={takeOver}>
+            <div className="chain-band-row" style={{ '--blocks': count }}>
+              {slots.map(slot => {
+                if (typeof slot !== 'number') return <BandGap key={`gap-${slot.at}`} slot={slot} />;
+                const view = views[slot];
                 const position = repairOrder.indexOf(view.index) + 1;
                 const newest = view.index === newestIndex;
                 const found = !view.isGenesis && view.storedHash === foundHash;
@@ -410,24 +428,9 @@ export function ChainBand({
                 <span className="chain-band-depth" aria-hidden="true" />
               </div>
             </div>
-            {healthOpen && (
-              <div className={`chain-band-row chain-band-strip${invalid ? ' is-invalid' : ''}`} id={stripId} role="list" aria-label={t('Checks per block')}>
-                {views.map(view => {
-                  const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
-                  return (
-                    <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}`}>
-                      {link && <span className={`chain-band-chk-link is-${link.state}`} aria-hidden="true" />}
-                      <HealthCell view={view} views={views} twoLine={twoLine} />
-                    </div>
-                  );
-                })}
-                <div className="chain-band-item is-cand">
-                  {count > 0 && <span className="chain-band-chk-link is-pending" aria-hidden="true" />}
-                  <CandidateCell candidate={cand} twoLine={twoLine} />
-                  <span className="chain-band-depth" aria-hidden="true" />
-                </div>
-              </div>
-            )}
+            {healthOpen && <Suspense fallback={null}>
+              <BandChecks id={stripId} views={views} slots={slots} candidate={cand} invalid={invalid} twoLine={twoLine} />
+            </Suspense>}
           </div>
         </CoachMark>
       </div>
