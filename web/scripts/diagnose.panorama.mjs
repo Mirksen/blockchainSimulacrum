@@ -144,7 +144,7 @@ async function checkTools(scope, count) {
   assert.ok(centered, 'The filled half ends at the exact center without a stroke across the diameter');
 }
 
-export async function verifyPanorama(browser, baseURL, output) {
+export async function verifyPanorama(browser, baseURL, output, css) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await isolateNetwork(page);
   await page.addInitScript(() => {
@@ -270,6 +270,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.mouse.up();
     assert.ok(pressed.y > (await lid.boundingBox()).y, 'the lid yields while pressed');
     assert.equal(await page.locator('.chain-band-tile').count(), 1, 'releasing outside cancels');
+    if (css) await page.addStyleTag({ content: css });
     // Sample the same seal from the find through the slide and removal of is-found.
     await page.evaluate(() => {
       const prints = new Set(), angles = [], pixelFrames = [];
