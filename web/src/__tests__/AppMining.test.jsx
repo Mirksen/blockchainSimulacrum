@@ -370,6 +370,7 @@ describe('mining controls and sound in App', () => {
     expect(band().querySelector('.candidate-start')).toBeNull();
     const invalid = () => within(band()).getByRole('button', { name: 'Chain invalid' });
     expect(invalid().getAttribute('aria-expanded')).toBe('true');
+    await act(async () => { await import('../components/workbench/ChainChecks'); });
     expect(checks()).toBeTruthy();
     fireEvent.click(invalid());
     expect(invalid().getAttribute('aria-expanded')).toBe('false');
@@ -462,6 +463,7 @@ describe('mining feedback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done', exact: true }));
     await completeDemo();
     await mineOnce(); await mineOnce(); await mineOnce();
+    await act(async () => { await import('../components/workbench/ChangeNotes'); });
     const footer = screen.getByRole('complementary', { name: 'What changed' });
     expect(footer.querySelector('.kf-note.is-halving.is-live')).not.toBeNull();
     expect(footer.textContent).toContain('The reward halved at block #4');
@@ -484,6 +486,7 @@ describe('mining feedback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done', exact: true }));
     await completeDemo();
     await mineOnce(); await mineOnce(); await mineOnce();
+    await act(async () => { await import('../components/workbench/ChangeNotes'); });
     const note = screen.getByRole('complementary', { name: 'What changed' }).querySelector('.kf-note.is-halving');
     await wait(2000);
     fireEvent.mouseEnter(note);

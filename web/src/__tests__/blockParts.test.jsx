@@ -2,8 +2,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  Avatar, CandidateCell, CopyButton, HashText, HealthCell, HealthLine, MinerMark, ShortHash
+  Avatar, CopyButton, HashText, HealthLine, MinerMark, ShortHash
 } from '../components/workbench/blockParts';
+import { CandidateCell, HealthCell } from '../components/workbench/ChainChecks';
 import { buildBlockViews, formatAmount, healthSummary, statusLabel, statusSentence } from '../components/workbench/blockView';
 
 // Synthetic chain: Genesis + three mined blocks by two made-up miners, fixed timestamps.

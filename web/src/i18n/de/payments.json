@@ -148,6 +148,7 @@
   "Transaction rejected: double-spend": "Transaktion abgelehnt: Ein Coin wurde schon ausgegeben.",
   "Transaction rejected: signature": "Transaktion abgelehnt: Die Signatur ist ungültig.",
   "Transaction rejected: overspend": "Transaktion abgelehnt: Der Betrag ist zu hoch.",
+  "This payment needs too many small coins to fit into a block. Send a smaller amount.": "Diese Zahlung braucht zu viele kleine Coins und passt nicht in einen Block. Sende einen kleineren Betrag.",
   "Insufficient funds. Balance: {balance}, Required: {required}": "Nicht genug Guthaben. Verfügbar: {balance}, nötig: {required}",
   "Reference must fit in {max} bytes": "Der Verwendungszweck darf höchstens {max} Byte lang sein.",
   "New transaction": "Neue Transaktion",

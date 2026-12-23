@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
-import { formatAge, formatAmount, linkInto, shortHash, statusLabel, targetZeros, zerosOf } from './blockView';
+import { formatAge, formatAmount, shortHash, zerosOf } from './blockView';
 import { colorFor } from './minerDetailsModel';
 import { hint } from '../../lib/hints';
 
@@ -157,83 +157,8 @@ function BoldBlocks({ text }) {
   return text.split(/(#\d+)/).map((part, i) => (/^#\d+$/.test(part) ? <b key={i}>{part}</b> : part));
 }
 
-function cellFor(view, views, twoLine) {
-  const zeros = targetZeros(view);
-  const zeroOk = zeros ? <span className="chain-band-ok"><CheckIcon /><span className="chain-band-mono">{zeros}</span></span> : null;
-  if (view.isGenesis) {
-    const label = t('Block 0: genesis, no previous block');
-    const genesis = t('genesis');
-    return twoLine
-      ? { cls: 'is-ok', label, st: t('#0 · valid'), dt: genesis }
-      : { cls: 'is-ok', label, one: <><b>#0</b><span>{genesis}</span></> };
-  }
-  const prevLink = linkInto(view, views[view.index - 1]);
-  const linkWord = prevLink.state === 'dependent' ? t('link unchanged') : t('link intact');
-  // Keep German nouns capitalized in the inline status.
-  const status = statusLabel(view.status);
-  const inline = locale() === 'de' && view.status !== 'valid' ? status : status.toLowerCase();
-  const named = t('Block {p0}: {p1}', { p0: view.index, p1: inline });
-  const st = `#${view.index} · ${inline}`;
-  const hashCheck = zeros ? t('starts with {zeros}', { zeros }) : t('checks out');
-  const previous = view.index - 1;
-  switch (view.status) {
-    case 'hash-mismatch': {
-      const hash = shortHash(view.computedHash);
-      const count = Math.min(view.zerosNow, view.difficulty);
-      const total = view.difficulty;
-      return { cls: 'is-broken', label: t('{named}, hash now {hash}, {count} of {total} zeros', { named, hash, count, total }),
-        st, dt: <><span className="chain-band-mono">{hash}</span> · {t('{count}/{total} zeros', { count, total })}</> };
-    }
-    case 'signature-invalid':
-    case 'transaction-invalid':
-      return { cls: 'is-broken', label: t('{named}; its hash and link are intact', { named }), st,
-        dt: view.status === 'signature-invalid' ? t('a transaction signature fails') : t('a transaction breaks a rule') };
-    case 'link-broken':
-      return { cls: 'is-broken', label: t('{named}, it does not store the hash of block {previous}', { named, previous }),
-        st, dt: t('prev is not the hash of #{previous}', { previous }) };
-    case 'built-on-broken':
-      return { cls: 'is-dependent', label: t('{named}; its own hash {hashCheck} and its {linkWord}', { named, hashCheck, linkWord }),
-        st: status, dt: <>#{view.index} · {zeroOk}{zeroOk ? ' · ' : ''}{linkWord}</> };
-    default: {
-      const block = twoLine ? t('Block {n} valid', { n: view.index }) : t('Block {p0}', { p0: view.index });
-      const label = t('{block}: hash {hashCheck}, link to block {previous} intact', { block, hashCheck, previous });
-      return twoLine
-        ? { cls: 'is-ok', label, st, dt: <>{zeroOk}{zeroOk ? ' · ' : ''}{t('link intact')}</> }
-        : { cls: 'is-ok', label, one: <><b>#{view.index}</b>{zeroOk}{zeroOk && <span className="chain-band-sep">·</span>}<span className="chain-band-ok">{t('link')}<CheckIcon /></span></> };
-    }
-  }
-}
-
-function candidateCell(candidate, twoLine) {
-  const n = candidate.index;
-  if (candidate.state === 'paused') {
-    const paused = t('paused');
-    return { cls: 'is-pending', label: t('Block {n}: paused until the chain is valid', { n }),
-      st: `#${n} · ${paused}`, dt: t('until the chain is valid'), one: <><b>#{n}</b><span>{paused}</span></> };
-  }
-  const word = candidate.state === 'mining' ? t('being mined') : t('not mined yet');
-  return twoLine
-    ? { cls: 'is-pending', label: t('Block {p0}: {p1}', { p0: n, p1: word }), st: `#${n} · ${word}`, dt: t('no hash yet') }
-    : { cls: 'is-pending', label: t('Block {p0}: {p1}', { p0: n, p1: word }), one: <><b>#{n}</b><span>{word}</span></> };
-}
-
-function Cell({ cell, twoLine }) {
-  return (
-    <div className={`chain-band-chk ${cell.cls}${twoLine ? ' is-two' : ''}`} role="listitem" aria-label={cell.label}>
-      {twoLine || !cell.one ? <><span className="chain-band-chk-st">{cell.st}</span><span className="chain-band-chk-dt">{cell.dt}</span></> : cell.one}
-    </div>
-  );
-}
-
-// The checks of one mined block, one line or two.
-export function HealthCell({ view, views, twoLine }) {
-  return <Cell cell={cellFor(view, views, twoLine)} twoLine={twoLine} />;
-}
-
-// The checks of the candidate: no hash yet.
-export function CandidateCell({ candidate, twoLine }) {
-  return <Cell cell={candidateCell(candidate, twoLine)} twoLine={twoLine} />;
-}
+// Stands in the chain band for the blocks out of view (useBlockWindow.js); Genesis has no link.
+export const BandGap = ({ slot }) => <div className={`chain-band-gap${slot.at === 0 ? ' is-first' : ''}`} style={{ '--skip': slot.skip }} aria-hidden="true" />;
 
 // The one standing chain status: a pill. A click opens the checks behind it.
 export function HealthLine({ summary, healthOpen, onToggleHealth, stripId, compact = false }) {

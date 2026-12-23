@@ -551,6 +551,11 @@ decision, 2026-10-27):
   the edges. While the row is at its newest end it follows new blocks;
   scrolled back it stays on its blocks. Letting go of a held block returns to
   the newest; a held or repaired block outside the view scrolls in.
+- **Only the blocks around the view are in the page**, in the row, its checks and the
+  list, plus the newest 24, the held or opened block and the one with keyboard focus. Spacers
+  keep every block at its place. Never draw one element per block of the chain: with 1000
+  full tiles each frame took 70 ms (`useBlockWindow.js`; `useBlockWindow.test.jsx`,
+  `scripts/long-chain.acceptance.mjs` in Chrome and WebKit).
 
 ### Card grid
 

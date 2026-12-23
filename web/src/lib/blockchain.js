@@ -159,7 +159,8 @@ export const DEFAULT_FEE_RATE = 5;
 // Bytes of a legacy transaction with P2PKH inputs and outputs: version, counts and locktime,
 // each input with a signature of at most 72 bytes and a compressed key, each output. A memo
 // adds an OP_RETURN output. Used to price a transfer at a fee rate before it is signed.
-const estimateSize = ({ inputs, change, memoBytes }) => 10 + 148 * inputs + 34 * (change ? 2 : 1) +
+const INPUT_BYTES = 148;
+const estimateSize = ({ inputs, change, memoBytes }) => 10 + INPUT_BYTES * inputs + 34 * (change ? 2 : 1) +
   (memoBytes ? 10 + (memoBytes > 75 ? 2 : 1) + memoBytes : 0);
 const satoshis = coins => Math.round(coins * 1e8);
 const walletScript = publicKey => p2pkhScript(hash160(publicKey));
@@ -431,6 +432,15 @@ export class Blockchain {
     });
   }
 
+  // The most satoshis one payment with a `reference` can move and still fit into a block: the
+  // largest coins, as many as BLOCK_SPACE has room for. A wallet of many small coins holds more.
+  largestSpend(publicKey, reference = '') {
+    const memoBytes = utf8Hex(reference).length / 2;
+    const room = BLOCK_SPACE - estimateSize({ inputs: 0, change: true, memoBytes });
+    return sumValues(this.coinsOf(publicKey, { pending: true }).sort((a, b) => b.value - a.value)
+      .slice(0, Math.floor(room / INPUT_BYTES)));
+  }
+
   // The coins, change and fee a transfer would use; nothing is created. Reads the coins including the mempool.
   planSpend(sender, amount, fee) {
     const coins = this.coinsOf(sender.publicKey, { pending: true });
@@ -538,8 +548,10 @@ export class Blockchain {
   }
 
   // Mempool policy: the transaction must spend existing unspent coins with valid scripts and
-  // create no value. A coin already spent by a pending transaction is a double spend.
+  // create no value. A coin already spent by a pending transaction is a double spend. One larger
+  // than BLOCK_SPACE would wait forever, so it is refused, like Bitcoin Core's size limit.
   acceptToMempool(tx) {
+    if (tx.size > BLOCK_SPACE) return { success: false, reason: 'too-large' };
     const check = checkNext(tx, this.ledger(), this.verified);
     if (!check.valid) return { success: false, reason: check.issues[0].reason };
     this.memPool.push(tx);
@@ -989,6 +1001,13 @@ export class Blockchain {
     chain.memPool = saved.memPool.map(hex => {
       if (typeof hex !== 'string' || !HEX.test(hex)) fail('mempool');
       return Transaction.parse(hex);
+    });
+    // An older save can hold a payment larger than a block: it leaves with the ones that spend from it.
+    const gone = new Set();
+    chain.memPool = chain.memPool.filter(tx => {
+      if (tx.size <= BLOCK_SPACE && !tx.inputs.some(input => gone.has(input.txid))) return true;
+      gone.add(tx.createHash());
+      return false;
     });
     for (const { blockIndex, txIndex, value } of saved.edits) {
       if (!chain.blockArray[blockIndex]?.transactions[txIndex] || !isCount(value)) fail('edit');

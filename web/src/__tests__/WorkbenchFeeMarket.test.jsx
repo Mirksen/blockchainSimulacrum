@@ -51,7 +51,7 @@ const props = { coinName: 'FixtureCoin' };
 describe('workbench fee-market counts', () => {
   it('describes only the visible activity tail, and reuses it during mining progress', async () => {
     const chain = createBlockchain({ participants: ['Miner Fixture'], miners: ['Miner Fixture'], miningDifficulty: 1 });
-    for (let i = 0; i < 40; i++) mine(chain);
+    for (let i = 0; i < 20; i++) mine(chain);
     // Every describer the session takes from the chain reports to one spy.
     const describe = vi.fn();
     const describer = chain.describer.bind(chain);

@@ -1,0 +1,39 @@
+// The note that explains a rule change on the chain (web/DESIGN.md, "Key figures"). Loaded with
+// the first note (ChangeNotes.jsx), apart from the words the key figures always need.
+import { t } from '../../i18n.js';
+import { formatSeconds } from './blockView';
+import { CHECK_EVERY, FASTER_THAN, isHarder, paceBand, SLOWER_THAN } from '../../lib/difficulty';
+import { attemptsText, formatReward, paceTitle, whole } from './keyFigureText';
+
+const percent = factor => `${Math.round(factor * 100)} %`;
+
+/**
+ * The note for a chain event, or null when the event needs none (a learner's own setting).
+ * A past check is explained with the pace and target block time it used (`event.window.seconds`,
+ * `event.targetSeconds`); `targetSeconds` is only the fallback for a check saved without them.
+ */
+export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'powfyicoin' }) {
+  if (event.kind === 'halving') {
+    if (event.to === null) return null;
+    return {
+      key: `halving-${event.index}`, kind: 'halving', icon: '½',
+      title: t('The reward halved at block #{index}: {from} → {to} {coinName}.',
+        { index: event.index, from: formatReward(event.from), to: formatReward(event.to), coinName }),
+      text: t('The expected mining work stays the same; the miner receives half as many new coins. Here every {every} blocks, in Bitcoin every 210,000.',
+        { every: halvingInterval })
+    };
+  }
+  if (event.source !== 'check') return null;
+  const up = isHarder(event);
+  const sameZeros = event.from === event.to;
+  const { first, last, seconds } = event.window;
+  const target = event.targetSeconds ?? targetSeconds;
+  const { low, high } = paceBand(target);
+  const limit = up ? t('faster than {p0} ({p1}', { p0: whole(low), p1: percent(FASTER_THAN) }) : t('slower than {p0} ({p1}', { p0: whole(high), p1: percent(SLOWER_THAN) });
+  return {
+    key: `difficulty-${event.index}`, kind: up ? 'up' : 'down', icon: up ? '↑' : '↓',
+    title: sameZeros ? paceTitle(event) : t('Difficulty {p0} from {p1} to {p2} after #{p3}.', { p0: up ? t('rose') : t('fell'), p1: event.from, p2: event.to, p3: event.checked }),
+    lead: event.measured ? t('Average block time: {time}', { time: formatSeconds(seconds) }) : t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
+    text: event.toBits ? `${attemptsText(event)}${sameZeros ? ` ${t('The count of leading zeros stays {n}.', { n: event.to })}` : ''}` : event.measured ? t('The target adjusts to the measured mining rate.') : t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
+  };
+}

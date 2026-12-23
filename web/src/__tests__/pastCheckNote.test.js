@@ -4,7 +4,8 @@ import { deserializeChain, serializeChain } from '../lib/chainStore';
 import { bitsOfZeros, meetsTarget } from '../../../shared/bitcoin-block.mjs';
 import { nextTarget } from '../lib/miningTarget';
 import { chainEventsOf, keyFiguresOf } from '../components/workbench/workbenchModel';
-import { epochMark, eventNote, upcomingOf } from '../components/workbench/keyFigureText';
+import { eventNote } from '../components/workbench/eventNote';
+import { epochMark, upcomingOf } from '../components/workbench/keyFigureText';
 
 // A past difficulty check is explained with the pace and target block time it used, which the
 // block records (issue #110): a later target block time or re-mine leaves its note as it was,

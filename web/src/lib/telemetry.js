@@ -28,7 +28,7 @@ const action = oneOf('manual_hash_found', 'work_found', 'work_stopped', 'work_ex
     'merkle_checked', 'nodes_revealed', 'shipping_compared', 'double_spend_run', 'signature_checked', 'prediction_revealed', 'pages_repaired');
 const operation = oneOf('challenge', 'submit_proof', 'leaderboard', 'miner', 'rounds');
 const releaseHash = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
-const reason = oneOf('busy', 'invalid_amount', 'invalid_fee', 'same_wallet', 'wallet_not_found', 'insufficient_funds', 'invalid_reference', 'no_miners', 'no_transactions', 'cancelled', 'invalid_state', 'reward_too_small', 'unexpected');
+const reason = oneOf('busy', 'invalid_amount', 'invalid_fee', 'same_wallet', 'wallet_not_found', 'insufficient_funds', 'too_large', 'invalid_reference', 'no_miners', 'no_transactions', 'cancelled', 'invalid_state', 'reward_too_small', 'unexpected');
 const mining = { difficulty, operation_id: count, mode: oneOf('manual', 'auto', 'demo', 'remine'),
     block_height: count, slow_motion: bool, miner_count: count, transaction_count: count };
 const metrics = { ...mining, elapsed_ms: count, attempt_count: count, miner_count: count, transaction_count: count };
@@ -100,6 +100,7 @@ export function failureCode(error) {
     if (message.startsWith('Sender and recipient must')) return 'same_wallet';
     if (message.startsWith('Sender or recipient not found')) return 'wallet_not_found';
     if (message.startsWith('Insufficient funds')) return 'insufficient_funds';
+    if (message === 'Transaction rejected: too-large') return 'too_large';
     if (message.startsWith('Reference must')) return 'invalid_reference';
     return 'unexpected';
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK_SPACE, candidateHash, createBlockchain, DEFAULT_FEE_RATE, MAX_BLOCK_BYTES } from '../lib/blockchain';
+import { deserializeChain, serializeChain } from '../lib/chainStore';
 import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
 
 // Test helper: search nonces for the miner's candidate, then hand the proof to the chain.
@@ -33,6 +34,48 @@ it('counts shared ancestors once and keeps exact fits ahead of later equal-rate 
   chain.ledger = () => ({ memPool: [1, 1, 1, 397, 100].map(fee => ({ valid: true, fee })) });
   expect(chain.blockTemplate(400).included).toEqual([0, 1, 2, 3]);
   expect(chain.blockTemplate(399).included).toEqual([4, 0, 1]);
+});
+
+describe('a wallet of many small coins', () => {
+  // A holds one coin of 0.5 less what it sent; B holds twelve coins of 0.005.
+  function smallCoins() {
+    const chain = fundedWallets();
+    chain.createTransactionAtRate('B', 'C', 0.4999, 5);
+    mineNext(chain);
+    for (let i = 0; i < 12; i++) chain.createTransactionAtRate('A', 'B', 0.005, 5);
+    while (chain.memPool.length) mineNext(chain);
+    return chain;
+  }
+  const keyOf = (chain, name) => chain.getParticipantByName(name).publicKey;
+
+  it('names the most one payment can move and refuses one larger than a block', () => {
+    const chain = smallCoins();
+    expect(chain.calculateBalance(keyOf(chain, 'B'))).toBeGreaterThan(0.06);
+    const most = chain.largestSpend(keyOf(chain, 'B'), 'Demo transfer');
+    expect(most).toBe(8 * 500_000);
+    expect(() => chain.createTransactionAtRate('B', 'C', 0.055, 5)).toThrow('Transaction rejected: too-large');
+    expect(chain.memPool).toHaveLength(0);
+    const tx = chain.createTransactionAtRate('B', 'C', (most - 20 * BLOCK_SPACE) / 1e8, 20, 'Demo transfer');
+    expect(tx.inputs).toHaveLength(8);
+    expect(tx.size).toBeLessThanOrEqual(BLOCK_SPACE);
+    expect(chain.blockTemplate().included).toEqual([0]);
+  });
+
+  it('drops a payment larger than a block, and what spends from it, when an older save is loaded', () => {
+    const chain = smallCoins();
+    // Before the limit, the mempool took any size.
+    chain.acceptToMempool = tx => { chain.memPool.push(tx); chain.revision++; return { success: true }; };
+    const stuck = chain.createTransactionAtRate('B', 'C', 0.055, 5);
+    expect(stuck.size).toBeGreaterThan(BLOCK_SPACE);
+    chain.createTransactionAtRate('C', 'B', chain.calculateBalance(keyOf(chain, 'C')) - 0.001, 5);
+    const kept = chain.createTransactionAtRate('Miner', 'C', 0.5, 5);
+    expect(chain.memPool).toHaveLength(3);
+    const restored = deserializeChain(JSON.parse(JSON.stringify(serializeChain(chain))));
+    expect(restored.memPool.map(txidOf)).toEqual([txidOf(kept)]);
+    expect(restored.calculateBalance(keyOf(restored, 'B'))).toBeGreaterThan(0.06);
+    mineNext(restored);
+    expect(restored.memPool).toHaveLength(0);
+  });
 });
 
 describe('fee rate pricing', () => {

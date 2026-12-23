@@ -1,4 +1,4 @@
-import { ChainEventNotes } from '../components/workbench/KeyFigures';
+import { ChainEventNotes } from '../components/workbench/ChangeNotes';
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +40,8 @@ function renderBand(props = {}) {
   );
   return { ...utils, ...handlers, views };
 }
+// The checks load on demand: let them arrive before looking.
+const loadChecks = () => act(async () => { await import('../components/workbench/ChainChecks'); });
 const tile = index => screen.getByRole('button', { name: new RegExp(`^(Genesis block|Block) ${index}\\b`) });
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -238,7 +240,7 @@ describe('ChainBand statuses and links', () => {
 });
 
 describe('ChainBand health line', () => {
-  it('summarises a valid chain in a pill that opens the checks', () => {
+  it('summarises a valid chain in a pill that opens the checks', async () => {
     const { container, onToggleHealth, rerender, views } = renderBand();
     expect(screen.getByRole('status').textContent).toBe('Chain valid');
     const pill = within(screen.getByRole('status')).getByRole('button', { name: 'Chain valid' });
@@ -253,6 +255,7 @@ describe('ChainBand health line', () => {
     const open = screen.getByRole('button', { name: 'Chain valid' });
     expect(open.getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' ')).toBe('4 of 4 hashes start with 00·4 of 4 links intact');
+    await loadChecks();
     const strip = screen.getByRole('list', { name: 'Checks per block' });
     expect(open.getAttribute('aria-controls')).toBe(strip.id);
     const cells = within(strip).getAllByRole('listitem');
@@ -261,12 +264,13 @@ describe('ChainBand health line', () => {
     expect(screen.queryByRole('button', { name: /checks/i })).toBeNull();
   });
 
-  it('names the cause when the chain is invalid', () => {
+  it('names the cause when the chain is invalid', async () => {
     const { container } = renderBand({ views: makeViews(5, TAMPERED), healthOpen: true });
     expect(screen.getByRole('status').textContent).toBe('Chain invalid');
     expect(screen.getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' '))
       .toBe('3 of 4 hashes start with 00·#2 changed after mining; #3 and #4 are unchanged but built on it');
+    await loadChecks();
     const cells = within(screen.getByRole('list', { name: 'Checks per block' })).getAllByRole('listitem');
     const byLabel = label => cells.find(cell => cell.getAttribute('aria-label').startsWith(label));
     expect(byLabel('Block 2:').textContent).toContain('#2 · hash mismatch');
@@ -479,10 +483,11 @@ describe('ChainBand compact (below 1024 px)', () => {
     expect(screen.getByRole('heading', { name: 'Chain' })).toBeTruthy();
   });
 
-  it('marks a broken block on its tile and keeps the checks on one line under the tiles', () => {
+  it('marks a broken block on its tile and keeps the checks on one line under the tiles', async () => {
     const { container } = renderBand({ compact: true, views: makeViews(5, TAMPERED), healthOpen: true });
     const broken = container.querySelector('.chain-band-tile.is-mini.is-broken');
     expect(broken.querySelector('.chain-band-tag.is-bad').textContent).toBe('Hash mismatch');
+    await loadChecks();
     const checks = screen.getByRole('list', { name: 'Checks per block' });
     expect(checks.querySelectorAll('.chain-band-chk.is-two')).toHaveLength(0);
     // Open checks replace the key figures in the compact header.
