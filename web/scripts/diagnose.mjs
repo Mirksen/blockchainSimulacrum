@@ -4,11 +4,9 @@ import { verifyPanorama } from './diagnose.panorama.mjs';
 mkdirSync('/tmp/out', { recursive: true });
 let t = performance.now(), x = 0; for (let i = 0; i < 3e8; i++) x += i % 7; console.log('cpu ms', Math.round(performance.now() - t));
 const notice = h => `.usage-consent{height:${h}px!important;min-height:0!important;box-sizing:border-box;overflow:hidden}`;
-const variants = [['master', 4391], ['branch', 4392], ['branch+notice123', 4392, notice(123)], ['master+notice48', 4391, notice(48)],
-  ['branch-floor', 4392, '.floor-light{display:none!important}'], ['branch-floorblend', 4392, '.floor-light{mix-blend-mode:normal!important}'],
-  ['branch-mask', 4392, '.chain-band *{-webkit-mask-image:none!important;mask-image:none!important}'], ['branch-flight', 4392, '.nova-flight{display:none!important}'], ['branch-u', 4392, '.is-panorama .chain-band{--u:1px!important}']];
+const variants = [['before', 4392], ['fixed', 4391], ['before-notice', 4392, notice(123)]];
 const stat = {};
-for (let i = 0; i < 4; i++) for (const [tag, port, css] of variants.map((_, k) => variants[(k * 2 + i * 5) % variants.length])) {
+for (let i = 0; i < 8; i++) for (const [tag, port, css] of variants.map((_, k) => variants[(k + i) % variants.length])) {
   const b = await chromium.launch({ channel: 'chrome', headless: true });
   try {
     const r = await verifyPanorama(b, `http://127.0.0.1:${port}`, '/tmp/out', css);

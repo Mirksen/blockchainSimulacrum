@@ -22,7 +22,7 @@ jobs:
         env: { VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject }
         run: |
           (cd web && npm run build >/dev/null 2>&1 && cp -r dist /tmp/branch)
-          git checkout -q origin/master -- web/src shared && git diff --cached --stat | tail -1
+          git checkout -q origin/Mirksen/viewport-fit -- web/src shared
           (cd web && rm -rf dist && npm run build >/dev/null 2>&1 && cp -r dist /tmp/master)
           git checkout -q HEAD -- web/src shared
       - run: |
