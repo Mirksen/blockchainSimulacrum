@@ -1,0 +1,610 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { isolateNetwork, menu } from './workbench.helpers.mjs';
+
+async function verifyNetworkDesk(page) {
+  const open = page.getByRole('button', { name: 'Network', exact: true });
+  const lab = page.getByRole('dialog', { name: 'Network', exact: true });
+  const slider = lab.getByRole('slider');
+  const saved = () => page.evaluate(() => ['proofofwork-chain', 'proofofwork-missions'].map(key => localStorage.getItem(key)));
+  const before = await saved();
+  assert.ok(before[0]);
+  await open.press('Enter');
+  await lab.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  await slider.press('End');
+  await lab.locator('.net-node-A .block-lid').waitFor();
+  assert.equal(await lab.locator('.net-map .block-assembly').count(), 3);
+  assert.equal(await lab.locator('.block-stamp, .filament').count(), 0, 'No invented proof in the model');
+  const tile = lab.getByRole('button', { name: 'Block A1, payment X' });
+  await tile.press('Enter');
+  const detail = page.getByRole('dialog', { name: 'Block A1 · Node A' });
+  await detail.getByText('side block', { exact: true }).first().waitFor();
+  assert.equal(await detail.getByText('side block', { exact: true }).count(), 3);
+  assert.ok(await detail.locator('.net-detail').evaluate(panel => {
+    const model = panel.querySelector('.net-display');
+    const facts = panel.querySelector('.net-facts');
+    return model.offsetLeft + model.offsetWidth <= facts.offsetLeft && panel.scrollHeight <= panel.clientHeight;
+  }), 'The desktop block and local knowledge sit side by side');
+  await page.keyboard.press('Escape');
+  await detail.waitFor({ state: 'detached' });
+  assert.ok(await tile.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Escape');
+  await lab.waitFor({ state: 'hidden' });
+  assert.ok(await open.evaluate(el => el === document.activeElement));
+  await open.click();
+  assert.equal(await slider.inputValue(), '204');
+  await lab.getByRole('button', { name: 'Free play' }).click();
+  await lab.getByRole('button', { name: 'Send X', exact: false }).click();
+  await lab.getByRole('button', { name: 'Mine at A' }).click();
+  await lab.getByRole('button', { name: 'Back to Panorama' }).click();
+  await lab.waitFor({ state: 'hidden' });
+  assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched');
+}
+
+async function verifyLiveDetails(page, disclosure) {
+  // Leave the search running while the disclosure changes, not between rounds.
+  const target = page.locator('.pan-target-trigger');
+  await target.press('Enter');
+  await page.locator('[data-zeros="10"]').press('Enter');
+  assert.equal(await target.locator('b').textContent(), '0000000000');
+  // A search must not move anything the visitor is reading: same rows, same tracks.
+  const places = () => page.locator('.wb-grid').evaluate(grid => {
+    const { top } = grid.getBoundingClientRect();
+    return ['.next-block-lane', '.next-block-track', '.wallets-card-row', '.mempool-card-tx'].map(selector =>
+      [...grid.querySelectorAll(selector)].map(el => {
+        const box = el.getBoundingClientRect();
+        return [box.top - top, box.height, box.width].map(Math.round);
+      }));
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.mouse.move(1, 1);
+  const resting = await places();
+  assert.equal(new Set(resting[1].map(([, , width]) => width)).size, 1, 'All miner tracks have one length');
+  await page.locator('.candidate-start').click();
+  const live = page.locator('[data-round="live"]');
+  await live.locator('.next-block-hx-rest').first().waitFor();
+  assert.deepEqual(await places(), resting, 'Lanes, tracks, wallets and payments stay put when a search starts');
+  await target.hover();
+  await page.getByText('Pause mining to change the target.').waitFor();
+  assert.equal(await page.locator('[data-zeros]').count(), 0);
+  await page.mouse.move(1, 1);
+  // Boxes, visible middle and the last four digits share one pitch and one type size; the end
+  // of the hash closes with the track.
+  const hashesFit = () => live.locator('.next-block-hx').evaluateAll(hashes => hashes.length > 0 && hashes.every(el => {
+    const [middle, end] = [...el.children].slice(-2);
+    const boxes = [...el.querySelectorAll('.next-block-hx-c')];
+    const digits = part => [...part.firstChild.data].map((_, i) => {
+      const range = document.createRange();
+      range.setStart(part.firstChild, i);
+      range.setEnd(part.firstChild, i + 1);
+      return range.getBoundingClientRect().left;
+    });
+    const edge = middle.getBoundingClientRect().right;
+    const shown = digits(middle).filter(left => left < edge - 1);
+    const starts = [...boxes.flatMap(digits), ...shown];
+    const last = digits(end);
+    const pitch = last[1] - last[0];
+    const even = list => list.every((left, i) => !i || Math.abs(left - list[i - 1] - pitch) < 1);
+    const { fontSize, fontWeight } = getComputedStyle(end);
+    // One column between the middle and the last four digits holds the ellipsis.
+    return el.textContent.length === 64 && last.length === 4 && even(starts) && even(last) &&
+      Math.abs(last[0] - starts.at(-1) - 2 * pitch) < 1 && pitch > 12 && pitch < 38 &&
+      [...boxes, middle].every(part => getComputedStyle(part).fontSize === fontSize && getComputedStyle(part).fontWeight === fontWeight) &&
+      Math.abs(last[3] + pitch - el.getBoundingClientRect().right) < pitch / 2 && el.scrollWidth <= el.clientWidth;
+  }));
+  assert.ok(await hashesFit(), 'Mining hashes keep one pitch from the boxes to the final four digits');
+  const extras = live.locator('.next-block-summary, .next-block-foot, .miner-wall');
+  assert.equal(await extras.count(), 0);
+  assert.equal(await page.locator('.chain-band-cand .chain-band-tag').count(), 0);
+  const synced = await page.locator('.chain-band-cand').evaluate(async el => {
+    const animations = el.getAnimations({ subtree: true });
+    if (animations.some(a => a.animationName === 'idle-float' || a.animationName === 'idle-reflection')) return false;
+    const pass = animations.find(a => a.animationName === 'guide-pass');
+    const dots = animations.filter(a => a.animationName === 'play-crest');
+    if (!pass || !dots.length) return false;
+    await Promise.all([pass, ...dots].map(a => a.ready));
+    const { duration } = pass.effect.getTiming();
+    const peaks = dots.map(a => 1 + a.effect.getTiming().delay / duration);
+    const travel = pass.effect.getKeyframes().filter(frame => frame.left);
+    return travel[1].left === '-2%' && travel[2].left === '79.12%' &&
+      dots.every(a => Math.abs(a.startTime - pass.startTime) < 1 && a.effect.getTiming().duration === duration) &&
+      Math.abs(travel[1].computedOffset - Math.min(...peaks)) < .001 &&
+      Math.abs(travel[2].computedOffset - Math.max(...peaks)) < .001;
+  });
+  assert.ok(synced, 'The strip crosses from the first play dot peak to the last on the same clock');
+  await disclosure.click();
+  await live.locator('.next-block-summary').waitFor();
+  await live.getByRole('button', { name: 'All streams' }).click();
+  await live.locator('.miner-wall').waitFor();
+  await disclosure.press('Escape');
+  assert.equal(await extras.count(), 0);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.locator('.chain-band-cand.is-mini .play-matrix').waitFor();
+  assert.ok(await hashesFit(), 'Even at ten zeros the suffix is visible on a narrow phone');
+  assert.ok(await page.locator('.chain-band-tile.is-mini .chain-band-tile-hash').first().evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await live.locator('.next-block-lane').evaluateAll(lanes => lanes.every(lane =>
+    lane.querySelector('.next-block-lane-end').getBoundingClientRect().bottom <=
+    lane.querySelector('.next-block-live').getBoundingClientRect().top)), 'Status stays clear of the hash on narrow phones');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+}
+
+async function checkTools(scope, count) {
+  const boxes = await scope.locator('.round-button:visible').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().toJSON()).sort((a, b) => a.x - b.x));
+  assert.equal(boxes.length, count);
+  assert.ok(boxes.every((box, i) => box.width === 44 && box.height === 44 && box.y === boxes[0].y &&
+    (!i || box.x === boxes[i - 1].right)), 'One aligned row of round controls');
+  const centered = await scope.locator('.theme-button').evaluate(button => {
+    const box = button.getBoundingClientRect();
+    const half = button.querySelector('path');
+    const { left, right } = half.getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+    return getComputedStyle(half).stroke === 'none' && (left === middle || right === middle);
+  });
+  assert.ok(centered, 'The filled half ends at the exact center without a stroke across the diameter');
+}
+
+export async function verifyPanorama(browser, baseURL, output) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  await isolateNetwork(page);
+  await page.addInitScript(() => {
+    const d = globalThis.diag = { t0: 0, times: [], loaf: [], marks: [], errs: [] };
+    addEventListener('error', e => d.errs.push(e.message));
+    new PerformanceObserver(l => l.getEntries().forEach(e => d.loaf.push({ at: Math.round(e.startTime), dur: Math.round(e.duration), render: Math.round(e.startTime + e.duration - e.renderStart), style: Math.round(e.startTime + e.duration - e.styleAndLayoutStart), s: e.scripts.filter(s => s.duration > 30).map(s => `${s.invoker}:${s.sourceFunctionName}:${Math.round(s.duration)}(layout ${Math.round(s.forcedStyleAndLayoutDuration)})`).slice(0, 4) }))).observe({ type: 'long-animation-frame', buffered: true });
+    (function f() { const e = document.querySelector('.chain-band-item[data-index="1"] .pixel-trail'); if (e) { d.t0 ||= performance.now(); d.times.push(Math.round(performance.now() - d.t0)); } requestAnimationFrame(f); })();
+    new MutationObserver(l => l.forEach(m => { if (m.target.classList?.contains('pixel-trail')) d.marks.push([Math.round(performance.now() - d.t0), m.target.className]); })).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(baseURL);
+    const intro = page.getByRole('dialog', { name: 'Welcome to Panorama' });
+    await intro.getByRole('heading', { name: 'Who will mine the next block?' }).waitFor();
+    const welcomeBlock = intro.locator('.block-assembly');
+    await welcomeBlock.waitFor();
+    await checkTools(intro, 3);
+    await intro.locator('.theme-button').click();
+    await checkTools(intro, 3);
+    await intro.locator('.theme-button').click();
+    const name = intro.getByRole('textbox', { name: 'Enter your name' });
+    const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
+    assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
+    await name.fill('Miner-42');
+    assert.equal(await intro.getByRole('button', { name: 'Explore first →' }).count(), 0);
+    await intro.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.reload();
+    assert.equal(await intro.getByRole('textbox').inputValue(), 'Miner-42');
+    await intro.getByRole('checkbox').check();
+    await intro.getByRole('button', { name: 'Close', exact: true }).click();
+    const desk = page.locator('.wb-grid');
+    await checkTools(page.locator('.top-bar'), 6);
+    const strip = page.locator('.chain-band-cand .filament');
+    await strip.waitFor();
+    assert.equal(await strip.locator('i').count(), 4);
+    assert.equal(await strip.locator('.idle-lamp').count(), 0);
+    const genesis = page.locator('.chain-band-tile').first();
+    await genesis.locator('.idle-accent[data-accent]').waitFor();
+    const breathing = await genesis.evaluate(tile => tile.getAnimations({ subtree: true })
+      .filter(animation => animation.animationName === 'polar-breathe').length);
+    assert.ok(breathing > 0 && breathing === await genesis.locator('.filament i').count());
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await genesis.locator('.idle-accent').waitFor({ state: 'detached' });
+    assert.equal(await genesis.locator('.idle-lamp').count(), 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await genesis.locator('.idle-accent').waitFor();
+    assert.equal(await desk.locator('.repeat-toggle[aria-pressed=true]').count(), 2);
+    assert.equal(await page.locator('.chain-band-tile').count(), 1);
+    await desk.getByRole('button', { name: 'Auto-mine' }).click();
+    const target = desk.locator('.pan-target-trigger');
+    const headers = await desk.evaluate(grid => {
+      const box = selector => {
+        const { top, bottom } = grid.querySelector(selector).getBoundingClientRect();
+        return [top, bottom];
+      };
+      return [
+        ['.next-block-title', '.mempool-card .card-kit-title', '.wallets-card .card-kit-title'].map(box),
+        ['.pan-target-trigger', '.next-block-create-wrap button', '.mempool-card-action .btn-tinted', '.wallets-card-new'].map(box),
+      ];
+    });
+    for (const [first, ...others] of headers) {
+      for (const box of others) {
+        assert.ok(box.every((edge, i) => Math.abs(edge - first[i]) < 1),
+          `Panorama titles and action edges align across all three cards: ${JSON.stringify(headers)}`);
+      }
+    }
+    await target.hover();
+    const closed = await target.boundingBox();
+    await page.mouse.down();
+    const six = desk.locator('[data-zeros="6"]');
+    await six.waitFor();
+    assert.deepEqual(await desk.locator('[data-zeros]').allTextContents(), ['6', '7', '8', '9', '10']);
+    assert.match(await desk.locator('.target-inspector code').textContent(), /^0000ffff0{56}$/);
+    assert.deepEqual(await target.boundingBox(), closed);
+    const [inspectorBox, raceBox] = await Promise.all(['.target-inspector', '.next-block'].map(s => desk.locator(s).boundingBox()));
+    assert.ok(inspectorBox.x >= raceBox.x && inspectorBox.x + inspectorBox.width <= raceBox.x + raceBox.width,
+      'The target inspector stays within its card');
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await six.waitFor({ state: 'hidden' });
+    assert.equal(await strip.locator('i').count(), 4, 'Releasing outside cancels');
+    await target.hover();
+    await page.mouse.down();
+    const key = await six.boundingBox();
+    await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
+    assert.equal(await six.evaluate(button => button.classList.contains('is-preview')), true);
+    assert.equal(await strip.locator('i').count(), 4, 'Dragging only previews the target');
+    await page.mouse.up();
+    await six.waitFor({ state: 'hidden' });
+    assert.equal(await strip.locator('i').count(), 6);
+    await target.click();
+    await desk.locator('.target-resume').click();
+    assert.equal(await strip.locator('i').count(), 4);
+    const mine = desk.getByRole('button', { name: 'Mine block', exact: true });
+    const start = page.getByRole('button', { name: 'Press to mine · block #1' });
+    const lid = page.locator('.chain-band-cand .block-lid');
+    const rim = lid.locator('.play-rim');
+    await rim.waitFor();
+    const idle = await lid.evaluate(el => {
+      const light = el.querySelector('.block-light');
+      const body = el.parentElement.querySelector('.block-body');
+      const float = el.getAnimations().find(a => a.animationName === 'idle-float');
+      const glow = light.getAnimations().find(a => a.animationName === 'idle-reflection');
+      if (!float || !glow) return null;
+      const sample = ms => {
+        float.currentTime = glow.currentTime = ms;
+        return [el.getBoundingClientRect().top, Number(getComputedStyle(light).opacity)];
+      };
+      const [low, dim] = sample(0);
+      const [high, bright] = sample(1900);
+      return { lift: low - high, glow: bright - dim, layers: getComputedStyle(body).backgroundImage };
+    });
+    assert.ok(idle && Math.abs(idle.lift - 7) < .1 && Math.abs(idle.glow - .22) < .01,
+      'The ready lid rises 7px as its reflection brightens');
+    assert.match(idle.layers, /circuit-.*\.webp/);
+    await start.hover();
+    await rim.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.equal(await rim.evaluate(el => getComputedStyle(el).opacity), '1');
+    await page.mouse.down();
+    const pressed = await lid.boundingBox();
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    assert.ok(pressed.y > (await lid.boundingBox()).y, 'the lid yields while pressed');
+    assert.equal(await page.locator('.chain-band-tile').count(), 1, 'releasing outside cancels');
+    // Sample the same seal from the find through the slide and removal of is-found.
+    await page.evaluate(() => {
+      const prints = new Set(), angles = [], pixelFrames = [];
+      let pixelHandoff = false, impact = false, reward = false, tickerFlight = false;
+      let litBeforeStrike = false, coveredAfterStrike = false, heart = null;
+      function sample() {
+        const tile = document.querySelector('.chain-band-item[data-index="1"]');
+        const disc = tile?.querySelector('.seal-disc');
+        if (disc) {
+          tickerFlight ||= !!document.querySelector('.pan-sparks');
+          reward ||= !!document.querySelector('.nova-flight canvas[data-route="reward"]');
+          const burst = tile.querySelector('.block-assembly > canvas[data-route="block"]');
+          const fall = tile.querySelector('.block-stamp').getAnimations().find(a => a.animationName === 'steel-drop');
+          const matrix = tile.querySelector('.play-matrix');
+          const miner = tile.querySelector('[data-gesture^="heart"] .miner-frames');
+          if (miner && !heart && miner.getAnimations().some(a => a.currentTime > 500 && a.currentTime < 1550)) {
+            const offset = new DOMMatrix(getComputedStyle(miner).transform).m41;
+            if (offset < 0 && offset > -62 * 36) heart = miner.href.baseVal;
+          }
+          if (fall && matrix) {
+            const visible = getComputedStyle(matrix).visibility === 'visible';
+            if (fall.currentTime < 545) litBeforeStrike ||= visible;
+            else if (fall.currentTime < 900) coveredAfterStrike ||= !visible;
+          }
+          if (burst && fall && fall.currentTime > 580 && !impact) {
+            const ctx = burst.getContext('2d');
+            const ring = ctx.getImageData(burst.width * .35, burst.height * .32, 16, burst.height * .06);
+            impact = ring.data.some((v, i) => i % 4 === 3 && v > 32) &&
+              !!tile.querySelector('.block-lid canvas') && !!tile.querySelector('.block-base canvas');
+          }
+          const style = getComputedStyle(disc);
+          prints.add(disc.querySelector('svg').outerHTML);
+          angles.push(style.rotate === 'none' ? 0 : parseFloat(style.rotate));
+          const trail = tile.querySelector('.pixel-trail.is-running');
+          if (trail && !trail.classList.contains('is-done')) {
+            const name = tile.querySelector('.chain-band-tile-by');
+            const digits = [...trail.querySelectorAll('.pixel-zero')];
+            const frame = [getComputedStyle(name).opacity === '1',
+              getComputedStyle(tile.querySelector('.block-display')).clipPath !== 'none',
+              digits.length === tile.querySelectorAll('.filament i').length,
+              digits.some(zero => Number(getComputedStyle(zero).opacity) > 0)];
+            pixelFrames.push([Math.round(performance.now()), ...frame.map(Number)].join());
+            pixelHandoff ||= frame.every(Boolean);
+          }
+          if (!tile.classList.contains('is-found')) {
+            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, pixelFrames, impact, reward, tickerFlight, heart,
+              litBeforeStrike, coveredAfterStrike };
+            return;
+          }
+        }
+        requestAnimationFrame(sample);
+      }
+      sample();
+    });
+    await start.click();
+    await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
+    const trace = await page.waitForFunction(() => globalThis.sealTrace);
+    return await page.evaluate(() => ({ ...globalThis.sealTrace, ...globalThis.diag }));
+    const { prints, angles, pixelHandoff, pixelFrames, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike, heart } = await trace.jsonValue();
+    assert.ok(heart, 'The first mined block plays the heart before the pixel handoff');
+    assert.deepEqual(await page.evaluate(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      return [image.width, image.height];
+    }, heart), [63 * 36, 11 * 32], 'All miner frames and poses are available');
+    assert.ok(litBeforeStrike && coveredAfterStrike, 'The seal covers the play matrix on landing');
+    assert.equal(await page.locator('.chain-band-tile .play-matrix').count(), 0, 'No play marks on stored blocks');
+    assert.ok(impact, 'The falling seal strikes a lit ring with reflected sparks on lid and base');
+    assert.ok(reward && !tickerFlight, 'Only the reward flies out of the first find');
+    assert.equal(await page.locator('.spark-layer, .forge-reflection').count(), 0, 'No leftover canvases');
+    await page.waitForFunction(() => !document.querySelector('.floor-light')); // The afterglow ends by itself.
+    assert.ok(pixelHandoff, `The name and leading zeros appear before the found highlight ends; ${angles.length} frames, handoff: ${JSON.stringify(pixelFrames)}`);
+    assert.equal(await page.locator('.pixel-trail').count(), 0, 'No temporary zeros remain');
+    assert.equal(prints, 1, 'The same fingerprint lands and slides');
+    assert.equal(angles[0], 180);
+    assert.ok(angles.some(angle => angle > 0 && angle < 180), 'The disc turns as it lands');
+    assert.ok(angles.every((angle, i) => !i || angle <= angles[i - 1]), 'No second turn');
+    assert.deepEqual(angles.slice(-2), [0, 0], 'The angle is already final before the highlight clears');
+    assert.equal(await page.locator('.pending-flights').count(), 0);
+    await mine.waitFor();
+    await target.click();
+    await desk.locator('[data-zeros="7"]').click();
+    await target.click();
+    await six.click();
+    await page.getByRole('button', { name: 'Keep chain' }).click();
+    assert.equal(await target.locator('b').textContent(), '0000000');
+    await target.click();
+    await desk.locator('.target-resume').click();
+    assert.equal(await target.locator('b').textContent(), '0000');
+    const detailsToggle = page.getByRole('button', { name: 'Details for the chain' });
+    const space = desk.getByRole('meter', { name: 'Block space of #2' });
+    await desk.locator('.mempool-card-tx').first().waitFor();
+    assert.equal(await space.count(), 0);
+    await detailsToggle.click();
+    await space.waitFor();
+    await detailsToggle.click();
+    assert.equal(await space.count(), 0);
+    // The receipt and its flights share about 1.5 s: watch them together, not one after the other.
+    await Promise.all([
+      page.locator('.pending-flights [data-confirmed]').first().waitFor(),
+      page.locator('.pending-flights:has([data-confirmed]) canvas[data-route="payment"]').first().waitFor(),
+      page.getByText('Confirmed in #2', { exact: true }).waitFor(),
+      page.getByRole('button', { name: 'Press to mine · block #2' }).press('Space')
+    ]);
+    await page.locator('.pan-success').waitFor();
+    if (await page.locator('.leaderboard-ticker-viewport').count()) {
+      await page.waitForFunction(() => !document.querySelector('.pan-success') ||
+        getComputedStyle(document.querySelector('.leaderboard-ticker-viewport')).opacity === '0');
+    }
+    await page.screenshot({ path: join(output, 'panorama.png') });
+    await page.reload();
+    const sealed = page.locator('.chain-band-item[data-index="2"]');
+    await sealed.locator('.filament').waitFor();
+    assert.equal(await intro.count(), 0);
+    const zeros = await sealed.locator('.chain-band-tile-hash').innerText();
+    assert.equal(await sealed.locator('.filament i').count(), zeros.match(/^0*/)[0].length);
+    const disclosure = page.getByRole('button', { name: 'Details for the chain' });
+    const figures = page.locator('.chain-details');
+    assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+    assert.equal(await disclosure.getAttribute('aria-controls'), await figures.getAttribute('id'));
+    assert.equal(await figures.isVisible(), false);
+    assert.match(zeros, /^[0-9a-f]{10}…[0-9a-f]{4}$/);
+    assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 0);
+    await disclosure.press('Enter');
+    await figures.locator('.kf').waitFor();
+    assert.match(await figures.innerText(), /#3 reward incl\. fees · \d/);
+    assert.match(await sealed.locator('.chain-band-time').innerText(), /^took [\d.]+ s$/);
+    assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 2);
+    assert.match(await sealed.locator('.chain-band-tile-hash').innerText(), /^[0-9a-f]{18}…\n[0-9a-f]{19}$/);
+    await disclosure.press('Escape');
+    assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+    assert.equal(await sealed.locator('.chain-band-tile-hash').innerText(), zeros);
+    // The light theme swaps only the housing base and lid, live and without touching the chain.
+    const passes = async () => Object.fromEntries(await sealed.locator('.block-base, .block-body, .block-lid')
+      .evaluateAll(layers => Promise.all(layers.map(async layer => {
+        const image = new Image();
+        image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
+        await image.decode();
+        return [layer.className, { url: image.src, width: image.naturalWidth, height: image.naturalHeight }];
+      }))));
+    const theme = name => page.waitForFunction(value => document.documentElement.dataset.theme === value, name);
+    const hashes = () => page.locator('.chain-band-tile-hash').allInnerTexts();
+    await theme('dark');
+    const dark = await passes(), chain = await hashes();
+    await menu(page, 'Light theme');
+    await theme('light');
+    const light = await passes();
+    assert.equal(await mine.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 90, 116)');
+    for (const layer of [...Object.values(dark), ...Object.values(light)]) {
+      assert.deepEqual([layer.width, layer.height], [1280, 1280], layer.url);
+    }
+    assert.notEqual(light['block-base'].url, dark['block-base'].url);
+    assert.notEqual(light['block-lid'].url, dark['block-lid'].url);
+    assert.deepEqual(light['block-body'], dark['block-body']);
+    await menu(page, 'Dark theme');
+    await theme('dark');
+    assert.deepEqual(await passes(), dark);
+    assert.deepEqual(await hashes(), chain);
+    await verifyNetworkDesk(page);
+    assert.deepEqual(await hashes(), chain);
+    const face = sealed.locator('.chain-band-tile-face');
+    const tileDisc = sealed.locator('.seal-disc');
+    await face.hover();
+    const halo = await tileDisc.evaluate(async el => {
+      await Promise.all(el.getAnimations().map(a => a.finished));
+      return getComputedStyle(el).boxShadow;
+    });
+    assert.match(halo, /rgb\(247, 147, 26\) 0px 0px 18px 5px/);
+    await face.click();
+    await page.mouse.move(1, 1);
+    const inspector = page.locator('.pan-inspector');
+    const sealRatio = root => root.locator('.block-stamp').evaluate(stamp =>
+      stamp.offsetWidth / stamp.parentElement.offsetWidth);
+    const ratio = await sealRatio(sealed);
+    assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
+    assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
+    const disc = inspector.locator('.pan-model .seal-disc');
+    await disc.evaluate(async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+    });
+    assert.equal(await disc.evaluate(el => getComputedStyle(el).rotate), '180deg');
+    assert.equal(await disc.evaluate(el => getComputedStyle(el).boxShadow), halo);
+    assert.equal(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
+    await tileDisc.evaluate(el => el.addEventListener('transitionend', event => {
+      if (event.propertyName === 'box-shadow' && event.target === el) globalThis.afterglow = event.elapsedTime;
+    }));
+    assert.equal(await sealed.locator('.seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
+    assert.equal(await inspector.getByRole('button', { name: 'Details', exact: true }).count(), 0);
+    const proof = inspector.locator('.selected-block-rows .card-kit-kv').first();
+    const hash = await proof.locator('.selected-block-hash').textContent();
+    assert.equal(hash.length, 64);
+    assert.ok(hash.startsWith(zeros.slice(0, 10)));
+    assert.ok(hash.endsWith(zeros.slice(-4)));
+    assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
+      await tileDisc.locator('svg').getAttribute('aria-label'));
+    assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
+    assert.equal(await inspector.locator('.block-tx-list').count(), 1);
+    // Resize the same open inspector in both directions. The reading column,
+    // not the window or the housing, determines the type step.
+    for (const [width, size] of [[1440, '15px'], [1512, '18px'], [1440, '15px']]) {
+      await page.setViewportSize({ width, height: 900 });
+      const layout = await inspector.evaluate(box => {
+        const font = selector => getComputedStyle(box.querySelector(selector)).fontSize;
+        const hashes = [...box.querySelectorAll('.selected-block-hash')];
+        return {
+          sizes: ['.selected-block-hash', '.header-bytes-raw', '.selected-block-facts dt'].map(font),
+          headings: ['.card-kit-head h2', '.block-tx-head h3', '.header-bytes-heading'].map(font),
+          complete: hashes.length > 0 && hashes.every(el => el.textContent.length === 64 &&
+            el.scrollWidth <= el.clientWidth && el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))),
+        };
+      });
+      assert.deepEqual(layout, { sizes: [size, size, size], headings: ['24px', '20px', '20px'], complete: true },
+        `Full hashes and adaptive block typography at ${width}px`);
+    }
+    await disc.evaluate(el => {
+      function sample() {
+        if (!el.isConnected) return;
+        globalThis.returnAngle = parseFloat(getComputedStyle(el).rotate);
+        requestAnimationFrame(sample);
+      }
+      sample();
+    });
+    await page.getByRole('button', { name: 'Close block', exact: true }).click();
+    await inspector.waitFor({ state: 'detached' });
+    assert.ok(await page.evaluate(() => globalThis.returnAngle < 180), 'The inspector reverses the turn on the way back');
+    await page.mouse.move(1, 1);
+    await page.waitForFunction(() => globalThis.afterglow >= 1.19);
+    assert.notEqual(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
+    for (const width of [320, 390, 920, 1080, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const rows = await page.locator('.mempool-card .card-kit-head').evaluate(head => {
+        const pill = head.querySelector('.card-kit-pill');
+        const [text] = [...pill.childNodes].filter(node => node.nodeType === 3);
+        const before = text.data;
+        const heights = ['5', 'Confirmed in #12'].map(label => {
+          text.data = label;
+          return head.offsetHeight;
+        });
+        text.data = before;
+        return heights;
+      });
+      assert.equal(rows[0], rows[1], `The Mempool header keeps its rows at ${width}`);
+      if (width >= 1080) assert.equal(await page.locator('.top-bar').evaluate(el => el.offsetHeight), 52, `One header row at ${width}`);
+      await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();
+      await page.locator('.pan-name').waitFor();
+      await checkTools(page.locator('.top-bar'), 6);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
+      assert.ok(await sealed.evaluate(tile => {
+        const number = tile.querySelector('.chain-band-num, .chain-band-mini-num');
+        const center = label => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const rect = range.getBoundingClientRect();
+          return rect.x + rect.width / 2;
+        };
+        return getComputedStyle(number, '::before').content === 'none' &&
+          Math.abs(center(number) - center(tile.querySelector('.chain-band-age'))) < 1;
+      }), `Plain number centered above the age at ${width}`);
+      assert.ok(await disclosure.evaluate(button => {
+        const network = document.querySelector('.wb-network');
+        const wallet = getComputedStyle(document.querySelector('.wallets-card-new'));
+        return button.offsetHeight === network.offsetHeight && parseFloat(wallet.borderRadius) >= parseFloat(wallet.height) / 2 &&
+          wallet.height === getComputedStyle(document.querySelector('.mempool-card-action .btn-tinted')).height;
+      }), `Matching header actions at ${width}`);
+      if (width < 768) {
+        await disclosure.click();
+        await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
+        const listHeader = page.locator('.chain-timeline-head');
+        await listHeader.locator('.wb-network').waitFor();
+        await page.locator('.chain-timeline-row.is-cand .play-matrix').waitFor();
+        assert.equal(await disclosure.getAttribute('aria-expanded'), 'true');
+        await page.locator('.chain-timeline-extra').filter({ hasText: /took [\d.]+ s/ }).first().waitFor();
+        await disclosure.click();
+        assert.equal(await page.locator('.chain-timeline-extra').count(), 0);
+        assert.match(await page.locator('.chain-timeline-age').first().innerText(), /^\d+ (s|min) ago$/);
+        assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
+          `Row switch and Network both fit in the list at ${width}px`);
+        await page.getByRole('button', { name: 'Show the blocks as a row' }).click();
+        assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+        await sealed.locator('.chain-band-tile-face').click();
+        const screen = inspector.locator('.pan-screen');
+        const readable = await screen.evaluate(el => [...el.children].every(line =>
+          parseFloat(getComputedStyle(line).fontSize) >= 11 && line.scrollWidth <= line.clientWidth));
+        assert.ok(readable, `Readable block display at ${width}px`);
+        assert.ok(await inspector.locator('.selected-block-hash').first().evaluate((el, expected) =>
+          el.textContent === expected && getComputedStyle(el).fontSize === '15px' &&
+          el.scrollWidth <= el.clientWidth && el.closest('.selected-block').scrollWidth <= el.closest('.selected-block').clientWidth, hash),
+        `The full hash wraps inside the reading column at ${width}px`);
+        assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01);
+        await page.keyboard.press('Escape');
+        await inspector.waitFor({ state: 'detached' });
+        const toggle = page.getByRole('button', { name: 'Menu', exact: true });
+        await toggle.press('Enter');
+        const popup = page.locator('.top-bar-menu');
+        assert.equal(await popup.getByRole('link', { name: 'Panorama' }).getAttribute('aria-current'), 'page');
+        assert.equal(await popup.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+        await popup.getByRole('button', { name: 'Settings' }).click();
+        assert.equal(await page.locator('.settings-dialog-target').count(), 0);
+        assert.equal(await page.locator('.block-time-presets [aria-pressed=true]').innerText(), '10 s');
+        await page.locator('#block-seconds').hover();
+        await page.locator('.hint-layer').filter({ hasText: '1–600 seconds' }).waitFor();
+        await page.getByRole('button', { name: '10 min', exact: true }).hover();
+        await page.locator('.hint-layer').filter({ hasText: 'Bitcoin targets' }).waitFor();
+        await page.mouse.move(0, 0);
+        await page.keyboard.press('Escape');
+        await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+        assert.ok(await toggle.evaluate(button => button === document.activeElement));
+      }
+    }
+    // Old bookmarks, the logo and the simulator tab all reach this same chain.
+    const palette = () => page.locator('.app-shell').evaluate(shell => {
+      const style = getComputedStyle(shell);
+      return ['--panel', '--blue', '--text'].map(token => style.getPropertyValue(token));
+    });
+    const panorama = await palette();
+    await menu(page, 'Light theme');
+    await page.goto(new URL('/#/panorama', baseURL).href);
+    await page.reload();
+    await theme('light');
+    // A restored tile mounts before its lazy BlockAssembly has loaded.
+    await sealed.locator('.block-lid').waitFor();
+    assert.deepEqual(await passes(), light);
+    await menu(page, 'Dark theme');
+    await page.getByRole('link', { name: 'proofofwork.fyi home' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Panorama' }).click();
+    await page.locator('.is-panorama .pan-tools').waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Workbench' }).count(), 0);
+    assert.deepEqual(await hashes(), chain);
+    assert.deepEqual(await palette(), panorama);
+    await verifyLiveDetails(page, disclosure);
+    assert.deepEqual(errors, []);
+    return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];
+  } finally {
+    await page.close();
+  }
+}

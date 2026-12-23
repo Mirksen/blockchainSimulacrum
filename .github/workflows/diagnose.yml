@@ -1,0 +1,30 @@
+name: Diagnose find moment
+on:
+  push:
+    branches: [Mirksen/diagnose-find]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version: '22', cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --prefix web
+      - name: Build master and the branch
+        env: { VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject }
+        run: |
+          (cd web && npm run build >/dev/null 2>&1 && cp -r dist /tmp/branch)
+          git checkout -q origin/master -- web/src shared && git diff --cached --stat | tail -1
+          (cd web && rm -rf dist && npm run build >/dev/null 2>&1 && cp -r dist /tmp/master)
+          git checkout -q HEAD -- web/src shared
+      - run: |
+          (cd /tmp/master && python3 -m http.server 4391 >/dev/null 2>&1 &) ; (cd /tmp/branch && python3 -m http.server 4392 >/dev/null 2>&1 &) ; sleep 2
+          cd web && node scripts/diagnose.mjs
