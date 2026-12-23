@@ -120,7 +120,9 @@ export function TargetPicker({ nextBlock, locked, onDifficulty, onResume }) {
             onFocus={() => setPreview(n)} onPointerEnter={() => setPreview(n)} onPointerLeave={() => setPreview(null)}
             onMouseDown={event => event.preventDefault()} onClick={() => choose(n)}>{n}</button>)}
         </div>
-        <small>{preview && <>{t('About {count} attempts on average.', { count: number(16 ** preview) })} </>}{t('Each extra zero takes about 16× the work: 6 often takes minutes, 8 hours, 10 months.')} {t('No automatic adjustment.')}</small>
+        {/* Keeps its room while empty (TargetPicker.css). */}
+        <small>{preview && t('About {count} attempts on average.', { count: number(16 ** preview) })}</small>
+        <small>{t('Each extra zero takes about 16× the work: 6 often takes minutes, 8 hours, 10 months.')} {t('No automatic adjustment.')}</small>
         {challenge && <button className="target-resume" type="button" onClick={() => choose(null)}>{t('Resume automatic adjustment')}</button>}
       </> : <small>{locked ? t('Pause mining to change the target.') : t('Click to choose a challenge.')}</small>}
     </div>}

@@ -12,7 +12,8 @@
 }
 .target-inspector code b { letter-spacing: normal; }
 .target-inspector p { margin: 8px 0; }
-.target-inspector small { display: block; font-size: 12px; color: var(--text-3); }
+/* The empty preview line keeps its height: a growing panel would move the key from under the pointer. */
+.target-inspector small { display: block; min-height: 1.45em; font-size: 12px; color: var(--text-3); }
 .target-inspector > strong { display: block; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
 .target-inspector .pan-target-options button, .target-resume {
   background: var(--panel); border: 1px solid var(--line-3); border-radius: 10px;

@@ -226,6 +226,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
     assert.equal(await six.evaluate(button => button.classList.contains('is-preview')), true);
     assert.equal(await strip.locator('i').count(), 4, 'Dragging only previews the target');
+    assert.deepEqual(await six.boundingBox(), key, 'The key stays under the pointer while its preview shows');
     await page.mouse.up();
     await six.waitFor({ state: 'hidden' });
     assert.equal(await strip.locator('i').count(), 6);
@@ -265,7 +266,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.equal(await page.locator('.chain-band-tile').count(), 1, 'releasing outside cancels');
     // Sample the same seal from the find through the slide and removal of is-found.
     await page.evaluate(() => {
-      const prints = new Set(), angles = [];
+      const prints = new Set(), angles = [], pixelFrames = [];
       let pixelHandoff = false, impact = false, reward = false, tickerFlight = false;
       let litBeforeStrike = false, coveredAfterStrike = false, heart = null;
       function sample() {
@@ -300,13 +301,15 @@ export async function verifyPanorama(browser, baseURL, output) {
           if (trail && !trail.classList.contains('is-done')) {
             const name = tile.querySelector('.chain-band-tile-by');
             const digits = [...trail.querySelectorAll('.pixel-zero')];
-            pixelHandoff ||= getComputedStyle(name).opacity === '1' &&
-              getComputedStyle(tile.querySelector('.block-display')).clipPath !== 'none' &&
-              digits.length === tile.querySelectorAll('.filament i').length &&
-              digits.some(zero => Number(getComputedStyle(zero).opacity) > 0);
+            const frame = [getComputedStyle(name).opacity === '1',
+              getComputedStyle(tile.querySelector('.block-display')).clipPath !== 'none',
+              digits.length === tile.querySelectorAll('.filament i').length,
+              digits.some(zero => Number(getComputedStyle(zero).opacity) > 0)];
+            pixelFrames.push([Math.round(performance.now()), ...frame.map(Number)].join());
+            pixelHandoff ||= frame.every(Boolean);
           }
           if (!tile.classList.contains('is-found')) {
-            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, impact, reward, tickerFlight, heart,
+            globalThis.sealTrace = { prints: prints.size, angles, pixelHandoff, pixelFrames, impact, reward, tickerFlight, heart,
               litBeforeStrike, coveredAfterStrike };
             return;
           }
@@ -318,7 +321,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await start.click();
     await page.locator('.mempool-card-tx[data-txid]').first().waitFor();
     const trace = await page.waitForFunction(() => globalThis.sealTrace);
-    const { prints, angles, pixelHandoff, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike, heart } = await trace.jsonValue();
+    const { prints, angles, pixelHandoff, pixelFrames, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike, heart } = await trace.jsonValue();
     assert.ok(heart, 'The first mined block plays the heart before the pixel handoff');
     assert.deepEqual(await page.evaluate(async src => {
       const image = new Image();
@@ -332,7 +335,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.ok(reward && !tickerFlight, 'Only the reward flies out of the first find');
     assert.equal(await page.locator('.spark-layer, .forge-reflection').count(), 0, 'No leftover canvases');
     await page.waitForFunction(() => !document.querySelector('.floor-light')); // The afterglow ends by itself.
-    assert.ok(pixelHandoff, 'The name and leading zeros appear before the found highlight ends');
+    assert.ok(pixelHandoff, `The name and leading zeros appear before the found highlight ends; ${angles.length} frames, handoff: ${JSON.stringify(pixelFrames)}`);
     assert.equal(await page.locator('.pixel-trail').count(), 0, 'No temporary zeros remain');
     assert.equal(prints, 1, 'The same fingerprint lands and slides');
     assert.equal(angles[0], 180);
