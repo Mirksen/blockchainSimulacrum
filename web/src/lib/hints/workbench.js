@@ -467,6 +467,10 @@ export const WORKBENCH_HINTS = {
     title: t('Target block time'),
     text: t('Choose a preset or enter 1–600 seconds. Every 10 blocks mining gets harder or easier, so that blocks take about this long on average.')
   }; },
+  get 'settings.challenge'() { return {
+    title: t('Challenge'),
+    text: t('Mine with a fixed number of leading zeros. The target then no longer adjusts to the block time. Auto turns the adjustment back on.')
+  }; },
   get 'settings.bitcoin-time'() { return {
     title: t('10 min'),
     text: t('Bitcoin targets an average of 10 minutes per block. Individual blocks can take more or less time.')

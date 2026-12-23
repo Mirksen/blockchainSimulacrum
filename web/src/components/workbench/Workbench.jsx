@@ -379,7 +379,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
     <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>
       {Inspector && panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>
-        <NextBlockCard nextBlock={nextBlock} onResume={actions.resumeAdjustment} panorama={!!panorama} detailsOpen={detailsOpen} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
+        <NextBlockCard nextBlock={nextBlock} panorama={!!panorama} detailsOpen={detailsOpen} mode={mode} index={repairIndex ?? nextIndex} txCount={nextCardCount}
           reward={panorama ? nextReward : nextBlock.subsidy / 1e8} difficulty={difficulty} onDifficulty={actions.setDifficulty} loweringStartsNewChain={loweringStartsNewChain} autoMine={settings.autoMine} onAutoMine={actions.setAutoMine} repeating={repeating}
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
