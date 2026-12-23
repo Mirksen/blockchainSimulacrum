@@ -90,12 +90,15 @@ export async function verifyLongChain(browser, base, output) {
       const start = await settled(now => now.end);
       assert.ok(start.seen.includes(BLOCKS), `${at}: a restored chain opens at its newest block`);
       await shot(page, `${width}`);
-      // Only the learner's own hand ends following the newest block.
-      await page.locator('.chain-band-scroll').dispatchEvent('wheel');
       // From the newest end to Genesis and back: near steps, then jumps.
       const places = [...Array.from({ length: 12 }, (_, i) => start.left - i * width * .8), start.room / 2, start.room / 5, 0, start.room * .7];
       for (const place of places) {
-        await page.evaluate(left => { document.querySelector('.chain-band-scroll').scrollLeft = left; }, Math.max(0, place));
+        // Only the learner's own hand ends following the newest block, so each step is one.
+        await page.evaluate(left => {
+          const scroller = document.querySelector('.chain-band-scroll');
+          scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+          scroller.scrollLeft = left;
+        }, Math.max(0, place));
         const now = await settled();
         assert.ok(now.tiles <= MOST_TILES, `${at}: ${now.tiles} tiles in the page`);
         assert.ok(now.seen.length >= Math.floor(width / now.step) - 1, `${at}: blocks fill the view at ${place}`);

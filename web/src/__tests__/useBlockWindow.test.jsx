@@ -64,6 +64,7 @@ let scrollY;
 beforeEach(() => {
   scrollY = 0;
   vi.stubGlobal('ResizeObserver', class { constructor(report) { this.report = report; } observe() { this.report([]); } disconnect() {} });
+  vi.stubGlobal('requestAnimationFrame', callback => { callback(); return 1; });
   vi.stubGlobal('innerHeight', 800);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
     if (this.matches('.chain-band-item')) return box(0, 0, 250, 259);

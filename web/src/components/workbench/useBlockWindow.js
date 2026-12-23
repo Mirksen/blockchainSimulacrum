@@ -52,11 +52,16 @@ export function useBlockWindow(ref, measure, { page = false } = {}) {
     setView(now => (now.size === size && now.range?.every((edge, i) => edge === range[i]) ? now : { range, size }));
   }, [ref, measure]);
   useEffect(() => {
-    // The first report comes right after observing, so this also measures on arrival.
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(follow) : null;
+    // The first report comes right after observing, so this also measures on arrival. Measure
+    // after its delivery: new blocks inside it would change the size again (WebKit's resize loop).
+    let frame = 0;
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(follow);
+    }) : null;
     observer?.observe(ref.current);
     if (page) addEventListener('scroll', follow, { passive: true, capture: true });
-    return () => { observer?.disconnect(); removeEventListener('scroll', follow, { capture: true }); };
+    return () => { observer?.disconnect(); cancelAnimationFrame(frame); removeEventListener('scroll', follow, { capture: true }); };
   }, [ref, follow, page]);
   return { ...view, follow };
 }
