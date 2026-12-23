@@ -15,15 +15,16 @@
 .settings-dialog-intro, .settings-dialog-help, .settings-dialog-busy { margin: 0; font-size: 12px; line-height: 17px; color: var(--text-2); }
 .settings-dialog-help { grid-column: 1/-1; }
 .block-time-presets { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-block: 4px; }
-.block-time-presets button, .resume-time {
+.block-time-presets.is-challenge { grid-template-columns: repeat(6, 1fr); }
+.block-time-presets button {
   min-height: 44px; padding: 0 2px; border: 1px solid var(--line-3); border-radius: 10px;
   background: var(--panel); color: var(--text); font: 600 14px var(--ui); cursor: pointer;
 }
 .block-time-presets button[aria-pressed=true] {
   border-color: var(--blue); background: var(--blue-bg); color: var(--proof-color); box-shadow: inset 0 0 0 1px var(--blue);
 }
-.block-time-presets button:hover:not(:disabled), .resume-time:hover { background: var(--panel-3); }
-.block-time-presets button:disabled, .resume-time:disabled { opacity: .55; cursor: not-allowed; }
+.block-time-presets button:hover:not(:disabled) { background: var(--panel-3); }
+.block-time-presets button:disabled { opacity: .55; cursor: not-allowed; }
 .settings-dialog-target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-2); }
 .settings-dialog-target b { color: var(--proof-color); font: 600 16px var(--mono); letter-spacing: .12em; }
 .settings-dialog-busy { padding: var(--s-2) 10px; border-radius: var(--r-sm); background: var(--amber-bg); color: var(--amber); }
@@ -35,6 +36,7 @@
 }
 .settings-dialog-label { font-size: 14px; font-weight: 600; }
 .settings-dialog-control { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.settings-dialog-value { font-size: 12px; color: var(--text-2); }
 .settings-dialog-unit { font-size: 12px; color: var(--text-3); white-space: nowrap; }
 .settings-dialog input {
   height: 36px; min-width: 0; padding: 0 10px; border: 1px solid var(--line-3); border-radius: 10px;

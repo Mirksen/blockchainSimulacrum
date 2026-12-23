@@ -303,8 +303,10 @@ decision, 2026-10-27):
 - **Experiment settings:** coin name, target block time and halving interval live in
   Settings. Offer 2 s, 10 s, 1 min and 10 min beside a custom field (1–600 seconds).
   Put guidance on the label and field and the Bitcoin comparison on 10 min, as
-  hover/focus hints. A challenge suspends the pace control until automatic adjustment
-  resumes (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
+  hover/focus hints. The row below, **Challenge**, offers Auto and a fixed 6–10 leading zeros;
+  hover or focus previews the attempts without moving a key. A challenge suspends the pace
+  control until Auto resumes the adjustment. Step by step shows the row only while a
+  challenge is active (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
   opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
@@ -572,7 +574,7 @@ decision, 2026-10-27):
   one line each. A click opens one in place: inputs, outputs and the whole TXID;
   scripts, signature and raw bytes stay one click further in the dialog.
 - **Next block:** the one primary action "Mine block" with Play, an adjacent Repeat toggle for Auto-mine,
-  a Target picker (stepper in Step by step), and the last round as one lane per miner (Hal, Dorian, Laszlo by default)
+  the Target pill (stepper in Step by step), and the last round as one lane per miner (Hal, Dorian, Laszlo by default)
   with "Back Hal / Back Dorian / Back Laszlo". While mining it becomes the **live race** in
   place. The header names no predecessor and the stepper no `bits` (Mirko, 2026-11-03).
 - **Key M** (Mirko, 2026-11-03) presses the button that announces it (`aria-keyshortcuts="M"`):
@@ -625,7 +627,7 @@ decision, 2026-10-27):
   the small line only the nonce and "backed". Before the first attempt the boxes wait
   empty with a dashed edge (`NextBlockCard.jsx`, `NextBlockCard.test.jsx`).
 - **Target inspector** opens under its button and stays within the card where it fits
-  (`TargetPicker.jsx`, `scripts/panorama.acceptance.mjs`).
+  (`TargetInspector.jsx`, `scripts/panorama.acceptance.mjs`).
 - **Create miner** ("+ Miner") stays in the Next block header as a quiet tinted pill like "+ Wallet"
   (`NextBlockCard.jsx` and `.css`, checked by `NextBlockCard.test.jsx`). It opens a name form under the lanes. The new miner is also a wallet, shares
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it
@@ -1221,13 +1223,12 @@ needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 information without moving the housing, sparks or seal.
 
 In free play the Target pill shows only the leading zeros, in orange. Hover or
-focus shows all 64 digits with a neutral suffix and explains comparison. Click,
-tap or keyboard activation shows the same value plus challenges 6–10 and a way
-back to automatic timing. Press, slide and release also selects a challenge;
-releasing outside cancels. Mining and repair lock changes, not inspection.
+focus shows all 64 digits with a neutral suffix and explains comparison. A click
+or tap keeps the explanation open until Escape or a press outside. The pill changes
+nothing: challenges are chosen in Settings. Mining and repair lock the choice.
 Manual lowering still requires confirmation after a find
-(`NextBlockCard.jsx`, `TargetPicker.jsx`, `TargetPicker.css`, `Panorama.css`; check `scripts/panorama.acceptance.mjs`,
-review touch dragging on phones).
+(`NextBlockCard.jsx`, `TargetInspector.jsx`, `TargetInspector.css`, `SettingsDialog.jsx`;
+check `scripts/panorama.acceptance.mjs`).
 
 In free play both Auto settings start selected for an idle visit. The optional
 Step by step setting, missions and the tour start with repeats off and keep the

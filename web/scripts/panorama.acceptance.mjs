@@ -41,11 +41,23 @@ async function verifyNetworkDesk(page) {
   assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched');
 }
 
+// The Challenge row in Settings.
+async function openChallenge(page) {
+  await page.locator('.pan-tools').getByRole('button', { name: 'Settings', exact: true }).click();
+  const challenge = page.getByRole('dialog', { name: 'Settings' }).getByRole('group', { name: 'Challenge' });
+  await challenge.waitFor(); // The dialog loads on demand.
+  return challenge;
+}
+async function setChallenge(page, key) {
+  await (await openChallenge(page)).getByRole('button', { name: key, exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+}
+
 async function verifyLiveDetails(page, disclosure) {
   // Leave the search running while the disclosure changes, not between rounds.
   const target = page.locator('.pan-target-trigger');
-  await target.press('Enter');
-  await page.locator('[data-zeros="10"]').press('Enter');
+  await setChallenge(page, '10');
   assert.equal(await target.locator('b').textContent(), '0000000000');
   // A search must not move anything the visitor is reading: same rows, same tracks.
   const places = () => page.locator('.wb-grid').evaluate(grid => {
@@ -64,9 +76,9 @@ async function verifyLiveDetails(page, disclosure) {
   const live = page.locator('[data-round="live"]');
   await live.locator('.next-block-hx-rest').first().waitFor();
   assert.deepEqual(await places(), resting, 'Lanes, tracks, wallets and payments stay put when a search starts');
-  await target.hover();
-  await page.getByText('Pause mining to change the target.').waitFor();
-  assert.equal(await page.locator('[data-zeros]').count(), 0);
+  assert.ok(await (await openChallenge(page)).getByRole('button').evaluateAll(keys => keys.length === 6 && keys.every(key => key.disabled)),
+    'A running search locks the challenge');
+  await page.keyboard.press('Escape');
   await page.mouse.move(1, 1);
   // Boxes, visible middle and the last four digits share one pitch and one type size; the end
   // of the hash closes with the track.
@@ -205,34 +217,42 @@ export async function verifyPanorama(browser, baseURL, output) {
           `Panorama titles and action edges align across all three cards: ${JSON.stringify(headers)}`);
       }
     }
-    await target.hover();
+    const explanation = desk.locator('.target-inspector');
     const closed = await target.boundingBox();
-    await page.mouse.down();
-    const six = desk.locator('[data-zeros="6"]');
-    await six.waitFor();
-    assert.deepEqual(await desk.locator('[data-zeros]').allTextContents(), ['6', '7', '8', '9', '10']);
-    assert.match(await desk.locator('.target-inspector code').textContent(), /^0000ffff0{56}$/);
+    await target.hover();
+    assert.match(await explanation.locator('code').textContent(), /^0000ffff0{56}$/);
+    assert.equal(await explanation.getByRole('button').count(), 0, 'The target only explains itself');
     assert.deepEqual(await target.boundingBox(), closed);
     const [inspectorBox, raceBox] = await Promise.all(['.target-inspector', '.next-block'].map(s => desk.locator(s).boundingBox()));
     assert.ok(inspectorBox.x >= raceBox.x && inspectorBox.x + inspectorBox.width <= raceBox.x + raceBox.width,
-      'The target inspector stays within its card');
+      'The target explanation stays within its card');
     await page.mouse.move(1, 1);
-    await page.mouse.up();
-    await six.waitFor({ state: 'hidden' });
-    assert.equal(await strip.locator('i').count(), 4, 'Releasing outside cancels');
-    await target.hover();
-    await page.mouse.down();
-    const key = await six.boundingBox();
-    await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
-    assert.equal(await six.evaluate(button => button.classList.contains('is-preview')), true);
-    assert.equal(await strip.locator('i').count(), 4, 'Dragging only previews the target');
-    assert.deepEqual(await six.boundingBox(), key, 'The key stays under the pointer while its preview shows');
-    await page.mouse.up();
-    await six.waitFor({ state: 'hidden' });
-    assert.equal(await strip.locator('i').count(), 6);
+    await explanation.waitFor({ state: 'hidden' });
     await target.click();
-    await desk.locator('.target-resume').click();
+    await page.mouse.move(1, 1);
+    assert.ok(await explanation.isVisible(), 'A click keeps the explanation open');
+    await page.keyboard.press('Escape');
+    await explanation.waitFor({ state: 'hidden' });
+    const challenge = await openChallenge(page);
+    const keys = challenge.getByRole('button');
+    assert.deepEqual(await keys.allTextContents(), ['Auto', '6', '7', '8', '9', '10']);
+    const places = () => keys.evaluateAll(list => list.map(el => [el.getBoundingClientRect().left, el.getBoundingClientRect().top]));
+    const resting = await places();
+    const six = challenge.getByRole('button', { name: '6', exact: true });
+    await six.hover();
+    await challenge.getByText('About 16,777,216 attempts on average.').waitFor();
+    assert.deepEqual(await places(), resting, 'The keys stay under the pointer while the value line changes');
+    assert.equal(await strip.locator('i').count(), 4, 'Hovering only previews the challenge');
+    await six.click();
+    assert.equal(await six.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await places(), resting, 'Choosing a challenge moves no key');
+    assert.equal(await strip.locator('i').count(), 6);
+    assert.equal(await page.locator('#block-seconds').isDisabled(), true);
+    await challenge.getByRole('button', { name: 'Auto', exact: true }).click();
+    assert.equal(await page.locator('#block-seconds').isDisabled(), false);
     assert.equal(await strip.locator('i').count(), 4);
+    await page.keyboard.press('Escape');
+    await page.locator('.settings-dialog').waitFor({ state: 'detached' });
     const mine = desk.getByRole('button', { name: 'Mine block', exact: true });
     const start = page.getByRole('button', { name: 'Press to mine · block #1' });
     const lid = page.locator('.chain-band-cand .block-lid');
@@ -344,14 +364,14 @@ export async function verifyPanorama(browser, baseURL, output) {
     assert.deepEqual(angles.slice(-2), [0, 0], 'The angle is already final before the highlight clears');
     assert.equal(await page.locator('.pending-flights').count(), 0);
     await mine.waitFor();
-    await target.click();
-    await desk.locator('[data-zeros="7"]').click();
-    await target.click();
+    await setChallenge(page, '7');
+    await openChallenge(page);
     await six.click();
     await page.getByRole('button', { name: 'Keep chain' }).click();
     assert.equal(await target.locator('b').textContent(), '0000000');
-    await target.click();
-    await desk.locator('.target-resume').click();
+    await challenge.getByRole('button', { name: 'Auto', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.locator('.settings-dialog').waitFor({ state: 'detached' });
     assert.equal(await target.locator('b').textContent(), '0000');
     const detailsToggle = page.getByRole('button', { name: 'Details for the chain' });
     const space = desk.getByRole('meter', { name: 'Block space of #2' });
@@ -563,7 +583,9 @@ export async function verifyPanorama(browser, baseURL, output) {
         assert.equal(await popup.evaluate(el => el.scrollWidth <= el.clientWidth), true);
         await popup.getByRole('button', { name: 'Settings' }).click();
         assert.equal(await page.locator('.settings-dialog-target').count(), 0);
-        assert.equal(await page.locator('.block-time-presets [aria-pressed=true]').innerText(), '10 s');
+        await page.locator('.settings-dialog').waitFor();
+        assert.deepEqual(await page.locator('.block-time-presets [aria-pressed=true]').allInnerTexts(), ['10 s', 'Auto']);
+        assert.ok(await page.locator('.settings-dialog').evaluate(el => el.scrollWidth <= el.clientWidth), `Settings fit at ${width}px`);
         await page.locator('#block-seconds').hover();
         await page.locator('.hint-layer').filter({ hasText: '1–600 seconds' }).waitFor();
         await page.getByRole('button', { name: '10 min', exact: true }).hover();

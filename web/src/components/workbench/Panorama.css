@@ -52,7 +52,7 @@
   background: transparent; color: var(--text-2); cursor: pointer;
 }
 .pan-identity { color: var(--blue); border-color: var(--blue-line); margin-right: 8px; min-width: 0; max-width: 18ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pan-identity:hover, .pan-buttons button:hover, .pan-target-trigger:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
+.pan-identity:hover, .pan-buttons button:hover, .pan-target-trigger:hover { background: var(--panel-3); color: var(--text); }
 .is-panorama .wb-main .wb-grid {
   display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1.2fr) minmax(0,1.17fr) minmax(0,.85fr);
   grid-template-rows: auto; gap: clamp(10px,1.3vw,22px); padding: 18px var(--page-x);
@@ -129,17 +129,8 @@
   .next-block-head { position: relative; }
   .pan-target { position: static; }
 }
-.pan-target-trigger { display: block; padding-block: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; }
-.pan-target-trigger:disabled { cursor: default; }
-.pan-target-trigger[aria-expanded=true] { border-color: var(--proof-color); }
+.pan-target-trigger { display: block; padding-block: 0; }
 .pan-target b { color: var(--proof-color); font-family: var(--mono); letter-spacing: .12em; }
-.pan-target-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 8px 0; }
-.pan-target-options button {
-  height: 44px; border-radius: 12px; border: 0; background: transparent;
-  color: var(--text); font: 600 15px var(--mono); cursor: pointer;
-}
-.pan-target-options button[aria-pressed=true] { color: var(--proof-color); box-shadow: inset 0 0 0 1px currentColor; }
-.pan-target-options button.is-preview { background: var(--blue); color: var(--on-accent); box-shadow: none; }
 .pan-target button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .pan-welcome, .pan-dialog, .pan-inspector {
   position: relative; width: min(520px,100%); background: var(--panel); border-radius: 24px; padding: clamp(18px,3vw,36px);
