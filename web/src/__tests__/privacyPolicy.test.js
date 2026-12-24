@@ -17,9 +17,9 @@ describe('privacy policy page', () => {
         expect(page).toContain('PostHog');
     });
     it('says in both languages what the browser asks the leaderboard before mining', () => {
-        expect(page).toContain('Your browser also asks this server for the rankings and, using your miner name, for a mining round, even before you mine. Our server does not store these requests.');
+        expect(page).toContain('Your browser also asks this server for the rankings and, using your miner name, for a mining round, even before you mine. Our server keeps a small technical log of these requests: the time, the requested path and the result, without your miner name or IP address. If a request breaks off, the log can also contain the miner name it was sent with. The log is limited in size, and new entries overwrite the oldest.');
         expect(german).toContain('Stand: 24. Dezember 2026');
-        expect(german).toContain('Schon bevor du einen Block findest, fragt dein Browser dort die Bestenliste und mit deinem Miner-Namen eine Mining-Runde ab. Unser Server speichert diese Anfragen nicht.');
+        expect(german).toContain('Schon bevor du einen Block findest, fragt dein Browser dort die Bestenliste und mit deinem Miner-Namen eine Mining-Runde ab. Unser Server führt darüber ein kleines technisches Protokoll: Zeitpunkt, aufgerufener Pfad und Ergebnis, ohne deinen Miner-Namen und ohne IP-Adresse. Bricht eine Anfrage ab, kann dort auch der Miner-Name stehen, mit dem sie gestellt wurde. Das Protokoll ist in der Größe begrenzt, neue Einträge überschreiben die ältesten.');
     });
     it('describes the counted views, lab use and mission progress', () => {
         expect(page).toContain('last updated 24 December 2026');
