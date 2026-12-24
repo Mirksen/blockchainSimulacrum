@@ -289,10 +289,11 @@ try {
  const RENAMED = 'Testminer7';
  await wb.minerButton(winner).click();
  assert.equal(await wb.minerButton(winner).getAttribute('aria-expanded'), 'true');
- let editor = wb.minerEditor(winner);
+ let editor = wb.minerDrawer(winner);
  await editor.getByRole('textbox',{name:'Name'}).fill(RENAMED);
  await editor.getByRole('textbox',{name:'Name'}).press('Enter');
- await editor.waitFor({state:'detached'});
+ await wb.minerDrawer(RENAMED).waitFor();
+ assert.equal(await wb.minerButton(RENAMED).getAttribute('aria-expanded'), 'true');
  await page.locator(`.next-block-lane[data-miner="${RENAMED}"]`).waitFor();
  assert.equal(await page.locator(`.next-block-lane[data-miner="${winner}"]`).count(), 0, 'The lane follows the new name');
  const walletList = page.getByRole('list',{name:'Wallets'});
@@ -300,8 +301,7 @@ try {
  assert.equal(await walletList.getByRole('button',{name:new RegExp(`^Open ${winner}, balance`)}).count(), 0, 'The wallet follows the new name');
  assert.equal(await band.locator('.chain-band-item[data-index="1"] .chain-band-who').innerText(), RENAMED, 'The chain tile follows the new name');
  assert.equal(await band.locator('.chain-band-who').filter({hasText:new RegExp(`^${winner}$`)}).count(), 0, 'No tile keeps the old name');
- await wb.minerButton(RENAMED).click();
- editor = wb.minerEditor(RENAMED);
+ editor = wb.minerDrawer(RENAMED);
  const power = editor.getByRole('slider',{name:`${RENAMED}'s share of the hashpower`});
  const share = editor.locator('output.miner-share-value');
  assert.deepEqual([await power.getAttribute('min'), await power.getAttribute('max'), await power.inputValue()], ['5','90','33']);
@@ -315,9 +315,9 @@ try {
  await share.filter({hasText:/^5 %$/}).waitFor();
  for (let i = 0; i < 28; i++) await page.keyboard.press('ArrowRight');
  await share.filter({hasText:/^33 %$/}).waitFor();
- await editor.getByRole('button',{name:'Done',exact:true}).click();
+ await editor.getByRole('button',{name:'Close miner details',exact:true}).click();
  await editor.waitFor({state:'detached'});
- results.push('A click on a miner opens its popover: a rename reaches the lane, the wallets and the chain tiles; the share slider gives way in proportion');
+ results.push('One click opens the left miner drawer: a rename reaches the lane, the wallets and the chain tiles; the share slider gives way in proportion');
 
  await page.getByRole('button',{name:'New transaction',exact:true}).click();
  const form = page.getByRole('form',{name:'New transaction'});
@@ -600,13 +600,12 @@ try {
  const wall = page.getByLabel('Attempts of every miner',{exact:true});
  await wall.getByRole('table',{name:'Newest attempts of Hal'}).getByRole('row').nth(5).waitFor();
  await wb.liveMinerButton('Hal').click();
- const halPopover = wb.minerEditor('Hal');
- assert.equal(await halPopover.getByRole('textbox',{name:'Name'}).count(), 0, 'No rename during a race');
- await halPopover.getByRole('slider').focus();
- await page.keyboard.press('End');
- await halPopover.locator('output.miner-share-value').filter({hasText:/^90 %$/}).waitFor();
- await halPopover.getByRole('button',{name:'All details →',exact:true}).click();
  const drawer = wb.minerDrawer('Hal');
+ await drawer.waitFor();
+ assert.equal(await drawer.getByRole('textbox',{name:'Name'}).count(), 0, 'No rename during a race');
+ await drawer.getByRole('slider').focus();
+ await page.keyboard.press('End');
+ await drawer.locator('output.miner-share-value').filter({hasText:/^90 %$/}).waitFor();
  await drawer.getByRole('heading',{name:'Live attempts',exact:true}).waitFor();
  await drawer.getByRole('table',{name:'Newest attempts of Hal'}).getByRole('row').nth(10).waitFor();
  await page.screenshot({path:join(output,'miner-drawer-running.png')});
@@ -662,9 +661,9 @@ try {
  await page.getByRole('button',{name:/^Open Newminer4, balance 0\.00000000/}).waitFor();
  assert.equal(await page.locator('.next-block-lane[data-miner]').count(), 4);
  await wb.minerButton('Newminer4').click();
- assert.equal(await wb.minerEditor('Newminer4').locator('output.miner-share-value').innerText(), '25 %', 'A new miner joins with an equal share');
- await wb.minerEditor('Newminer4').getByRole('button',{name:'Done',exact:true}).click();
- await wb.minerEditor('Newminer4').waitFor({state:'detached'});
+ assert.equal(await wb.minerDrawer('Newminer4').locator('output.miner-share-value').innerText(), '25 %', 'A new miner joins with an equal share');
+ await wb.minerDrawer('Newminer4').getByRole('button',{name:'Close miner details',exact:true}).click();
+ await wb.minerDrawer('Newminer4').waitFor({state:'detached'});
  await menu(page, 'Restart chain');
  assert.equal(await page.locator('.next-block-lane[data-miner="Newminer4"]').count(), 0, 'Reset removes a created miner');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();

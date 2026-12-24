@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { CreateNameForm } from './CreateNameForm';
@@ -15,7 +15,6 @@ import { SLOW_MS } from '../../lib/powSearch';
 import { useMiningShortcut } from '../../lib/miningShortcut';
 import { hint, term } from '../../lib/hints';
 
-const MinerPopover = lazy(() => import('./MinerDetails').then(module => ({ default: module.MinerPopover })));
 const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default: module.StreamWall })));
 
 // Next block card (web/DESIGN.md, "Card grid" and "Interaction patterns").
@@ -34,11 +33,7 @@ const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default
 //            (with undoOnly the edited block; `stuck` and `reason` name the block and the rule re-mining cannot fix);
 //            blocks before `next` in `order` count as done
 // onCreateMiner(name) returns { ok, error }; the header action stays mounted across rounds.
-// A click on a miner opens its popover (MinerDetails.jsx), between races and during one:
-// onShare(name, percent) sets its share of the hashpower, which is its chance to find the next
-// block; onOpenMiner(name) opens the miner drawer. Between races the popover also renames it:
-// onRenameMiner(name, next) -> { ok, error } for this session. perMiner: { [name]: progress }
-// of the running or the last race, with each miner's newest attempts (`stream`).
+// A miner opens its full drawer directly, between races and during one.
 // During a race "All streams" shows every miner's attempts side by side.
 // suggestion: { title, onOpen } or null. In free play a quiet line below the race names the next
 // mission; its button (never filled) opens the missions.
@@ -139,7 +134,7 @@ function CheckedHash({ hash, difficulty }) {
 export function NextBlockCard({
   nextBlock, panorama = false, detailsOpen = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
   onStartDemo, onMine, onPause, onRemine, repair = null, miners = [], race = null, lastRound = null, payment = null,
-  backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onRenameMiner, onShare, onOpenMiner, perMiner = {},
+  backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onShare, onOpenMiner, openMinerName,
   slowMotion = false, onSlowMotion, loweringStartsNewChain = false, suggestion = null
 }) {
   const isMining = mode === 'mining';
@@ -148,7 +143,6 @@ export function NextBlockCard({
   const isPaused = mode === 'paused';
   const settingsLocked = isMining || isRepair;
   const target = '0'.repeat(difficulty);
-  const [liveOpen, setLiveOpen] = useState(null);
   const [wall, setWall] = useState(false);
 
   const meta = isFresh ? t('· Genesis only')
@@ -237,11 +231,11 @@ export function NextBlockCard({
       {isRepair
         ? <RepairBody repair={repair} difficulty={difficulty} target={target} onRemine={onRemine} coach={coach} />
         : isMining
-          ? <LiveRace showDetails={!panorama || detailsOpen} miners={miners} race={race} index={index} difficulty={difficulty} bits={nextBlock?.bits} target={target} backedMiner={backedMiner} coach={coach}
-            onShare={onShare} onOpenMiner={onOpenMiner} open={liveOpen} setOpen={setLiveOpen} wall={wall} setWall={setWall} />
-          : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty} bits={nextBlock?.bits}
+          ? <LiveRace showDetails={!panorama || detailsOpen} miners={miners} race={race} index={index} difficulty={difficulty} target={target} backedMiner={backedMiner} coach={coach}
+            onShare={onShare} onOpenMiner={onOpenMiner} openMinerName={openMinerName} wall={wall} setWall={setWall} />
+          : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
-            onRenameMiner={onRenameMiner} onShare={onShare} onOpenMiner={onOpenMiner} perMiner={perMiner} />}
+            onOpenMiner={onOpenMiner} openMinerName={openMinerName} />}
       {creating && onCreateMiner && (
         <div className="next-block-create">
           <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
@@ -257,50 +251,7 @@ export function NextBlockCard({
   );
 }
 
-// Translate session errors on render, not when a rename is refused.
-function renameError(message) {
-  const taken = /^A wallet named (.+) already exists\.$/.exec(message);
-  if (taken) return t('A wallet named {name} already exists.', { name: taken[1] });
-  const missing = /^(.+) does not exist\.$/.exec(message);
-  if (missing) return t('{name} does not exist.', { name: missing[1] });
-  switch (message) {
-    case 'This miner cannot be renamed.': return t('This miner cannot be renamed.');
-    case 'This name is not available.': return t('This name is not available.');
-    case 'Wait until the current block is found.': return t('Wait until the current block is found.');
-    case 'Use 2–16 letters or digits for the miner name.': return t('Use 2–16 letters or digits for the miner name.');
-    default: return message;
-  }
-}
-
-// The name field of a miner's popover between races: a display name for this session.
-function MinerNameField({ miner, onRename, onDone }) {
-  const id = useId();
-  const [draft, setDraft] = useState(miner.name);
-  const [error, setError] = useState('');
-  const commit = () => {
-    const next = draft.trim();
-    if (next === miner.name) return true;
-    const result = onRename?.(miner.name, next) ?? { ok: false, error: 'This miner cannot be renamed.' };
-    if (!result.ok) { setError(result.error || 'This name is not available.'); return false; }
-    setError('');
-    return true;
-  };
-  return (
-    <div className="next-block-editor-field">
-      <label htmlFor={`${id}-name`}>{t('Name')}</label>
-      <input id={`${id}-name`} className="card-kit-input" value={draft} maxLength={16} autoComplete="off" spellCheck={false}
-        aria-invalid={error ? 'true' : 'false'} aria-describedby={error ? `${id}-error` : undefined}
-        onChange={event => { setDraft(event.target.value); setError(''); }} onBlur={commit}
-        onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (commit()) onDone(); } }} />
-      {error && <p className="card-kit-error next-block-editor-error" role="alert" id={`${id}-error`}>{renameError(error)}</p>}
-    </div>
-  );
-}
-
-function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bits, backedMiner, onBack, coach, isFresh, onRenameMiner, onShare, onOpenMiner, perMiner }) {
-  // The miner whose editor is open, by its position: a rename keeps the editor on it.
-  const [editing, setEditing] = useState(null);
-  const editable = Boolean(onRenameMiner || onShare || onOpenMiner);
+function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onOpenMiner, openMinerName }) {
   const d = lastRound?.difficulty ?? difficulty;
   const coached = coach?.target === 'workbench.back-miner';
   let summary;
@@ -329,7 +280,7 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
             const isWinner = !race && lastRound?.winner === miner.name;
             const backed = backedMiner === miner.name;
             const zeros = result ? Math.min(result.zeros ?? 0, d) : 0;
-            const open = editing === index;
+            const open = openMinerName === miner.name;
             // In free play the boxes and the track already show the zeros, or that there was no round.
             const note = result
               ? <>{t('nonce {nonce}', { nonce: count(result.nonce) })}{!panorama && <> · {isWinner ? <em className="is-win">{zeroCount(zeros, d)}</em> : zeroCount(zeros, d)}</>}</>
@@ -338,11 +289,11 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
               {(note || backed) && <small>{note}{backed && <>{note && ' · '}<em className="is-backed">{t('backed')}</em></>}</small>}</span></>;
             return (
               <div key={index} className="next-block-lane-wrap">
-              <div className={`next-block-lane${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-editing' : ''}`}
+              <div className={`next-block-lane${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-selected' : ''}`}
                 style={{ '--miner-color': minerColor(miner) }} data-miner={miner.name}>
-                {editable ? (
+                {onOpenMiner ? (
                   <button type="button" className="next-block-who is-button" aria-expanded={open} {...hint('next.miner', miner.name)}
-                    aria-label={t('{name}: hashpower, attempts and name', { name: miner.name })} onClick={() => setEditing(open ? null : index)}>{who}</button>
+                    aria-label={t('{name}: hashpower, attempts and name', { name: miner.name })} onClick={() => onOpenMiner(open ? null : miner.name)}>{who}</button>
                 ) : <div className="next-block-who">{who}</div>}
                 {panorama ? <div className="next-block-live">
                   <CheckedHash hash={result?.hash} difficulty={d} />
@@ -356,12 +307,6 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bit
                   </button>
                 </div>
               </div>
-              {open && (
-                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={perMiner?.[miner.name]} difficulty={d} bits={bits} onShare={onShare}
-                  onOpenDetails={onOpenMiner} onClose={() => setEditing(null)}>
-                  {onRenameMiner && <MinerNameField key={miner.name} miner={miner} onRename={onRenameMiner} onDone={() => setEditing(null)} />}
-                </MinerPopover></Suspense>
-              )}
               </div>
             );
           })}
@@ -385,7 +330,7 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
   const who = <><Avatar miner={miner} /><span className="next-block-nm"><b>{miner.name}</b>
     <small>{t('nonce {nonce}', { nonce: p ? count(p.nonce) : '–' })}{backed && <> · <em className="is-backed">{t('backed')}</em></>}</small></span></>;
   return (
-    <div className={`next-block-lane is-live${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-editing' : ''}`}
+    <div className={`next-block-lane is-live${isWinner ? ' is-winner' : ''}${backed ? ' is-backed' : ''}${open ? ' is-selected' : ''}`}
       style={{ '--miner-color': minerColor(miner) }} data-miner={miner.name}>
       {onOpen ? (
         <button type="button" className="next-block-who is-button" aria-expanded={open} {...hint('next.miner', miner.name)}
@@ -404,9 +349,8 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
   );
 }
 
-// `open` (the miner whose popover is open) and `wall` live in the card, so they stay through
-// the blocks of an Auto-mine run, when each new race mounts LiveRace again.
-function LiveRace({ showDetails, miners, race, index, difficulty, bits, target, backedMiner, coach, onShare, onOpenMiner, open, setOpen, wall, setWall }) {
+// Keep the stream wall open across automatic rounds.
+function LiveRace({ showDetails, miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, openMinerName, wall, setWall }) {
   const targetSeconds = race?.targetSeconds;
   const elapsed = race?.elapsedMs ?? 0;
   const goal = locale() === 'de' ? String(targetSeconds).replace('.', ',') : targetSeconds;
@@ -420,12 +364,8 @@ function LiveRace({ showDetails, miners, race, index, difficulty, bits, target, 
           {miners.map(miner => (
             <div key={miner.name} className="next-block-lane-wrap">
               <LiveMinerLane miner={miner} p={race?.perMiner?.[miner.name]} difficulty={difficulty} isWinner={race?.winner === miner.name}
-                backed={backedMiner === miner.name} open={open === miner.name}
-                onOpen={onShare || onOpenMiner ? () => setOpen(current => (current === miner.name ? null : miner.name)) : undefined} />
-              {open === miner.name && (
-                <Suspense fallback={null}><MinerPopover miner={miner} miners={miners} progress={race?.perMiner?.[miner.name]} difficulty={difficulty} bits={bits}
-                  onShare={onShare} onOpenDetails={onOpenMiner} onClose={() => setOpen(null)} /></Suspense>
-              )}
+                backed={backedMiner === miner.name} open={openMinerName === miner.name}
+                onOpen={onOpenMiner && (() => onOpenMiner(openMinerName === miner.name ? null : miner.name))} />
             </div>
           ))}
         </div>

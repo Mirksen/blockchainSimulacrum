@@ -8,6 +8,7 @@ import { CloseButton } from '../CloseButton';
 import { Modal } from '../Modal';
 import { Workbench } from './Workbench';
 import { BlockInspector } from './BlockInspector';
+import { PencilIcon } from './blockParts';
 import { PanelBlock } from './PanelBlock';
 import { MinerName } from './MinerName';
 import { MempoolCard } from './MempoolCard';
@@ -123,8 +124,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     setEditingName(true);
   }
   const dismiss = () => onWelcomeClose(skip);
-  const pencil = <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1ZM14 6l4 4" /></svg>;
-  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}>{pencil}</span></button></h2>;
+  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}><PencilIcon /></span></button></h2>;
   const controls = <div className="pan-tools">
     <button className="pan-identity" onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
     <div className="pan-actions">

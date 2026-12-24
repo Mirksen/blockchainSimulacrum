@@ -158,7 +158,25 @@ try {
         assert.equal(await newTransaction.evaluate(element => element === document.activeElement), true);
         const miner = page.getByRole('button', { name: 'Hal: hashpower, attempts and name', exact: true });
         await miner.click();
-        await page.getByRole('group', { name: 'Miner Hal', exact: true }).getByRole('button', { name: 'Done', exact: true }).click();
+        const drawer = page.getByRole('complementary', { name: 'Hal', exact: true });
+        const close = drawer.getByRole('button', { name: 'Close miner details' });
+        await close.waitFor();
+        await drawer.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+        assert.equal((await drawer.boundingBox()).x, 0);
+        assert.equal(await close.evaluate(el => el === document.activeElement), true);
+        assert.ok(await close.evaluate(el => getComputedStyle(el, '::before').boxShadow !== 'none'));
+        if (width >= 1280) {
+          assert.ok(await page.locator('.wallets-card-nm').evaluateAll(names =>
+            names.length > 0 && names.every(el => el.scrollWidth <= el.clientWidth)), 'Wallet names fit beside the miner drawer');
+          assert.ok((await miner.boundingBox()).x >= (await drawer.boundingBox()).width);
+          await page.getByRole('button', { name: 'Dorian: hashpower, attempts and name' }).click();
+          await page.getByRole('complementary', { name: 'Dorian', exact: true }).waitFor();
+          assert.equal(await drawer.count(), 0);
+          await miner.click();
+          await close.waitFor();
+        }
+        await close.press('Escape');
+        await drawer.waitFor({ state: 'detached' });
         assert.equal(await miner.evaluate(element => element === document.activeElement), true);
         if (width >= 1024) {
           const face = page.locator('.chain-band-tile-face').first();

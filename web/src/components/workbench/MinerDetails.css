@@ -1,4 +1,4 @@
-/* Miner details: popover, drawer and stream wall share these parts (web/DESIGN.md, "Miner details"). */
+/* Miner details: drawer and stream wall share these parts (web/DESIGN.md, "Miner details"). */
 .miner-note { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
 .miner-note b { color: var(--text-2); font-weight: 600; }
 .miner-note .miner-hash-hit { color: var(--proof-color); }
@@ -47,31 +47,33 @@
 .miner-stream-row.is-win { background: var(--green); }
 .miner-stream-row.is-win, .miner-stream-row.is-win * { color: var(--on-light); font-weight: 700; }
 
-/* popover under a lane */
-.miner-pop {
-  display: grid; gap: 8px; padding: var(--s-3);
-  border: 1px solid var(--line-3); border-radius: 16px; background: var(--bg-2);
-  font-size: 12px; color: var(--text-2);
-}
-.miner-pop .miner-stream { --row: 18px; margin-top: 2px; }
-.miner-pop-foot { display: flex; justify-content: flex-end; gap: var(--s-2); }
-
 /* drawer beside the workbench */
 .miner-drawer {
-  position: fixed; z-index: 40; top: 0; right: 0; bottom: 0; width: min(460px, 100vw);
+  position: fixed; z-index: 40; top: 0; left: 0; bottom: 0; width: min(460px, 100vw);
   display: flex; flex-direction: column; background: linear-gradient(155deg, var(--panel), var(--bg-2)); color: var(--text);
   --r-md: 12px;
-  border-left: 1px solid var(--line-3); box-shadow: -24px 0 60px var(--shadow);
+  border-right: 1px solid var(--line-3); box-shadow: 24px 0 60px var(--shadow);
   font: 13px/18px var(--ui); animation: miner-drawer-in 200ms ease-out;
 }
-@keyframes miner-drawer-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes miner-drawer-in { from { transform: translateX(-24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .miner-drawer { animation: none; } .miner-share-bar i { transition: none; } }
 .miner-drawer-head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
-.miner-drawer-who { flex: 1; display: grid; gap: 2px; justify-items: start; min-width: 0; }
-.miner-drawer-who h2 { margin: 0; font-size: 22px; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.miner-drawer-who { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; justify-items: start; min-width: 0; }
+.miner-drawer-who h2, .miner-drawer-name { margin: 0; font: 600 22px/1.2 var(--ui); letter-spacing: -.04em; overflow-wrap: anywhere; }
+.miner-drawer-name { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; cursor: text; }
+.miner-drawer-name input {
+  field-sizing: content; min-width: 2ch; width: auto; border: 0; border-radius: var(--r-sm);
+  color: inherit; background: transparent; font: inherit; letter-spacing: inherit; text-overflow: ellipsis;
+}
+.miner-drawer-name svg { flex: none; color: var(--text-3); }
+.miner-drawer-name input:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.miner-drawer-name input[aria-invalid="true"] { outline: 2px solid var(--red); }
+.miner-drawer-who .card-kit-pill { white-space: normal; height: auto; min-height: 20px; }
+.miner-drawer-head .close-button { order: 1; }
+.miner-drawer-head .close-button::before { box-shadow: inset 0 0 0 1.5px var(--proof-color); }
 .miner-drawer .miner-av { border-radius: 11px; }
-:is(.miner-drawer, .miner-pop) .card-kit-btn.is-sm { border-radius: 20px; height: 32px; }
-.miner-drawer-body { flex: 1; overflow: auto; padding: 0 var(--s-4) var(--s-5); }
+.miner-drawer .card-kit-btn.is-sm { border-radius: 20px; height: 32px; }
+.miner-drawer-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 0 var(--s-4) var(--s-5); }
 .miner-sec { padding-top: var(--s-4); }
 .miner-sec-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-bottom: 6px; }
 .miner-sec-head h3 { margin: 0; flex: 1 1 130px; font: 600 16px/1.3 var(--ui); letter-spacing: -.025em; }
@@ -121,10 +123,20 @@
 .miner-wall .miner-stream { --row: 17px; margin-top: 0; font-size: 11px; }
 .miner-wall .miner-stream-row { grid-template-columns: 64px minmax(0, 1fr) 34px; gap: 6px; padding: 0 6px; }
 
-/* Where the screen is wide enough, the workbench gives the drawer room instead of hiding under it. */
+/* Keep navigation and the race beside the drawer. On narrower screens Modal owns focus. */
 @media (min-width: 1280px) {
-  .app-shell.has-miner-drawer .wb-shell { box-sizing: border-box; padding-right: 460px; }
+  .app-shell.has-miner-drawer { padding-left: 460px; }
+  /* Use the tablet arrangement when the remaining space would hide wallet names. */
+  @container main (max-width: 1140px) {
+    .has-miner-drawer .wb-main .wb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .has-miner-drawer .wb-grid > .wb-next { grid-column: 1 / -1; }
+    .has-miner-drawer .wb-grid > .wb-mempool { grid-area: 2 / 1; }
+    .has-miner-drawer .wb-grid > .wb-wallets { grid-area: 2 / 2; }
+  }
+}
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .has-miner-drawer .top-bar { flex-wrap: wrap; height: auto; padding-block: 4px; }
+  .has-miner-drawer .top-bar-nav { flex: 1 0 calc(100% - 210px); }
 }
 
-/* An open popover or stream wall can be taller than the card: the card body scrolls then. */
-.next-block-body:has(.miner-pop, .miner-wall) { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.next-block-body:has(.miner-wall) { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
