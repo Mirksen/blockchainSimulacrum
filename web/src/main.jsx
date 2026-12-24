@@ -6,6 +6,7 @@ import './styles/tokens.css'
 import App from './App.jsx'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { telemetry, installErrorTracking } from './lib/telemetry'
+import { prepareChain } from './lib/chainStore'
 import { learningLink } from './lib/learningLinks'
 
 telemetry.start()
@@ -22,4 +23,6 @@ function render() {
   )
 }
 
-setLanguage(preferredLanguage(), false).then(render, render)
+// A long saved chain is read from IndexedDB first; without one this does nothing.
+const storage = () => { try { return globalThis.localStorage } catch { return null } }
+Promise.allSettled([setLanguage(preferredLanguage(), false), prepareChain(storage())]).then(render)

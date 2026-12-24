@@ -32,7 +32,7 @@ function Logo() {
 
 const SAVE_NOTES = {
   saved: () => t('Chain saved in this browser'),
-  'too-large': () => t('Chain too long to save in this browser'),
+  'too-large': () => t('No room for the longer chain; an earlier state is saved'),
   unavailable: () => t('This browser does not keep the chain')
 };
 const Icon = {

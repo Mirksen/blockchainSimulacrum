@@ -83,7 +83,7 @@ describe('navigation', () => {
 describe('saved chain note', () => {
   it.each([
     ['saved', 'Chain saved in this browser'],
-    ['too-large', 'Chain too long to save in this browser'],
+    ['too-large', 'No room for the longer chain; an earlier state is saved'],
     ['unavailable', 'This browser does not keep the chain']
   ])('names the save state %s under the coin', (saveState, text) => {
     renderBar({ saveState });

@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { bitsOfZeros, meetsTarget } from '../../shared/bitcoin-block.mjs';
 import { START_KEY } from '../src/lib/startChoice.js';
-import { isolateNetwork, workbench } from './workbench.helpers.mjs';
+import { isolateNetwork, menu, workbench } from './workbench.helpers.mjs';
 
 // A long chain stays smooth because only the blocks around the view are in the page
 // (web/DESIGN.md, "Chain band"; useBlockWindow.js). Here with real layout and scrolling: no
@@ -214,5 +214,117 @@ export async function verifyLongChain(browser, base, output) {
     await shot(page, 'list-checks');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
-  return [`A chain of ${BLOCKS} blocks keeps at most ${MOST_TILES} tiles in the page; row, checks and list show every block in place while scrolling`];
+  const kept = await verifyLongSave(browser, base, saved);
+  return [...kept, `A chain of ${BLOCKS} blocks keeps at most ${MOST_TILES} tiles in the page; row, checks and list show every block in place while scrolling`];
+}
+
+// A chain that localStorage has no room for moves to IndexedDB and stays there, in every engine.
+// Here localStorage refuses it as a full one would; the limit in characters: chainStore.test.js.
+const CHAIN = 'proofofwork-chain';
+export async function verifyLongSave(browser, base, saved) {
+  const visit = async ({ database = true } = {}) => {
+    const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce', locale: 'en-US' });
+    await isolateNetwork(context);
+    await context.addInitScript(([start, name, chain, indexed]) => {
+      const set = Storage.prototype.setItem;
+      if (localStorage.getItem(start) === null) {
+        for (const [key, value] of [[start, 'play'], ['proofofwork-panorama-intro', 'hide'], ['proofofwork-step-by-step', '1'], [name, chain]]) set.call(localStorage, key, value);
+      }
+      Storage.prototype.setItem = function (key, value) {
+        if (key === name && value.length > 100_000) throw new DOMException('No room', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+      // A full disk ends the whole transaction.
+      if (!indexed) IDBObjectStore.prototype.put = function () { try { this.transaction.abort(); } catch { /* Ended already. */ } };
+    }, [START_KEY, CHAIN, saved, database]);
+    return context;
+  };
+  const errors = [];
+  const load = async (page, next) => {
+    await page.goto(`${base}/`);
+    await workbench(page).mine(next).waitFor();
+    return page;
+  };
+  const start = async (context, next) => {
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', error => errors.push(error.message));
+    return load(page, next);
+  };
+  const mine = async (page, height) => {
+    const auto = page.getByRole('button', { name: 'Auto-mine', exact: true });
+    if (await auto.getAttribute('aria-pressed') === 'true') await auto.click();
+    await workbench(page).mine(height).evaluate(button => button.click());
+    await workbench(page).mine(height + 1).waitFor();
+  };
+  // What the database holds: the number of blocks its head names and the heights it has.
+  const inDatabase = page => page.evaluate(name => new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    // Asked before the app has made the database: leave none behind, or the app finds it empty.
+    let early = false;
+    request.onupgradeneeded = () => { early = true; request.transaction.abort(); };
+    request.onerror = () => { if (early) resolve({ count: 0, heights: [] }); else reject(request.error); };
+    request.onsuccess = () => {
+      const store = request.result.transaction('chain').objectStore('chain');
+      const head = store.get('head'), keys = store.getAllKeys(IDBKeyRange.bound(1, 1e9));
+      keys.onsuccess = () => { request.result.close(); resolve({ count: head.result?.count ?? 0, heights: keys.result }); };
+    };
+  }), CHAIN);
+  const until = async (read, wanted, message) => {
+    const end = Date.now() + 10000;
+    for (;;) {
+      const now = await read();
+      if (wanted(now)) return now;
+      assert.ok(Date.now() < end, `${message}: ${JSON.stringify(now).slice(0, 300)}`);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  };
+  const written = (page, count) => until(() => inDatabase(page), now => now.count === count && now.heights.length === count, `${count} blocks are saved`);
+  const local = page => page.evaluate(name => localStorage.getItem(name), CHAIN);
+  const status = page => workbench(page).chainPill().textContent();
+  const note = async page => {
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    const text = await page.locator('.top-bar-menu-saved').textContent();
+    await page.keyboard.press('Escape');
+    return text;
+  };
+
+  const context = await visit();
+  try {
+    const page = await start(context, BLOCKS + 1);
+    const valid = await status(page);
+    await mine(page, BLOCKS + 1);
+    await written(page, BLOCKS + 1);
+    await until(() => local(page), text => text === '{"version":2}', 'localStorage names the long save');
+    assert.equal(await note(page), 'Chain saved in this browser');
+    await mine(page, BLOCKS + 2);
+    await written(page, BLOCKS + 2);
+    await load(page, BLOCKS + 3);
+    assert.equal(await status(page), valid, 'A long chain loads as it was: valid');
+    // Two tabs save different chains in turn: the last one counts, and their blocks never mix.
+    const other = await start(context, BLOCKS + 3);
+    await mine(other, BLOCKS + 3);
+    await mine(other, BLOCKS + 4);
+    await written(other, BLOCKS + 4);
+    await mine(page, BLOCKS + 3);
+    await written(page, BLOCKS + 3);
+    await other.close();
+    await load(page, BLOCKS + 4);
+    assert.equal(await status(page), valid, 'The blocks of two tabs do not mix');
+    // Restart chain replaces the long save.
+    await menu(page, 'Restart chain');
+    await until(() => inDatabase(page), now => now.count === 0 && now.heights.length === 0, 'Restart empties the database');
+    assert.equal(JSON.parse(await local(page)).blocks.length, 0);
+  } finally { await context.close(); }
+
+  const full = await visit({ database: false });
+  try {
+    const page = await start(full, BLOCKS + 1);
+    await mine(page, BLOCKS + 1);
+    await until(() => note(page), text => text === 'No room for the longer chain; an earlier state is saved', 'The menu says what is saved');
+    assert.equal(await local(page), saved, 'The older save stays');
+    await load(page, BLOCKS + 1);
+  } finally { await full.close(); }
+  assert.deepEqual(errors, []);
+  return [`A chain beyond localStorage is kept in IndexedDB: ${BLOCKS + 2} blocks after a reload, two tabs, Restart, and the older save when nothing fits`];
 }
