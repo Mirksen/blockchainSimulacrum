@@ -1074,7 +1074,8 @@ and validity states are semantic tokens.
 - **Icons:** inline SVG; no emoji. Icon-only close actions use `src/components/CloseButton.jsx`
   and `RoundButton.css`: a centered cross in a soft 34 px disc on a 44 px target.
   Keep each contextual accessible name. Review alignment and spacing in both themes
-  at 320 px and desktop; `AppStart.test.jsx` checks the welcome icon.
+  at 320 px and desktop. `AppStart.test.jsx` checks the welcome icon and
+  `MinerDetails.test.jsx` checks the miner drawer’s close icon and initial focus.
 
 ## Components
 
