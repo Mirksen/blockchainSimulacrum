@@ -8,7 +8,8 @@
 //   chain   optional start chain; else the store's saved chain, else createBlockchain(config)
 //   search  the proof-of-work search: browserSearch (a worker where there is one) or inlineSearch(clock)
 //   clock   { setTimeout, clearTimeout, now }: realClock or createTestClock()
-//   store   { available, load(), save(chain) -> saveState }: browserStore(storage) or memoryStore()
+//   store   { available, load(), save(chain) -> saveState, watch?(listener(saveState)) -> unwatch }:
+//           browserStore(storage) or memoryStore(); `watch` reports saves that end later
 //   config  the settings of a new chain (also after a reset)
 // subscribe(listener) calls listener(events, snapshot) after every change; `events` are the
 // typed results of that change (empty for search progress). Every action returns
@@ -19,7 +20,7 @@ import { createSearchControl, runSearch } from './powSearch';
 import { meanSeconds } from './miningTarget';
 import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { telemetry, failureCode } from './telemetry';
-import { deserializeChain, loadChain, saveChain, serializeChain } from './chainStore';
+import { deserializeChain, loadChain, saveChain, serializeChain, watchSaves } from './chainStore';
 
 // Auto-mine waits this long after a block before the next race; Auto-transact refills an
 // empty mempool after this long.
@@ -96,7 +97,7 @@ export const inlineSearch = (clock = realClock) => options =>
 
 // The chain saved in `storage` (localStorage or alike, lib/chainStore.js); null keeps nothing.
 export function browserStore(storage) {
-  return { available: Boolean(storage), load: () => (storage ? loadChain(storage) : null), save: chain => saveChain(storage, chain) };
+  return { available: Boolean(storage), load: () => (storage ? loadChain(storage) : null), save: chain => saveChain(storage, chain), watch: watchSaves };
 }
 // The saved form kept in memory: `saved` is the last saved form, `saves` counts the saves.
 export function memoryStore(saved = null) {
@@ -193,6 +194,11 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   const listeners = new Set();
   let chainView = chainViewOf(state.chain);
   let snapshot = build();
+  const unwatch = store?.watch?.(saveState => {
+    if (state.saveState === saveState) return;
+    state.saveState = saveState;
+    publish();
+  });
 
   function build() {
     return Object.freeze({
@@ -774,6 +780,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // Stops the run: the running search, Auto-mine and Auto-transact end, so nothing schedules
     // another race or refill. The session stays usable (React may mount it again).
     dispose() {
+      unwatch?.();
       state.running = false;
       state.autoMine = false;
       state.autoTransact = false;

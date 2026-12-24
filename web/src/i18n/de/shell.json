@@ -156,7 +156,7 @@
   "Halving reduces future rewards only.": "Die Halbierung betrifft nur künftige Blockbelohnungen.",
   "Mining is running. You can change difficulty, halving interval and target block time when it stops.": "Das Mining läuft. Sobald es stoppt, kannst du Schwierigkeit, Halbierungsintervall und Zielzeit pro Block ändern.",
   "Chain saved in this browser": "Kette in diesem Browser gespeichert",
-  "Chain too long to save in this browser": "Die Kette ist zu lang, um sie in diesem Browser zu speichern.",
+  "No room for the longer chain; an earlier state is saved": "Kein Platz für die längere Kette, ein früherer Stand ist gespeichert",
   "This browser does not keep the chain": "Dieser Browser speichert die Kette nicht.",
   "{coinName} · virtual": "{coinName} · virtuell",
   "Menu": "Menü",

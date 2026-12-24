@@ -323,8 +323,10 @@ decision, 2026-10-27):
 - **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Learners select one or more pages or explicitly choose **No pages**. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement, with a prediction before each delivery. Both experiments run independently of the workbench.
 - **Saved chain:** the simulator chain is kept in this browser and restored on
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
-  in this browser · Reset starts over" (or that it is too long to save, or that
+  in this browser · Reset starts over" (or that only an earlier state fitted, or that
   this browser keeps nothing). No banner, no dialog; Reset replaces the save.
+  A longer chain moves to IndexedDB unseen (`lib/chainStore.js`); a save that does
+  not fit never removes the one before it.
 - **Wallet details** put balance and transaction history ahead of the demo
   keys. A payment shows the same value flow from any entry point when the
   inputs and outputs balance. Block details keep the stored seal beside the

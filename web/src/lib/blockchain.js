@@ -14,7 +14,7 @@ import { addressOf, hash160 } from './tx/encoding';
 import { createDescriber } from './tx/describe';
 import { MAX_MEMO_BYTES, opReturnScript, p2pkhScript, p2pkScript } from './tx/script';
 import { createCoinbase, Transaction } from './tx/transaction';
-import { checkNext, MAX_MONEY, selectCoins, validateChain } from './tx/utxo';
+import { checkNext, MAX_MONEY, outpoint, selectCoins, validateChain } from './tx/utxo';
 import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
 
 import { walletKey } from './walletColors';
@@ -913,7 +913,10 @@ export class Blockchain {
   // The saved form of this chain, a plain JSON object: everything it cannot recompute, the
   // blocks as stored (header fields and the raw bytes of every transaction, including edits),
   // the mempool, the participants with their recovery phrases, the open edits and the settings.
-  toSaved() {
+  // `from` leaves out the blocks up to that height. `badSignatures` names the inputs in blocks
+  // whose signature this browser found wrong; it checked all others (fromSaved, `trustSignatures`).
+  toSaved(from = 0) {
+    this.ledger();
     return {
       genesis: this.blockArray[0].hash,
       name: this.name, miningDifficulty: this.miningDifficulty, blockReward: this.blockReward, halvingEvent: this.halvingEvent,
@@ -921,11 +924,28 @@ export class Blockchain {
       historyEdited: this.historyEdited,
       participants: this.participants.map(p => ({ name: p.name, colorKey: p.colorKey, seedPhrase: p.seedPhrase, isMiner: p.isMiner,
         hashpower: p.hashpower, minerEnabled: p.minerEnabled, blocksWon: p.blocksWon, activeMiner: p.activeMiner })),
-      blocks: this.blockArray.slice(1).map(blockRecord),
+      blocks: this.blockArray.slice(from + 1).map(blockRecord),
       memPool: this.memPool.map(tx => tx.serialize()),
       edits: [...this.tamperedOriginals.values()].map(({ blockIndex, txIndex, value }) => ({ blockIndex, txIndex, value })),
-      miningLog: this.miningLog
+      badSignatures: [...this.verified].filter(([, good]) => !good).map(([input]) => input)
     };
+  }
+
+  // Takes the signatures this browser checked before it saved the chain as checked, except the
+  // `bad` ones, as Bitcoin Core does below its `assumevalid` block: checking them again took over
+  // 90 % of a load. Only in blocks whose hash still fits, since the hash covers the signatures.
+  // Everything else is checked again, and so are the signatures of the mempool.
+  trustSignatures(bad) {
+    for (const block of this.blockArray) {
+      if (!block.isValid()) continue;
+      for (const tx of block.transactions) {
+        const txid = tx.createHash();
+        tx.inputs.forEach((_, index) => {
+          const input = outpoint(txid, index);
+          if (!tx.isCoinbase && !bad.has(input)) this.verified.set(input, true);
+        });
+      }
+    }
   }
 
   /**
@@ -937,6 +957,7 @@ export class Blockchain {
    * marked `halved`, so a coinbase that claims more shows as `coinbase-overclaim`. A save
    * without a target block time (written before it was saved) gets DEFAULT_TARGET_SECONDS, and a
    * halving interval the setter would refuse but the factory default writes gets DEFAULT_HALVING_INTERVAL.
+   * Signatures are not checked twice: see `trustSignatures`.
    */
   static fromSaved(saved) {
     if (!saved) fail('shape');
@@ -1014,7 +1035,8 @@ export class Blockchain {
       chain.tamperedOriginals.set(`${blockIndex}:${txIndex}`, { blockIndex, txIndex, value });
     }
     chain.historyEdited = saved.historyEdited === true;
-    chain.miningLog = Array.isArray(saved.miningLog) ? saved.miningLog : [];
+    chain.miningLog = chain.blockArray.slice(1).map(({ nonce, hash }, offset) => ({ blockNumber: offset + 1, nonce, hash }));
+    if (Array.isArray(saved.badSignatures)) chain.trustSignatures(new Set(saved.badSignatures));
     chain.revision++;
     if (!chain.historyEdited && !chain.isChainValid()) fail('invalid chain');
     if (chain.memPool.length && !chain.ledger().memPool.every(entry => entry.valid) && !chain.historyEdited) fail('invalid mempool');

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { candidateHash, createBlockchain } from '../lib/blockchain';
-import { CHAIN_KEY, deserializeChain, loadChain, MAX_SAVED_CHARS, saveChain, serializeChain } from '../lib/chainStore';
+import { CHAIN_KEY, deserializeChain, loadChain, LONG_MARKER, MAX_SAVED_CHARS, prepareChain, saveChain, serializeChain, watchSaves } from '../lib/chainStore';
+import { Transaction } from '../lib/tx/transaction';
 import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
 
 function mineNext(chain, miner = chain.getActiveMiner()) {
@@ -88,15 +89,84 @@ describe('chain store', () => {
     expect(storage.items.has(CHAIN_KEY)).toBe(false);
     expect(loadChain(storage)).toBeNull();
   });
-  it('reports a blocked storage and a chain too long to save', () => {
+  it('reports a blocked storage', () => {
     const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} };
     expect(saveChain(blocked, playedChain())).toBe('unavailable');
     expect(loadChain(blocked)).toBeNull();
+  });
+  // Without IndexedDB, as here, a long chain has nowhere to go. With it: scripts/long-chain.acceptance.mjs.
+  it.each(['the limit', 'a full localStorage'])('keeps the older save when a chain outgrows %s', async why => {
     const storage = memoryStorage();
     const chain = playedChain();
     expect(saveChain(storage, chain)).toBe('saved');
-    chain.miningLog = Array.from({ length: MAX_SAVED_CHARS / 10 }, (_, i) => ({ blockNumber: i, nonce: i, hash: 'x' }));
-    expect(saveChain(storage, chain)).toBe('too-large');
-    expect(storage.items.has(CHAIN_KEY)).toBe(false);
+    const before = view(chain);
+    if (why === 'the limit') chain.name = 'x'.repeat(MAX_SAVED_CHARS);
+    else storage.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    mineNext(chain);
+    const ended = new Promise(resolve => { watchSaves(resolve); });
+    expect(saveChain(storage, chain)).toBe('saving');
+    expect(await ended).toBe('too-large');
+    expect(view(loadChain(storage))).toEqual(before);
+  });
+  it('starts fresh, but does not save over a long chain it cannot read now', async () => {
+    const storage = memoryStorage();
+    storage.setItem(CHAIN_KEY, LONG_MARKER);
+    await prepareChain(storage);
+    expect(loadChain(storage)).toBeNull();
+    const chain = playedChain();
+    expect(saveChain(storage, chain)).toBe('unavailable');
+    expect(storage.getItem(CHAIN_KEY)).toBe(LONG_MARKER);
+    // Restart chain is the learner's own decision.
+    expect(saveChain(storage, playedChain())).toBe('saved');
+    expect(loadChain(storage)).not.toBeNull();
+  });
+  it('saves only the blocks after a height', () => {
+    const chain = playedChain();
+    expect(serializeChain(chain, 1).blocks).toEqual(serializeChain(chain).blocks.slice(1));
+  });
+});
+
+describe('signatures of a saved chain', () => {
+  const paid = () => { const chain = playedChain(); mineNext(chain); return chain; };
+  const plain = chain => JSON.parse(JSON.stringify(serializeChain(chain)));
+  it('are not checked again in blocks, but in the mempool', () => {
+    const check = vi.spyOn(Transaction.prototype, 'verifyInput');
+    try {
+      const saved = plain(paid());
+      check.mockClear();
+      expect(deserializeChain(saved).isChainValid()).toBe(true);
+      expect(check).not.toHaveBeenCalled();
+      const waiting = plain(playedChain());
+      check.mockClear();
+      deserializeChain(waiting);
+      expect(check).toHaveBeenCalledTimes(1);
+    } finally { check.mockRestore(); }
+  });
+  it('are all checked in a save from before', () => {
+    const { badSignatures, ...older } = plain(paid());
+    expect(badSignatures).toEqual([]);
+    const check = vi.spyOn(Transaction.prototype, 'verifyInput');
+    try {
+      expect(deserializeChain(older).isChainValid()).toBe(true);
+      expect(check).toHaveBeenCalled();
+    } finally { check.mockRestore(); }
+  });
+  it('do not cover changed bytes: the block hash no longer fits', () => {
+    const saved = plain(paid());
+    const block = saved.blocks.findIndex(({ transactions }) => transactions.length > 1);
+    const hex = saved.blocks[block].transactions[1];
+    saved.blocks[block].transactions[1] = hex.slice(0, 100) + (hex[100] === '0' ? '1' : '0') + hex.slice(101);
+    expect(() => deserializeChain(saved)).toThrow();
+  });
+  it('stay invalid when an edited block was sealed again', () => {
+    const chain = paid();
+    const block = chain.blockArray.findIndex((b, height) => height > 0 && b.transactions.length > 1);
+    chain.tamperTransaction(block, 1, 0.5);
+    const { candidate } = chain.prepareRemine(block);
+    let nonce = 0;
+    while (!meetsTarget(candidateHash(candidate, nonce), candidate.bits)) nonce++;
+    expect(chain.acceptRemine(candidate, nonce, candidateHash(candidate, nonce)).status).toBe('accepted');
+    expect(chain.inspectBlocks()[block].status).toBe('signature-invalid');
+    expect(view(roundTrip(chain))).toEqual(view(chain));
   });
 });

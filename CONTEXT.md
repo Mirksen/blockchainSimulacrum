@@ -119,7 +119,11 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   (`chain.toSaved()`, `Blockchain.fromSaved(saved)`): the blocks as stored (header fields and raw
   transaction bytes, edits included), the mempool, the participants with their recovery phrases, the
   open edits and the chain settings. Everything derived (UTXO set, statuses, balances, subsidies) is
-  recomputed on load. A
+  recomputed on load, except the signatures: those this browser checked before saving count as
+  checked in every block whose hash still fits, like Bitcoin Core's `assumevalid`; the save names
+  the bad ones. A chain beyond 2,000,000 characters is kept block by block in IndexedDB
+  (`web/src/lib/longChainStore.js`) and `localStorage` holds a marker; the older save stays until
+  the newer one is complete. A
   save is refused when it comes from another genesis, has an unknown version or broken data, when a
   setting is outside the range its setter allows (difficulty, halving interval of 2–100 blocks,
   target block time), or when an unedited chain no longer validates by the one validity rule
