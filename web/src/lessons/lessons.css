@@ -33,6 +33,12 @@
 #lesson table { width: 100%; text-align: left; }
 #lesson th, #lesson td { padding: var(--s-2); border-top: 1px solid var(--line); }
 #lesson td { text-align: right; }
+#lesson .teacher-link { display: inline-block; padding-block: 10px; }
+#lesson .answer-code { display: inline-block; font-size: 1.65rem; letter-spacing: .22em; padding: 6px 8px 6px 14px; color: var(--blue); background: var(--blue-bg); border: 1px solid var(--blue-line); border-radius: var(--r-sm); }
+.discuss { display: block; color: var(--blue); }
+.pair-result { display: flex; align-items: center; justify-content: end; gap: 10px; white-space: nowrap; }
+.pair-result span { flex: 1; min-width: 32px; max-width: 240px; border-radius: 6px; overflow: hidden; background: var(--line); }
+.pair-result i { display: block; height: 8px; background: var(--blue); }
 #lesson caption { text-align: left; padding-bottom: var(--s-3); color: var(--text-2); }
 .prediction fieldset { display: flex; flex: 1 1 360px; flex-wrap: wrap; gap: 12px; min-width: 0; border: none; }
 .prediction label { flex: 1 1 140px; padding: 14px; border: 1px solid var(--text-3); border-radius: var(--r-lg); }

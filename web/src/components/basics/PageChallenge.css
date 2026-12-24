@@ -18,6 +18,8 @@
 .challenge-sheet .challenge-observation { margin-top: auto; }
 .page-challenge [data-check="broken"] .challenge-observation { color: var(--red); }
 .page-challenge [data-check="built-on-broken"] .challenge-observation { color: var(--amber); }
+.challenge-reason { width: min(100%, 560px); margin-inline: auto; }
+.challenge-reason summary { text-align: center; padding: 10px 0; cursor: pointer; font-weight: 600; }
 .page-challenge textarea:read-only { background: var(--panel-2); }
 @container stage-view (max-width: 560px) {
   .challenge-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

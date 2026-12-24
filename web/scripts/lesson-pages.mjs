@@ -10,7 +10,7 @@ const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').rep
 // a link preview and a learner without JS. Answers are not in the preview.
 function render(template, route) {
   const { lang, page } = routes.get(route);
-  const { title, intro, question } = catalog[lang][page];
+  const { title, intro, question, hint, hintLabel, choose, teachers, challenge } = catalog[lang][page];
   const headline = `${escape(title)} · proofofwork.fyi`;
   const meta = `<title>${headline}</title>
     <meta name="description" content="${escape(intro)}">
@@ -24,9 +24,12 @@ function render(template, route) {
   const content = `<header><a href="/">proofofwork.fyi</a>
     <a href="${url(other(lang), page)}" lang="${other(lang)}">${lang === 'de' ? 'English' : 'Deutsch'}</a></header>
     <main><h1>${escape(title)}</h1><p>${escape(intro)}</p>
+    ${hint ? `<details><summary>${escape(hintLabel)}</summary><p>${escape(hint)}</p></details>` : ''}
     ${question ? `<h2>${escape(question)}</h2>` : ''}
     <div id="exercise"><p>${lang === 'de' ? 'Für den Versuch brauchst du JavaScript.' : 'Enable JavaScript to run the experiment.'}</p></div>
-    <nav>${pages.filter(key => key !== page && (page || key !== 'challenge')).map(key => `<a href="${url(lang, key)}">${escape(catalog[lang][key].title)}</a>`).join('')}</nav></main>`;
+    ${page ? '' : `<a href="${url(lang, 'challenge')}">${escape(challenge)}</a><h2>${escape(choose)}</h2>`}
+    <nav>${pages.filter(key => key !== page && (page || (key !== 'challenge' && key !== 'classroom'))).map(key => `<a href="${url(lang, key)}">${escape(catalog[lang][key].title)}</a>`).join('')}</nav>
+    ${page ? '' : `<a class="teacher-link" href="${url(lang, 'classroom')}">${escape(teachers)}</a>`}</main>`;
   return template.replace('lang="en"', `lang="${lang}"`).replace('<title>Bitcoin experiments</title>', meta)
     .replace('<div id="lesson"></div>', `<div id="lesson" data-page="${page}">${content}</div>`);
 }

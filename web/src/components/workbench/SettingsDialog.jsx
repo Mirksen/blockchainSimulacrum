@@ -47,7 +47,7 @@ function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
 
 const challenges = Array.from({ length: MAX_DIFFICULTY - MIN_CHALLENGE + 1 }, (_, i) => MIN_CHALLENGE + i);
 
-// Fixed leading zeros instead of the block time. The value line always holds one line, so no key moves.
+// Reserve room for the preview so the keys stay still on hover and focus.
 function Challenge({ zeros, busy, chainValid, lockedBy, onDifficulty, onResume }) {
   const [preview, setPreview] = useState(null);
   const labelId = useId();
@@ -58,10 +58,10 @@ function Challenge({ zeros, busy, chainValid, lockedBy, onDifficulty, onResume }
     onPointerEnter={() => setPreview(n)} onPointerLeave={() => setPreview(null)} onFocus={() => setPreview(n)} onBlur={() => setPreview(null)}
     onMouseDown={event => event.preventDefault()} onClick={choose}>{text}</button>;
   return <div className="settings-dialog-field" role="group" aria-labelledby={labelId} aria-describedby={lockedBy ? `${helpId} ${lockedBy}` : helpId}>
-    <span className="settings-dialog-label" id={labelId} {...term('settings.challenge')}>{t('Challenge')}</span>
+    <span className="settings-dialog-label" id={labelId} {...term('settings.challenge')}>{t('Leading zeros')}</span>
     <span className="settings-dialog-value" id={valueId}>{!chainValid ? t('Paused while the chain is invalid') : shown
       ? t('About {count} attempts on average.', { count: (16 ** shown).toLocaleString(locale()) })
-      : t('Follows the target block time.')}</span>
+      : t('Auto follows the target time. A number fixes the goal.')}</span>
     <div className="block-time-presets is-challenge">
       {key(0, t('Auto'), () => { if (zeros) onResume?.(); })}
       {challenges.map(n => key(n, n, () => onDifficulty?.(n, { source: 'challenge' })))}

@@ -234,8 +234,13 @@ export function MempoolCard({ settled, replay,
       {showSpace && space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
       <ul className="mempool-card-list" aria-label={settled ? t('Confirmed transactions') : t('Pending transactions')}>
         {pending === 0 && (
-          <li className="card-kit-empty mempool-card-empty">{t('No transactions waiting.')}
-            <small>{t('Add one with + Transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small></li>
+          <li className="card-kit-empty mempool-card-empty">{nextIndex === 1 ? <>
+            <b>{t('No funds yet')}</b>
+            <small>{t('Mine block #1 first. The winner gets the reward. Send coins from their wallet.')}</small>
+          </> : <>
+            {t('No transactions waiting.')}
+            <small>{t('Add one with + Transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small>
+          </>}</li>
         )}
         {transactions.map((tx, i) => (
           <li data-linked={traced === tx.to || undefined} data-txid={tx.id} key={tx.id ?? i} className={`mempool-card-tx${tx.reference === 'Demo distribution' ? ' is-demo' : ''}${selecting && !tx.waits ? ' is-mining' : ''}${tx.waits ? ' is-waiting' : ''}`}>

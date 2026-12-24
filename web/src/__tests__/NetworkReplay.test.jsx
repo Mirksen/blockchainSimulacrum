@@ -74,7 +74,7 @@ it('runs a learner-defined comparison and restores delay, isolation, and local s
   expect(screen.getByLabelText('A–C').value).toBe('24');
   expect(screen.getByRole('button', { name: 'C trennen' })).toBeTruthy();
   expect(screen.getByRole('button', { name: /Rechner C, Spitze G/ })).toBeTruthy();
-  press('Nächstes Ereignis');
+  press('Weiter zum nächsten Ereignis');
   expect(screen.getByLabelText('A–C').value).toBe('40');
   press('Variante behalten');
   expect(screen.queryByRole('table')).toBeNull();

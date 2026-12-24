@@ -52,11 +52,11 @@ export function OneLetterScene({ head, coach, onEvent, comparisons, done = false
       <div className="stage-body">
         <div className="basics-compare">
           <div className="stage-field basics-compare-left">
-            <label htmlFor={leftId}>{t('Original text')}</label>
+            <label htmlFor={leftId}>{t('Original text · read only')}</label>
             <input id={leftId} className="stage-input" type="text" value={ORIGINAL} readOnly {...hint('basics.compare.left')} />
           </div>
           <div className="stage-field basics-compare-right">
-            <label htmlFor={rightId}>{t('Your copy')}</label>
+            <label htmlFor={rightId}>{t('Your copy · change one character here')}</label>
             <CoachMark target="basics.compare" coach={coach ?? pointAt('basics.compare', !done)}>
               <input id={rightId} className="stage-input" type="text" value={right} maxLength={200} {...hint('basics.compare.right')}
                 onChange={event => edit(event.target.value)} />

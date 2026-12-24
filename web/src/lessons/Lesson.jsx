@@ -7,7 +7,7 @@ function Exercise({ lang, page }) {
   if (page === 'challenge') return <Challenge lang={lang} />;
   if (page === 'classroom') return <Classroom lang={lang} />;
   if (!page) return <a className="btn btn-emphasized" href={url(lang, 'challenge')}>
-    {de ? 'Challenge starten' : 'Start challenge'} →
+    {catalog[lang][''].challenge} →
   </a>;
   return <>
     <Experiment lang={lang} topic={page} />
@@ -24,7 +24,7 @@ function Exercise({ lang, page }) {
 // Keep real links (and the generated HTML) for sharing and non-JS navigation.
 // A language change alone updates props, not the exercise or its answer state.
 export function Lesson({ lang, page, onLanguage }) {
-  const { title, intro, question } = catalog[lang][page];
+  const { title, intro, question, hint, hintLabel, choose, teachers } = catalog[lang][page];
   const next = other(lang);
   return <>
     <header><a href={`/?lang=${lang}`}>proofofwork.fyi</a>
@@ -35,10 +35,13 @@ export function Lesson({ lang, page, onLanguage }) {
         onLanguage(next);
       }}>{next === 'de' ? 'Deutsch' : 'English'}</a></header>
     <main><h1>{title}</h1><p>{intro}</p>
+      {hint && <details><summary>{hintLabel}</summary><p>{hint}</p></details>}
       {question && <h2>{question}</h2>}
       <div id="exercise"><Exercise lang={lang} page={page} /></div>
-      <nav>{pages.filter(key => key !== page && (page || key !== 'challenge')).map(key =>
+      {!page && <h2>{choose}</h2>}
+      <nav>{pages.filter(key => key !== page && (page || (key !== 'challenge' && key !== 'classroom'))).map(key =>
         <a key={key} href={url(lang, key)}>{catalog[lang][key].title}</a>)}</nav>
+      {!page && <a className="teacher-link" href={url(lang, 'classroom')}>{teachers}</a>}
     </main>
   </>;
 }

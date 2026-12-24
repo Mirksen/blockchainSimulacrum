@@ -22,7 +22,8 @@ export async function verifyLearningLinks(browser, baseURL, output) {
       return request.url().startsWith(TELEMETRY_HOST + '/') && request.method() === 'POST' && predicate(request.postDataJSON());
     });
     const starts = () => events.filter(e => e.event === 'mission_started').map(e => e.properties.mission);
-    const active = name => page.getByRole('button', { name, exact: true, pressed: true });
+    const picker = page.getByRole('combobox', { name: 'Chain lab experiment' });
+    const active = name => page.locator('.chain-lab-picker > span').getByText(name, { exact: true });
     const direct = hash => page.goto(new URL('/#/' + hash, baseURL).href);
 
     await direct('chain-lab/confirmations');
@@ -86,7 +87,8 @@ export async function verifyLearningLinks(browser, baseURL, output) {
     assert.equal(await results.getByText(/^\d+ of 100$/).count(), 2);
     assert.equal(await page.locator('.chain-lab').evaluate(el => el.scrollWidth <= el.clientWidth), true);
     await page.screenshot({ path: join(output, 'shipping-comparison-390.png') });
-    await button('Two nodes').click();
+    assert.equal(await picker.locator('option').count(), 6);
+    await picker.selectOption({ label: 'Two nodes' });
     await page.waitForURL(/#\/chain-lab\/nodes$/);
     await page.goBack();
     await active('Double spend').waitFor();
@@ -100,7 +102,7 @@ export async function verifyLearningLinks(browser, baseURL, output) {
     assert.ok(!JSON.stringify(events).includes('Synthetic private explanation'));
 
     await direct('basics');
-    await button('Next scene').click();
+    await button('Skip scene').click();
     await page.getByLabel('Your text', { exact: true }).waitFor();
     assert.equal(await page.locator('.coach-mark.is-active').count(), 0);
     await direct('start');

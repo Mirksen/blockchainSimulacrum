@@ -49,6 +49,9 @@ describe('PageChallenge', () => {
   it('reveals a wrong prediction, keeps the optional reason, and resets both', () => {
     render(<PageChallenge />);
 
+    const summary = screen.getByText('Explain your prediction (optional)');
+    expect(summary.parentElement.open).toBe(false);
+    fireEvent.click(summary);
     const reason = screen.getByRole('textbox');
     fireEvent.change(reason, { target: { value: 'The seals might still fit.' } });
     expect(reveal().disabled).toBe(true);
@@ -57,7 +60,7 @@ describe('PageChallenge', () => {
 
     expect(screen.getByText('Pack four boxes')).toBeTruthy();
     expect(screen.getByText('Not quite: pages 2 and 3 need new seals, page 1 does not.')).toBeTruthy();
-    expect(screen.getByRole('group').disabled).toBe(true);
+    expect(screen.getByRole('group', { name: 'Choose every page that needs a new seal' }).disabled).toBe(true);
     expect(reason.value).toBe('The seals might still fit.');
     expect(reason.readOnly).toBe(true);
     expect(telemetry.track.mock.calls).toEqual([
@@ -67,7 +70,7 @@ describe('PageChallenge', () => {
     fireEvent.click(button('Try again'));
     expect(screen.getByText('Pack three boxes')).toBeTruthy();
     expect(screen.getAllByRole('checkbox').every(input => !input.checked)).toBe(true);
-    expect(screen.getByRole('group').disabled).toBe(false);
+    expect(screen.getByRole('group', { name: 'Choose every page that needs a new seal' }).disabled).toBe(false);
     expect(reason.value).toBe('');
     expect(reason.readOnly).toBe(false);
     expect(reveal().disabled).toBe(true);

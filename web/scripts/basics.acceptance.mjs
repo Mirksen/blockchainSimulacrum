@@ -137,6 +137,8 @@ export async function verifyBasics(browser, baseURL, output) {
     const challenge = page.getByRole('region', { name: 'Which seals need replacing?' });
     await challenge.getByLabel('Page 2', { exact: true }).check();
     await challenge.getByLabel('Page 3', { exact: true }).check();
+    const explain = challenge.getByText('Explain your prediction (optional)', { exact: true });
+    await explain.press('Enter');
     await challenge.getByRole('textbox').fill('The third page depends on the second.');
     await challenge.getByRole('button', { name: 'Change page 2 and check' }).click();
     await challenge.getByText('Your prediction matches the checks.').waitFor();
@@ -150,6 +152,8 @@ export async function verifyBasics(browser, baseURL, output) {
     await challenge.getByText('Your prediction matches the checks.').waitFor();
     await page.reload();
     await challenge.getByText('Pack three boxes', { exact: true }).waitFor();
+    assert.equal(await challenge.getByRole('textbox').count(), 0);
+    await explain.click();
     assert.equal(await challenge.getByRole('textbox').inputValue(), '');
     await challenge.getByLabel('Page 1', { exact: true }).check();
     await challenge.getByRole('button', { name: 'Change page 2 and check' }).click();

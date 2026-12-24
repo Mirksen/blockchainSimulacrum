@@ -7,6 +7,7 @@
 .pool-panel-sr, .miner-profile-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- on the stage: one seal, whose it is, and the whole hash ---------- */
+.pool-panel-message { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
 .pool-panel-record, .miner-profile-best {
   display: flex; align-items: center; justify-content: center; gap: 20px clamp(24px, 5cqi, 72px); width: min(100%, 1240px); margin: auto;
 }
@@ -67,7 +68,7 @@
 .pool-panel-table .pool-panel-verify-row > td, .miner-profile-table .miner-profile-verify-row > td { padding: 12px 14px; text-align: left; }
 .pool-panel-verify, .miner-profile-verify { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; }
 .pool-panel :is(.pool-panel-preimage, .miner-profile-preimage) { display: block; color: var(--text); white-space: normal; }
-.pool-panel-verify summary { padding-block: 8px; color: var(--blue); }
+.pool-panel-verify summary, .miner-profile-verify summary { padding-block: 8px; color: var(--blue); }
 .pool-panel .stage-card :is(.pool-panel-verify-ok, .miner-profile-verify-ok) { color: var(--green); font-weight: 600; }
 .pool-panel .stage-card .miner-profile-verify-bad { color: var(--red); font-weight: 600; }
 .pool-panel-explainer ul { max-width: 100ch; margin: 10px 0 0; padding-left: 20px; }

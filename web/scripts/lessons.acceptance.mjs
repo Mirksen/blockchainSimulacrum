@@ -81,7 +81,7 @@ export async function verifyLessons(browser, base, audit) {
           await clock.press('End');
           assert.match(await page.locator('.net-caption').innerText(), /Reorg/);
           assert.match(await page.locator('.net-node-A').innerText(), /B3[\s\S]*X/);
-          await button(de ? 'Voriges Ereignis' : 'Previous event').press('Enter');
+          await button(de ? 'Zurück zum vorigen Ereignis' : 'Back to previous event').press('Enter');
           assert.match(await page.locator('.net-node-A').innerText(), /A1/);
           await page.getByRole('button', { name: /Was, wenn A|What if A/ }).click();
           await button('Pause').click();

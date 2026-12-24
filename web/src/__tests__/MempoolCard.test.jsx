@@ -13,6 +13,8 @@ const newTx = () => screen.getByRole('button', { name: 'New transaction' });
 describe('MempoolCard', () => {
   it('returns keyboard focus to New transaction after cancelling its inline form', () => {
     render(<MempoolCard participants={participants} nextIndex={1} />);
+    expect(card().textContent).toContain('Mine block #1 first.');
+    expect(card().textContent).not.toContain('Add one with + Transaction');
     newTx().focus();
     fireEvent.click(newTx());
     const cancel = screen.getByRole('button', { name: 'Cancel' });

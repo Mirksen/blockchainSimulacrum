@@ -64,7 +64,7 @@ dialog.modal-overlay:not([open]) { display: none; }
 }
 .details-modal-hash.is-small { font-size: 11px; color: var(--text-2); }
 .details-modal-hash code { font: inherit; color: inherit; }
-.details-modal-note { margin: var(--s-2) 0; font-size: 12px; line-height: 17px; color: var(--text-2); }
+.details-modal-note { margin: var(--s-2) 0; font-size: var(--type-meta); line-height: 1.4; color: var(--text-2); }
 .details-modal-note code { font-family: var(--mono); color: var(--text); }
 .details-modal-text { padding: var(--s-2) 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-2); color: var(--text); }
 
@@ -132,7 +132,7 @@ dialog.modal-overlay:not([open]) { display: none; }
 .details-modal-fee .details-modal-row-amount { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .details-modal-empty.is-small { padding: var(--s-3); font-size: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); }
 .details-modal-more { margin-bottom: var(--s-3); }
-.details-modal-more > summary { margin-bottom: var(--s-2); padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; cursor: pointer; }
+.details-modal-more > summary { margin-bottom: var(--s-2); padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--type-control); font-weight: 600; cursor: pointer; }
 .details-modal-more > summary::marker { color: var(--blue); }
 .details-modal-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .details-modal-script { margin-bottom: var(--s-2); }

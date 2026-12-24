@@ -7,8 +7,8 @@ import { hint, term } from '../lib/hints/labs';
 import { shortHash } from '../lib/shortHash';
 import { ResetButton, StageBlock, StageHead, StagePill } from './Stage';
 
-// Both experiments draw the block and all 64 characters from the same value: the light on the
-// housing counts the leading zeros, the print is the hash. Only the full value is announced.
+// Both experiments draw the block and all 64 characters from the same value.
+// The housing counts leading zeros. Announce the full hash rather than each digit.
 export function HashReadout({ hash, label, changed, zeros, input, children }) {
   return <div className="hash-lab-readout">
     <div className="hash-lab-block" aria-hidden="true"><StageBlock hash={hash}><i>{shortHash(hash, 3)}</i></StageBlock></div>
@@ -143,6 +143,7 @@ export function TextHashLab({ onHeaders }) {
               aria-describedby="text-hash-help" {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
           </div>}>
           <span className="stage-label" {...term('lab.text.hash')}>{t('SHA-256 hash')}</span>
+          <span className="text-hash-target" data-zeros={zeros}>{t('Target: start with {target}', { target })}</span>
         </HashReadout>
       </div>
       <p className="stage-say" role="status">{feedback}</p>

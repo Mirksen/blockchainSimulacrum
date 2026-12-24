@@ -1,5 +1,8 @@
 /* Selected block card — shell, rows and buttons come from cardKit.css */
 .selected-block { container: selected-block / inline-size; overflow-y: auto; }
+.selected-block-jumps { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-3); }
+.pan-inspector .selected-block-jumps { margin-inline: var(--gutter); }
+.selected-block-jumps .card-kit-btn { min-height: 40px; color: var(--blue); }
 .selected-block .card-kit-head .card-kit-pill > svg { flex: none; }
 .selected-block-rows { flex: none; }
 /* The hash can wrap within either half when its column is narrower than 32 characters. */

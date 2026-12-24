@@ -135,7 +135,8 @@ try {
     for (const route of ['', '#/hash-lab', '#/chain-lab']) {
       await page.goto(`${base}/${route}`);
       await page.getByRole('main').waitFor();
-      if (route) await page.getByRole('navigation', { name: /^(Hash|Chain) lab experiment$/ }).waitFor();
+      if (route === '#/chain-lab' && width === 360) await page.getByRole('combobox', { name: 'Chain lab experiment' }).waitFor();
+      else if (route) await page.getByRole('navigation', { name: /^(Hash|Chain) lab experiment$/ }).waitFor();
       const view = await page.getByRole('main').getAttribute('aria-label');
       await page.getByRole('link', { name: 'Skip to content', exact: true }).focus();
       await page.keyboard.press('Enter');

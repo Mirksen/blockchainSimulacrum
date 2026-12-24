@@ -56,9 +56,22 @@ function BoardName({ name, onOpenProfile }) {
   }}>{name}</a>;
 }
 
-// The record on the stage: its seal, its miner and the full hash. The place stays reserved until the board is there.
-function AllTimeRecord({ row, onOpenProfile }) {
-  if (!row) return <div className="pool-panel-record" aria-hidden="true"><span className="pool-panel-record-seal is-empty" /></div>;
+function AllTimeRecord({ board, onOpenProfile, onRetry, joined }) {
+  const row = board.allTime[0];
+  if (board.state === 'loading') return <div className="pool-panel-record" aria-hidden="true"><span className="pool-panel-record-seal is-empty" /></div>;
+  if (board.state !== 'ready') {
+    const loading = board.state === 'retrying';
+    return <div className="pool-panel-message">
+      <h3>{t('Leaderboard unavailable')}</h3>
+      <p>{t('You can keep mining locally in Panorama.')}</p>
+      <button type="button" className="btn btn-default" aria-disabled={loading || joined}
+        onClick={() => { if (!loading && !joined) onRetry(); }}>{loading ? t('Loading the leaderboard…') : t('Reload leaderboard')}</button>
+    </div>;
+  }
+  if (!row) return <div className="pool-panel-message">
+    <h3>{t('No entries yet')}</h3>
+    <p>{t('Mine the first block. Every accepted block counts.')}</p>
+  </div>;
   return <section className="pool-panel-record" aria-labelledby="pool-panel-record-title">
     <SealDisc hash={row.bestHash} className="pool-panel-record-seal" />
     <div className="pool-panel-record-facts">
@@ -152,6 +165,8 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
   const [stats, setStats] = useState(emptyStats);
   const [board, setBoard] = useState({ state: 'loading', recent: null, allTime: [] });
   const [openRow, setOpenRow] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const record = useRef(null);
   const run = useRef(null);
   const nameValid = isValidPoolName(name);
   const showNameError = !nameValid && (triedJoin || name !== '');
@@ -168,7 +183,11 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
   async function refreshLeaderboard(signal) {
     try {
       const next = await getLeaderboard({ signal });
-      if (!signal.aborted) setBoard({ state: 'ready', ...next });
+      if (!signal.aborted) {
+        if (record.current?.querySelector('button:focus')) record.current.focus({ preventScroll: true });
+        setBoard({ state: 'ready', ...next });
+        setPhase(current => current === 'unavailable' ? 'idle' : current);
+      }
       return true;
     } catch (error) {
       if (isAbort(error) || signal.aborted) return false;
@@ -183,7 +202,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
     return () => controller.abort();
     // Load per opening and per block from the workbench; later refreshes follow accepted blocks and new rounds.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshKey]);
+  }, [refreshKey, retry]);
   useEffect(() => () => { run.current?.abort(); run.current = null; }, []);
 
   async function mine(minerName, controller) {
@@ -355,11 +374,16 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
     <div className="stage">
       <StageHead id="pool-panel-title" title={t('Leaderboard')}
         lead={t('The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin.')} />
-      <div className="stage-body"><AllTimeRecord row={ready ? board.allTime[0] : null} onOpenProfile={onOpenProfile} /></div>
+      <div className="stage-body" ref={record} tabIndex={-1} aria-live="polite">
+        <AllTimeRecord board={board} onOpenProfile={onOpenProfile} joined={joined} onRetry={() => {
+          setBoard(current => ({ ...current, state: 'retrying' }));
+          setRetry(n => n + 1);
+        }} />
+      </div>
       {nameValid && <p className="pool-panel-personal"><a className="btn btn-default" href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
         if (!onOpenProfile || !plainClick(event)) return;
         event.preventDefault(); onOpenProfile(name);
-      }}>{t('Your personal bests · {name}', { name })}</a>{ownRank > 0 && <span className="stage-pill">{t('Rank #')}{ownRank}</span>}</p>}
+      }}>{t('Your personal bests · {name}', { name })}</a>{ready && ownRank > 0 && <span className="stage-pill">{t('Rank #')}{ownRank}</span>}</p>}
     </div>
 
     {mining}

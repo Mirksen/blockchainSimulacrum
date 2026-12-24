@@ -119,7 +119,8 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   return <section className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Is this payment in the block?')} link={link}
-        lead={t('A light wallet stores no full blocks. It checks this with {hashes} instead of {transactions}.', {
+        lead={size === 1 && result.valid ? t('Only the coinbase is in this block. Its TXID is already the Merkle root, so no sibling hashes are needed.')
+          : t('A light wallet stores no full blocks. It checks this with {hashes} instead of {transactions}.', {
           hashes: <strong {...term('lab.merkle.saving')}>{hashes(top)}</strong>, transactions: transactions(size) })}
         pill={<StagePill tone={result.valid ? 'ok' : 'bad'}>{result.valid ? t('Inclusion proven') : t('Inclusion not proven')}</StagePill>}>
         <ResetButton label={source ? t('Reset proof') : t('Reset example')} {...hint(source ? 'lab.merkle.reset-proof' : 'lab.merkle.reset')} onClick={reset} />

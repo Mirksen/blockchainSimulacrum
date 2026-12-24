@@ -9,10 +9,11 @@ export const other = lang => lang === 'de' ? 'en' : 'de';
 // use the same prompts. The second choice must not change meaning in translation.
 export const catalog = {
   en: {
-    '': { title: 'Bitcoin experiments', intro: 'Make a prediction. Follow a payment across three computers or change the conditions for mining. Then explain what you saw.' },
+    '': { choose: 'Choose an experiment', teachers: 'For teachers · 20 minutes in pairs', challenge: 'Challenge: 4 predictions', title: 'Bitcoin experiments', intro: 'Make a prediction. Follow a payment across three computers or change the conditions for mining. Then explain what you saw.' },
     fees: {
       name: 'Fees', title: 'Why is my Bitcoin payment still waiting?',
-      intro: 'Computer B has two payments of the same size. X offers a fee of 1 satoshi per byte (sat/B), Z offers 20. A satoshi is the smallest unit of bitcoin. There is room for just one payment in the next block. B picks the higher rate.',
+      intro: 'Computer B has two payments of the same size. X offers a fee of 1 satoshi per byte (sat/B), Z offers 20. A satoshi is the smallest unit of bitcoin. There is room for just one payment in the next block.',
+      hintLabel: 'Selection hint', hint: 'B picks the higher rate.',
       question: 'B finds the next block. Which payment stays in its waiting list?',
       options: ['Z · 20 sat/B', 'X · 1 sat/B'],
       why: 'Z pays more per byte. B includes Z and keeps X for later. A has not heard about Z yet, so A would have picked X.',
@@ -48,10 +49,11 @@ export const catalog = {
     classroom: { title: 'Classroom', intro: 'A 20-minute lesson in pairs. Share the challenge link, not this page. Collect four letters per pair and compare the predictions here without names.' }
   },
   de: {
-    '': { title: 'Bitcoin-Experimente', intro: 'Was glaubst du, was passiert? Verfolge eine Zahlung über drei Rechner oder ändere die Bedingungen beim Mining. Erkläre danach deine Beobachtung.' },
+    '': { choose: 'Ein Experiment auswählen', teachers: 'Für Lehrkräfte · 20 Minuten zu zweit', challenge: 'Challenge: 4 Vorhersagen', title: 'Bitcoin-Experimente', intro: 'Was glaubst du, was passiert? Verfolge eine Zahlung über drei Rechner oder ändere die Bedingungen beim Mining. Erkläre danach deine Beobachtung.' },
     fees: {
       name: 'Gebühren', title: 'Warum wartet meine Bitcoin-Zahlung noch?',
-      intro: 'Rechner B kennt zwei gleich große Zahlungen. X bietet 1 Satoshi Gebühr pro Byte (sat/B), Z bietet 20. Ein Satoshi ist die kleinste Bitcoin-Einheit. In den nächsten Block passt nur eine Zahlung. B wählt die höhere Gebühr pro Byte.',
+      intro: 'Rechner B kennt zwei gleich große Zahlungen. X bietet 1 Satoshi Gebühr pro Byte (sat/B), Z bietet 20. Ein Satoshi ist die kleinste Bitcoin-Einheit. In den nächsten Block passt nur eine Zahlung.',
+      hintLabel: 'Tipp zur Auswahl', hint: 'B wählt die höhere Gebühr pro Byte.',
       question: 'B findet den nächsten Block. Welche Zahlung bleibt in seiner Warteliste?',
       options: ['Z · 20 sat/B', 'X · 1 sat/B'],
       why: 'Z zahlt mehr pro Byte. B nimmt Z in den Block auf und behält X für später. A kennt Z noch nicht und hätte deshalb X gewählt.',

@@ -71,8 +71,15 @@ it('tallies identical anonymous codes separately and can undo the last one', () 
     fireEvent.click(button('Add pair'));
   }
   expect(screen.getAllByText('2 / 2')).toHaveLength(4);
+  expect(screen.getAllByText('Discuss')).toHaveLength(4);
   fireEvent.click(button('Undo last'));
   expect(screen.getAllByText('1 / 1')).toHaveLength(4);
+  fireEvent.change(input, { target: { value: 'BABB' } });
+  fireEvent.click(button('Add pair'));
+  expect(screen.getByText('Discuss').closest('th').textContent).toContain('Halving');
+  fireEvent.click(button('Undo last'));
+  fireEvent.click(button('Undo last'));
+  expect(screen.queryByText('Discuss')).toBeNull();
   expect(localStorage.length).toBe(0);
 });
 

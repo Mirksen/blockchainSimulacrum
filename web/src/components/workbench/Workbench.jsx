@@ -2,7 +2,7 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, Suspense, useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
@@ -335,16 +335,16 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
   </>;
   const Inspector = panorama?.Inspector;
   const Pool = panorama?.Pool ?? MempoolCard;
+  const txHeading = useRef(null);
+  const headerHeading = useRef(null);
   const selection = (
     <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}><SelectedBlockCard block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
-      edit={edits.length ? edits : null} onOpenChainLab={openChainLab}
+      edit={edits.length ? edits : null} onOpenChainLab={openChainLab} txHeading={txHeading} headerHeading={headerHeading}
       onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
-      <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>
-        <BlockTransactions people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
-          onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
-          onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
-        <BlockHeader block={block} isGenesis={selected === 0} />
-      </Suspense>
+      <BlockTransactions headingRef={txHeading} people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} editedTx={edits.map(edit => edit.txIndex)}
+        onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
+        onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
+      <BlockHeader headingRef={headerHeading} block={block} isGenesis={selected === 0} />
     </SelectedBlockCard></Suspense>
   );
   return (

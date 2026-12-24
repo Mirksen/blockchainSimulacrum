@@ -146,8 +146,8 @@ for fun: nothing is at stake", not "Back this miner".
   skips of the earlier one, completed missions stay done. With guided Basics partially completed,
   **Resume Basics** and the next scene title appear above the starting choices and carry the filled
   action. Each choice shows a picture of what it opens: a copied coin, a fingerprint, the open
-  housing. **Try a question** below offers direct links without changing the learner’s starting
-  choice or skips. The page has no Panorama entry of its own; tab and logo lead there
+  housing. **Try a question without changing your starting point** below offers direct links
+  to questions and the experiment catalog without changing the learner’s choice or skips. The page has no Panorama entry of its own; tab and logo lead there
   (`StartChoice.test.jsx`, `missions-visibility.acceptance.mjs`).
 - **Basics is the course before the simulator** (see
   [Basics course](#basics-course)): six scenes in their own view.
@@ -303,7 +303,7 @@ decision, 2026-10-27):
 - **Experiment settings:** coin name, target block time and halving interval live in
   Settings. Offer 2 s, 10 s, 1 min and 10 min beside a custom field (1–600 seconds).
   Put guidance on the label and field and the Bitcoin comparison on 10 min, as
-  hover/focus hints. The row below, **Challenge**, offers Auto and a fixed 6–10 leading zeros;
+  hover/focus hints. The row below, **Leading zeros**, offers Auto and a fixed 6–10 leading zeros;
   hover or focus previews the attempts without moving a key. A challenge suspends the pace
   control until Auto resumes the adjustment. Step by step shows the row only while a
   challenge is active (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
@@ -324,12 +324,17 @@ decision, 2026-10-27):
 - **Saved chain:** the simulator chain is kept in this browser and restored on
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
   in this browser · Reset starts over" (or that only an earlier state fitted, or that
-  this browser keeps nothing). No banner, no dialog; Reset replaces the save.
+  this browser keeps nothing). Saving is silent. Every view confirms Restart chain with
+  **Keep chain** focused. Escape keeps the save and returns focus to the trigger
+  (`App.jsx`, `workbench/Panorama.jsx`; `scripts/workbench-proof.acceptance.mjs`).
   A longer chain moves to IndexedDB unseen (`lib/chainStore.js`); a save that does
   not fit never removes the one before it.
 - **Wallet details** put balance and transaction history ahead of the demo
-  keys. A payment shows the same value flow from any entry point when the
-  inputs and outputs balance. Block details keep the stored seal beside the
+  keys. Show all twelve demo words with the warning and how they lead to the signing key.
+  Only the key path and recovery check start collapsed (`ParticipantDetailsModal.test.jsx`,
+  `scripts/acceptance.mjs`). A payment shows the same value flow from any entry point when the
+  inputs and outputs balance. In the mempool, scripts and raw bytes start collapsed;
+  the block’s technical link opens both (`App.jsx`, `scripts/acceptance.mjs`). Block details keep the stored seal beside the
   full hash, even when the current content no longer matches it. See
   `ParticipantDetailsModal.jsx`, `TransactionDetailsModal.jsx` and
   `workbench/SelectedBlockCard.jsx`; checked by `TransactionDetailsModal.test.jsx` and
@@ -670,8 +675,9 @@ Every view outside Panorama has the same frame (`Stage.jsx`, `Stage.css`): the s
 each Basics scene, the page challenge, every lab experiment, the leaderboard and miner
 profiles. From top to bottom, leaving out what a view does not need:
 
-1. **Tabs** in one pill row (`.stage-seg`) for the experiments of a lab or the scenes of the course. On a phone
-   the row of a lab scrolls sideways and shows the chosen tab; the six scenes fit as numbers.
+1. **Tabs** in one pill row (`.stage-seg`) for lab experiments or course scenes. At a stage width
+   of 960 px or less, Chain lab shows the current title and a native selector for all six experiments
+   (`ChainLab.jsx`, `ChainLab.css`, `scripts/learning-links.acceptance.mjs`). On phones the six course scenes fit as numbers.
 2. **Stage:** the question as the title, one verdict pill, reset and share as round
    icon buttons, one lead sentence, then the picture. The picture is the largest
    thing on the page and shows the mechanism itself, before anything has run too.

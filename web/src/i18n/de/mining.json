@@ -123,6 +123,7 @@
   "Attempts of every miner": "Versuche aller Miner",
   "All details of {name}": "Alle Details zu {name}",
   "Newest attempts of {p0}": "Neueste Versuche von {p0}",
+  "Header · 80 bytes": "Header · 80 Byte",
   "Leading zeros": "Führende Nullen",
   "A block needs a hash not above the target. It starts with at least": "Der Hash eines Blocks darf nicht über dem Zielwert liegen. Er beginnt mindestens mit",
   ". The first character that should be 0 but is not is red.": ". Die erste Stelle, an der eine Null fehlt, ist rot.",

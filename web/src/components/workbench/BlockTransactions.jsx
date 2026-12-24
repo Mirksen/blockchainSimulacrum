@@ -62,13 +62,13 @@ function Flow({ tx }) {
   );
 }
 
-export function BlockTransactions({ people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
+export function BlockTransactions({ headingRef, people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
   const [openId, setOpenId] = useState(null);
   const title = t('Transactions');
   return (
     <section className="block-tx" aria-label={title}>
       <div className="block-tx-head">
-        <h3 className="card-kit-title" {...term('block.transactions')}>{title}</h3>
+        <h3 ref={headingRef} tabIndex={-1} className="card-kit-title" {...term('block.transactions')}>{title}</h3>
         <span className="card-kit-pill is-none">{transactions.length}</span>
       </div>
       <ul className="block-tx-list" aria-label={title}>
