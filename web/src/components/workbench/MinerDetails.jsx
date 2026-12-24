@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { headerFields, le, meetsTarget } from '../../../../shared/bitcoin-block.mjs';
 import { workOf } from '../../lib/miningTarget';
 import { MAX_SHARE, MIN_SHARE } from '../../lib/blockchain';
@@ -8,17 +8,19 @@ import { term } from '../../lib/hints/details';
 import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
 import { duration, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
-import { Avatar } from './blockParts';
+import { media } from '../../hooks/media';
+import { Modal } from '../Modal';
+import { Avatar, PencilIcon } from './blockParts';
 import { shortHash, zerosOf } from './blockView';
 import './cardKit.css';
 import './MinerDetails.css';
 
+const overlay = media('(max-width: 1279.98px)');
 const count = value => Math.round(Number(value) || 0).toLocaleString(locale());
 const zeroCount = n => String(n) === '1' ? t('1 zero') : t('{n} zeros', { n });
 
 // Miner details (web/DESIGN.md, "Miner details"): a miner's share of the hashpower, which
-// it can change at any time, and its newest attempts as they happen. The popover under a
-// race lane and the drawer beside the workbench are made of the same parts.
+// it can change at any time, and its newest attempts as they happen.
 //
 // miner:    { name, hashpower, color?, colorKey? }        miners: the enabled miners
 // progress: { nonce, hash, iterations, elapsedMs, stream: [{ nonce, hash, zeros }] (oldest first),
@@ -185,28 +187,87 @@ function statusOf({ miner, isMining, winner }) {
   return <span className="card-kit-pill is-none">{t('Waiting for the next race')}</span>;
 }
 
-// The drawer: everything about one miner, beside the race. Not modal: the race stays usable.
-export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onOpenForkLab, onClose }) {
+// Translate session errors on render, not when a rename is refused.
+function renameError(message) {
+  const taken = /^A wallet named (.+) already exists\.$/.exec(message);
+  if (taken) return t('A wallet named {name} already exists.', { name: taken[1] });
+  const missing = /^(.+) does not exist\.$/.exec(message);
+  if (missing) return t('{name} does not exist.', { name: missing[1] });
+  switch (message) {
+    case 'This miner cannot be renamed.': return t('This miner cannot be renamed.');
+    case 'This name is not available.': return t('This name is not available.');
+    case 'Wait until the current block is found.': return t('Wait until the current block is found.');
+    case 'Use 2–16 letters or digits for the miner name.': return t('Use 2–16 letters or digits for the miner name.');
+    default: return message;
+  }
+}
+
+// Edit the session name in place. Enter and Tab both save changes.
+function MinerNameField({ miner, onRename }) {
+  const id = useId();
+  const [draft, setDraft] = useState(miner.name);
+  const [error, setError] = useState('');
+  function commit() {
+    const next = draft.trim();
+    if (next === miner.name) { setDraft(next); return true; }
+    const result = onRename(miner.name, next);
+    if (result.ok) setDraft(next);
+    else setError(result.error || 'This name is not available.');
+    return result.ok;
+  }
+  return (
+    <>
+      <label className="miner-drawer-name">
+        <input aria-label={t('Name')} value={draft} maxLength={16} autoComplete="off" spellCheck={false}
+          aria-invalid={Boolean(error)} aria-describedby={error ? id : undefined}
+          onChange={event => { setDraft(event.target.value); setError(''); }} onBlur={commit}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              if (commit()) event.currentTarget.select();
+            }
+          }} />
+        <PencilIcon />
+      </label>
+      {error && <p className="card-kit-error" role="alert" id={id}>{renameError(error)}</p>}
+    </>
+  );
+}
+
+export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose }) {
   // Freeze keeps the attempts of that moment on screen while the race goes on.
   const [frozen, setFrozen] = useState(null);
   const closeRef = useRef(null);
-  useEffect(() => { closeRef.current?.focus(); }, [miner.name]);
+  const asOverlay = useSyncExternalStore(...overlay);
+  useLayoutEffect(() => {
+    const opener = document.activeElement;
+    const drawer = closeRef.current.closest('aside');
+    closeRef.current.focus({ preventScroll: true });
+    return () => {
+      if (asOverlay || !drawer.contains(document.activeElement)) return;
+      // The race can start or finish while open, replacing the original lane button.
+      const target = opener?.isConnected ? opener : document.querySelector('.next-block-who[aria-expanded="true"]');
+      target?.focus({ preventScroll: true });
+    };
+  }, [asOverlay]);
   const share = shareOf(miner, miners);
   const racing = miners.some(m => m.name === miner.name);
   const rate = rateOf(progress);
   const stream = progress?.stream ?? [];
   const attempts = workOf(bits);
   const winnerNonce = winner === miner.name ? progress?.nonce : null;
-  return (
-    <aside className="miner-drawer" aria-labelledby="miner-drawer-title" style={{ '--miner-color': minerColor(miner) }}
+  const drawer = (
+    <aside className="miner-drawer" aria-label={miner.name} style={{ '--miner-color': minerColor(miner) }}
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
       <div className="miner-drawer-head">
+        <CloseButton ref={closeRef} aria-label={t('Close miner details')} onClick={onClose} />
         <MinerAvatar miner={miner} size="lg" />
         <div className="miner-drawer-who">
-          <h2 id="miner-drawer-title">{miner.name}</h2>
+          {!isMining && onRename
+            ? <MinerNameField miner={miner} onRename={onRename} />
+            : <h2>{miner.name}</h2>}
           {statusOf({ miner, isMining, winner })}
         </div>
-        <CloseButton ref={closeRef} aria-label={t('Close miner details')} onClick={onClose} />
       </div>
       <div className="miner-drawer-body">
         <section className="miner-sec" aria-labelledby="miner-sec-power">
@@ -263,35 +324,7 @@ export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMinin
       </div>
     </aside>
   );
-}
-
-// The popover under a race lane: share, a few attempts, the way to the drawer. `children`
-// carries what only the card knows (the name field between races).
-export function MinerPopover({ miner, miners, progress, difficulty, bits, onShare, onOpenDetails, onClose, children }) {
-  const root = useRef(null);
-  useLayoutEffect(() => {
-    const opener = document.activeElement;
-    const element = root.current;
-    element.querySelector('input, button')?.focus();
-    return () => { if (element.contains(document.activeElement) && opener?.isConnected) opener.focus(); };
-  }, []);
-  const rate = rateOf(progress);
-  const racing = miners.some(m => m.name === miner.name);
-  return (
-    <div ref={root} className="miner-pop" role="group" aria-label={t('Miner {name}', { name: miner.name })} style={{ '--miner-color': minerColor(miner) }}
-      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
-      {children}
-      {racing && <ShareSlider miner={miner} miners={miners} onShare={onShare} compact />}
-      <p className="miner-note">{rate
-        ? t('{rate} attempts/s · chance {share} % · alone about {time} per block', { rate: count(rate), share: shareOf(miner, miners), time: duration(workOf(bits) / rate) })
-        : t('chance {share} %', { share: shareOf(miner, miners) })}</p>
-      {progress?.stream?.length > 0 && <AttemptStream miner={miner} stream={progress.stream} difficulty={difficulty} rows={5} />}
-      <div className="miner-pop-foot">
-        {onOpenDetails && <button type="button" className="card-kit-btn is-sm" onClick={() => onOpenDetails(miner.name)}>{t('All details →')}</button>}
-        <button type="button" className="card-kit-btn is-sm is-ghost" onClick={onClose}>{t('Done')}</button>
-      </div>
-    </div>
-  );
+  return asOverlay ? <Modal label={miner.name} onClose={onClose}>{drawer}</Modal> : drawer;
 }
 
 // All miners' attempts side by side: more hashpower, a faster stream.

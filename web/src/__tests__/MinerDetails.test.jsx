@@ -35,6 +35,50 @@ describe('MinerDrawer', () => {
     expect(close.textContent).toBe('');
   });
 
+  it('edits the session name in the drawer between races, on Enter or blur', () => {
+    const onRename = vi.fn(() => ({ ok: true }));
+    drawer({ isMining: false, onRename });
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    expect(field.value).toBe('Hal');
+    fireEvent.blur(field);
+    expect(onRename).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: ' Quill ' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('Hal', 'Quill');
+    fireEvent.change(field, { target: { value: 'Minas' } });
+    fireEvent.blur(field);
+    expect(onRename).toHaveBeenLastCalledWith('Hal', 'Minas');
+  });
+
+  it('keeps a refused rename editable and describes its error', () => {
+    const onRename = vi.fn(() => ({ ok: false, error: 'A wallet named Dorian already exists.' }));
+    drawer({ isMining: false, onRename });
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.change(field, { target: { value: 'dorian' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onRename).toHaveBeenCalledWith('Hal', 'dorian');
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toBe('A wallet named Dorian already exists.');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')).toBe(alert.id);
+    fireEvent.change(field, { target: { value: 'Quill' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('allows live share changes without offering a rename, even before a rate is measured', () => {
+    const onShare = vi.fn();
+    const others = [{ name: 'Minas', hashpower: 3 }, { name: 'Lars', hashpower: 4 }];
+    const miner = { name: 'Hal', hashpower: 5 };
+    drawer({ miner, miners: [miner, ...others], progress: null, onShare, onRename: vi.fn() });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    const slider = screen.getByRole('slider');
+    expect([slider.min, slider.max, slider.value]).toEqual(['5', '90', '42']);
+    expect(slider.getAttribute('aria-valuetext')).toBe('42 %, 42 % chance to find the next block');
+    expect(screen.getByText(/Minas 25 % · Lars 33 %/)).toBeTruthy();
+    fireEvent.change(slider, { target: { value: '70' } });
+    expect(onShare).toHaveBeenCalledWith('Hal', 70);
+  });
+
   it('takes the time estimate from the exact target, not from its whole zeros', () => {
     // 000fffff… asks for 4,096 attempts, 0001ffff… for about 8 times as many: both start with 000.
     drawer({ bits: 0x1f01ffff });

@@ -194,3 +194,7 @@ export function HealthLine({ summary, healthOpen, onToggleHealth, stripId, compa
     </span>
   );
 }
+
+export function PencilIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1ZM14 6l4 4" /></svg>;
+}

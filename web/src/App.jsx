@@ -427,7 +427,7 @@ function App() {
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
           <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" touring={touring} collapsed={railCollapsed}
             onToggle={toggleRail} onShowMe={showMe} /></div>
-          {atDesk && <Panorama session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
+          {atDesk && <Panorama openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
               welcome={showWelcome} onWelcomeClose={hide => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
@@ -492,7 +492,7 @@ function App() {
         onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
       {atDesk && drawerMiner && <Suspense fallback={null}><MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
         progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} bits={nextBlock.bits} isMining={busy} winner={raceWinner} luck={luck}
-        slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
+        onRename={actions.renameMiner} slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
         onOpenForkLab={() => { openMiner(null); navigate('chain-lab', 'fork'); }} /></Suspense>}
     </div>
   );

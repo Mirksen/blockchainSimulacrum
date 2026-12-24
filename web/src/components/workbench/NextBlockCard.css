@@ -199,7 +199,6 @@
 /* Both focus outlines sit inside the joined control, on the fill itself. */
 html[data-theme="light"] .next-block-action :is(.btn-primary, .repeat-toggle[aria-pressed="true"]):focus-visible { outline-color: var(--on-accent); }
 
-/* ---------- a click on a miner opens its popover (MinerDetails.css); between races it holds the name ---------- */
 .next-block-lane-wrap { display: grid; gap: 4px; min-width: 0; }
 /* Room for miner, button and nine digits of 15 px in one row; German buttons are longer. */
 @container next-block (min-width: 375px) {
@@ -220,10 +219,7 @@ html[data-theme="light"] .next-block-action :is(.btn-primary, .repeat-toggle[ari
 }
 .next-block-who.is-button:hover { background: var(--panel-2); }
 .next-block-who.is-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.next-block-lane.is-editing { border-color: var(--miner-color, var(--line-3)); }
-.next-block-editor-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; font-size: 12px; color: var(--text-2); }
-.next-block-editor-field .card-kit-input { width: 140px; height: 28px; }
-.next-block-editor-error { flex-basis: 100%; margin: 0; }
+.next-block-lane.is-selected .next-block-who { background: color-mix(in srgb, var(--miner-color) 12%, transparent); }
 
 /* Auto-mine on lights up like Mining beside it (Mirko, 2026-11-03): the same fill and text,
    only the inner shadow on its left edge still marks where the two buttons meet. */

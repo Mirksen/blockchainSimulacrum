@@ -89,7 +89,7 @@ function WorkbenchNotes({ events, blocks, ...props }) {
   return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} blocks={blocks} {...props} /></Suspense>;
 }
 
-export function Workbench({ title, panorama, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
+export function Workbench({ title, panorama, openMinerName, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
     halvingInterval, targetSeconds, nextBlock, loweringStartsNewChain, canAddMiner, chainValid, run, progress, raceWinner, backedMiner, settings, repeating,
@@ -376,7 +376,7 @@ export function Workbench({ title, panorama, session, coinName, identity, boardR
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
           backedMiner={backedMiner} onBack={actions.backMiner} coach={workbenchCoach} suggestion={suggestion}
-          onCreateMiner={actions.createMiner} onRenameMiner={actions.renameMiner} onShare={actions.setMinerShare} onOpenMiner={openMiner} perMiner={progress.perMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
+          onCreateMiner={actions.createMiner} openMinerName={openMinerName} onShare={actions.setMinerShare} onOpenMiner={openMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
           signature={!panorama && <MinerName identity={identity} rows={boardRows} locked={busy} />} />
       </div>
       <div className="wb-wallets" data-tour="wallets">

@@ -84,19 +84,6 @@ describe('NextBlockCard', () => {
     expect(screen.queryByRole('form', { name: 'Create miner' })).toBeNull();
   });
 
-  it('the share follows hashpower, so a miner without a measured rate still has its share', async () => {
-    const three = [{ name: 'Lars', hashpower: 5, hashrate: 12000 }, { name: 'Minas', hashpower: 5, hashrate: 9000 }, { name: 'Hal', hashpower: 10 }];
-    render(<NextBlockCard {...base} mode="idle" miners={three} onShare={vi.fn()} />);
-    expect(card().textContent).not.toContain('Odds per block');
-    const shareOf = async name => {
-      fireEvent.click(screen.getByRole('button', { name: `${name}: hashpower, attempts and name` }));
-      const popover = await screen.findByRole('group', { name: `Miner ${name}` }, { timeout: 5000 });
-      return within(popover).getByRole('slider').getAttribute('aria-valuetext');
-    };
-    expect(await shareOf('Lars')).toBe('25 %, 25 % chance to find the next block');
-    expect(await shareOf('Hal')).toBe('50 %, 50 % chance to find the next block');
-  });
-
   it('Create miner shows the refusal and is disabled while the race is full', () => {
     const onCreateMiner = vi.fn(() => ({ ok: false, error: 'A wallet named Lars already exists.' }));
     const { rerender } = render(<NextBlockCard {...base} mode="idle" onCreateMiner={onCreateMiner} />);
@@ -357,107 +344,23 @@ describe('NextBlockCard', () => {
   });
 });
 
-describe('NextBlockCard miner popover', () => {
-  const racers = [{ name: 'Lars', hashpower: 5 }, { name: 'Minas', hashpower: 3 }, { name: 'Hal', hashpower: 4 }];
-  const openEditor = name => {
-    const who = screen.getByRole('button', { name: `${name}: hashpower, attempts and name` });
-    fireEvent.click(who);
-    expect(who.getAttribute('aria-expanded')).toBe('true');
-    return screen.findByRole('group', { name: `Miner ${name}` }, { timeout: 5000 });
-  };
-
-  it('renames a miner with Enter and closes the editor', async () => {
-    const onRenameMiner = vi.fn(() => ({ ok: true, error: null }));
-    render(<NextBlockCard {...base} mode="idle" lastRound={lastRound} onRenameMiner={onRenameMiner} />);
-    expect(screen.queryByRole('group', { name: /^Miner / })).toBeNull();
-    const editor = await openEditor('Minas');
-    const name = within(editor).getByRole('textbox', { name: 'Name' });
-    expect(name.value).toBe('Minas');
-    fireEvent.change(name, { target: { value: ' Quill ' } });
-    fireEvent.keyDown(name, { key: 'Enter' });
-    expect(onRenameMiner).toHaveBeenCalledTimes(1);
-    expect(onRenameMiner).toHaveBeenCalledWith('Minas', 'Quill');
-    expect(screen.queryByRole('group', { name: /^Miner / })).toBeNull();
-  });
-
-  it('commits the name when the field is left and skips an unchanged name', async () => {
-    const onRenameMiner = vi.fn(() => ({ ok: true, error: null }));
-    render(<NextBlockCard {...base} mode="idle" onRenameMiner={onRenameMiner} />);
-    const name = within(await openEditor('Lars')).getByRole('textbox', { name: 'Name' });
-    fireEvent.blur(name);
-    expect(onRenameMiner).not.toHaveBeenCalled();
-    fireEvent.change(name, { target: { value: 'Quill' } });
-    fireEvent.blur(name);
-    expect(onRenameMiner).toHaveBeenCalledWith('Lars', 'Quill');
-  });
-
-  it('shows a refused name as an alert and keeps the editor open', async () => {
-    const onRenameMiner = vi.fn(() => ({ ok: false, error: 'A wallet named Minas already exists.' }));
-    render(<NextBlockCard {...base} mode="idle" onRenameMiner={onRenameMiner} />);
-    const editor = await openEditor('Lars');
-    const name = within(editor).getByRole('textbox', { name: 'Name' });
-    fireEvent.change(name, { target: { value: 'minas' } });
-    fireEvent.keyDown(name, { key: 'Enter' });
-    expect(onRenameMiner).toHaveBeenCalledWith('Lars', 'minas');
-    const alert = within(editor).getByRole('alert');
-    expect(alert.textContent).toBe('A wallet named Minas already exists.');
-    expect(name.getAttribute('aria-invalid')).toBe('true');
-    expect(name.getAttribute('aria-describedby')).toBe(alert.id);
-    expect(screen.getByRole('group', { name: 'Miner Lars' })).toBeTruthy();
-    // Typing again clears the error.
-    fireEvent.change(name, { target: { value: 'Quill' } });
-    expect(within(editor).queryByRole('alert')).toBeNull();
-  });
-
-  it('sets the share with a slider from 5 to 90 % and shows what the others keep', async () => {
-    const onShare = vi.fn();
-    const { rerender } = render(<NextBlockCard {...base} mode="idle" miners={racers} onShare={onShare} />);
-    const popover = await openEditor('Lars');
-    const slider = within(popover).getByRole('slider', { name: "Lars's share of the hashpower" });
-    expect(slider.getAttribute('min')).toBe('5');
-    expect(slider.getAttribute('max')).toBe('90');
-    // 5 of 12 rounds to 42 %.
-    expect(slider.value).toBe('42');
-    expect(slider.getAttribute('aria-valuetext')).toBe('42 %, 42 % chance to find the next block');
-    expect(popover.textContent).toContain('Adjusts the other miners’ shares proportionally: Minas 25 % · Hal 33 %');
-    fireEvent.change(slider, { target: { value: '60' } });
-    expect(onShare).toHaveBeenCalledWith('Lars', 60);
-    rerender(<NextBlockCard {...base} mode="idle" miners={[{ name: 'Lars', hashpower: 60 }, { name: 'Minas', hashpower: 17 }, { name: 'Hal', hashpower: 23 }]} onShare={onShare} />);
-    expect(within(screen.getByRole('group', { name: 'Miner Lars' })).getByRole('slider').value).toBe('60');
-  });
-
-  it('opens the miner drawer from the popover', async () => {
+describe('NextBlockCard miner details', () => {
+  it.each([
+    ['idle', 'Lars: hashpower, attempts and name'],
+    ['mining', 'Lars: hashpower and attempts']
+  ])('opens the full drawer in one click when %s', (mode, label) => {
     const onOpenMiner = vi.fn();
-    render(<NextBlockCard {...base} mode="idle" miners={racers} onShare={vi.fn()} onOpenMiner={onOpenMiner} />);
-    fireEvent.click(within(await openEditor('Hal')).getByRole('button', { name: 'All details →' }));
-    expect(onOpenMiner).toHaveBeenCalledWith('Hal');
-  });
-
-  it('closes with Escape and opens one editor at a time', async () => {
-    render(<NextBlockCard {...base} mode="idle" miners={racers} onShare={vi.fn()} onRenameMiner={vi.fn()} />);
-    const editor = await openEditor('Lars');
-    await openEditor('Hal');
-    expect(screen.getAllByRole('group', { name: /^Miner / })).toHaveLength(1);
-    expect(screen.queryByRole('group', { name: 'Miner Lars' })).toBeNull();
-    expect(editor.isConnected).toBe(false);
-    fireEvent.keyDown(within(screen.getByRole('group', { name: 'Miner Hal' })).getByRole('slider'), { key: 'Escape' });
-    expect(screen.queryByRole('group', { name: /^Miner / })).toBeNull();
-  });
-
-  it('opens during a race too, with the share and the newest attempts but no name field', async () => {
-    const live = { ...race, perMiner: { ...race.perMiner, Lars: { ...race.perMiner.Lars, elapsedMs: 3400,
-      stream: [{ nonce: 3217, hash: '1f00aa', zeros: 0 }, { nonce: 3218, hash: '0a11bb', zeros: 1 }] } } };
-    const onShare = vi.fn();
-    render(<NextBlockCard {...base} mode="mining" race={live} miners={[{ name: 'Lars', hashpower: 5 }, { name: 'Minas', hashpower: 5 }]}
-      onRenameMiner={vi.fn()} onShare={onShare} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Lars: hashpower and attempts' }));
-    const popover = await screen.findByRole('group', { name: 'Miner Lars' });
-    expect(within(popover).queryByRole('textbox', { name: 'Name' })).toBeNull();
-    fireEvent.change(within(popover).getByRole('slider'), { target: { value: '70' } });
-    expect(onShare).toHaveBeenCalledWith('Lars', 70);
-    const rows = within(within(popover).getByRole('table', { name: 'Newest attempts of Lars' })).getAllByRole('row').slice(1);
-    // Newest first.
-    expect(rows.map(row => row.textContent)).toEqual(['3,2180a11bb1', '3,2171f00aa0']);
+    const props = { ...base, mode, race, onOpenMiner };
+    const { rerender } = render(<NextBlockCard {...props} />);
+    const button = screen.getByRole('button', { name: label });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(onOpenMiner).toHaveBeenCalledExactlyOnceWith('Lars');
+    rerender(<NextBlockCard {...props} openMinerName="Lars" />);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByRole('slider')).toBeNull();
+    rerender(<NextBlockCard {...props} openMinerName="Minas" />);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('shows the attempts of every miner side by side with All streams', async () => {
@@ -473,7 +376,7 @@ describe('NextBlockCard miner popover', () => {
     expect(screen.getByRole('button', { name: 'Hide streams' }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('offers no popover without handlers', () => {
+  it('offers no details button without a handler', () => {
     const { rerender } = render(<NextBlockCard {...base} mode="mining" race={race} />);
     expect(screen.queryByRole('button', { name: /hashpower and attempts/ })).toBeNull();
     rerender(<NextBlockCard {...base} mode="idle" lastRound={lastRound} />);

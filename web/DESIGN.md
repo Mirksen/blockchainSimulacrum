@@ -596,16 +596,18 @@ decision, 2026-10-27):
   Settings lets the learner disable this single-letter shortcut, including its
   announcement, for speech input or assistive technology. The choice stays in this
   browser; the mining button remains available.
-- **Miner details** (Mirko, 2026-11-03, replaces the miner editor): a click on a miner's name
-  opens a **popover** under its lane, between races and during one: its **share** of the racing
-  miners' hashpower as a slider from 5 to 90 %, which is its chance to find the next block; the
-  others give way in their previous proportion. A change applies at once, also in a running race
-  from the miner's next turn, so its stream visibly speeds up or slows down. The popover shows the
-  attempts per second, what a block takes alone at that rate and its five newest attempts; between
-  races it also holds the name for this session (blocks and transactions store scripts, so every
-  view shows it; the color stays; a reset restores the defaults). "All details →" opens the
-  **miner drawer** at the right edge, beside the workbench (not modal; on wide screens the
-  workbench makes room): the share slider with the share bar of all miners, attempts per second,
+- **Miner details** (2026-12-24): one click on the miner in a lane opens its full drawer
+  on the left. Selecting another miner switches the drawer. The chosen lane stays tinted.
+  From 1280 px the desk makes room for it. When the main column has at most 1140 px
+  left, Mempool and Wallets sit below the race to keep names readable.
+  Below 1280 px use the shared modal so focus
+  stays in the panel. Keep the round close button at the top right with an orange rim,
+  and return focus to the opener on close. Between races the name beside the pencil is
+  editable. Enter or leaving the field saves the session name without closing the drawer.
+  Blocks and transactions store scripts, so every view follows the name and the color stays.
+  Reset restores the defaults. The share slider sets 5 to 90 % of racing hashpower and
+  distributes the rest in proportion, effective from the next turn. The drawer shows
+  the shares of all miners, attempts per second,
   chance, time alone and attempts this round; the **live attempts** (nonce, hash with the zeros
   that meet the target in `--proof-color` and the first character that does not in red, zero count; newest first;
   the honest note that the list shows the newest of each update), **Freeze** to read them and
@@ -622,6 +624,8 @@ decision, 2026-10-27):
   could rewrite the chain and opens Competing branches in the Chain lab. During a race **All
   streams** under the lanes shows every miner's attempts side by side, each with its slider. The
   wallet details show the share and link to the drawer instead of a second slider.
+  See `NextBlockCard.jsx`, `MinerDetails.jsx` and `MinerDetails.css`. Check with their
+  component tests, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
 - **Panorama headers:** In the three-column layout, Next block, Mempool and Wallets share a
   title line. Target and the three action buttons share top and bottom edges (`Panorama.css`,
   checked by `scripts/panorama.acceptance.mjs` at 1440 px). Narrow headers may wrap.
@@ -1089,8 +1093,8 @@ and validity states are semantic tokens.
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |
 | Next block card | Miner name, primary action, Auto-mine, difficulty control, race lanes; live race state; repair state |
 | Repeat toggle | "Auto" with the repeat icon, joined right of its action; pressed takes the look of that action (filled beside Mine block, tinted beside New transaction); the card gives height, border and outer corners |
-| Race lane | Miner (opens its popover), nonce, current hash with checked leading characters, progress, Back action, result |
-| Miner popover / drawer | Share slider, attempts per second, newest attempts; the drawer adds Freeze, Slow motion, best hash, zero histogram, luck and the header with its ticking nonce |
+| Race lane | Miner (opens its drawer), nonce, current hash with checked leading characters, progress, Back action, result |
+| Miner drawer | Session name, share slider, attempts per second, newest attempts, Freeze, Slow motion, best hash, zero histogram, luck and the header with its ticking nonce |
 | Coach ring | Ring plus small label on the element a mission step needs |
 | Key-value rows | Label, mono value, quiet explanation |
 | Wallet row | Avatar, name, role, hash rate for miners, balance in mono |
