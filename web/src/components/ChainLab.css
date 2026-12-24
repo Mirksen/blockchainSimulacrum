@@ -1,4 +1,15 @@
 /* Repair a chain: three housings on one stage, each above its own editor. */
+.chain-lab-picker { display: none; }
+@container stage-view (max-width: 960px) {
+  .chain-lab > .stage-seg { display: none; }
+  .chain-lab-picker {
+    position: relative; display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; padding: 3px 3px 3px 14px; border-radius: 24px; background: var(--panel-2); font-weight: 600;
+  }
+  .chain-lab-picker b { flex: none; border: 1px solid var(--blue-line); padding: 8px 14px; border-radius: 22px; background: var(--panel-3); }
+  .chain-lab-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+  .chain-lab-picker:focus-within { outline: 2px solid var(--focus); }
+}
 .chain-lab-blocks :is(.hint-wrap, .btn) { width: 100%; }
 .chain-lab-blocks .stage-card > .coach-mark:last-child:not(.is-active) .hint-wrap { margin-top: auto; }
 

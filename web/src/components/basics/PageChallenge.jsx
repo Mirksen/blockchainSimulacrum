@@ -140,6 +140,14 @@ export function PageChallenge() {
           </label>
         </div>
       </fieldset>
+      <details className="challenge-reason">
+        <summary>{t('Explain your prediction (optional)')}</summary>
+        <div className="stage-field">
+          <label htmlFor="page-reason">{t('Why? Give your reason here or say it aloud.')}</label>
+          <textarea id="page-reason" maxLength={500} rows={2} value={reason} readOnly={revealed} {...hint('reason')}
+            onChange={event => setReason(event.target.value)} placeholder={t('Your explanation stays on this page.')} />
+        </div>
+      </details>
       <div className="challenge-actions">
         {!revealed && <span className="hint-wrap" {...hint('reveal', ready)}>
           <button type="button" className="btn btn-emphasized" disabled={!ready} onClick={() => {
@@ -157,11 +165,6 @@ export function PageChallenge() {
       {pages.map((page, i) => <NotebookPage key={i} page={page} index={i} before={pages[i - 1]}
         check={checks.pages[i]} revealed={revealed} />)}
     </ol>
-    <div className="stage-card stage-field">
-      <label htmlFor="page-reason">{t('Why? Give your reason here or say it aloud.')}</label>
-      <textarea id="page-reason" maxLength={500} rows={2} value={reason} readOnly={revealed} {...hint('reason')}
-        onChange={event => setReason(event.target.value)} placeholder={t('Your explanation stays on this page.')} />
-    </div>
     <div className="basics-foot">
       <a className="btn btn-default" href="#/basics/sealed-pages" {...hint('back')}>{t('Back to Sealed pages')}</a>
       {revealed && checks.valid && <a className="btn btn-emphasized" href="#/basics/bridge">{t('See the recap')}</a>}

@@ -26,11 +26,11 @@ export function Challenge({ lang }) {
   return <>
     {lesson ? <section key={topic}>
       <h2 tabIndex={-1} ref={node => { if (code) node?.focus(); }}>{code.length + 1} / {topics.length} · {lesson.name}</h2>
-      <p>{lesson.intro}</p><h3>{lesson.question}</h3>
+      <p>{lesson.intro}{lesson.hint && ` ${lesson.hint}`}</p><h3>{lesson.question}</h3>
       <Prediction lesson={lesson} de={de} submit={i => setCode(code + 'AB'[i])} />
     </section> : <section>
       <h2 tabIndex={-1} ref={node => { node?.focus(); }}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
-      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code>{code}</code></p>
+      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" aria-label={code.split('').join(' ')}>{code}</code></p>
       <p>{de ? 'Ein Buchstabe pro Frage: A ist die erste Antwort, B die zweite. Lies den Code vor oder zeige ihn der Lehrkraft. Er ist kein geprüfter Punktestand.' : 'One letter per question: A is the first choice, B the second. Read the code aloud or show your teacher. This is not a verified score.'}</p>
       {topics.map((id, i) => <details key={id}><summary>{catalog[lang][id].name} · {result[i] ? (de ? 'richtig' : 'correct') : (de ? 'noch einmal ansehen' : 'review')}</summary>
         <p>{catalog[lang][id].why}</p><a href={url(lang, id)}>{catalog[lang][id].title}</a>
@@ -47,6 +47,9 @@ export function Classroom({ lang }) {
   const [rows, setRows] = useState([]);
   const challenge = url(lang, 'challenge');
   const parsed = mark(code);
+  const counts = topics.map((_, i) => rows.filter(row => row[i]).length);
+  const distances = counts.map(count => Math.abs(count - rows.length / 2));
+  const closest = Math.min(...distances);
   return <>
     <h2>{de ? '1 · Vorhersagen (5 Minuten)' : '1 · Predict (5 minutes)'}</h2>
     <p>{de ? 'Jede Gruppe öffnet denselben Link. Erst einzeln überlegen, dann pro Frage eine gemeinsame Antwort abgeben.' : 'Each pair opens the same link. Think separately first, then agree on one answer per question.'}</p>
@@ -67,8 +70,12 @@ export function Classroom({ lang }) {
     </form>
     <p role="status">{code && !parsed ? (de ? 'Genau viermal A oder B eingeben.' : 'Enter exactly four As or Bs.') : `${de ? 'Gruppen' : 'Pairs'}: ${rows.length}`}</p>
     {rows.length > 0 && <table><caption>{de ? 'Richtige Vorhersagen' : 'Correct predictions'}</caption>
-      <tbody>{topics.map((topic, i) => <tr key={topic}><th scope="row">{catalog[lang][topic].name}</th>
-        <td>{rows.filter(row => row[i]).length} / {rows.length}</td></tr>)}</tbody>
+      <tbody>{topics.map((topic, i) => <tr key={topic}>
+        <th scope="row">{catalog[lang][topic].name}
+          {distances[i] === closest && <small className="discuss">{de ? 'Diskutieren' : 'Discuss'}</small>}
+        </th>
+        <td><span className="pair-result"><span aria-hidden="true"><i style={{ width: `${100 * counts[i] / rows.length}%` }} /></span>
+          {counts[i]} / {rows.length}</span></td></tr>)}</tbody>
     </table>}
     <h2>{de ? '3 · Begründen (10 Minuten)' : '3 · Explain (10 minutes)'}</h2>
     <p>{de ? 'Wählt die Frage, bei der etwa die Hälfte richtig lag. Zwei Gruppen begründen ihre Wahl. Öffnet den Versuch und verändert eine Bedingung.' : 'Pick the question where about half the pairs were right. Hear two pairs explain their choices. Open that lab and change one condition.'}</p>

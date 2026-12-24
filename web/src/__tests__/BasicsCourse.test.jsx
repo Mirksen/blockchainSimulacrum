@@ -231,7 +231,7 @@ describe('Basics scenes complete their missions', () => {
 
   it('counts only single edits to the original and ignores repeated variants', () => {
     const { events, state } = renderCourse({ progress: progressAt('change-one-letter') });
-    const input = screen.getByLabelText('Your copy');
+    const input = screen.getByLabelText('Your copy · change one character here');
     expect(screen.queryByText('Restore original')).toBeNull();
     const edit = value => fireEvent.change(input, { target: { value } });
     for (const suffix of ['1', '12', '123', '1234']) edit(ORIGINAL + suffix);
@@ -247,8 +247,8 @@ describe('Basics scenes complete their missions', () => {
 
   it('3 one letter: counts differing characters and remembers the lowest', () => {
     const { events, state } = renderCourse({ progress: progressAt('change-one-letter') });
-    expect(screen.getByLabelText('Original text').readOnly).toBe(true);
-    const input = screen.getByLabelText('Your copy');
+    expect(screen.getByLabelText('Original text · read only').readOnly).toBe(true);
+    const input = screen.getByLabelText('Your copy · change one character here');
     expect(input.value).toBe(ORIGINAL);
     expect(document.querySelector('.basics-compare-count').textContent).toBe('0 of 64 characters differ (underlined)');
     const texts = ['Alice pays Bob 11', 'Alice pays Bob 12', 'Alice pays Bob 13', 'Alice pays Bob 14'];
@@ -413,7 +413,7 @@ describe('Basics in free play', () => {
     const onSceneChange = vi.fn();
     free('copy-problem', { onSceneChange });
     expect(step(1)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next scene' }).classList.contains('btn-emphasized')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Skip scene' }).classList.contains('btn-emphasized')).toBe(false);
     click('Send photo to Bob');
     expect(step(2)).toBeTruthy();
     click('Send coin to Bob');

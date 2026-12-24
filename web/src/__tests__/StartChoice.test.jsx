@@ -20,7 +20,7 @@ describe('StartChoice', () => {
 
   it('lists the questions as plain links', () => {
     render(<StartChoice />);
-    const questions = within(screen.getByRole('region', { name: 'Try a question' })).getAllByRole('link');
+    const questions = within(screen.getByRole('region', { name: 'Try a question without changing your starting point' })).getAllByRole('link');
     expect(questions.map(link => link.getAttribute('href'))).toEqual([
       '#/basics/copy-problem', '#/chain-lab/repair', '#/chain-lab/nodes', '#/chain-lab/confirmations', '/lessons/'
     ]);

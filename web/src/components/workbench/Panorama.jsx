@@ -54,13 +54,27 @@ function Success({ proof, identity, boardRows }) {
   return ticker ? createPortal(badge, ticker) : badge;
 }
 
-export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onReset, restarting, endRestart,
+export function RestartDialog({ onClose, onRestart }) {
+  return <Modal label={t('Restart chain')} onClose={onClose}>
+    <div className="pan-dialog">
+      <h2>{t('Restart the Panorama chain?')}</h2>
+      <p>{t('This deletes the chain, all balances, pending payments and the wallets and miners you added. You start again at the genesis block. Your settings stay, and your leaderboard results stay public.')}</p>
+      <div className="pan-buttons pan-restart">
+        <button onClick={onClose}>{t('Keep chain')}</button>
+        <button onClick={onRestart}>{t('Restart chain')}</button>
+      </div>
+      <CloseButton className="pan-x" aria-label={t('Close')} onClick={onClose} />
+    </div>
+  </Modal>;
+}
+
+export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
   stepByStep, welcome, onWelcomeClose, ...props }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
   const { blocks, run, repeating, chainValid } = snapshot;
   const busy = run.kind !== 'idle';
-  const [sheet, setSheet] = useState(null);
+  const [editingName, setEditingName] = useState(false);
   const [index, inspect] = useState(null);
   const [proof, setProof] = useState(null);
   const [skip, setSkip] = useState(false);
@@ -102,20 +116,11 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     return () => clearTimeout(timer);
   }, [proof]);
   function close() {
-    setSheet(null);
-    endRestart();
-  }
-  function restart() {
-    onReset();
-    if (!stepByStep) {
-      actions.setAutoMine(true);
-      actions.setAutoTransact(true);
-    }
-    close();
+    setEditingName(false);
   }
   function name() {
     if (busy || repeating) actions.pause();
-    setSheet('name');
+    setEditingName(true);
   }
   const dismiss = () => onWelcomeClose(skip);
   const pencil = <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1ZM14 6l4 4" /></svg>;
@@ -128,7 +133,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
           <path d="M3 7h8m6 0h4M3 17h4m6 0h8" /><circle cx="14" cy="7" r="2.6" /><circle cx="10" cy="17" r="2.6" />
         </svg>
       </button>
-      <button type="button" className="round-button" id="restart-chain" aria-label={t('Restart chain')} {...hint('menu.reset')} onClick={() => setSheet('reset')}>
+      <button type="button" className="round-button" id="restart-chain" aria-label={t('Restart chain')} {...hint('menu.reset')} onClick={onRestart}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3 10a9 9 0 1 1 1.6 7M3 4v6h6" />
         </svg>
@@ -155,17 +160,13 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
         </Suspense>
       </div>
     </Modal>}
-    {(sheet || restarting) && <Modal label={restarting || sheet === 'reset' ? t('Restart chain') : t('Your name')} onClose={close}>
+    {editingName && <Modal label={t('Name on the leaderboard')} onClose={close}>
       <div className="pan-dialog">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={close} />
-        {sheet === 'reset' || restarting ? <>
-          <h2>{t('Restart chain?')}</h2>
-          <p>{t('This deletes the chain, all balances, pending payments and the wallets and miners you added. You start again at the genesis block. Your settings stay, and your leaderboard results stay public.')}</p>
-          <div className="pan-buttons"><button onClick={close}>{t('Cancel')}</button><button onClick={restart}>{t('Restart chain')}</button></div>
-        </> : <>
-          <MinerName identity={identity} rows={boardRows} locked={busy} />
-          <div className="pan-buttons"><button disabled={!identity.valid} onClick={close}>{t('Done')}</button></div>
-        </>}
+        <h2>{t('Name on the leaderboard')}</h2>
+        <p id="name-public">{t('Your name is public, not a login. Anyone using the same name shares your rank.')}</p>
+        <MinerName identity={identity} rows={boardRows} locked={busy} description="name-public" />
+        <div className="pan-buttons"><button disabled={!identity.valid} onClick={close}>{t('Done')}</button></div>
       </div>
     </Modal>}
   </>;

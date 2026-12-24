@@ -55,9 +55,9 @@ describe('SettingsDialog', () => {
   it('offers fixed challenges beside the block time and returns to the adjustment with Auto', () => {
     const onResume = vi.fn();
     const handlers = renderDialog({ stepByStep: false, difficulty: 4, onResume });
-    const key = name => within(screen.getByRole('group', { name: 'Challenge' })).getByRole('button', { name });
+    const key = name => within(screen.getByRole('group', { name: 'Leading zeros' })).getByRole('button', { name });
     expect(key('Auto').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Follows the target block time.')).toBeTruthy();
+    expect(screen.getByText('Auto follows the target time. A number fixes the goal.')).toBeTruthy();
     fireEvent.click(key('Auto'));
     expect(onResume).not.toHaveBeenCalled();
     fireEvent.click(key('7'));
@@ -80,10 +80,10 @@ describe('SettingsDialog', () => {
 
   it('shows the challenge in Step by step only while one is active', () => {
     renderDialog();
-    expect(screen.queryByRole('group', { name: 'Challenge' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Leading zeros' })).toBeNull();
     cleanup();
     renderDialog({ challenge: true, difficulty: 6 });
-    expect(screen.getByRole('group', { name: 'Challenge' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Leading zeros' })).toBeTruthy();
     expect(screen.queryByLabelText('Mining difficulty')).toBeNull();
   });
 

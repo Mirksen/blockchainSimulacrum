@@ -31,7 +31,7 @@ const EXPERIMENTS = [
   { id: 'keys', get name() { return t('Sign a payment'); } },
 ];
 
-// On a phone the tabs scroll sideways: bring the chosen one into view, not the page.
+// Keep the chosen tab in view when the full row just exceeds its container.
 function showTab(button) {
   const row = button?.parentElement;
   if (row) row.scrollLeft = button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2;
@@ -194,6 +194,13 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
 
   const link = { view: 'chain-lab', id: shownExperiment };
   return <section className="chain-lab stage-view" aria-labelledby="chain-lab-title">
+    <label className="chain-lab-picker">
+      <span aria-hidden="true">{EXPERIMENTS.find(item => item.id === shownExperiment)?.name}</span>
+      <b aria-hidden="true">{t('All {count}', { count: EXPERIMENTS.length })} ▾</b>
+      <select aria-label={t('Chain lab experiment')} value={shownExperiment} onChange={event => switchExperiment(event.target.value)}>
+        {EXPERIMENTS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </label>
     <nav className="stage-seg" aria-label={t('Chain lab experiment')}>
       {EXPERIMENTS.map(({ id, name }) => <button key={id} type="button" aria-pressed={shownExperiment === id} {...hint(`lab.chain.${id}`)}
         ref={shownExperiment === id ? showTab : undefined} onClick={() => switchExperiment(id)}>{name}</button>)}

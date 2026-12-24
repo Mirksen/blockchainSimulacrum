@@ -214,7 +214,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
       {mission && free && !done && <div className="basics-next">
         <p><b>{t('Step {p0} of {p1}', { p0: own.step + 1, p1: mission.steps.length })}</b> {textOf(mission.steps[own.step].text, tone)}</p>
         <button type="button" className="btn btn-default" {...hint('basics.continue')} onClick={next}>
-          {following ? t('Next scene') : t('See the recap')}
+          {following ? t('Skip scene') : t('See the recap')}
         </button>
       </div>}
       {mission && done && <section className={`basics-next is-done${arriving ? ' is-arriving' : ''}`} aria-labelledby={`${headingId}-result`}>

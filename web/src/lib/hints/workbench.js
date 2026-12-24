@@ -468,7 +468,7 @@ export const WORKBENCH_HINTS = {
     text: t('Choose a preset or enter 1–600 seconds. Every 10 blocks mining gets harder or easier, so that blocks take about this long on average.')
   }; },
   get 'settings.challenge'() { return {
-    title: t('Challenge'),
+    title: t('Leading zeros'),
     text: t('Mine with a fixed number of leading zeros. The target then no longer adjusts to the block time. Auto turns the adjustment back on.')
   }; },
   get 'settings.bitcoin-time'() { return {

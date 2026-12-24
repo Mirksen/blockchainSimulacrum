@@ -54,7 +54,7 @@ function statusOf({ generated, valid, pool, entry }, rank, welcome) {
   return { text: t('Every block you mine now carries this name{place}.', { place }), done: true };
 }
 
-export function MinerName({ identity, rows, locked = false, welcome = false }) {
+export function MinerName({ identity, rows, locked = false, welcome = false, description }) {
   const { name, signingName, fallback, generated, setName, valid } = identity;
   const status = statusOf(identity, rankOf(rows, signingName), welcome);
   const problem = Boolean(status.problem);
@@ -69,7 +69,7 @@ export function MinerName({ identity, rows, locked = false, welcome = false }) {
         onChange={event => setName(event.target.value)}
         onBlur={() => { setChoosing(false); if (name === '') setName(fallback); }}
         onFocus={event => { if (generated) { setChoosing(true); event.target.select(); } }} aria-invalid={valid ? undefined : 'true'}
-        aria-describedby="miner-name-status" />
+        aria-describedby={description ? `${description} miner-name-status` : 'miner-name-status'} />
       <p id="miner-name-status" className={`miner-name-status${problem ? ' is-problem' : status.done ? ' is-done' : ''}`} role="status">{status.text}</p>
     </div>
   );

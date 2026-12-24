@@ -75,7 +75,9 @@ describe('ForkExperiment', () => {
     await step();
     expect(picture().getAttribute('aria-label')).toContain('Alternative, 4 blocks, 64 work units, valid, selected.');
     expect(within(picture()).getAllByText('#4')).toHaveLength(1);
-    expect(within(picture()).getByText('Alternative · 64 work units').closest('.fork-picture-branch').classList.contains('is-selected')).toBe(true);
+    const selected = within(picture()).getByText('Alternative').closest('.fork-picture-branch');
+    expect(selected.textContent).toContain('Alternative · 64 work units');
+    expect(selected.classList.contains('is-selected')).toBe(true);
     await step();
     expect(picture().getAttribute('aria-label')).toBe('Shared blocks 1, 2. Original, 4 blocks, 64 work units, valid. Alternative, 4 blocks, 64 work units, valid, selected. Work is tied.');
     expect(within(picture()).getAllByText('#4')).toHaveLength(2);

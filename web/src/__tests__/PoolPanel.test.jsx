@@ -110,6 +110,8 @@ describe('PoolPanel', () => {
     render(<Panel />);
     await screen.findByText('No entries in this window yet. Mine a block to take first place.');
     expect(screen.getByText('No blocks yet.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'No entries yet' })).toBeTruthy();
+    expect(screen.queryByText('Reload leaderboard')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
     join();
     await waitFor(() => expect(submitProof).toHaveBeenCalledTimes(1));
@@ -155,6 +157,18 @@ describe('PoolPanel', () => {
     rerender(<Panel refreshKey={2} />);
     await waitFor(() => expect(status()).toBe(UNAVAILABLE));
     expect(screen.queryByRole('region', { name: 'Rank #1 of all time' })).toBeNull();
+    expect(screen.queryByText('No entries yet')).toBeNull();
+    vi.mocked(getLeaderboard).mockResolvedValueOnce({ recent: null, allTime: [row] });
+    const reload = screen.getByRole('button', { name: 'Reload leaderboard' });
+    reload.focus();
+    fireEvent.click(reload);
+    fireEvent.click(reload);
+    const restored = await screen.findByRole('region', { name: 'Rank #1 of all time' });
+    expect(document.activeElement).toBe(restored.parentElement);
+    expect(status()).not.toBe(UNAVAILABLE);
+    expect(getLeaderboard).toHaveBeenCalledTimes(3);
+    expect(getChallenge).not.toHaveBeenCalled();
+    expect(submitProof).not.toHaveBeenCalled();
   });
 
   it('raises its goal by one zero after each accepted block', async () => {

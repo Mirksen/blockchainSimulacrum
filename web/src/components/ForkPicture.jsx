@@ -33,6 +33,7 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
     return t('{p0}, {p1} {p2}, {p3} work units, {p4}{p5}.', { p0: names[index], p1: total, p2: total === 1 ? t('block') : t('blocks'), p3: work, p4: valid ? t('valid') : t('invalid'), p5: check.selected === id ? t(', selected') : '' });
   }).join(' ');
 
+  const workLabel = (id, index) => tails[index].length ? t('{n} work units', { n: check.branches[id].work }) : t('Awaiting block');
   return <div className="fork-picture" role="region" aria-label={label} tabIndex={0} ref={view}>
     <div className="fork-picture-paths" style={{ '--cols': count, '--shared': shared.length || 1 }} role="group" aria-label={`${ancestry} ${summary}${check.tied ? t(' Work is tied.') : ''}`}>
       <div className="fork-picture-branch is-shared">
@@ -45,11 +46,15 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
         return <div key={id} className={`fork-picture-branch${selected ? ' is-selected' : ''}`}>
           <div className="fork-picture-label"><span>
             {selected && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M1 7l4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2" /></svg>}
-            {names[index]} · {tails[index].length ? t('{n} work units', { n: check.branches[id].work }) : t('Awaiting block')}
+            {names[index]}<span className="fork-picture-units"> · {workLabel(id, index)}</span>
           </span></div>
           <Track blocks={tails[index]} name={names[index]} initial={initial[index]} />
         </div>;
       })}
+    </div>
+    <div className="fork-picture-totals" aria-hidden="true">
+      {check.tied && tails.every(tail => tail.length) ? t('Tie: {n} work units each.', { n: check.branches.original.work })
+        : BRANCHES.map((id, index) => <div key={id}>{names[index]}: {workLabel(id, index)}</div>)}
     </div>
   </div>;
 }

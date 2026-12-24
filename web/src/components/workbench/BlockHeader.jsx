@@ -9,7 +9,7 @@ const fields = {
   time: 'details.time', bits: 'details.bits', nonce: 'details.nonce'
 };
 
-export default function BlockHeader({ block, isGenesis }) {
+export default function BlockHeader({ block, isGenesis, headingRef }) {
   // The bytes describe the stored proof, even when an edit changes the current root.
   const header = headerHex({ ...block, merkleRoot: block.txRoot });
   const currentRoot = block.hash === block.computedHash ? block.txRoot : transactionRoot(block.transactions);
@@ -18,7 +18,7 @@ export default function BlockHeader({ block, isGenesis }) {
       <strong>{t('Changed after mining:')}</strong> {t('recomputed root')} <code>{currentRoot}</code>
     </p>}
     <HeaderBytes header={header} hash={block.hash}
-      headingTerm={term('details.header')}
+      headingTerm={{ ...term('details.header'), ref: headingRef }}
       fieldTerm={name => ({ ...term(fields[name], isGenesis), tabIndex: 0 })} />
   </section>;
 }

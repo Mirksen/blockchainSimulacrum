@@ -33,7 +33,13 @@
 @container (min-width: 800px) {
   .fork-picture-label > span { max-width: none; }
 }
-@container (max-width: 560px) {
-  .fork-picture-paths { --label: 44px; }
+.fork-picture-totals { display: none; }
+@container (max-width: 799px) {
+  .fork-picture-paths { --label: 48px; --lab-size: clamp(46px, calc(72cqi / var(--cols)), min(var(--lab-max, 190px), 19vh)); }
+  .fork-picture-branch.is-shared { min-width: 0; }
+  .fork-picture-label > span { max-width: none; }
+  .fork-picture-branch:not(.is-shared) { min-width: 100px; }
+  .fork-picture-units { display: none; }
+  .fork-picture-totals { display: block; position: sticky; left: 0; margin-top: 12px; text-align: center; font-weight: 600; }
 }
 .fork-picture-paths .lab-block { font-size: clamp(11px, calc(var(--lab-size) * .1), 17px); }

@@ -138,6 +138,8 @@
 .basics-relation[data-same="true"] { color: var(--green); }
 
 /* ---------- 3 one letter: two texts, their seals and the distance between them ---------- */
+.basics-compare-left .stage-input[readonly] { border-style: dashed; background: var(--panel); }
+.basics-compare-right label { color: var(--blue); }
 .basics-compare { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px 36px; width: min(100%, 1360px); margin: auto; }
 .basics-compare .basics-seal-figure { --seal: clamp(110px, min(16cqi, 23vh), 280px); justify-self: center; }
 .basics-compare-right { grid-column: 3; }

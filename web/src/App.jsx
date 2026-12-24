@@ -19,7 +19,7 @@ import { TopBar } from './components/workbench/TopBar';
 import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
 import { LowerDifficultyDialog } from './components/workbench/LowerDifficultyDialog';
-import Panorama from './components/workbench/Panorama';
+import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { colorOf } from './components/workbench/minerColors';
@@ -413,7 +413,7 @@ function App() {
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>{t('Skip to content')}</a>
       <HintLayer />
       <TopBar view={view} controlsRef={setPanControls} onNavigate={openView} coinName={coinName} theme={theme} onTheme={changeTheme}
-        muted={muted} onMuted={changeMuted} onReset={() => atDesk ? setRestarting(true) : actions.reset()}
+        muted={muted} onMuted={changeMuted} onReset={() => setRestarting(true)}
         steps={stepByStep} onToggleSteps={atDesk && railCollapsed && !touring ? toggleSteps : null}
         onWelcome={atDesk && !stepByStep ? () => { actions.pause(); setWelcome(true); } : null} onOpenSettings={() => setShowSettings(true)}
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
@@ -433,7 +433,7 @@ function App() {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
                 setWelcome(false);
               }}
-              onOpen={open} onNavigate={openView} onReset={actions.reset} restarting={restarting} endRestart={() => setRestarting(false)} onSettings={() => setShowSettings(true)}
+              onOpen={open} onNavigate={openView} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
               theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted} />}
           <Suspense fallback={<p role="status">{t('Loading')} {VIEW_LABELS[view]}…</p>}>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
@@ -466,13 +466,21 @@ function App() {
       {winner && (!atDesk || stepByStep) && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} {t('mined a block')}</span></div>}
       {record && <Suspense fallback={null}><RecordCelebration key={record.id} record={record} name={record.name} onClose={() => setRecord(null)}
         onOpenLeaderboard={() => openProfile(record.name)} /></Suspense>}
+      {restarting && <RestartDialog onClose={() => setRestarting(false)} onRestart={() => {
+        actions.reset();
+        if (atDesk && !stepByStep) {
+          actions.setAutoMine(true);
+          actions.setAutoTransact(true);
+        }
+        setRestarting(false);
+      }} />}
       {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
       {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} />}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
-        {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
+        {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
           onClose={() => setPendingTx(null)} coinName={coinName} />}
         {blockTx && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={validUpTo(blockTx.blockIndex)}
           onClose={() => setBlockTx(null)} coinName={coinName} />}

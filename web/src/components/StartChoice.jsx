@@ -83,11 +83,11 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
         </ul>
       </div>
       <section className="stage-card start-questions" aria-labelledby={`${titleId}-questions`}>
-        <h3 id={`${titleId}-questions`}><span {...hint('lesson.questions')}>{t('Try a question')}</span></h3>
+        <h3 id={`${titleId}-questions`}><span {...hint('lesson.questions')}>{t('Try a question without changing your starting point')}</span></h3>
         <ul>
           {QUESTIONS.map(([view, lesson, title]) => <li key={lesson}><a className="btn btn-default" href={`#/${view}/${lesson}`}
             onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title()}</a></li>)}
-          <li className="start-lessons"><a href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>{t('Bitcoin experiments')}</a></li>
+          <li><a className="btn btn-default" href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>{t('All Bitcoin experiments')} →</a></li>
         </ul>
       </section>
     </section>

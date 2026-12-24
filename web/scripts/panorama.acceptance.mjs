@@ -44,7 +44,7 @@ async function verifyNetworkDesk(page) {
 // The Challenge row in Settings.
 async function openChallenge(page) {
   await page.locator('.pan-tools').getByRole('button', { name: 'Settings', exact: true }).click();
-  const challenge = page.getByRole('dialog', { name: 'Settings' }).getByRole('group', { name: 'Challenge' });
+  const challenge = page.getByRole('dialog', { name: 'Settings' }).getByRole('group', { name: 'Leading zeros' });
   await challenge.waitFor(); // The dialog loads on demand.
   return challenge;
 }
@@ -481,6 +481,10 @@ export async function verifyPanorama(browser, baseURL, output) {
       await tileDisc.locator('svg').getAttribute('aria-label'));
     assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
     assert.equal(await inspector.locator('.block-tx-list').count(), 1);
+    for (const [label, target] of [[/^Transactions · /, '.block-tx-head h3'], ['Header · 80 bytes', '.header-bytes-heading']]) {
+      await inspector.getByRole('button', { name: label }).press('Enter');
+      assert.ok(await inspector.locator(target).evaluate(el => el === document.activeElement));
+    }
     // Resize the same open inspector in both directions. The reading column,
     // not the window or the housing, determines the type step.
     for (const [width, size] of [[1440, '15px'], [1512, '18px'], [1440, '15px']]) {

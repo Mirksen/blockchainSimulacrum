@@ -137,7 +137,12 @@ function TamperEditor({ block, onSubmit, onCancel }) {
   );
 }
 
-export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLab, onTamper, onUndo, coach = null, children = null }) {
+function jumpTo(heading) {
+  heading.current.focus({ preventScroll: true });
+  heading.current.scrollIntoView({ block: 'center' });
+}
+
+export function SelectedBlockCard({ block, status, txHeading, headerHeading, prevHash, edit, onOpenChainLab, onTamper, onUndo, coach = null, children = null }) {
   // The editor belongs to one block; selecting another block closes it.
   const [editorFor, setEditorFor] = useState(null);
 
@@ -269,6 +274,10 @@ export function SelectedBlockCard({ block, status, prevHash, edit, onOpenChainLa
         <span className={`card-kit-pill ${pillClass}`} {...hint('block.status', kind)}>{kind === 'valid' ? <CheckIcon /> : <i aria-hidden="true" />}{statusLabel(kind)}</span>
         {aside && <span className="card-kit-aside">{aside}</span>}
       </div>
+      {txHeading && headerHeading && <div className="selected-block-jumps">
+        <button type="button" className="card-kit-btn" onClick={() => jumpTo(txHeading)}>{t('Transactions')} · {transactions.length}</button>
+        <button type="button" className="card-kit-btn" onClick={() => jumpTo(headerHeading)}>{t('Header · 80 bytes')}</button>
+      </div>}
       <dl className="selected-block-facts">
         <div tabIndex={0} {...term('block.volume')}>
           <dt>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>

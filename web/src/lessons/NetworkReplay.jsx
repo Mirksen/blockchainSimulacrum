@@ -73,8 +73,8 @@ function Transport({ run, dispatch, de }) {
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2ZM10 1H14V15H10Z' : 'M3 1L15 8L3 15Z'} /></svg>
         {playing ? 'Pause' : time >= last && last ? (de ? 'Wiederholen' : 'Replay') : (de ? 'Abspielen' : 'Play')}
       </button>
-      <button className="btn" disabled={previous === undefined} aria-label={de ? 'Voriges Ereignis' : 'Previous event'} onClick={() => seek(previous)}>←</button>
-      <button className="btn" disabled={next === undefined} aria-label={de ? 'Nächstes Ereignis' : 'Next event'} onClick={() => seek(next)}>→</button>
+      <button className="btn" disabled={previous === undefined} aria-label={de ? 'Zurück zum vorigen Ereignis' : 'Back to previous event'} onClick={() => seek(previous)}>← {de ? 'Zurück' : 'Back'}</button>
+      <button className="btn" disabled={next === undefined} aria-label={de ? 'Weiter zum nächsten Ereignis' : 'Next event'} onClick={() => seek(next)}>{de ? 'Weiter' : 'Next'} →</button>
       <select aria-label={de ? 'Tempo' : 'Speed'} value={speed} onChange={event => setSpeed(Number(event.target.value))}>
         {[0.5, 1, 2].map(n => <option key={n} value={n}>{de ? String(n).replace('.', ',') : n}×</option>)}
       </select>

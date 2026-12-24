@@ -17,6 +17,9 @@ a { color: var(--link); text-underline-offset: 3px; }
 .back { display: inline-block; padding: 8px 14px; border-radius: 24px; border: 1px solid var(--line); text-decoration: none; font-weight: 600; color: var(--text); }
 .back:hover, .back:focus-visible { border-color: var(--link); }
 code { font-size: 13px; }
+details { margin-top: 20px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; }
+summary { padding: 12px 0; cursor: pointer; color: var(--link); font-weight: 600; }
+details p { margin: 0 0 16px; }
 
 .policy-language { float: right; padding: 8px; }
 .policy-language:not(.default), :root:has(:target) .policy-language.default { display: none; }

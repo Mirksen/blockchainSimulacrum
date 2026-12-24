@@ -338,6 +338,7 @@ try {
  await pendingList.getByRole('button',{name:/^Details of Alice to Bob/}).click();
  const pendingDialog = page.getByRole('dialog',{name:'Transaction details',exact:true});
  await pendingDialog.getByRole('list',{name:'Outputs'}).waitFor();
+ assert.equal(await pendingDialog.locator('details:not([open])').count(), 2, 'Pending payment starts with scripts and raw bytes collapsed');
  assert.equal(await pendingDialog.getByRole('list',{name:'Outputs'}).getByRole('listitem').count(), 3, 'Payment, change and memo');
  await page.keyboard.press('Escape');
  await pendingDialog.waitFor({state:'hidden'});
@@ -364,7 +365,10 @@ try {
  const dialog=page.getByRole('dialog',{name:'Participant details'});
  await dialog.waitFor();
  await dialog.getByText('Demo recovery phrase (BIP39)',{exact:true}).waitFor();
- assert.ok((await dialog.innerText()).includes('These words restore this demo key.'));
+ assert.ok((await dialog.innerText()).includes('From that seed it derives the private key used to sign your payments.'));
+ assert.equal(await dialog.locator('.details-modal-seed-word:visible').count(), 12);
+ assert.equal(await dialog.getByRole('button',{name:'Verify recovery',exact:true}).count(), 0);
+ await dialog.getByText('Key path and recovery check',{exact:true}).click();
  assert.ok((await dialog.innerText()).includes("m/44'/0'/0'/0/0"));
  assert.ok((await dialog.innerText()).includes('no extra passphrase'));
  await dialog.getByRole('button',{name:'Verify recovery',exact:true}).click();

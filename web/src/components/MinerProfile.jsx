@@ -36,13 +36,16 @@ function ProofVerification({ block, onBoard = false }) {
   const count = leadingZeros(check.hash);
   const zeros = count === 1 ? t('{count} zero', { count }) : t('{count} zeros', { count });
   return <div className={`${prefix}-verify`} role="status">
-    <p {...term('pool.header-check')}>{t('80-byte block header')}</p>
-    <code className={`${prefix}-preimage`}>{check.header}</code>
-    <p>{t('Recomputed hash')} <code className={`${prefix}-preimage`}>{check.hash}</code></p>
-    <p {...term('pool.commitment')}>{t('Fingerprint of site, chain, round and name in the coinbase (commitment)')} <code className={`${prefix}-preimage`}>{check.commitment}</code></p>
     <p className={check.matches ? `${prefix}-verify-ok` : onBoard ? 'pool-panel-error' : 'miner-profile-verify-bad'}>
       {check.matches ? t('Matches the listed hash: {zeros}, recorded for {name} in round {round}.', { zeros, name: block.name, round: block.round.height })
         : t('Check failed. The hash is different, or the block is not tied to this name and round.')}</p>
+    <details>
+      <summary>{t('Inspect proof data')}</summary>
+      <p {...term('pool.header-check')}>{t('80-byte block header')}</p>
+      <code className={`${prefix}-preimage`}>{check.header}</code>
+      <p>{t('Recomputed hash')} <code className={`${prefix}-preimage`}>{check.hash}</code></p>
+      <p {...term('pool.commitment')}>{t('Fingerprint of site, chain, round and name in the coinbase (commitment)')} <code className={`${prefix}-preimage`}>{check.commitment}</code></p>
+    </details>
   </div>;
 }
 

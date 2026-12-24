@@ -236,7 +236,7 @@ export function ParticipantDetailsModal({
 
                     <div className="details-modal-section">
                         <div className="details-modal-label" {...term('details.recovery-phrase')}>{t('Demo recovery phrase (BIP39)')}</div>
-                        <p className="details-modal-note">{t('These words restore this demo key. Restarting the chain still deletes all simulated coins. Never use this simulation for real money.')}</p>
+                        <p className="details-modal-note">{t('The wallet turns these 12 words in order into a starting value (seed). From that seed it derives the private key used to sign your payments. Anyone with the words can recreate this demo key. Restarting the chain still deletes all simulated coins. Never use this simulation for real money.')}</p>
                         <div className="details-modal-seed">
                             {participant.seedPhrase?.split(' ').map((word, idx) => (
                                 <div key={idx} className="details-modal-seed-word">
@@ -245,19 +245,22 @@ export function ParticipantDetailsModal({
                                 </div>
                             )) || <span>{t('No seed phrase available')}</span>}
                         </div>
-                        <p className="details-modal-note">{t('For experts: key path {path}, no extra passphrase.', { path: <code>{WALLET_DERIVATION_PATH}</code> })}</p>
-                        <span className="hint-wrap" {...hint('details.verify-recovery')}>
-                            <button type="button" className="details-modal-btn" onClick={verifyRecovery} disabled={isMining}>
-                                {t('Verify recovery')}
-                            </button>
-                        </span>
-                        {recoveryResult?.publicKey === participant.publicKey && (
-                            <p role="status" className={`details-modal-result${recoveryResult.verified ? ' is-ok' : ''}`}>
-                                {recoveryResult.verified
-                                    ? t('Verified: this phrase recovers the same demo public key.')
-                                    : t('Recovery could not be verified.')}
-                            </p>
-                        )}
+                        <details className="details-modal-more">
+                            <summary>{t('Key path and recovery check')}</summary>
+                            <p className="details-modal-note">{t('For experts: key path {path}, no extra passphrase.', { path: <code>{WALLET_DERIVATION_PATH}</code> })}</p>
+                            <span className="hint-wrap" {...hint('details.verify-recovery')}>
+                                <button type="button" className="details-modal-btn" onClick={verifyRecovery} disabled={isMining}>
+                                    {t('Verify recovery')}
+                                </button>
+                            </span>
+                            {recoveryResult?.publicKey === participant.publicKey && (
+                                <p role="status" className={`details-modal-result${recoveryResult.verified ? ' is-ok' : ''}`}>
+                                    {recoveryResult.verified
+                                        ? t('Verified: this phrase recovers the same demo public key.')
+                                        : t('Recovery could not be verified.')}
+                                </p>
+                            )}
+                        </details>
                     </div>
                 </div>
             </div>

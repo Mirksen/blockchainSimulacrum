@@ -138,6 +138,17 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     const computedRoot = () => lab.locator('.merkle-proof-level > code').last().innerText();
     const fixedHeader = () => lab.locator('.merkle-proof-header dd code').allTextContents();
     await verdict('Inclusion proven').waitFor();
+    // Reset from a lab used to erase the Panorama save immediately, leaving this copy on screen.
+    const more = page.locator('.top-bar-more');
+    await more.click();
+    await page.locator('.top-bar-menu').getByRole('button', { name: 'Restart chain' }).click();
+    const restart = page.getByRole('dialog', { name: 'Restart chain' });
+    await restart.waitFor();
+    assert.ok(await restart.getByRole('button', { name: 'Keep chain' }).evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Escape');
+    await restart.waitFor({ state: 'detached' });
+    assert.ok(await more.evaluate(el => el === document.activeElement));
+    assert.deepEqual(await savedState(page), before, 'Escape keeps the chain and the learner’s progress');
     assert.equal(await txid().inputValue(), selectedTxid);
     assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash]);
     assert.equal(await computedRoot(), proof.root);
