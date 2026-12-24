@@ -6,6 +6,7 @@ import { COUNT_ZEROS, SLOW_MS } from '../../lib/powSearch';
 import { hint } from '../../lib/hints';
 import { term } from '../../lib/hints/details';
 import { locale, t } from '../../i18n.js';
+import { CloseButton } from '../CloseButton';
 import { duration, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
 import { Avatar } from './blockParts';
 import { shortHash, zerosOf } from './blockView';
@@ -205,7 +206,7 @@ export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMinin
           <h2 id="miner-drawer-title">{miner.name}</h2>
           {statusOf({ miner, isMining, winner })}
         </div>
-        <button ref={closeRef} type="button" className="card-kit-btn is-sm is-ghost" aria-label={t('Close miner details')} onClick={onClose}>{t('Close')}</button>
+        <CloseButton ref={closeRef} aria-label={t('Close miner details')} onClick={onClose} />
       </div>
       <div className="miner-drawer-body">
         <section className="miner-sec" aria-labelledby="miner-sec-power">

@@ -29,7 +29,10 @@ describe('MinerDrawer', () => {
     expect(aside.textContent).toContain('Attempts per second2,000');
     expect(aside.textContent).toContain('Chance to find the next block60 %');
     expect(aside.textContent).toContain('Expected time to find a block2.0 s');
-    expect(document.activeElement).toBe(within(aside).getByRole('button', { name: 'Close miner details' }));
+    const close = within(aside).getByRole('button', { name: 'Close miner details' });
+    expect(document.activeElement).toBe(close);
+    expect(close.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    expect(close.textContent).toBe('');
   });
 
   it('takes the time estimate from the exact target, not from its whole zeros', () => {
