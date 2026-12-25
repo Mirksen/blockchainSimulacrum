@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ['.github/workflows/monitor.yml', 'deploy/monitor/check-site*.mjs']
+    paths: ['.github/workflows/monitor.yml', 'deploy/monitor/**']
   pull_request:
-    paths: ['.github/workflows/monitor.yml', 'deploy/monitor/check-site*.mjs']
+    paths: ['.github/workflows/monitor.yml', 'deploy/monitor/**']
 
 permissions:
   contents: read
@@ -26,5 +26,6 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm --prefix web ci --ignore-scripts --no-audit --no-fund
+      - run: python3 -m unittest discover -s deploy/monitor
       - run: node --test deploy/monitor/check-site.test.mjs
       - run: node deploy/monitor/check-site.mjs
