@@ -497,7 +497,7 @@ function App() {
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
         onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
-      {atDesk && drawerMiner && <Suspense fallback={null}><MinerDrawer key={drawerMiner.publicKey} miner={drawerMiner} miners={racingMiners}
+      {atDesk && drawerMiner && <Suspense fallback={null}><MinerDrawer miner={drawerMiner} miners={racingMiners}
         progress={raceProgress.perMiner[drawerMiner.name]} difficulty={difficulty} bits={nextBlock.bits} isMining={busy} winner={raceWinner} luck={luck}
         onRename={actions.renameMiner} slowMotion={settings.slowMotion} onSlowMotion={actions.setSlowMotion} onShare={actions.setMinerShare} onClose={() => openMiner(null)}
         onOpenForkLab={() => { openMiner(null); navigate('chain-lab', 'fork'); }} /></Suspense>}

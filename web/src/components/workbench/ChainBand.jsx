@@ -206,7 +206,7 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
 // Compact tile below 1024 px (web/DESIGN.md, "Screen sizes"): number, miner and short
 // hash on a small block; a tap selects it like a full tile and the Block card below
 // carries the details, so there is no tooltip.
-function MiniTile({ model, view, newest, selected, pinned, repairPosition, shade, onSelect, pace, condensed }) {
+function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosition, shade, onSelect, pace, condensed }) {
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', 'is-mini', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
@@ -222,7 +222,7 @@ function MiniTile({ model, view, newest, selected, pinned, repairPosition, shade
         aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
         {model}
         <span className="chain-band-tile-top">
-          <b className="chain-band-mini-num">#{view.index}</b>
+          <b ref={numberRef} className="chain-band-mini-num">#{view.index}</b>
           {state === 'broken'
             ? <span className="chain-band-tag is-bad">{statusLabel(view.status)}</span>
             : view.isGenesis ? <span className="chain-band-time">{t('genesis')}</span> : time && <span className="chain-band-time">{t('took {time}', { time })}</span>}
@@ -316,7 +316,7 @@ const END_SLACK = 48;
 export function ChainBand({
   checks = {}, evidence, views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
   keyFigures, events = {}, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], compact = false,
-  viewSwitch = null, foundHash = null, title = null, details = null
+  viewSwitch = null, foundHash = null, title = null, details = null, numberRef
 }) {
   const condensed = details && !details.open;
   const stripId = useId();
@@ -442,7 +442,7 @@ export function ChainBand({
                       <PulseLink view={view} previous={views[view.index - 1]} checks={checks} epoch={!condensed && Boolean(events[view.index]?.length)} />
                     </Suspense> : <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
                     {compact
-                      ? <MiniTile {...tile} />
+                      ? <MiniTile {...tile} numberRef={tile.selected ? numberRef : null} />
                       : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} events={events[view.index]} />}
                   </div>
                 );

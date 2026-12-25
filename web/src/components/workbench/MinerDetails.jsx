@@ -234,11 +234,24 @@ function MinerNameField({ miner, onRename }) {
   );
 }
 
-export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose }) {
+export function MinerDrawer(props) {
+  const { miner, onClose } = props;
+  const asOverlay = useSyncExternalStore(...overlay);
+  // Only the contents belong to one miner. Switching resets Freeze and the name
+  // draft without replaying the entrance of the drawer or reopening the dialog.
+  const drawer = (
+    <aside className="miner-drawer" aria-label={miner.name} style={{ '--miner-color': minerColor(miner) }}
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
+      <MinerContents key={miner.publicKey} {...props} asOverlay={asOverlay} />
+    </aside>
+  );
+  return asOverlay ? <Modal label={miner.name} onClose={onClose}>{drawer}</Modal> : drawer;
+}
+
+function MinerContents({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose, asOverlay }) {
   // Freeze keeps the attempts of that moment on screen while the race goes on.
   const [frozen, setFrozen] = useState(null);
   const closeRef = useRef(null);
-  const asOverlay = useSyncExternalStore(...overlay);
   useLayoutEffect(() => {
     const opener = document.activeElement;
     const drawer = closeRef.current.closest('aside');
@@ -256,9 +269,8 @@ export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMinin
   const stream = progress?.stream ?? [];
   const attempts = workOf(bits);
   const winnerNonce = winner === miner.name ? progress?.nonce : null;
-  const drawer = (
-    <aside className="miner-drawer" aria-label={miner.name} style={{ '--miner-color': minerColor(miner) }}
-      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
+  return (
+    <>
       <div className="miner-drawer-head">
         <CloseButton ref={closeRef} aria-label={t('Close miner details')} onClick={onClose} />
         <MinerAvatar miner={miner} size="lg" />
@@ -322,9 +334,8 @@ export function MinerDrawer({ miner, miners, progress, difficulty, bits, isMinin
           <MinerHeader header={progress?.header} nonce={progress?.nonce} difficulty={difficulty} />
         </section>
       </div>
-    </aside>
+    </>
   );
-  return asOverlay ? <Modal label={miner.name} onClose={onClose}>{drawer}</Modal> : drawer;
 }
 
 // All miners' attempts side by side: more hashpower, a faster stream.
