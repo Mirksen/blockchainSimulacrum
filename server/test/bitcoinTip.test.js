@@ -259,6 +259,22 @@ describe('createTipTracker', () => {
     });
   }
 
+  test('only a complete refresh advances the timestamp, even at unchanged height', async () => {
+    let time = 10;
+    const { t, chain } = tracker({ now: () => time });
+    assert.equal(t.lastRefresh(), null);
+    await t.poll();
+    assert.equal(t.lastRefresh(), 10);
+    chain.fail = 'status';
+    time = 20;
+    await t.poll();
+    assert.equal(t.lastRefresh(), 10);
+    chain.fail = null;
+    time = 30;
+    await t.poll();
+    assert.equal(t.lastRefresh(), 30);
+  });
+
   test('a failure before the first tip leaves no round', async () => {
     const { t, chain } = tracker();
     chain.fail = 'throw';

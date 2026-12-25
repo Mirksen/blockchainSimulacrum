@@ -29,6 +29,10 @@ const RATE_WINDOW_MS = 60 * 1000;
 const HEX_RE = /^[0-9a-f]+$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
 
+// Bound log cardinality even for unknown paths, extensions and arbitrary methods.
+const API_PATHS = new Set(['/api/health', '/api/challenge', '/api/shares', '/api/leaderboard', '/api/rounds', '/api/miner']);
+const LOG_METHODS = new Set(['GET', 'POST', 'OPTIONS', 'HEAD']);
+
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -578,7 +582,10 @@ export function createApp({
       await route(req, res);
     } catch (err) {
       const status = err instanceof HttpError ? err.status : 500;
-      if (status === 500 && log) log(`${new Date(now()).toISOString()} internal error: ${err?.message ?? err}`);
+      if (status === 500 && log) {
+        const category = err?.code === 'ERR_SQLITE_ERROR' ? 'sqlite' : 'internal';
+        log(`${new Date(now()).toISOString()} internal error: ${category}`);
+      }
       if (res.headersSent) {
         res.destroy();
         return;
@@ -593,8 +600,10 @@ export function createApp({
     } finally {
       if (log) {
         // One line per request: time, method, path (no query string), status, duration. Never the client address.
-        const pathOnly = (req.url ?? '/').split('?')[0];
-        log(`${new Date(started).toISOString()} ${req.method} ${pathOnly} ${res.statusCode} ${now() - started}ms`);
+        const pathOnly = URL.parse(`http://localhost${req.url ?? '/'}`)?.pathname;
+        const routeName = API_PATHS.has(pathOnly) ? pathOnly : '/other';
+        const method = LOG_METHODS.has(req.method) ? req.method : 'OTHER';
+        log(`${new Date(started).toISOString()} ${method} ${routeName} ${res.statusCode} ${now() - started}ms`);
       }
     }
   };

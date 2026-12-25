@@ -1,0 +1,30 @@
+name: Public site monitor
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/monitor.yml', 'deploy/monitor/check-site*.mjs']
+  pull_request:
+    paths: ['.github/workflows/monitor.yml', 'deploy/monitor/check-site*.mjs']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci --ignore-scripts --no-audit --no-fund
+      - run: node --test deploy/monitor/check-site.test.mjs
+      - run: node deploy/monitor/check-site.mjs

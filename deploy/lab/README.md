@@ -104,3 +104,23 @@ left the first release tag pointing at an attestation after a failed push. The
 checked archive, image/index ID and attestations remain unchanged. A subsequent
 anonymous registry pull must return that exact checked ID before a release
 declaration can be published. This does not reconfigure any pool or application host.
+
+## Monitoring
+
+Keep the public health endpoint lightweight for process supervision. Every 30 seconds the
+server writes one private JSON log line with event `leaderboard_storage`. Monitor the time
+since `lastRefreshMs` (the last full round-window refresh, even at unchanged height),
+`hasRound`, database readability and available bytes on the SQLite volume. Missing reports,
+unknown free space and a missing first refresh require attention. A readable database can
+still fail a write. Alert separately on SQLite errors and POST /api/shares 5xx. Count a
+successful submission only for POST /api/shares 200. Break down the request lines by
+route, status and duration, keeping 429 separate. A failed submission must never be replayed
+by monitoring.
+
+The Public site monitor workflow checks startup and public reads every ten minutes.
+It uses a fresh English step-by-step session, disables analytics, intercepts the external
+hosts, and tests button actionability without clicking. A separate GET-only client checks
+the API and CORS. A second read after 30 seconds tolerates brief asset propagation.
+Watch the workflow's last completed run independently, since schedules can be delayed.
+With web dependencies and Chrome installed, run `node --test deploy/monitor/check-site.test.mjs`
+for isolated checks or `node deploy/monitor/check-site.mjs` for the public read-only probe.
