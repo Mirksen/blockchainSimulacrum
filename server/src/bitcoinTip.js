@@ -130,6 +130,8 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
       pending = null;
     },
     round: () => tip,
+    // A copy of the same height → hash pairs that accepts() checks, for ranking stored rounds.
+    windowHashes: () => Object.fromEntries(Array.from(known, ([height, block]) => [height, block.hash])),
     // The oldest block height a proof may still name, or null before the first poll.
     windowStart: () => (tip ? Math.max(0, tip.height - windowBlocks + 1) : null),
     accepts(round) {

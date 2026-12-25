@@ -534,6 +534,26 @@ describe('the limit on stored blocks', () => {
     }
   });
 
+  test('a failed eviction leaves no extra row and the same submission can be retried', async () => {
+    const srv = await startServer({ maxBlocks: 1 });
+    try {
+      await prove2(srv, 'first-miner', ROUND_A, 1);
+      const before = await getLeaderboard(srv);
+      srv.db.exec(`CREATE TEMP TRIGGER fail_trim BEFORE DELETE ON blocks
+        BEGIN SELECT RAISE(ABORT, 'eviction failed'); END`);
+      const { res, block } = await prove(srv, 'next-miner', ROUND_A, { exact: 2 });
+      assert.equal(res.status, 500);
+      assert.deepEqual(stored(srv), ['first-miner']);
+      assert.deepEqual(await getLeaderboard(srv), before);
+      srv.db.exec('DROP TRIGGER fail_trim');
+      assert.equal((await postShare(srv, { name: 'next-miner', round: ROUND_A, ...block })).status, 200);
+      assert.deepEqual(stored(srv), ['next-miner']);
+    } finally {
+      await srv.close();
+      srv.db.close();
+    }
+  });
+
   test('a dropped block is answered like any other', async () => {
     const srv = await startServer({ tip: tip(), maxBlocks: 1 });
     try {
@@ -631,6 +651,86 @@ describe('unusual request paths', () => {
 });
 
 describe('leaderboard answer kept in memory', () => {
+  test('the board and profile follow a replacement round and a lower tip without losing all-time proofs', async () => {
+    const srv = await startServer();
+    try {
+      const name = 'window-miner';
+      const first = await prove(srv, name, ROUND_A, { exact: 1 });
+      srv.tip.advance(ROUND_B);
+      const best = await prove(srv, name, ROUND_B, { exact: 2 });
+      const second = await prove(srv, 'only-b', ROUND_B, { exact: 1 });
+      const check = async (round, both) => {
+        const { body: { recent, allTime } } = await getLeaderboard(srv);
+        assert.equal(recent.to, round.height);
+        const totals = rows => rows.map(row => [row.bestHash, row.proofs]);
+        assert.deepEqual(totals(allTime), [[best.hash, 2], [second.hash, 1]]);
+        assert.deepEqual(totals(recent.rows), both ? totals(allTime) : [[first.hash, 1]]);
+        const other = await (await fetch(`${srv.base}/api/miner?name=only-b`)).json();
+        assert.deepEqual(other.rank, { window: both ? 2 : null, allTime: 2 });
+        const profile = await (await fetch(`${srv.base}/api/miner?name=${name}`)).json();
+        assert.equal(profile.summary.window.bestHash, recent.rows[0].bestHash);
+        assert.equal(profile.summary.window.proofs, recent.rows[0].proofs);
+        assert.equal(profile.summary.window.rounds, both ? 2 : 1);
+        assert.deepEqual(profile.blocks.map(b => b.inWindow), [both, true]);
+      };
+      await check(ROUND_B, true);
+      const replacement = { ...ROUND_B, hash: 'd'.repeat(64) };
+      srv.tip.advance(replacement);
+      await check(replacement, false);
+      srv.tip.advance(ROUND_B);
+      await check(ROUND_B, true);
+      srv.tip.advance(ROUND_A);
+      await check(ROUND_A, false);
+      srv.tip.advance(ROUND_B);
+      await check(ROUND_B, true);
+    } finally {
+      await srv.close();
+      srv.db.close();
+    }
+  });
+
+  for (const endpoint of ['leaderboard', 'miner?name=sample-miner']) {
+    test(`a concurrent hide cannot split one ${endpoint} response across two database states`, async () => {
+      const dir = await mkdtemp(path.join(tmpdir(), 'moderation-'));
+      const file = path.join(dir, 'board.sqlite');
+      const db = new DatabaseSync(file);
+      db.exec('PRAGMA journal_mode = WAL');
+      const srv = await startServer({ db });
+      const other = new DatabaseSync(file);
+      try {
+        const hidden = createHiddenNames(other);
+        await prove(srv, 'sample-miner');
+        const read = async () => (await fetch(`${srv.base}/api/${endpoint}`)).json();
+        // Hide on the admin connection while the first ranking still reads the old snapshot.
+        let changed = false;
+        db.function('fold_name', { deterministic: true }, name => {
+          if (!changed) {
+            hidden.hide(name, T0);
+            changed = true;
+          }
+          return foldName(name);
+        });
+        const during = await read();
+        assert.ok(changed);
+        const after = await read();
+        if (endpoint === 'leaderboard') {
+          assert.equal(during.recent.rows.length, 1);
+          assert.deepEqual(during.allTime, during.recent.rows);
+          assert.deepEqual([after.recent.rows, after.allTime], [[], []]);
+        } else {
+          assert.equal(during.blocks.length, 1);
+          assert.deepEqual(during.rank, { window: 1, allTime: 1 });
+          assert.equal(after.code, 'unknown-name');
+        }
+      } finally {
+        other.close();
+        await srv.close();
+        db.close();
+        await rm(dir, { recursive: true });
+      }
+    });
+  }
+
   test('ranks once, then again after a block, a new round or a name hidden elsewhere', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'board-'));
     const file = path.join(dir, 'board.sqlite');

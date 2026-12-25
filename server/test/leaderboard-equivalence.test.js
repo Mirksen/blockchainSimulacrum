@@ -118,7 +118,9 @@ describe('leaderboard query matches a plain JavaScript board', () => {
   let srv;
   let idle;
   before(async () => {
-    srv = await startServer({ tip: fakeTip({ current: CURRENT, previous: ROUNDS.at(-2), window: WINDOW }) });
+    const tip = fakeTip({ current: ROUNDS.at(-WINDOW), window: WINDOW });
+    for (const round of ROUNDS.slice(1 - WINDOW)) tip.advance(round);
+    srv = await startServer({ tip });
     seedRows(srv, rows);
     // The same rows behind a server that knows no Bitcoin round: no window.
     idle = await startServer({ db: srv.db, tip: fakeTip({ current: null }) });

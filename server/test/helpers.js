@@ -21,12 +21,15 @@ export const ROUND_C = Object.freeze({ height: 900003, hash: `${'0'.repeat(20)}$
 export function fakeTip({ current = ROUND_A, previous = null, window = 2 } = {}) {
   const state = { current, blocks: [previous, current].filter(Boolean), window };
   const windowStart = () => (state.current ? state.current.height - state.window + 1 : null);
+  const windowHashes = () => Object.fromEntries(state.blocks
+    .filter(block => state.current && block.height >= windowStart() && block.height <= state.current.height)
+    .map(block => [block.height, block.hash]));
   return {
     state,
     round: () => state.current,
     windowStart,
-    accepts: (round) => Boolean(state.current) && Boolean(round) && round.height >= windowStart() &&
-      state.blocks.some((known) => known.height === round.height && known.hash === round.hash),
+    windowHashes,
+    accepts: (round) => Boolean(round) && windowHashes()[round.height] === round.hash,
     /** A new Bitcoin block becomes the newest round. */
     advance(next) {
       state.blocks.push(next);
