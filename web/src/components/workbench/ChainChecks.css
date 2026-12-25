@@ -10,7 +10,6 @@
 .chain-band-health-text .is-fail { color: var(--red); }
 .chain-cause { background: none; color: var(--red); padding: 3px 0; border: 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .chain-band.is-checking:not(.is-invalid) .chain-band-health-sum i { box-shadow: 0 0 9px var(--green); }
-.chain-band.is-checking .chain-band-scroll { scroll-snap-type: none; }
 .chain-band.is-checking .chain-band-strip { padding-block: 4px; margin-top: 6px; }
 .chain-band .chain-band-link.chain-compare { padding: 0; border: none; background: none; cursor: pointer; color: var(--green); border-radius: 12px; }
 .chain-band .chain-compare::before { display: none; }

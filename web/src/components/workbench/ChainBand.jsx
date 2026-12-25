@@ -365,9 +365,16 @@ export function ChainBand({
     const el = scrollRef.current;
     if (pinned || checking || !el || typeof ResizeObserver !== 'function') return undefined;
     // The edge fade follows the scroll position: scroll after delivery, not inside WebKit's resize loop.
-    const observer = new ResizeObserver(() => requestAnimationFrame(() => { if (atEnd.current) toEnd(false); }));
+    let width = el.clientWidth;
+    let frame;
+    const observer = new ResizeObserver(() => {
+      if (width === el.clientWidth) return; // the checks change height, not the end of the row
+      width = el.clientWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => { if (atEnd.current) toEnd(false); });
+    });
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [pinned, checking]);
   // A held or repaired block that sits outside the view scrolls in.
   useLayoutEffect(() => {
@@ -389,6 +396,7 @@ export function ChainBand({
     const el = scrollRef.current;
     const size = tilesInView(el)?.[2];
     if (compact && !checking && size && stride.current && size !== stride.current) {
+      following.current = false;
       if (atEnd.current) el.scrollLeft = el.scrollWidth - el.clientWidth - (healthOpen ? size : 0);
       else el.scrollLeft *= size / stride.current;
     }

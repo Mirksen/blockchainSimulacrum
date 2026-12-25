@@ -365,6 +365,8 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   pointer-events: auto; touch-action: pan-x pan-y;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--chain-band-page-x);
 }
+/* Disable snapping with the width change, before the lazy checks arrive. */
+.chain-band.is-compact.is-checking .chain-band-scroll { scroll-snap-type: none; }
 .chain-band.is-compact .chain-band-item { scroll-snap-align: start; }
 .chain-band.is-compact .chain-band-item.is-cand { scroll-snap-align: end; }
 

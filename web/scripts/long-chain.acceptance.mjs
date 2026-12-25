@@ -177,6 +177,16 @@ export async function verifyLongChain(browser, base, output) {
   /* ---------- the list on a phone ---------- */
   const { context, page, errors } = await open(390, 844);
   try {
+    const toggle = workbench(page).chainPill();
+    await toggle.tap();
+    await page.locator('.chain-band-strip').waitFor();
+    // The lazy strip adds height. Neither that resize nor Safari scroll snap
+    // should replace the newest pair with a view of the candidate.
+    await page.waitForTimeout(300);
+    const newest = page.locator(`[data-index="${BLOCKS}"] .chain-compare`);
+    const linkBox = await newest.boundingBox();
+    assert.ok(linkBox && linkBox.x >= 0 && linkBox.x + linkBox.width <= 390, 'The newest link is visible on first open');
+    await toggle.tap();
     await page.getByRole('button', { name: /list/i }).first().click();
     await page.locator('.chain-timeline-row[data-index]').first().waitFor();
     const look = () => page.evaluate(() => {
