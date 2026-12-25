@@ -13,8 +13,10 @@
 .hash-lab-fingerprint span { border-bottom: 2px solid transparent; text-align: center; color: var(--text-2); }
 .hash-lab-fingerprint .hash-lab-changed { background: var(--panel-3); color: var(--text); }
 .text-hash-target { font-size: var(--type-meta); font-weight: 600; }
-.hash-lab-hash-label:has(.text-hash-target) + .hash-lab-fingerprint span:first-child,
-.hash-lab-hash-label:has(.text-hash-target[data-zeros="2"]) + .hash-lab-fingerprint span:nth-child(2) {
+.text-hash-lab .stage-seg { width: min(100%, 360px); }
+.text-hash-lab .stage-seg > button { flex: 1 1 auto; padding-inline: 0; }
+.text-hash-lab .stage-seg .is-zeros { font-size: 16px; letter-spacing: 0; }
+.text-hash-lab .hash-lab-required {
   outline: 1px solid var(--text-2); outline-offset: -1px; border-radius: 4px;
 }
 .hash-lab-fingerprint .text-hash-zero { color: var(--proof-color); font-weight: 700; border-bottom-color: currentColor; }

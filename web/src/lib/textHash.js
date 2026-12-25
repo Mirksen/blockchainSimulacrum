@@ -6,10 +6,14 @@ import { runSearch } from './powSearch';
 export const textHash = text => CryptoJS.SHA256(text.toWellFormed()).toString();
 export const textTargetMet = (hash, zeros) => hash.startsWith('0'.repeat(zeros));
 
+export const averageTries = zeros => 16 ** zeros;
+// Keep the original budget for easy targets. Allow eight times the mean for harder ones.
+export const textSearchLimit = zeros => Math.max(50_000, 8 * averageTries(zeros));
+
 export function searchText({ text, zeros, signal, onProgress }) {
   // The displayed prefix includes its space; there is no hidden header or suffix.
   const prefix = `${text.toWellFormed().replace(/ \d+$/, '')} `;
   return runSearch({ entrants: [{ id: 'text', prefix, startNonce: 1 }], target: '0'.repeat(zeros),
-    limit: 50_000, signal, onProgress: progress => onProgress({ ...progress, prefix }) })
+    limit: textSearchLimit(zeros), signal, onProgress: progress => onProgress({ ...progress, prefix }) })
     .then(result => ({ ...result, prefix }));
 }

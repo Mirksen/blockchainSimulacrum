@@ -50,17 +50,17 @@ export const LAB_HINTS = {
     title: t('Your first proof'),
     text: t('The exact text and hash of your first match found by hand. You can check them with any SHA-256 text tool. Reset clears this proof.')
   }; },
-  get 'lab.text.automate'() { return {
+  'lab.text.automate': limit => ({
     title: t('Try automatically'),
-    text: t('Keep the text, replace a final space and number if present, and try a space followed by 1, 2, 3… The full input stays visible. Stops at a match or 50,000 tries.')
-  }; },
+    text: t('The computer tries 1, 2, 3… after a space at the end of your text. It replaces any number already there and stops at the first match or after {limit} tries.', { limit: formatNumber(limit) })
+  }),
   get 'lab.text.stop'() { return {
     title: t('Stop trying'),
     text: t('Stop the automated search. The last text tried stays visible, so you can check or edit it by hand.')
   }; },
   get 'lab.text.harder'() { return {
     title: t('Target'),
-    text: t('Choose how many zeros the hash must start with. This changes only the rule: the text and hash stay the same. With two zeros a match is about 16 times rarer per attempt than with one.')
+    text: t('Choose how many zeros the hash must start with. The text and hash stay the same. Each extra zero takes about 16 times as many tries on average.')
   }; },
   get 'lab.text.headers'() { return {
     title: t('Continue to block mining'),

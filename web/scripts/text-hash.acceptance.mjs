@@ -50,6 +50,14 @@ export async function verifyTextHashLab(page, output) {
   const foundNumber = Number(automaticText.split(' ').at(-1));
   assert.ok((await lab.getByRole('status').innerText()).includes(`${foundNumber.toLocaleString()} attempts`));
   for (let n = 1; n < foundNumber; n++) assert.ok(!sha(`Learner A ${n}`).startsWith('00'));
+  // This fixture's first five-zero match is beyond the old 50,000-attempt limit.
+  await input.fill('Example1');
+  await lab.getByRole('button', { name: 'Five zeros', exact: true }).press('Enter');
+  await lab.getByRole('button', { name: 'Try automatically', exact: true }).click();
+  await lab.getByRole('status').filter({ hasText: 'The computer found a match' }).waitFor();
+  assert.equal(await input.inputValue(), 'Example1 150473');
+  assert.equal(await readHash(), sha('Example1 150473'));
+  assert.equal(await lab.locator('.text-hash-zero').count(), 5);
   await lab.getByText('Your first proof', { exact: true }).click();
   assert.equal(await lab.locator('.text-hash-proof pre').innerText(), text);
   assert.equal(await lab.locator('.text-hash-proof code').innerText(), firstHash);
@@ -63,7 +71,10 @@ export async function verifyTextHashLab(page, output) {
       const fits = await lab.evaluate(element => ({ viewport: innerWidth, page: document.documentElement.scrollWidth,
         panel: element.clientWidth, content: element.scrollWidth }));
       assert.ok(fits.page <= fits.viewport && fits.content <= fits.panel, `Text lab fits ${theme} ${width}: ${JSON.stringify(fits)}`);
-      await input.fill(automaticText);
+      const choices = lab.locator('.stage-seg');
+      assert.ok(await choices.evaluate(row => row.scrollWidth <= row.clientWidth),
+        `All five targets visible at ${width}px`);
+      await input.fill('Example1 150473');
       await page.screenshot({ path: join(output, `text-hash-${theme}-${width}.png`), fullPage: true });
     }
   }
@@ -77,6 +88,6 @@ export async function verifyTextHashLab(page, output) {
   await openTab(page, 'Hash lab');
   assert.equal(await readHash(), sha(''), 'Text is not persisted across leaving');
   return ['Visible text matches independent SHA-256 including whitespace and Unicode',
-    'Manual zero match reveals teaching; automation finds first independently verified 00 match',
+    'Manual zero match reveals teaching; automation finds verified 00 and 00000 matches',
     'Text lab fits five widths in both themes; reset and navigation preserve simulator state'];
 }
