@@ -1,3 +1,4 @@
+import { storageReport } from './storageReport.js';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +47,14 @@ const handler = createApp({
   shared: gitTreeId(fileURLToPath(new URL('../../shared/', import.meta.url))),
 });
 
+// Separate from liveness: dependency failures must not restart the process.
+function report() {
+  console.log(JSON.stringify(storageReport(db, dbPath, tip)));
+}
+report();
+const reporting = setInterval(report, 30_000);
+reporting.unref();
+
 const server = http.createServer(handler);
 server.headersTimeout = 10_000;
 server.requestTimeout = 15_000;
@@ -60,6 +69,7 @@ function shutdown(signal) {
   if (closing) return;
   closing = true;
   console.log(`received ${signal}, shutting down`);
+  clearInterval(reporting);
   tip.stop();
   server.close(() => {
     db.close();

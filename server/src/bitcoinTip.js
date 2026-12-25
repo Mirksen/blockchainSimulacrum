@@ -28,10 +28,11 @@ export function isRound(round) {
     typeof round.hash === 'string' && HASH_RE.test(round.hash);
 }
 
-export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pollMs = TIP_POLL_MS, windowBlocks = WINDOW_BLOCKS, minWorkBits = MIN_WORK_BITS, log } = {}) {
+export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pollMs = TIP_POLL_MS, windowBlocks = WINDOW_BLOCKS, now = Date.now, minWorkBits = MIN_WORK_BITS, log } = {}) {
   // height → { hash, prev } of the last `windowBlocks` blocks, each checked and linked.
   let known = new Map();
   let tip = null;
+  let refreshedAt = null;
   let timer = null;
   let pending = null;
 
@@ -100,6 +101,7 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
       signal.throwIfAborted();
       known = next;
       tip = nextTip;
+      refreshedAt = now(); // A successful refresh matters even without a new block.
     } catch (error) {
       if (!signal.aborted) log?.(`bitcoin tip unavailable: ${error?.message ?? error}`);
     }
@@ -130,6 +132,7 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
       pending = null;
     },
     round: () => tip,
+    lastRefresh: () => refreshedAt,
     // A copy of the same height → hash pairs that accepts() checks, for ranking stored rounds.
     windowHashes: () => Object.fromEntries(Array.from(known, ([height, block]) => [height, block.hash])),
     // The oldest block height a proof may still name, or null before the first poll.
