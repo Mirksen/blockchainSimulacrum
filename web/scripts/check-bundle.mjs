@@ -25,9 +25,8 @@ for (const file of files) {
   const kind = file.endsWith('.js') ? 'js' : file.endsWith('.css') ? 'css' : null;
   if (kind) sizes[kind] += gzipSync(await readFile(resolve(dist, file))).length;
 }
-// e009022 eagerly shipped 265,995 bytes JS and 26,504 bytes CSS (gzip).
-// Keep room above the split build while preventing a return to that payload.
-assert.ok(sizes.js <= 255 * 1024, `Initial JavaScript ${sizes.js} exceeds 255 KiB gzip`);
+// 202,993 bytes JS (gzip) with one curve library and no Node polyfills. A second one adds about 58,000.
+assert.ok(sizes.js <= 215 * 1024, `Initial JavaScript ${sizes.js} exceeds 215 KiB gzip`);
 assert.ok(sizes.css <= 25 * 1024, `Initial CSS ${sizes.css} exceeds 25 KiB gzip`);
 const scripts = (await readdir(resolve(dist, 'assets'))).filter(file => file.endsWith('.js'));
 assert.ok(scripts.length, 'Build has no JavaScript assets');

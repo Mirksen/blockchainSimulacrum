@@ -4,8 +4,8 @@
  * Ported for modern React web application
  */
 
-import { ec as EC } from 'elliptic';
 import { meanSeconds, MIN_CHALLENGE, nextTarget, validBits } from './miningTarget';
+import { keyPairOf } from './secp256k1';
 import { deriveWallet } from './wallet';
 import genesis from '../../../shared/genesis.json';
 import { bitsOfZeros, displayHash, headerHex, meetsTarget, merkleRoot, utf8Hex, zerosOfTarget } from '../../../shared/bitcoin-block.mjs';
@@ -21,8 +21,6 @@ import { walletKey } from './walletColors';
 
 export { Transaction };
 
-const ec = new EC('secp256k1');
-
 // Participant class - wallet owners with cryptographic key pairs
 export class Participant {
   constructor(name, isMiner = false, seedPhrase) {
@@ -31,12 +29,12 @@ export class Participant {
     this.colorKey = String(name).toLowerCase();
     const wallet = deriveWallet(seedPhrase);
     try {
-      this.keyPair = ec.keyFromPrivate(wallet.privateKey);
+      this.keyPair = keyPairOf(wallet.privateKey);
     } finally {
       wallet.privateKey.fill(0);
     }
-    this.publicKey = this.keyPair.getPublic(true, 'hex');
-    this.privateKey = this.keyPair.getPrivate('hex');
+    this.publicKey = this.keyPair.publicKey;
+    this.privateKey = this.keyPair.privateKey;
     this.pubKeyHash = hash160(this.publicKey);
     this.scriptPubKey = p2pkhScript(this.pubKeyHash);
     this.address = addressOf(this.pubKeyHash);

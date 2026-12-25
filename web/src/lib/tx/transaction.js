@@ -1,13 +1,11 @@
 // A Bitcoin transaction in its legacy serialisation: version, inputs, outputs, locktime. The txid is
 // the double SHA-256 of these bytes, signatures use SIGHASH_ALL over the legacy preimage.
 
-import { ec as EC } from 'elliptic';
 import { displayHash, le, push, reverseHex, utf8Hex, varint } from '../../../../shared/bitcoin-block.mjs';
 import { lastResult, sha256d } from '../blockHeader';
+import { signDigest, verifyDigest } from '../secp256k1';
 import { hexUtf8 } from './encoding';
 import { evaluateScript, memoOf, opReturnScript, p2pkhScriptSig, parseScript, scriptNumberPush } from './script';
-
-const ec = new EC('secp256k1');
 
 export const SIGHASH_ALL = 1;
 const ZERO_HASH = '0'.repeat(64);
@@ -89,9 +87,8 @@ export class Transaction {
 
   /** Signs input `index`, which spends a P2PKH output with `scriptCode`, and sets its scriptSig. */
   signInput(index, keyPair, scriptCode) {
-    const digest = this.sigHash(index, scriptCode);
-    const der = keyPair.sign(digest, { canonical: true }).toDER('hex');
-    this.inputs[index].scriptSig = p2pkhScriptSig(der + le(SIGHASH_ALL, 1), keyPair.getPublic(true, 'hex'));
+    const der = signDigest(this.sigHash(index, scriptCode), keyPair.privateKey);
+    this.inputs[index].scriptSig = p2pkhScriptSig(der + le(SIGHASH_ALL, 1), keyPair.publicKey);
   }
 
   /** Runs input `index` against the output script it spends. */
@@ -99,12 +96,7 @@ export class Transaction {
     const checkSignature = (signature, pubkey) => {
       if (signature.length < 2) return false;
       const hashType = parseInt(signature.slice(-2), 16);
-      if (!isSigHashAll(hashType)) return false;
-      try {
-        return ec.keyFromPublic(pubkey, 'hex').verify(this.sigHash(index, scriptPubKey, hashType), signature.slice(0, -2));
-      } catch {
-        return false; // Malformed key or signature encoding.
-      }
+      return isSigHashAll(hashType) && verifyDigest(this.sigHash(index, scriptPubKey, hashType), signature.slice(0, -2), pubkey);
     };
     return evaluateScript(this.inputs[index].scriptSig, scriptPubKey, checkSignature);
   }

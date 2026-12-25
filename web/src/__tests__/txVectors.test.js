@@ -1,14 +1,13 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { ec as EC } from 'elliptic';
 import { GENESIS } from '../lib/blockchain';
 import { addressOf, hash160 } from '../lib/tx/encoding';
+import { keyPairOf, signDigest, verifyDigest } from '../lib/secp256k1';
 import { classifyScript, evaluateScript, p2pkhScript, p2pkScript, scriptAsm, scriptNumberPush } from '../lib/tx/script';
 import { createCoinbase, Transaction } from '../lib/tx/transaction';
 import vectors from './fixtures/bitcoin-transactions.json';
 
-const ec = new EC('secp256k1');
 const SATOSHI = '04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f';
 const HAL = GENESIS.coinbase.pubkey;
 
@@ -68,12 +67,23 @@ describe('keys and addresses', () => {
   });
 
   it('signs with RFC 6979 and low S (published secp256k1 vector, key 1, "Satoshi Nakamoto")', () => {
-    const key = ec.keyFromPrivate('01'.padStart(64, '0'));
     const message = Array.from(new TextEncoder().encode('Satoshi Nakamoto'), b => b.toString(16).padStart(2, '0')).join('');
     const hash = createHash('sha256').update(Buffer.from(message, 'hex')).digest('hex');
-    const signature = key.sign(hash, { canonical: true });
-    expect(signature.r.toString(16, 64)).toBe('934b1ea10a4b3c1757e2b0c017d0b6143ce3c9a7e6a4a49860d7a6ab210ee3d8');
-    expect(signature.s.toString(16, 64)).toBe('2442ce9d2b916064108014783e923ec36b49743e2ffa1c4496f01a512aafd9e5');
+    // DER puts a zero before a number whose first bit is set, here R.
+    expect(signDigest(hash, '01'.padStart(64, '0'))).toBe('3045022100934b1ea10a4b3c1757e2b0c017d0b6143ce3c9a7e6a4a49860d7a6ab210ee3d8' +
+      '02202442ce9d2b916064108014783e923ec36b49743e2ffa1c4496f01a512aafd9e5');
+  });
+
+  it('accepts the high S that old Bitcoin blocks still contain', () => {
+    const { publicKey } = keyPairOf(Uint8Array.of(...Array(31).fill(0), 1));
+    const digest = '5a'.repeat(32);
+    const low = signDigest(digest, '01'.padStart(64, '0'));
+    const order = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+    const at = 8 + parseInt(low.slice(6, 8), 16) * 2;
+    const s = `00${(order - BigInt(`0x${low.slice(at + 4)}`)).toString(16)}`;
+    const body = `${low.slice(4, at)}02${(s.length / 2).toString(16)}${s}`;
+    expect(verifyDigest(digest, `30${(body.length / 2).toString(16)}${body}`, publicKey)).toBe(true);
+    expect(verifyDigest('5b'.repeat(32), `30${(body.length / 2).toString(16)}${body}`, publicKey)).toBe(false);
   });
 });
 

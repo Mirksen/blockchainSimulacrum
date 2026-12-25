@@ -31,7 +31,7 @@ out of code, commits, issues and PRs.
 - The default branch is `master`. Use merge commits.
 - Before merging, the branch must contain the current `origin/master` and CI must be
   green on that head. GitHub does not enforce this.
-- The startup bundle has little room left (limits in `web/scripts/check-bundle.mjs`).
+- The startup CSS has little room left (limits in `web/scripts/check-bundle.mjs`).
   Two PRs that pass alone can exceed it together.
 - A merge that touches `web/` or `shared/` publishes the website. Server changes only
   produce a release candidate; the live API needs a separate host update.
