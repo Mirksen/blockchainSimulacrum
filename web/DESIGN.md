@@ -931,7 +931,10 @@ visible input is the entire preimage, matching ordinary SHA-256 text tools.
 The first challenge asks for one leading zero: type a name, then append or
 change a number by hand. A successful edit reveals the first proof, says on
 which try it came and calls an early hit a lucky roll, explains nonce and
-difficulty, and offers automatic attempts with a choice of one or two zeros.
+difficulty, and offers automatic attempts with one to five leading zeros.
+Show all five choices in one row, outline the required digits and give the
+average number of tries (`TextHashLab.jsx`, `HashLab.css`, checked by
+`scripts/text-hash.acceptance.mjs` and `TextHashLab.test.jsx`).
 Changing this target does not change the hash. The original proof stays visible.
 The experiment is free play; its guided form is the Basics scene "Guess a
 fingerprint". Text and

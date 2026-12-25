@@ -133,18 +133,36 @@ describe('plain text hashing and manual mining', () => {
     for (let n = 1; n < number; n++) expect(digest(`Learner A ${n}`).startsWith('00')).toBe(false);
   });
 
-  it.each(['edit', 'reset', 'stop', 'headers', 'unmount'])('cancels pending automation on %s', async action => {
+  it('shows the cost and required digits for each text target without changing the proof', () => {
+    render(<HashLab />);
+    const first = manualMatch();
+    const names = ['One zero', 'Two zeros', 'Three zeros', 'Four zeros', 'Five zeros'];
+    for (const [index, name] of names.entries()) {
+      const button = screen.getByRole('button', { name });
+      fireEvent.click(button);
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      expect(button.textContent).toBe('0'.repeat(index + 1));
+      expect(document.querySelectorAll('.hash-lab-required')).toHaveLength(index + 1);
+      expect(screen.getByText(`This takes ${(16 ** (index + 1)).toLocaleString('en-US')} tries on average.`)).toBeTruthy();
+      expect(fingerprint()).toBe(digest(first));
+    }
+    expect(screen.getByRole('button', { name: 'Try automatically' }).getAttribute('data-hint')).toContain('8,388,608');
+  });
+
+  it.each(['edit', 'reset', 'stop', 'target', 'headers', 'unmount'])('cancels pending automation on %s', async action => {
     vi.useFakeTimers();
     const view = render(<HashLab />);
     manualMatch();
     fireEvent.click(screen.getByRole('button', { name: 'Two zeros' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try automatically' }));
+    if (action === 'target') fireEvent.click(screen.getByRole('button', { name: 'Five zeros' }));
     if (action === 'edit') edit('replacement');
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset text experiment' }));
     if (action === 'stop') fireEvent.click(screen.getByRole('button', { name: 'Stop trying' }));
     if (action === 'headers') fireEvent.click(screen.getByRole('button', { name: 'Continue to block mining' }));
     if (action === 'unmount') view.unmount();
     await act(async () => { await vi.runAllTimersAsync(); });
+    if (action === 'target') expect(screen.getByRole('status').textContent).toContain('00000');
     if (action === 'edit') expect(fingerprint()).toBe(digest('replacement'));
     if (action === 'reset') {
       expect(fingerprint()).toBe(digest(''));
