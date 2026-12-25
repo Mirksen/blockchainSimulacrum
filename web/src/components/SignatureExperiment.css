@@ -1,6 +1,7 @@
 .signature-lab-payment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .36fr); gap: 20px 32px; align-items: center; width: min(100%, 1240px); margin: auto; }
 .signature-lab-seal { display: grid; justify-items: center; gap: 14px; }
-.signature-lab-seal legend { margin-inline: auto; }
+.signature-lab-seal fieldset { width: 100%; justify-items: center; }
+.signature-lab-seal legend { max-width: 100%; margin-inline: auto; text-align: center; }
 .signature-lab-disc {
   display: grid; place-items: center; width: min(100%, clamp(120px, 22vh, 230px)); aspect-ratio: 1;
   border: 1.5px dashed var(--line-3); border-radius: 50%;

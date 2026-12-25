@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { locale, t } from '../../../i18n.js';
 import { shortHash } from '../../../lib/shortHash';
+import { StageJump } from '../../StageJump';
 import { CoachMark } from '../../workbench/CoachMark';
 import { HashText } from '../../workbench/blockParts';
 import { hint, term } from '../../../lib/hints/basics';
@@ -63,6 +64,7 @@ const finishedEvent = draw => ({ type: 'draw_finished', winner: WRITERS[draw.win
 
 export function WhyGuessScene({ head, coach, onEvent, done = false }) {
   const [state, setState] = useState(initial);
+  const drawRef = useRef(null);
   const report = useRef(onEvent);
   useEffect(() => { report.current = onEvent; });
   const { running } = state;
@@ -118,6 +120,7 @@ export function WhyGuessScene({ head, coach, onEvent, done = false }) {
   return <>
     <div className="stage">
       {head()}
+      {!coach && !done && !running && !last && <StageJump target={drawRef}>{t('Go to the draw')}</StageJump>}
       <div className="stage-body">
         <ul className="basics-writers" aria-label={t('Writers')}>
           {WRITERS.map((writer, index) => {
@@ -145,7 +148,7 @@ export function WhyGuessScene({ head, coach, onEvent, done = false }) {
         <h3 className="basics-page-line">{t('Page {page}: {payment}', { page, payment: paymentOn(page) })}</h3>
         <CoachMark target="basics.draw" coach={coach} className="stage-last">
           <span className="hint-wrap" {...hint('basics.draw.run')}>
-            <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={Boolean(running)}
+            <button ref={drawRef} type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={Boolean(running)}
               onClick={run}>{t('Run the draw')}</button>
           </span>
         </CoachMark>

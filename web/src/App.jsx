@@ -18,7 +18,6 @@ import { BlockModel } from './components/workbench/BlockModel';
 import { TopBar } from './components/workbench/TopBar';
 import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
-import { LowerDifficultyDialog } from './components/workbench/LowerDifficultyDialog';
 import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
@@ -30,6 +29,7 @@ import './index.css';
 const StartChoice = lazy(() => import('./components/StartChoice').then(module => ({ default: module.StartChoice })));
 const MinerDrawer = lazy(() => import('./components/workbench/MinerDetails').then(module => ({ default: module.MinerDrawer })));
 const RecordCelebration = lazy(() => import('./components/workbench/RecordCelebration').then(module => ({ default: module.RecordCelebration })));
+const LowerDifficultyDialog = lazy(() => import('./components/workbench/LowerDifficultyDialog').then(module => ({ default: module.LowerDifficultyDialog })));
 const SettingsDialog = lazy(() => import('./components/workbench/SettingsDialog').then(module => ({ default: module.SettingsDialog })));
 const WorkbenchTour = lazy(() => import('./components/workbench/WorkbenchTour').then(module => ({ default: module.WorkbenchTour })));
 const TransactionDetailsModal = lazy(() => import('./components/TransactionDetailsModal').then(module => ({ default: module.TransactionDetailsModal })));
@@ -144,6 +144,11 @@ function App() {
   // 0 while the tour is closed, else the number of its current run.
   const [tourRun, setTourRun] = useState(0);
   const [tourView, setTourView] = useState(view);
+  const pageName = view === 'chain-lab' ? missions.CHAIN_TABS.find(tab => tab.id === chainExperiment)?.name
+    : view === 'basics' ? scene === 'bridge' ? t("Your words, Bitcoin's words") : missions.MISSIONS.find(m => m.id === scene)?.title
+      : null;
+  const title = [pageName, VIEW_LABELS[view], 'proofofwork.fyi'].filter(Boolean).join(' · ');
+  useEffect(() => { document.title = title; }, [title]);
   // Below 768 px the top bar folds its tabs into the menu.
   const compact = useSyncExternalStore(...PHONE);
   const [panControls, setPanControls] = useState(null);
@@ -205,6 +210,16 @@ function App() {
   useEffect(() => { actions.setSigner(identity.signer); }, [identity.signer, actions]);
   useEffect(() => {
     const onHash = () => {
+      // A history entry represents a page, never the transient window above it.
+      setShowSettings(false);
+      setWalletDetails(null);
+      setPendingTx(null);
+      setBlockTx(null);
+      setMinerKey(null);
+      setLowerTo(null);
+      setRestarting(false);
+      setWelcome(false);
+      globalThis.requestAnimationFrame?.(() => document.getElementById('workbench')?.focus({ preventScroll: true }));
       const link = learningLink(pathOfHash());
       setScene(link?.view === 'basics' ? link.id : null);
       setFocusRequest(null);
@@ -440,7 +455,7 @@ function App() {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
                 setWelcome(false);
               }}
-              onOpen={open} onNavigate={openView} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
+              onOpen={open} onNavigate={navigate} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
               theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted} />}
           <Suspense fallback={<p role="status">{t('Loading')} {VIEW_LABELS[view]}…</p>}>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
@@ -484,8 +499,8 @@ function App() {
       {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
-      {lowerTo !== null && <LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
-        onConfirm={confirmLower} onCancel={() => setLowerTo(null)} />}
+      {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
+        onConfirm={confirmLower} onCancel={() => setLowerTo(null)} /></Suspense>}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
         {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
           onClose={() => setPendingTx(null)} coinName={coinName} />}

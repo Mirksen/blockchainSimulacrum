@@ -201,6 +201,7 @@
   "Rolls: {n}": "Würfe: {n}",
   "Last fingerprint: {hash}": "Letzter Fingerabdruck: {hash}",
   "Wins: {n}": "Siege: {n}",
+  "Go to the draw": "Zur Verlosung",
   "Run the draw": "Verlosung starten",
   "{postage}: {n} rolls in total": "{postage} · Würfe insgesamt: {n}",
   "Postage paid": "Gezahltes Porto",

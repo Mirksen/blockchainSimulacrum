@@ -18,18 +18,8 @@ import { HeaderBytes } from './HeaderBytes';
 import { MerkleProof } from './MerkleProof';
 import { ResetButton, StageBlock, StageHead, StagePill } from './Stage';
 import { hint, term } from '../lib/hints/labs';
-import { experimentOf } from '../lib/missions';
+import { experimentOf, CHAIN_TABS as EXPERIMENTS } from '../lib/missions';
 import './ChainLab.css';
-
-// The tab names the experiment; its stage asks the question.
-const EXPERIMENTS = [
-  { id: 'repair', get name() { return t('Change the past'); } },
-  { id: 'fork', get name() { return t('Competing branches'); } },
-  { id: 'merkle', get name() { return t('Prove a payment'); } },
-  { id: 'nodes', get name() { return t('Two nodes'); } },
-  { id: 'confirmations', get name() { return t('Double spend'); } },
-  { id: 'keys', get name() { return t('Sign a payment'); } },
-];
 
 // Keep the chosen tab in view when the full row just exceeds its container.
 function showTab(button) {

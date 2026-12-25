@@ -127,7 +127,7 @@ button.stage-model { cursor: pointer; }
 /* The one field a learner types into on the stage. */
 .stage-view .stage-input { padding: 13px 18px; border-radius: 16px; font: 600 clamp(20px, 2.2cqi, 26px)/1.35 var(--ui); }
 
-.stage-view summary { cursor: pointer; color: var(--text-2); font: 600 14px/1.4 var(--ui); }
+.stage-view summary { box-sizing: border-box; min-height: 42px; padding-block: 11px; cursor: pointer; color: var(--text-2); font: 600 14px/1.4 var(--ui); }
 .stage-view summary:hover { color: var(--text); }
 .stage-notes { padding: 0 18px; color: var(--text-2); font-size: 14px; }
 .stage-notes p { max-width: 86ch; margin: 8px 0 0; }

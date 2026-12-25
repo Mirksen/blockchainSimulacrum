@@ -52,7 +52,7 @@ function useMineKey(action) {
     const onKeyDown = event => {
       if (event.key !== 'm' && event.key !== 'M') return;
       if (event.repeat || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target) || document.querySelector('dialog[open]')) return;
+      if (isTyping(event.target) || document.querySelector('dialog[open], .top-bar-menu, .hint-help-banner')) return;
       if (!latest.current) return;
       event.preventDefault();
       latest.current();

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// Offer the shortcut only when the free-play task starts below the first screen.
+// A free-play card needs its start in view, a single button its full height.
 // Measure without the shortcut's own height so resizing cannot make it stick.
 export function StageJump({ target, children }) {
   const button = useRef(null);
@@ -11,7 +11,9 @@ export function StageJump({ target, children }) {
       const task = target.current;
       if (!task) return;
       const offset = link.offsetHeight + (parseFloat(getComputedStyle(link).marginTop) || 0);
-      setNeeded(task.getBoundingClientRect().top + window.scrollY - offset >= window.innerHeight);
+      const { top, bottom } = task.getBoundingClientRect();
+      const fold = window.innerHeight - window.scrollY + offset;
+      setNeeded(task.matches('button') ? bottom > fold : top >= fold);
     }
     measure();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
@@ -21,7 +23,8 @@ export function StageJump({ target, children }) {
   }, [target]);
   return <button ref={button} className="btn btn-default stage-jump" type="button" hidden={!needed} onClick={() => {
     const task = target.current;
-    const choice = task.querySelector('input:checked, button[aria-pressed="true"]') ?? task.querySelector('input, button');
+    const choice = task.matches('button') ? task
+      : task.querySelector('input:checked, button[aria-pressed="true"]') ?? task.querySelector('input, button');
     choice?.focus({ preventScroll: true });
     task.scrollIntoView({ block: 'center' });
   }}>{children} <span aria-hidden="true">↓</span></button>;

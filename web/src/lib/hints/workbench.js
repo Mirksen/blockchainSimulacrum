@@ -142,7 +142,7 @@ export const WORKBENCH_HINTS = {
       }),
   'chain.view': list => (list
     ? { title: t('Row'), text: t('Show the blocks in a row you can swipe sideways.') }
-    : { title: t('List'), text: t('Show the blocks as a list, newest on top. Tap a block for its full hash, Copy and “Open in Chain lab”.') }),
+    : { title: t('List'), text: t('Show the blocks as a list, newest on top. Tap a block for its full hash, Copy and “Try a sample chain”.') }),
   // The key figures carry their rule and its forecast (web/DESIGN.md, "Key figures").
   get 'chain.block-time'() { return {
     title: t('Block time'),
@@ -232,7 +232,7 @@ export const WORKBENCH_HINTS = {
     text: t('Copy the full 64-character hash to the clipboard.')
   }; },
   get 'block.chain-lab'() { return {
-    title: t('Open in Chain lab'),
+    title: t('Try a sample chain'),
     text: t('Opens the Chain lab: a separate toy chain of three blocks where you change data and re-mine by hand, step by step. This chain stays as it is.')
   }; },
   'block.tamper': canTamper => ({

@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
-import { term } from '../../lib/hints';
+import { hint, term } from '../../lib/hints';
 import { CoachMark } from './CoachMark';
 import {
   Age, BlockFacts, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthLine, MinerMark, ShortHash
@@ -17,7 +17,7 @@ import './ChainTimeline.css';
 
 // Chain as a vertical list below 1024 px, the alternative to the compact band's row
 // (web/DESIGN.md, "Screen sizes"): newest on top, the candidate row first, a tap opens
-// the full hash with Copy and "Open in Chain lab". Same props as ChainBand plus
+// the full hash with Copy and "Try a sample chain". Same props as ChainBand plus
 // onOpenChainLab(index); `viewSwitch` goes into the heading line.
 
 function rowLabel(view, { newest, selected, link, repairPosition }) {
@@ -80,7 +80,7 @@ function Details({ view, views, id, onOpenChainLab }) {
       <div className="chain-timeline-det-foot">
         {foot && <span className="chain-timeline-det-check">{foot}</span>}
         {onOpenChainLab && (
-          <button type="button" className="chain-timeline-lab" onClick={() => onOpenChainLab(view.index)}>{t('Open in Chain lab')}</button>
+          <button type="button" className="chain-timeline-lab" {...hint('block.chain-lab')} onClick={() => onOpenChainLab(view.index)}>{t('Try a sample chain')}</button>
         )}
       </div>
     </div>

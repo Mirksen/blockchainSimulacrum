@@ -30,18 +30,18 @@ export async function verifyPool(page, output, before) {
 
     const name = pool.getByLabel('Name on the leaderboard', { exact: true });
     await name.fill('ab');
-    await pool.getByRole('button', { name: 'Start mining', exact: true }).click();
+    assert.equal(await pool.getByRole('button', { name: 'Start mining', exact: true }).count(), 0);
     await pool.getByRole('alert').filter({ hasText: NAME_RULE }).waitFor();
     assert.equal(await name.getAttribute('aria-invalid'), 'true');
     assert.deepEqual(poolRequests(), [], 'An invalid name must not reach the pool');
 
     await name.fill('test-miner');
     assert.equal(await pool.getByRole('alert').count(), 0);
-    const challenged = page.waitForRequest(request => request.url().startsWith(`${POOL_HOST}/api/challenge?`));
-    await pool.getByRole('button', { name: 'Start mining', exact: true }).press('Enter');
-    await challenged;
+    const reload = page.waitForRequest(request => request.url() === POOL_HOST + '/api/leaderboard');
+    await pool.getByRole('button', { name: 'Check connection' }).press('Enter');
+    await reload;
     await status.filter({ hasText: UNAVAILABLE }).waitFor();
-    await pool.getByRole('button', { name: 'Start mining', exact: true }).waitFor();
+    await pool.getByRole('button', { name: 'Check connection', exact: true }).waitFor();
     // The workbench signer asks about the same valid name.
     assert.ok(poolRequests().every(path => path === '/api/challenge'), JSON.stringify(poolRequests()));
 

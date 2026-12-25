@@ -312,7 +312,7 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
       ) : (
         <div className="selected-block-actions">
           <button type="button" className="card-kit-btn" {...hint('block.chain-lab')} onClick={() => onOpenChainLab?.(block.index)}>
-            {t('Open in Chain lab')}<ExternalIcon />
+            {t('Try a sample chain')}<ExternalIcon />
           </button>
           {edits.length > 0 ? (
             <button type="button" className="card-kit-btn" {...hint('block.undo')} onClick={() => onUndo?.(block.index)}><UndoIcon />{t('Undo edit')}</button>

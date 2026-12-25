@@ -910,7 +910,7 @@ try {
  assert.equal(await listRow.getAttribute('aria-expanded'), 'true');
  const listChain = mobile.locator('section.chain-timeline');
  await listChain.getByRole('button',{name:'Copy full hash of block 1'}).waitFor();
- await listChain.getByRole('button',{name:'Open in Chain lab'}).waitFor();
+ await listChain.getByRole('button',{name:'Try a sample chain'}).waitFor();
  await listRow.click();
  await mobile.reload();
  await mobile.locator('.wb-band.is-list section.chain-timeline').waitFor({timeout:30000});

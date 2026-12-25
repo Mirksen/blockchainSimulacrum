@@ -162,6 +162,19 @@ try {
   await asReturningVisitor(desktop);
   // full band: 32 px link
   assertApart('desktop', await tileEdges(desktop, '.chain-band:not(.is-compact)'), 32);
+  // The long German legend must wrap when the seal moves beside the payment.
+  const keys = await desktop.newPage();
+  await keys.goto(new URL('/?lang=de#/chain-lab/keys', baseURL).href);
+  const legend = keys.locator('.signature-lab-seal legend');
+  await legend.waitFor();
+  assert.equal(await keys.getAttribute('html', 'lang'), 'de');
+  await keys.evaluate(() => document.fonts.ready);
+  for (const width of [1024, 1080]) {
+    await keys.setViewportSize({ width, height: 768 });
+    assert.ok(await legend.evaluate(el => el.getBoundingClientRect().right <=
+      el.closest('.signature-lab-seal').getBoundingClientRect().right + 1), `German key legend at ${width}px`);
+  }
+  await keys.close();
   await verifyMerkleMission(browser, baseURL, process.env.SCREENSHOT_DIR || '/tmp', false);
   const screenshots = process.env.SCREENSHOT_DIR
     ? join(process.env.SCREENSHOT_DIR, 'webkit')

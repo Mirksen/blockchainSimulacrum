@@ -25,7 +25,6 @@ export async function setLanguage(next, persist = true) {
   if (request !== revision) return;
   language = next;
   document.documentElement.lang = next;
-  document.title = t('Proof of Work — an interactive blockchain experiment');
   if (persist) {
     rememberLanguage(next);
     const url = new URL(location.href);

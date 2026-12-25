@@ -1,7 +1,8 @@
 import { locale, t } from '../i18n.js';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CONFIRMATIONS, GIVE_UP_BEHIND, SHARES, reversalChance, runAttempt, runBatch } from '../lib/doubleSpendLab';
 import { createHints } from '../lib/hints';
+import { StageJump } from './StageJump';
 import { LabReplay } from './LabReplay';
 import { useLabReplay } from './useLabReplay';
 import { LabBlock } from './LabBlock';
@@ -133,6 +134,7 @@ function ChainRow({ id, kind, label, count, shipAt, at }) {
 
 export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, random = defaultRandom }) {
   const id = useId();
+  const runRef = useRef(null);
   const [share, setShare] = useState(25);
   const [confirmations, setConfirmations] = useState(0);
   const [last, setLast] = useState(null);
@@ -183,6 +185,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
       <StageHead id={`${id}-title`} title={t('When is it safe to ship?')} link={link}
         lead={t('An attacker pays the merchant, then secretly mines a second chain from the same start that pays the coin back. If it gets more work than the honest chain, the payment disappears.')}
         pill={last && <StagePill tone={last.reversed ? 'bad' : 'ok'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</StagePill>} />
+      {!coach && !last && !batchShown && <StageJump target={runRef}>{t('Go to first attempt')}</StageJump>}
       <div ref={picture} tabIndex={-1} className="stage-body double-spend-tracks" role="group" aria-label={t('Last attempt')}>
         <div className="double-spend-chains" style={{ '--cols': columns }}>
           <SharedStart />
@@ -218,7 +221,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
         </fieldset>
         <div className="stage-actions">
           <CoachMark target="chain-lab.confirmations-run" coach={coach}>
-            <button type="button" className="btn btn-emphasized" {...hint('run')} onClick={runOne}>{t('Run one attempt')}</button>
+            <button ref={runRef} type="button" className="btn btn-emphasized" {...hint('run')} onClick={runOne}>{t('Run one attempt')}</button>
           </CoachMark>
           <CoachMark target="chain-lab.confirmations-batch" coach={coach}>
             <button type="button" className="btn btn-default" {...hint('batch')} onClick={runMany}>{t('Run {n} attempts', { n: BATCH })}</button>

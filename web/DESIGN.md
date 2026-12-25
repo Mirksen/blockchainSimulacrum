@@ -275,7 +275,8 @@ decision, 2026-10-27):
   then both lists side by side with ten rows each and **Show all**, then the finished
   rounds. The visitor's own row is highlighted, and their all-time rank stands on the
   stage even when the row is folded away. The rules are a closed disclosure at the end (`PoolPanel.test.jsx`, `pool.acceptance.mjs`).
-  On phones offer shortcuts to the available tables and rules. Move focus as well
+  After an outage, Check connection reloads the board. Mining needs a separate
+  start after recovery (PoolPanel.test.jsx). On phones offer shortcuts to the available tables and rules. Move focus as well
   as the viewport; open the rules before focusing their summary.
 - **Miner profile** (2026-11-03): a name on the board opens that miner's
   profile inside the Leaderboard tab at `#/pool/<name>`, a shareable link
@@ -297,7 +298,8 @@ decision, 2026-10-27):
   runs the all-time leaderboard of all visitors from right to left (rank,
   name, zeros, difficulty, best hash), then the special finds: best today,
   most blocks, latest find. It pauses on hover and focus, is static under
-  `prefers-reduced-motion`, invites to the first block while the board is
+  `prefers-reduced-motion` (on phones keep rank and zeros, shorten the name first,
+  LeaderboardTicker.css, layout review), invites to the first block while the board is
   empty and disappears quietly when the leaderboard server is unavailable.
   Its short hash keeps every leading zero, also beyond six, so it agrees with
   the count beside it. While a find of this browser is announced, the rows fade
@@ -338,8 +340,10 @@ decision, 2026-10-27):
   hover or focus previews the attempts without moving a key. A challenge suspends the pace
   control until Auto resumes the adjustment. Step by step shows the row only while a
   challenge is active (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
-  The halving interval accepts whole numbers from 2 to 100. Keep partial input until
-  Enter or blur; Escape discards the draft. Only future rewards change.
+  The halving interval accepts whole numbers from 2 to 100. Commit valid numbers on
+  Enter or blur. Keep invalid drafts visible and focus the first error on Done.
+  Escape discards the draft. Coin names need a non-space character. Only future
+  rewards change (SettingsDialog.test.jsx).
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
   opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
@@ -619,7 +623,7 @@ decision, 2026-10-27):
   narrow column next to Mempool.
 - **Block:** one card for the block shown in the chain: the whole hash with
   Copy, the whole previous hash, nonce, miner with time, tries and reward, the
-  whole Merkle root; "Open in Chain lab", "Tamper with this block". The same card
+  whole Merkle root; "Try a sample chain", "Tamper with this block". The same card
   leads with volume including coinbase, total fees and local mining time, using
   the chain tile's figures. All transactions precede the 80-byte header in one
   scroll. Hover, focus or tap the heading to highlight the sum and the connected
@@ -640,7 +644,8 @@ decision, 2026-10-27):
 - **Key M** (Mirko, 2026-11-03) presses the button that announces it (`aria-keyshortcuts="M"`):
   "Mine block" between races, "Re-mine block #K" during a repair. Nothing else: not "Start demo",
   not during a race or a repeating run, not while typing, with Cmd/Ctrl/Alt, on key repeat or
-  under an open dialog.
+  under an open dialog, in the menu or in explain mode. In explain mode Enter and Space
+  explain the focused control instead. Escape and Done exit (HintLayer.test.jsx, panorama.acceptance.mjs).
   Settings lets the learner disable this single-letter shortcut, including its
   announcement, for speech input or assistive technology. The choice stays in this
   browser; the mining button remains available.
@@ -969,13 +974,15 @@ average number of tries (`TextHashLab.jsx`, `HashLab.css`, checked by
 Changing this target does not change the hash. The original proof stays visible.
 The experiment is free play; its guided form is the Basics scene "Guess a
 fingerprint". Text and
-proof remain only in the mounted experiment; neither goes to analytics or the board.
-Reset clears them, and leaving stops a search. Block-header mining remains a
+proof remain only during the visit to Hash lab. Switching tabs preserves each
+draft and stops a search. Reset clears just that experiment. Continue moves focus
+to the block header (TextHashLab.test.jsx). Block-header mining remains a
 separate experiment, with the Bitcoin-format double hash explicitly explained.
 On phones pair its block with the message and give the nonce row the full width.
 Let narrow fork scenario labels wrap onto separate rows. In free play, offer a
-shortcut to prediction or signing when the task starts below the phone screen.
-Move focus without picking an answer or signing (`StageJump.jsx`).
+shortcut to prediction or signing below the fold. Also offer a shortcut when the
+first draw, fork or double-spend action does not fully fit. Move focus without
+running the action (StageJump.jsx, phone layout review).
 Free play may open it directly. Previously completed missions remain completed.
 
 ### Prove a workbench transaction
@@ -1093,7 +1100,7 @@ one device.
 | < 800 tall (e.g. 1366 × 657) | The chain uses the small blocks of the compact band at every width (`Workbench.jsx`). A row of the three cards takes 50 instead of 58 px, and their headers and Mine block follow (`--row` in `Panorama.css`). Type keeps its size. Wallets, payments and the last round continue below. |
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1180 it spans Mempool and Wallets. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
-| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
+| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
 | < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
