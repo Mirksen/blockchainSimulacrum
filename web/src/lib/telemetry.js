@@ -1,6 +1,7 @@
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { learningLink } from './learningLinks';
 import { MISSIONS } from './missions';
+import { isLostPart, reloadIfOutdated } from './staleTab';
 
 // PostHog's public Capture API: no autocapture, replay, remote scripts or retry queue.
 // https://posthog.com/docs/api/capture
@@ -224,7 +225,11 @@ export function createTelemetry({
 export const telemetry = createTelemetry({ projectToken: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN || '', release: import.meta.env.VITE_APP_RELEASE });
 export function installErrorTracking(target = globalThis.window, client = telemetry) {
     const onError = event => { void client.reportError(event.error, 'window'); };
-    const onRejection = event => { void client.reportError(event.reason, 'promise'); };
+    const onRejection = async ({ reason: error }) => {
+        // For example the German texts of a version that is no longer on the server.
+        if (isLostPart(error) && await reloadIfOutdated()) return;
+        void client.reportError(error, 'promise');
+    };
     const onStorage = event => { if (event.key === CONSENT_KEY || event.key === null) client.synchronize(); };
     target.addEventListener('error', onError);
     target.addEventListener('unhandledrejection', onRejection);
