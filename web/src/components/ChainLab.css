@@ -24,3 +24,19 @@
 @media (prefers-reduced-motion: reduce) {
   .chain-lab *, .chain-lab *::before, .chain-lab *::after { transition: none; animation: none; }
 }
+
+/* Passing the primary action between cards must not resize either control. */
+.wb-view .chain-lab-blocks .btn {
+  min-height: 48px; font-size: 15px; font-weight: 600;
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+}
+.lab-replay {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; font: 500 14px/1.45 var(--ui);
+}
+.lab-replay > span { flex: 1 1 160px; }
+.merkle-proof-sibling .lab-replay { margin-top: 6px; }
+.wb-view .chain-lab .lab-replay .btn {
+  min-height: 44px; padding: 6px 12px; font-size: 14px; white-space: normal;
+}
+.chain-lab .stage-body[tabindex] { scroll-margin-block: 36px; border-radius: 12px; }

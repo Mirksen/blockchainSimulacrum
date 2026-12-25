@@ -35,7 +35,10 @@
 .double-spend-none { color: var(--text-2); }
 .double-spend-ship { display: flex; align-items: center; width: min-content; height: calc(var(--lab-size) * .8); margin: 0 8px; padding-left: 8px; border-left: 2px solid var(--amber); font: 600 14px/1.25 var(--ui); overflow-wrap: normal; }
 .double-spend-slot { width: calc(var(--lab-size) * .76); height: calc(var(--lab-size) * .76); margin: calc(var(--lab-size) * .12); border: 1.5px dashed var(--line-3); border-radius: 20%; }
-.double-spend-summary { margin: 4px 0 0; color: var(--text-2); }
+.double-spend-moments { display: grid; margin-top: 4px; }
+.double-spend-moments > * { grid-area: 1 / 1; align-self: center; }
+.double-spend-moments > [data-moment] { opacity: 0; pointer-events: none; text-align: center; }
+.double-spend-summary { margin: 0; color: var(--text-2); }
 /* Settings and start in one row at the foot of the stage: the picture above answers at once. */
 .double-spend-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 28px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .double-spend-bar .stage-actions { flex-wrap: nowrap; }
@@ -63,4 +66,9 @@
 .shipping-result meter { width: 100%; }
 @container stage-view (max-width: 700px) {
   .double-spend-results :is(th, td) { padding-inline: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .double-spend-results tbody tr { animation: result-added 850ms ease-out; }
+  @keyframes result-added { from { background-color: var(--blue-bg); } }
 }

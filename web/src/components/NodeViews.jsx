@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { StageJump } from './StageJump';
+import { LabReplay } from './LabReplay';
+import { showArrivals, useLabReplay } from './useLabReplay';
 import { ForkPicture } from './ForkPicture';
 import { ResetButton, StageHead, StagePill } from './Stage';
 import { t } from '../i18n.js';
@@ -80,7 +82,8 @@ function NodeCard({ number, step, id }) {
   return <article className="node-views-node" aria-labelledby={id}>
     <h3 id={id}>{t('Node {n}', { n: number })}</h3>
     <p><span {...term('tip')}>{t('Selected tip')}</span> <strong>{t('Block {n}', { n: tip.label ?? tip.number })}</strong></p>
-    <ForkPicture branches={histories} shared={shared} check={check} initial={[2, 2]} columns={4}
+    <ForkPicture branches={histories} shared={shared} check={check} columns={4}
+      arrivals={new Map(STEPS[step].deliveries?.[number]?.map(([, block], order) => [block.hash, order]))}
       names={['A', 'B'].map(label => t('Branch {label}', { label }))} label={t('What Node {n} knows', { n: number })} />
     <p>{t('Delivery order')} <strong>{arrivals.length ? arrivals.join(t(', then ')) : t('Waiting for blocks')}</strong></p>
   </article>;
@@ -129,6 +132,7 @@ export function NodeViews({ link, onLessonEvent, coach = null }) {
     onLessonEvent?.({ type: 'nodes_revealed', stage: question.stage, prediction, correct });
   }
 
+  const { picture, replay } = useLabReplay(step, showArrivals);
   const agree = nodeView(1, step).tip.hash === nodeView(2, step).tip.hash;
   return <section className="node-views stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
@@ -140,7 +144,7 @@ export function NodeViews({ link, onLessonEvent, coach = null }) {
         {step > 0 && !complete && <ResetButton label={t('Reset node views')} {...hint('reset')} onClick={restart} />}
       </StageHead>
       {question && !coach && <StageJump target={questionRef}>{t('Go to prediction')}</StageJump>}
-      <div className="stage-body node-views-nodes">
+      <div ref={picture} tabIndex={-1} className="stage-body node-views-nodes">
         <NodeCard number={1} step={step} id={`${id}-node-1`} />
         <NodeCard number={2} step={step} id={`${id}-node-2`} />
       </div>
@@ -150,6 +154,9 @@ export function NodeViews({ link, onLessonEvent, coach = null }) {
       </div>
     </div>
     <div className="stage-card node-views-ask">
+      {reveal && <LabReplay onShow={replay}>{step === 1
+        ? t('First seen at Node 1: 3A. First seen at Node 2: 3B.')
+        : t('Node {node} now uses {tip}.', { node: reveal.question.node, tip: reveal.actual })}</LabReplay>}
       {question && <CoachMark target="chain-lab.nodes-predict" coach={coach}>
         <fieldset key={question.stage} ref={questionRef} className="stage-field node-views-predict">
           <legend>{question.lead} <span {...term('tip')}>{t('tip')}</span> {t('will Node {n} select?', { n: question.node })}</legend>

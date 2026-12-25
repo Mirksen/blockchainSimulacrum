@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LeaderboardTicker, TICKER_REFRESH_MS } from '../components/workbench/LeaderboardTicker';
+import { setLanguage } from '../i18n.js';
 import { findsOf } from '../lib/poolProof';
 import { getLeaderboard } from '../lib/poolApi';
 import { HINTS } from '../lib/hints';
@@ -19,6 +20,7 @@ const ROUND_ROW = { ...ROWS[1], name: 'round-only-miner', round: ROUND };
 // The ticker shows the all-time board; this round's rows are for the pool panel.
 const board = (allTime, roundRows = [ROUND_ROW]) => ({ recent: { from: ROUND.height - 143, to: ROUND.height, rows: roundRows }, allTime });
 const flush = () => act(async () => {});
+const openButton = () => screen.getByRole('button', { name: /^Leaderboard,/ });
 const ticker = () => screen.queryByTestId('leaderboard-ticker');
 const stubMotion = reduce => vi.stubGlobal('matchMedia', query => ({
   matches: reduce && query === '(prefers-reduced-motion: reduce)', media: query,
@@ -26,7 +28,12 @@ const stubMotion = reduce => vi.stubGlobal('matchMedia', query => ({
 }));
 
 beforeEach(() => { vi.mocked(getLeaderboard).mockReset(); stubMotion(false); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.removeItem('proofofwork-ticker-hidden');
+});
 
 describe('LeaderboardTicker', () => {
   it('shows rank, name, zeros, difficulty and the short best hash of all time, and opens the pool on click', async () => {
@@ -122,7 +129,7 @@ describe('LeaderboardTicker', () => {
     vi.mocked(getLeaderboard).mockResolvedValue(board(ROWS));
     render(<LeaderboardTicker onOpenPool={() => {}} />);
     await flush();
-    const button = screen.getByRole('button');
+    const button = openButton();
     expect(ticker().classList.contains('is-paused')).toBe(false);
     fireEvent.mouseEnter(button);
     expect(ticker().classList.contains('is-paused')).toBe(true);
@@ -132,6 +139,77 @@ describe('LeaderboardTicker', () => {
     expect(ticker().classList.contains('is-paused')).toBe(true);
     fireEvent.blur(button);
     expect(ticker().classList.contains('is-paused')).toBe(false);
+  });
+
+  it('keeps the leaderboard link and find portal when hidden, across focus changes, refreshes and remounts', async () => {
+    vi.mocked(getLeaderboard).mockResolvedValue(board(ROWS));
+    const onOpenPool = vi.fn();
+    const onBoard = vi.fn();
+    const props = { onOpenPool, onBoard };
+    const view = render(<LeaderboardTicker {...props} />);
+    await flush();
+    const link = openButton();
+    const toggle = screen.getByRole('button', { name: 'Hide ticker' });
+    expect(toggle.getAttribute('data-hint')).toBe(HINTS['pool.toggle-ticker'].text);
+    act(() => toggle.focus());
+    fireEvent.click(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(onOpenPool).not.toHaveBeenCalled();
+    expect(getLeaderboard).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('proofofwork-ticker-hidden')).toBe('1');
+    act(() => { link.focus(); link.blur(); });
+    view.rerender(<LeaderboardTicker {...props} refreshKey={1} />);
+    await flush();
+    expect(onBoard).toHaveBeenCalledTimes(2);
+    expect(onBoard).toHaveBeenLastCalledWith(ROWS);
+    expect(ticker().querySelector('.leaderboard-ticker-button')).toBe(link);
+    expect(ticker().querySelector('.leaderboard-ticker-track')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the leaderboard' }));
+    expect(onOpenPool).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    render(<LeaderboardTicker {...props} />);
+    await flush();
+    expect(ticker().querySelector('.leaderboard-ticker-track')).toBeNull();
+    const show = screen.getByRole('button', { name: 'Show ticker' });
+    fireEvent.click(show);
+    expect(show.getAttribute('aria-expanded')).toBe('true');
+    expect(ticker().querySelectorAll('.leaderboard-ticker-list')).toHaveLength(2);
+    expect(localStorage.getItem('proofofwork-ticker-hidden')).toBe('0');
+  });
+
+  it('remembers the choice for the visit if storage is blocked', async () => {
+    const blocked = () => { throw new Error('Storage blocked'); };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
+    vi.mocked(getLeaderboard).mockResolvedValue(board(ROWS));
+    const view = render(<LeaderboardTicker />);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide ticker' }));
+    view.unmount();
+    render(<LeaderboardTicker />);
+    await flush();
+    expect(ticker().querySelector('.leaderboard-ticker-track')).toBeNull();
+    vi.unstubAllGlobals();
+    fireEvent.click(screen.getByRole('button', { name: 'Show ticker' }));
+    expect(openButton()).toBeTruthy();
+  });
+
+  it('localizes both actions and keeps the restored list static with reduced motion', async () => {
+    await setLanguage('de', false);
+    try {
+      stubMotion(true);
+      vi.mocked(getLeaderboard).mockResolvedValue(board(ROWS));
+      render(<LeaderboardTicker />);
+      await flush();
+      const toggle = screen.getByRole('button', { name: 'Ticker ausblenden' });
+      expect(toggle.getAttribute('data-hint')).toContain('Deine eigenen Funde');
+      fireEvent.click(toggle);
+      expect(screen.getByRole('button', { name: 'Bestenliste öffnen' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Ticker einblenden' }));
+      expect(ticker().classList.contains('is-static')).toBe(true);
+      expect(ticker().querySelectorAll('.leaderboard-ticker-list')).toHaveLength(1);
+    } finally { await setLanguage('en', false); }
   });
 
   it('is a static single list under prefers-reduced-motion', async () => {
@@ -150,13 +228,13 @@ describe('LeaderboardTicker', () => {
     render(<LeaderboardTicker onOpenPool={() => {}} />);
     await flush();
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(/2 miners/);
+    expect(openButton().getAttribute('aria-label')).toMatch(/2 miners/);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS - 1); });
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(getLeaderboard).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('button').getAttribute('aria-label')).toBe('Leaderboard, 1 miner, leader test-miner-b with 3 zeros. Open the leaderboard');
+    expect(openButton().getAttribute('aria-label')).toBe('Leaderboard, 1 miner, leader test-miner-b with 3 zeros. Open the leaderboard');
 
     await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS); });
     expect(getLeaderboard).toHaveBeenCalledTimes(3);

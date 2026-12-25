@@ -10,6 +10,10 @@ export const WORKBENCH_HINTS = {
     text: t('The best miners on this site’s shared leaderboard. The smallest hash leads. The number after the zeros is its score: the smaller the hash, the higher. “Best today” covers the last {n} Bitcoin blocks, about a day. Click to open the leaderboard.', { n: ROUND_WINDOW })
   }; },
 
+  get 'pool.toggle-ticker'() { return {
+    text: t('Hide or show the leaderboard rows. Your own finds still appear here.')
+  }; },
+
   // ---------- usage sharing ----------
   get 'usage.toggle'() { return {
     title: t('Usage sharing'),

@@ -26,6 +26,10 @@ After a prediction on the fee or fork page, **Play network** runs a separate, in
 
 After changing a network trace or its visible text, regenerate the silent walk-throughs from a local build with `node scripts/lesson-clips.mjs <empty-output-directory>` (Chrome and ffmpeg with libx264 required). Review the clips and replace the four files under `public/clips/` together. The written steps beside each video are the same captions used by the interactive trace.
 
+## Diagram playback and ticker
+
+**Show sequence** revisits a Chain lab diagram without changing results, answers or progress. With reduced motion it jumps straight to the result. **Hide ticker** keeps the leaderboard link and your own finds visible. The preference uses `proofofwork-ticker-hidden` in localStorage. If storage is unavailable, the choice lasts until reload.
+
 ## Optional missions and storage
 
 The site opens Panorama. Close its welcome to explore without mining, or choose **Mine block** to begin. The menu can reopen the welcome and switch to **Step by step** with automatic repeats off and block details below the cards.

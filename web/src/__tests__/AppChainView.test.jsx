@@ -9,13 +9,14 @@ vi.mock('../lib/sound', () => ({ unlockMiningAudio: vi.fn(async () => true), pla
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 
 const KEY = 'proofofwork-chain-view';
-const screenWidth = narrow => vi.stubGlobal('matchMedia', query => ({
-  matches: narrow && query.includes('max-width: 1023.98px'), media: query,
+const screenWidth = (narrow, reduced = false) => vi.stubGlobal('matchMedia', query => ({
+  matches: query.includes('prefers-reduced-motion: reduce') ? reduced : narrow && query.includes('max-width: 1023.98px'), media: query,
   addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}
 }));
 const band = () => document.querySelector('.wb-band');
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
   localStorage.clear();
   localStorage.setItem('proofofwork-panorama-intro', 'hide');
   history.replaceState(null, '', '/');
@@ -44,6 +45,29 @@ describe('chain view switch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a row' }));
     expect(band().querySelector('.chain-band.is-compact')).not.toBeNull();
     expect(localStorage.getItem(KEY)).toBe('row');
+  });
+
+  it('marks only the shared block number once per switch, respecting reduced motion', async () => {
+    screenWidth(true);
+    const animate = vi.fn();
+    HTMLElement.prototype.animate = animate;
+    try {
+      render(<App />);
+      expect(animate).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a list' }));
+      const row = await screen.findByRole('button', { name: 'Show the blocks as a row' }, { timeout: 5000 });
+      expect(animate).toHaveBeenCalledTimes(1);
+      expect(animate.mock.contexts[0]).toBe(band().querySelector('[data-index="0"] .chain-timeline-n'));
+      fireEvent.click(row);
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect(animate.mock.contexts[1]).toBe(band().querySelector('[data-index="0"] .chain-band-mini-num'));
+      screenWidth(true, true);
+      fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a list' }));
+      expect(band().querySelector('.chain-timeline')).not.toBeNull();
+      expect(animate).toHaveBeenCalledTimes(2);
+    } finally {
+      delete HTMLElement.prototype.animate;
+    }
   });
 
   it('keeps the full band without a switch on wide screens, even with the list remembered', () => {

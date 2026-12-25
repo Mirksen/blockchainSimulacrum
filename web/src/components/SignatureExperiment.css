@@ -14,7 +14,8 @@
 .signature-lab-key dd { margin: 4px 0 0; }
 .signature-lab details code { display: block; margin-top: 8px; }
 @media (prefers-reduced-motion: no-preference) {
-  .signature-lab-disc .seal-disc { transition: transform .24s; }
+  .signature-lab-disc .seal-disc { transition: transform .24s; animation: sign-seat .28s ease-out; }
+  @keyframes sign-seat { from { opacity: .35; translate: 0 -7px; } }
   .signature-lab [data-lifted="true"] .seal-disc { transform: rotate(-7deg) translateY(-4px); }
 }
 @container stage-view (max-width: 820px) {

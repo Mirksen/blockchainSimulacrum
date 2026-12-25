@@ -2,7 +2,7 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, Suspense, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
@@ -183,7 +183,6 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
     setMomentCompact(compact);
     setBlockMoment(null);
   }
-  const switchView = view => { setBlockMoment(null); setChainView(view); storeChainView(view); };
   const height = blocks.length - 1;
   const fresh = height === 0 && memPool.length === 0 && !busy;
   const views = useMemo(() => buildBlockViews({ blocks, blockStatus, participants, tamperedEdits }),
@@ -224,6 +223,34 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
   const selected = shownIndex !== null && blocks[shownIndex] ? shownIndex : height;
   const pinned = panorama ? panorama.index !== null : held && selected === shownIndex;
   const block = blocks[selected];
+  // Both virtual windows keep the selected block. Wait for its number to mount
+  // in the new view (the list loads on demand), then consume the switch once.
+  const anchorHash = narrow && !busy && !repeating && block?.hash;
+  const switched = useRef(null);
+  const switchView = view => {
+    switched.current = anchorHash;
+    setBlockMoment(null);
+    setChainView(view);
+    storeChainView(view);
+  };
+  const numberRef = useCallback(node => {
+    if (!node || !switched.current) return;
+    const same = switched.current === anchorHash;
+    switched.current = null;
+    const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!same || reduced()) return;
+    const mark = () => node.animate?.([{ color: 'var(--blue)', scale: '1.15', boxShadow: '0 0 0 2px var(--blue-line)' }, {}], 360);
+    if (!globalThis.IntersectionObserver) { mark(); return; }
+    // A held block can be hundreds of rows below the fold. Leave scrolling
+    // to the reader and mark it only when its number actually comes into view.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (!reduced()) mark();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [anchorHash]);
   const selectedView = views[selected];
   const selectedBlock = block ? {
     index: selected, hash: block.hash, previousHash: block.previousHash, txRoot: block.txRoot, anchor: selectedView?.anchor ?? null, nonce: block.nonce, bits: block.bits, difficulty: block.difficulty,
@@ -403,11 +430,11 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
-        <Suspense fallback={<p role="status">{t('Loading blocks…')}</p>}><ChainTimeline evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <Suspense fallback={<p role="status">{t('Loading blocks…')}</p>}><ChainTimeline numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={bandTools} /></Suspense>
       ) : (
-        <ChainBand evidence={!inInspector && evidence} checks={checks} title={title} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <ChainBand numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} title={title} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           keyFigures={keyFigures} events={fresh ? {} : events} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} compact={compact}
           viewSwitch={bandTools} />

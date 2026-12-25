@@ -5,18 +5,17 @@ import './ForkPicture.css';
 
 const BRANCHES = ['original', 'alternative'];
 
-function Track({ blocks, name, initial }) {
+function Track({ blocks, name, arrivals }) {
   return <div className="fork-picture-track">
-    {blocks.map(block => <div key={block.hash} className={block.number > initial ? 'lab-arrival' : undefined}>
+    {blocks.map(block => <div key={block.hash} data-arrival={arrivals?.get(block.hash)}>
       <LabBlock block={block} context={name} />
     </div>)}
     {!blocks.length && <span className="fork-picture-slot" />}
   </div>;
 }
 
-// Two histories from one ancestor. `names` label the branches, `initial` is the last block
-// number of each branch that was there from the start, and `columns` reserves room for blocks to come.
-export function ForkPicture({ branches, shared, check, names, initial, columns = 0, label = t('Fork picture') }) {
+// Two histories from one ancestor. `names` label the branches, `columns` reserves room for blocks to come.
+export function ForkPicture({ branches, shared, check, names, arrivals, columns = 0, label = t('Fork picture') }) {
   const view = useRef(null);
   const tails = BRANCHES.map(id => branches[id].slice(shared.length));
   const longest = Math.max(1, ...tails.map(tail => tail.length));
@@ -38,7 +37,7 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
     <div className="fork-picture-paths" style={{ '--cols': count, '--shared': shared.length || 1 }} role="group" aria-label={`${ancestry} ${summary}${check.tied ? t(' Work is tied.') : ''}`}>
       <div className="fork-picture-branch is-shared">
         <div className="fork-picture-label">{shared.length ? t('Shared ancestor') : t('Shared start')}</div>
-        {shared.length ? <Track blocks={shared} name={t('Shared ancestor')} initial={shared.length} />
+        {shared.length ? <Track blocks={shared} name={t('Shared ancestor')} />
           : <div className="fork-picture-track"><span className="fork-picture-root">{t('start')}</span></div>}
       </div>
       {BRANCHES.map((id, index) => {
@@ -48,7 +47,7 @@ export function ForkPicture({ branches, shared, check, names, initial, columns =
             {selected && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M1 7l4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2" /></svg>}
             {names[index]}<span className="fork-picture-units"> · {workLabel(id, index)}</span>
           </span></div>
-          <Track blocks={tails[index]} name={names[index]} initial={initial[index]} />
+          <Track blocks={tails[index]} name={names[index]} arrivals={arrivals} />
         </div>;
       })}
     </div>
