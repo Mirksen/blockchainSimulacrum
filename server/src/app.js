@@ -22,7 +22,9 @@ export const MINER_ROUNDS = 200;
 export const HISTORY_ROUNDS = 20;
 // Keeps the database well inside its filesystem, whatever a script sends (ADR 0003).
 export const MAX_BLOCKS = 20_000;
-export const RATE_LIMITS = Object.freeze({ challenge: 30, share: 120, history: 30 });
+// `miner` leaves room for a class behind one address. The leaderboard has no limit: it is
+// answered from memory until a row changes.
+export const RATE_LIMITS = Object.freeze({ challenge: 30, share: 120, history: 30, miner: 60 });
 const RATE_WINDOW_MS = 60 * 1000;
 const HEX_RE = /^[0-9a-f]+$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
@@ -387,18 +389,29 @@ export function createApp({
     send(res, 200, { accepted: true, hash, zeros, difficulty: proofScore(hash), round });
   }
 
+  // Ranking a full table takes over 100 ms and blocks every other request, so the answer is
+  // kept until the round or a row changes. total_changes() counts this connection's writes,
+  // data_version those of others (admin.js hides names from its own process).
+  const selectOwnWrites = db.prepare('SELECT total_changes() AS n');
+  const selectOtherWrites = db.prepare('PRAGMA data_version');
+  let board = { key: null, answer: null };
   function handleLeaderboard(res) {
     const round = tip.round();
     const from = tip.windowStart();
-    send(res, 200, {
-      genesisHash,
-      recent: round ? { from, to: round.height, rows: leaderboardRows(from) } : null,
-      allTime: leaderboardRows(null),
-    });
+    const key = [round?.height, from, selectOwnWrites.get().n, selectOtherWrites.get().data_version].join(' ');
+    if (board.key !== key) {
+      board = { key, answer: {
+        genesisHash,
+        recent: round ? { from, to: round.height, rows: leaderboardRows(from) } : null,
+        allTime: leaderboardRows(null),
+      } };
+    }
+    send(res, 200, board.answer);
   }
 
   // One name's rounds with its ranks. A hidden name answers exactly like an unknown one.
-  function handleMiner(url, res) {
+  function handleMiner(url, req, res) {
+    if (!takeToken('miner', clientKeyOf(req))) throw new HttpError(429, 'rate limited');
     const name = url.searchParams.get('name');
     if (typeof name !== 'string' || !NAME_RE.test(name)) throw new HttpError(400, 'invalid name', POOL_ERRORS.invalidName);
     if (hiddenNames.isHidden(name)) throw new HttpError(404, 'unknown name', POOL_ERRORS.unknownName);
@@ -475,7 +488,10 @@ export function createApp({
   }
 
   async function route(req, res) {
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    // Not `new URL(req.url, base)`: that reads a path starting with // as a host.
+    const target = `http://localhost${req.url ?? '/'}`;
+    if (!URL.canParse(target)) throw new HttpError(400, 'bad path');
+    const url = new URL(target);
     const { pathname } = url;
 
     if (pathname === '/api' || pathname.startsWith('/api/')) {
@@ -511,7 +527,7 @@ export function createApp({
       }
       if (pathname === '/api/miner') {
         if (req.method !== 'GET') throw new HttpError(405, 'method not allowed');
-        return handleMiner(url, res);
+        return handleMiner(url, req, res);
       }
       throw new HttpError(404, 'not found');
     }
