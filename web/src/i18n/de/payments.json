@@ -1,4 +1,6 @@
 {
+  "No coins yet. The first reward goes to a wallet when block #1 is mined.": "Noch keine Coins. Erst mit Block #1 erhält eine Wallet die erste Belohnung.",
+  "Go to mining": "Zum Mining",
   "Participant details": "Wallet-Details",
   "Miner · {n} blocks won": "Miner · Gefundene Blöcke: {n}",
   "Total received": "Insgesamt erhalten",

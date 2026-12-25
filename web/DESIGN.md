@@ -190,6 +190,8 @@ for fun: nothing is at stake", not "Back this miner".
   256 or 4,096 toy payments ("12 hashes instead of 4,096 transactions") and one
   transaction. With 4 or 16 transactions the whole tree is drawn and each leaf is
   a button; larger blocks show only the path and its siblings (`MerkleTree.jsx`).
+  On narrow stages with more than eight payments keep the wire endpoints in place
+  and wrap the same buttons into rows of eight below. Mark the selection in both.
   Below, the path runs level by level from the txid to the computed root, each
   sibling with its side, next to the header's full 64-character Merkle root. The
   pill says "Inclusion proven" or "Inclusion not proven" and the status line why.
@@ -247,6 +249,8 @@ decision, 2026-10-27):
   then both lists side by side with ten rows each and **Show all**, then the finished
   rounds. The visitor's own row is highlighted, and their all-time rank stands on the
   stage even when the row is folded away. The rules are a closed disclosure at the end (`PoolPanel.test.jsx`, `pool.acceptance.mjs`).
+  On phones offer shortcuts to the available tables and rules. Move focus as well
+  as the viewport; open the rules before focusing their summary.
 - **Miner profile** (2026-11-03): a name on the board opens that miner's
   profile inside the Leaderboard tab at `#/pool/<name>`, a shareable link
   ("Copy link"); browser back and a "Leaderboard" link return to the lists.
@@ -307,11 +311,15 @@ decision, 2026-10-27):
   hover or focus previews the attempts without moving a key. A challenge suspends the pace
   control until Auto resumes the adjustment. Step by step shows the row only while a
   challenge is active (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
+  The halving interval accepts whole numbers from 2 to 100. Keep partial input until
+  Enter or blur; Escape discards the draft. Only future rewards change.
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
   opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
   privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
   (Mirko, 2026-11-04: OK is the suggested answer, opting out stays one click and
-  needs no extra menu). On Panorama it is one slim row, at most 56 px from 1366 px on, so it does not
+  needs no extra menu). In More, opening usage sharing brings the checkbox into
+  view directly below its summary, before the details and privacy link.
+  On Panorama the notice is one slim row, at most 56 px from 1366 px on, so it does not
   push the main action out of view; the details are in the policy (`UsageConsent.css`,
   `scripts/viewports.acceptance.mjs`). Both answers are saved and the notice does not return. It is nonmodal. On desktop, if it covers an outside keyboard target, it switches to the opposite
   vertical edge, below the header; focus and page position stay put. Its height is
@@ -676,7 +684,10 @@ decision, 2026-10-27):
   say "being mined into #7". During re-mining, Next block counts the historical block's
   payments and the mempool remains pending. A transfer without room steps back (secondary text) and names why with an amber
   dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
-  mining, only the rows that fit read "being mined into #N". The form offers a **Fee rate** (1 sat/B
+  mining, only the rows that fit read "being mined into #N". Before the first reward,
+  explain the empty wallets above the form and disable submission. Go to mining
+  focuses the action without starting it or clearing the draft.
+  The form offers a **Fee rate** (1 sat/B
   low, 5 normal as default, 20 high) and its preview names the size and rate. A row opens its
   transaction details; **"+ Transaction" (New transaction) sits in the card header** as a tinted button
   with the same glow as Mine block, with the Auto-transact Repeat toggle joined to its right.
@@ -856,6 +867,8 @@ pages") as the filled action.
   (`BasicsCourse.jsx`, `Basics.css`, checked in `scripts/basics.acceptance.mjs`).
 - **Every scene opens with a picture.** The example text is already filled in, so the
   stage shows a fingerprint before the first press (`BasicsCourse.test.jsx`).
+  In the fingerprint and guessing scenes put the single editable example and
+  action before the result, in both reading and keyboard order.
 - An explicit navigation action selects the scene. The result remains on screen
   when a mission completes. **Show me** opens the active scene and focuses its
   control after the scene loads. Step labels occupy space alongside the ring.
@@ -925,6 +938,10 @@ fingerprint". Text and
 proof remain only in the mounted experiment; neither goes to analytics or the board.
 Reset clears them, and leaving stops a search. Block-header mining remains a
 separate experiment, with the Bitcoin-format double hash explicitly explained.
+On phones pair its block with the message and give the nonce row the full width.
+Let narrow fork scenario labels wrap onto separate rows. In free play, offer a
+shortcut to prediction or signing when the task starts below the phone screen.
+Move focus without picking an answer or signing (`StageJump.jsx`).
 Free play may open it directly. Previously completed missions remain completed.
 
 ### Prove a workbench transaction
@@ -948,6 +965,10 @@ No transaction bytes or proof inputs are stored or sent by this experiment.
 ## Decision labs
 
 The starting question and the overflow menu link to independent, shareable experiments (`StartChoice.jsx`, `TopBar.jsx`). Keep these links quieter than the selected entry path. The experiments, four-prediction challenge and teacher view are available in English and German; the simulator remains in English. A language link opens the same question from the beginning. Keep the two versions' option order identical.
+
+In the four-prediction challenge only, label the choices A and B in answer-code
+order. The classroom accepts spaces and lowercase, never truncates an invalid
+code, and counts a pair only on submit (`scripts/lessons.acceptance.mjs`).
 
 `src/lessons/` uses the common tokens and lab buttons, reads Panorama’s saved `proofofwork-light` choice (`1` light, `0` dark) without writing storage, and puts the prediction before the result. Follow the system only when the choice is missing, invalid or inaccessible. Keep the script-free privacy page in the current theme via a local `#light` or `#dark` fragment; a direct link without one follows the system. Outside the simulator shell, use visible instructions and native disclosures rather than requiring hover or explain mode. In `NetworkLab.jsx` keep each computer's chain and waiting list together, with its local tip highlighted. Show all three side by side or stack them on a phone. Keep a step caption next to the controls; video is optional and never autoplays. Classroom answers stay behind a disclosure. Keyboard, layouts, route parity and axe: `scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
 
@@ -1203,7 +1224,11 @@ looking.
 play the welcome pairs “Who will mine the next block?” and a full-width name
 field with the last sealed block, its display and a sample of its stored hash.
 Use a two-column spread up to 1100 px, with the block below the headline on
-phones. Close dismisses the welcome without mining. Starting point stays in the
+phones. The name label says it is public. Close and Explore first both dismiss
+without mining. In the separate name dialog only Done changes the active name;
+Escape and Close discard even a valid draft. In Explain mode the name, network
+and target give hints instead of opening their controls. Keep the target and
+Done clear of the bubble (`scripts/panorama.acceptance.mjs`). Starting point stays in the
 menu, not on the welcome (`AppStart.test.jsx`). The welcome ends its toolbar with
 language, theme and close. Panorama keeps the name in an accent pill, followed by
 settings, restart, sound, theme, language and more, with Explain on touch screens

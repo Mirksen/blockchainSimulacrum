@@ -27,9 +27,9 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
       <div className="welcome-kicker">Proof of work &emsp;/&emsp; {t('Interactive lab')}</div>
       <h2>{t('Who will mine')}<br /> <em>{t('the next block?')}</em></h2>
       <p className="welcome-story">{onMine ? <>
-        {index ? t('{minerName} mined block #{index}.', { minerName, index }) : t('This chain has only its first block so far, called Genesis.')}{' '}
+        {index > 0 && <>{t('{minerName} mined block #{index}.', { minerName, index })}{' '}</>}
         {payments > 0 && <>{payments === 1 ? t('1 payment is ready.') : t('{payments} payments are ready.', { payments })}{' '}</>}
-        {t('Miners race to find a block fingerprint (hash) that starts with at least {zeros}. The winner earns virtual coins. Follow each spark to a wallet.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
+        {t('Miners look for a hash starting with at least {zeros}. The winner earns virtual coins.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
         {settings.autoMine ? t('Mining continues until you pause.') : t('Mine one block at a time.')}
       </> : t('The chain must be valid before you mine the next block. The seal shows the stored hash.')}</p>
       <MinerName identity={identity} rows={boardRows} welcome />
@@ -37,6 +37,7 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
         {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose(); onMine(); }}>
           <span aria-hidden="true">▶</span> {t('Mine block #{p0}', { p0: index + 1 })}
         </button>}
+        <button type="button" className="welcome-explore" onClick={onClose}>{t('Explore first')}</button>
       </div>
       <div className="welcome-options">
         <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>

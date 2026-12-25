@@ -167,6 +167,12 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
   const [openRow, setOpenRow] = useState(null);
   const [retry, setRetry] = useState(0);
   const record = useRef(null);
+  const rules = useRef(null);
+  function jump(id) {
+    const heading = document.getElementById(id);
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start' });
+  }
   const run = useRef(null);
   const nameValid = isValidPoolName(name);
   const showNameError = !nameValid && (triedJoin || name !== '');
@@ -374,6 +380,14 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
     <div className="stage">
       <StageHead id="pool-panel-title" title={t('Leaderboard')}
         lead={t('The smallest hash takes first place. Small hashes are rare, so they take many tries or luck. These are simulator blocks, not Bitcoin blocks, and earn no bitcoin.')} />
+      <nav className="pool-shortcuts" aria-label={t('Leaderboard sections')}>
+        {ready && <>
+          <button type="button" onClick={() => jump('pool-panel-round-title')}>{t('Last {n}', { n: ROUND_WINDOW })}</button>
+          <button type="button" onClick={() => jump('pool-panel-board-title')}>{t('All time')}</button>
+        </>}
+        <button type="button" className="pool-jump-rounds" onClick={() => jump('finished-rounds-title')}>{t('Rounds')}</button>
+        <button type="button" onClick={() => { rules.current.open = true; jump('pool-rules-title'); }}>{t('Rules')}</button>
+      </nav>
       <div className="stage-body" ref={record} tabIndex={-1} aria-live="polite">
         <AllTimeRecord board={board} onOpenProfile={onOpenProfile} joined={joined} onRetry={() => {
           setBoard(current => ({ ...current, state: 'retrying' }));
@@ -390,7 +404,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
 
     <div className="stage-cards pool-panel-boards">
       <section className="stage-card pool-panel-board" aria-labelledby="pool-panel-round-title">
-        <h3 id="pool-panel-round-title"><span {...term('pool.recent')}>{t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW })}</span>{recent ? <> {t('· #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
+        <h3 id="pool-panel-round-title" tabIndex={-1}><span {...term('pool.recent')}>{t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW })}</span>{recent ? <> {t('· #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
           {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>
         {board.state === 'loading' && <p>{t('Loading the leaderboard…')}</p>}
         {board.state === 'unavailable' && <p className="pool-panel-board-note">{unavailable}</p>}
@@ -401,7 +415,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
       </section>
 
       <section className="stage-card pool-panel-board" aria-labelledby="pool-panel-board-title">
-        <h3 id="pool-panel-board-title"><span {...term('pool.all-time')}>{t('All time · top 20')}</span></h3>
+        <h3 id="pool-panel-board-title" tabIndex={-1}><span {...term('pool.all-time')}>{t('All time · top 20')}</span></h3>
         {ready && board.allTime.length === 0 && <p>{t('No blocks yet.')}</p>}
         {ready && board.allTime.length > 0 &&
           <BoardTable id="pool-panel-board-title" rows={board.allTime} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
@@ -413,8 +427,8 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
       <RoundHistory refreshKey={refreshKey + stats.accepted} />
     </div>
 
-    <details className="stage-notes pool-panel-explainer">
-      <summary {...hint('pool.rules')}>{t('How the leaderboard counts')}</summary>
+    <details className="stage-notes pool-panel-explainer" ref={rules}>
+      <summary id="pool-rules-title" {...hint('pool.rules')}>{t('How the leaderboard counts')}</summary>
       <ul>
         <li>{t('Most leading zeros wins. With equal zeros, the smaller hash is ahead.')} {t('The number of blocks does not count.')}</li>
         <li>{t('Your name goes into the first transaction (coinbase) of every block you mine, with a fingerprint of {fields}. In Panorama, blocks of all simulated miners count for you, because your browser did the work.',

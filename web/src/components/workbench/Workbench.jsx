@@ -6,7 +6,6 @@ import { Activity, lazy, Suspense, useEffect, useId, useImperativeHandle, useMem
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
-import { MinerName } from './MinerName';
 import { WalletsCard } from './WalletsCard';
 import { MempoolCard } from './MempoolCard';
 import { buildBlockViews, checkFor, formatAmount } from './blockView';
@@ -37,6 +36,8 @@ function miningFailure(error) {
   }
 }
 
+// Panorama needs the editor only in Welcome, the name dialog or Step by step.
+const MinerName = lazy(() => import('./MinerName').then(module => ({ default: module.MinerName })));
 const ChainEvidence = lazy(() => import('./ChainEvidence'));
 const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module => ({ default: module.SelectedBlockCard })));
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
@@ -367,7 +368,7 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
       onKeyDown={event => { if (event.key === 'Escape') setDetailsOpen(false); }}>
       <ChevronIcon />{t('Details')}
     </button>}
-    <button className="wb-network" aria-haspopup="dialog" title={t('Explore a local network · pauses mining')} onClick={() => {
+    <button className="wb-network" aria-haspopup="dialog" {...hint('chain.network')} onClick={() => {
       if (busy || repeating) actions.pause();
       setNetwork('visible');
     }}>
@@ -421,7 +422,7 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest, explain: () => checks.open(repair.stuck ?? repair.next) } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
           backedMiner={backedMiner} onBack={actions.backMiner} coach={workbenchCoach} suggestion={suggestion}
           onCreateMiner={actions.createMiner} openMinerName={openMinerName} onShare={actions.setMinerShare} onOpenMiner={openMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
-          signature={!panorama && <MinerName identity={identity} rows={boardRows} locked={busy} />} />
+          signature={!panorama && <Suspense fallback={null}><MinerName identity={identity} rows={boardRows} locked={busy} /></Suspense>} />
       </div>
       <div className="wb-wallets" data-tour="wallets">
         <WalletsCard onReplay={panorama ? null : replay} trace={traceWallet} incoming={incoming} pulse={blockMoment?.hash}

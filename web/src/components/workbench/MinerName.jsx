@@ -54,16 +54,17 @@ function statusOf({ generated, valid, pool, entry }, rank, welcome) {
   return { text: t('Every block you mine now carries this name{place}.', { place }), done: true };
 }
 
-export function MinerName({ identity, rows, locked = false, welcome = false, description }) {
+export function MinerName({ identity, rows, locked = false, welcome = false, draft = false, description }) {
   const { name, signingName, fallback, generated, setName, valid } = identity;
-  const status = statusOf(identity, rankOf(rows, signingName), welcome);
+  const status = draft && valid ? { text: t('Select Done to use this name for future blocks.') }
+    : statusOf(identity, rankOf(rows, signingName), welcome);
   const problem = Boolean(status.problem);
   // Set on focus of a generated name: the invitation holds until the field is left.
   const [choosing, setChoosing] = useState(false);
   const inviting = generated || choosing;
   return (
     <div className={`miner-name${inviting ? ' is-generated' : ' is-chosen'}`}>
-      <label className="miner-name-label" htmlFor="miner-name-input">{inviting ? t('Enter your name') : t('Your name')}</label>
+      <label className="miner-name-label" htmlFor="miner-name-input">{welcome ? t('Public miner name') : inviting ? t('Enter your name') : t('Your name')}</label>
       <input id="miner-name-input" className="miner-name-input" value={name} maxLength={20} placeholder={t('Enter your name')}
         autoComplete="nickname" spellCheck={false} disabled={locked} {...hint('next.your-name', locked)}
         onChange={event => setName(event.target.value)}

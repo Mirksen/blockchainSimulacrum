@@ -200,7 +200,7 @@ export function HintLayer() {
     const width = bubble.offsetWidth;
     const height = bubble.offsetHeight;
     const viewW = document.documentElement.clientWidth || window.innerWidth;
-    const viewH = window.innerHeight;
+    const viewH = document.querySelector('.hint-help-banner')?.getBoundingClientRect().top || window.innerHeight;
     // Leave the byte counts below the header visible while explaining their sum.
     const preferAbove = shown.target.matches('.header-bytes-heading');
     const below = rect.top - GAP - height < EDGE || (!preferAbove && rect.bottom + GAP + height <= viewH - EDGE);

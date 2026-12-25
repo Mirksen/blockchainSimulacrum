@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { StageJump } from './StageJump';
 import { ForkPicture } from './ForkPicture';
 import { ResetButton, StageHead, StagePill } from './Stage';
 import { t } from '../i18n.js';
@@ -138,6 +139,7 @@ export function NodeViews({ link, onLessonEvent, coach = null }) {
         pill={<StagePill tone={agree ? 'ok' : 'warn'}>{agree ? t('Same tip') : t('Different tips')}</StagePill>}>
         {step > 0 && !complete && <ResetButton label={t('Reset node views')} {...hint('reset')} onClick={restart} />}
       </StageHead>
+      {question && !coach && <StageJump target={questionRef}>{t('Go to prediction')}</StageJump>}
       <div className="stage-body node-views-nodes">
         <NodeCard number={1} step={step} id={`${id}-node-1`} />
         <NodeCard number={2} step={step} id={`${id}-node-2`} />

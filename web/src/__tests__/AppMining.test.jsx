@@ -456,10 +456,16 @@ describe('mining feedback', () => {
     });
   }
 
+  function setShortInterval() {
+    const field = screen.getByRole('spinbutton', { name: 'Halving interval' });
+    fireEvent.change(field, { target: { value: '4' } });
+    fireEvent.blur(field);
+  }
+
   it('puts the halving explanation after the cards, retains it after motion, and dismisses it', async () => {
     render(<App />);
     await openSettings();
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Halving interval' }), { target: { value: '4' } });
+    setShortInterval();
     fireEvent.click(screen.getByRole('button', { name: 'Done', exact: true }));
     await completeDemo();
     await mineOnce(); await mineOnce(); await mineOnce();
@@ -482,7 +488,7 @@ describe('mining feedback', () => {
   it('keeps a hovered explanation through newer blocks, then expires the remaining time', async () => {
     render(<App />);
     await openSettings();
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Halving interval' }), { target: { value: '4' } });
+    setShortInterval();
     fireEvent.click(screen.getByRole('button', { name: 'Done', exact: true }));
     await completeDemo();
     await mineOnce(); await mineOnce(); await mineOnce();

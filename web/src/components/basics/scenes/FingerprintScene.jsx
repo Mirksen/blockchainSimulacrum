@@ -35,6 +35,21 @@ export function FingerprintScene({ head, coach, onEvent, done, guided = Boolean(
   return <>
     <div className="stage">
       {head(first && hash && changed && <StagePill tone={same ? 'ok' : 'quiet'}>{same ? t('Same fingerprint') : t('Different fingerprint')}</StagePill>)}
+      <section className="stage-card basics-entry">
+        <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
+        <CoachMark target="basics.text" coach={coach ?? pointAt('basics.text', !done && first)}>
+          <textarea id={inputId} className="stage-input" rows={1} maxLength={1000} value={text} placeholder={t('Type anything')}
+            {...hint('basics.text')} onChange={event => edit(event.target.value)} />
+        </CoachMark>
+        {!first && <span className="hint-wrap" {...hint('basics.pin')}>
+          <button type="button" className={done ? 'btn btn-default' : 'btn btn-emphasized'} disabled={!text} onClick={() => {
+            setChanged(false);
+            setExample({ text, hash, guided });
+            onEvent?.({ type: 'fingerprint_made', hash, baseline: true });
+            document.getElementById(inputId)?.focus();
+          }}>{t('Use this text')}</button>
+        </span>}
+      </section>
       <div className="stage-body">
         <div className="basics-readout" data-pair={Boolean(first)}>
           {first && <>
@@ -55,23 +70,6 @@ export function FingerprintScene({ head, coach, onEvent, done, guided = Boolean(
           : first ? t('Now change the text and watch the fingerprint.')
           : ''}
       </p>
-    </div>
-    <div className="stage-cards">
-      <section className="stage-card basics-entry">
-        <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
-        <CoachMark target="basics.text" coach={coach ?? pointAt('basics.text', !done && first)}>
-          <textarea id={inputId} className="stage-input" rows={1} maxLength={1000} value={text} placeholder={t('Type anything')}
-            {...hint('basics.text')} onChange={event => edit(event.target.value)} />
-        </CoachMark>
-        {!first && <span className="hint-wrap" {...hint('basics.pin')}>
-          <button type="button" className={done ? 'btn btn-default' : 'btn btn-emphasized'} disabled={!text} onClick={() => {
-            setChanged(false);
-            setExample({ text, hash, guided });
-            onEvent?.({ type: 'fingerprint_made', hash, baseline: true });
-            document.getElementById(inputId)?.focus();
-          }}>{t('Use this text')}</button>
-        </span>}
-      </section>
     </div>
   </>;
 }

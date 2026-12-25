@@ -10,11 +10,11 @@ import { Workbench } from './Workbench';
 import { BlockInspector } from './BlockInspector';
 import { PencilIcon } from './blockParts';
 import { PanelBlock } from './PanelBlock';
-import { MinerName } from './MinerName';
 import { MempoolCard } from './MempoolCard';
 import { sparks, slide } from './panoramaMotion';
 import './Panorama.css';
 
+const NameDialog = lazy(() => import('./NameDialog'));
 const Welcome = lazy(() => import('./Welcome'));
 
 function Inspector({ block, onClose, children }) {
@@ -126,7 +126,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
   const dismiss = () => onWelcomeClose(skip);
   const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}><PencilIcon /></span></button></h2>;
   const controls = <div className="pan-tools">
-    <button className="pan-identity" onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
+    <button className="pan-identity" {...hint('next.your-name')} onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
     <div className="pan-actions">
       <button type="button" className="round-button" aria-label={t('Settings')} {...hint('menu.settings')} onClick={onSettings}>
         <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="currentColor" aria-hidden="true">
@@ -160,14 +160,6 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
         </Suspense>
       </div>
     </Modal>}
-    {editingName && <Modal label={t('Name on the leaderboard')} onClose={close}>
-      <div className="pan-dialog">
-        <CloseButton className="pan-x" aria-label={t('Close')} onClick={close} />
-        <h2>{t('Name on the leaderboard')}</h2>
-        <p id="name-public">{t('Your name is public, not a login. Anyone using the same name shares your rank.')}</p>
-        <MinerName identity={identity} rows={boardRows} locked={busy} description="name-public" />
-        <div className="pan-buttons"><button disabled={!identity.valid} onClick={close}>{t('Done')}</button></div>
-      </div>
-    </Modal>}
+    {editingName && <Suspense fallback={null}><NameDialog identity={identity} rows={boardRows} busy={busy} close={close} /></Suspense>}
   </>;
 }

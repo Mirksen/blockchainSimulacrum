@@ -75,7 +75,7 @@ describe('Panorama home', () => {
     expect(main().getAttribute('aria-label')).toBe('Panorama');
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
     expect(await within(welcome).findByRole('heading', { name: 'Who will mine the next block?' }, LOAD)).toBeTruthy();
-    expect(within(welcome).getByRole('textbox', { name: 'Enter your name' })).toBeTruthy();
+    expect(within(welcome).getByRole('textbox', { name: 'Public miner name' })).toBeTruthy();
     expect(within(welcome).getByText(/verified work appear on the public leaderboard/)).toBeTruthy();
     expect(startQuestion()).toBeNull();
     expect(localStorage.getItem(START_KEY)).toBeNull();

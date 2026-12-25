@@ -19,7 +19,8 @@ export function MerkleTree({ levels, index, path, result, full, onChoose, descri
   const x = node => (node.column + .5) * node.span;
   const y = level => top - level + .5;
 
-  return <div className="merkle-tree" data-full={full} style={{ '--slots': slots, '--levels': levels.length }}>
+  const dense = full && slots > 8;
+  return <div className="merkle-tree" data-full={full} data-dense={dense} style={{ '--slots': slots, '--levels': levels.length }}>
     <svg className="merkle-tree-wires" viewBox={`0 0 ${slots} ${levels.length}`} preserveAspectRatio="none" aria-hidden="true">
       {rows.slice(0, -1).flatMap(({ level, own, nodes }) => nodes.map(node => {
         const parentRow = rows[level + 1];
@@ -30,10 +31,16 @@ export function MerkleTree({ levels, index, path, result, full, onChoose, descri
     </svg>
     {rows.toReversed().map(({ level, own, sibling, nodes }) => <div key={level} className="merkle-tree-level" role={full && level === 0 ? 'group' : undefined}
       aria-label={full && level === 0 ? t('Transactions in the block') : undefined} aria-hidden={full && level === 0 ? undefined : true}>
+      {dense && level === 0 && <>
+        <div className="merkle-endpoints" aria-hidden="true">
+          {nodes.map(({ position }) => <i key={position} data-selected={position === own} />)}
+        </div>
+        <strong className="merkle-pick-label">{t('Choose payment')}</strong>
+      </>}
       {nodes.map(({ position, column, span }) => {
         const role = position === own ? 'path' : position === sibling ? 'sibling' : 'rest';
         const hash = role === 'path' ? result.steps[level].hash : role === 'sibling' ? path[level].hash : levels[level][position];
-        const props = { className: 'merkle-tree-node', 'data-role': role, 'data-broken': role === 'path' ? broken(level) : role === 'sibling' && hash !== levels[level][position], style: { gridColumn: `${column * span + 1} / span ${span}` } };
+        const props = { className: 'merkle-tree-node', 'data-role': role, 'data-broken': role === 'path' ? broken(level) : role === 'sibling' && hash !== levels[level][position], style: { '--column': `${column * span + 1} / span ${span}` } };
         const text = level === 0 ? <b>{position}</b> : <span>{hash ? shortHash(hash, 4) : '?'}</span>;
         return full && level === 0
           ? <button key={position} type="button" {...props} aria-pressed={position === index} aria-label={describe(position)} {...hint('lab.merkle.tx', position)} onClick={() => onChoose(position)}>{text}</button>

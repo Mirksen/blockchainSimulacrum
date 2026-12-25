@@ -27,7 +27,7 @@ export function Challenge({ lang }) {
     {lesson ? <section key={topic}>
       <h2 tabIndex={-1} ref={node => { if (code) node?.focus(); }}>{code.length + 1} / {topics.length} · {lesson.name}</h2>
       <p>{lesson.intro}{lesson.hint && ` ${lesson.hint}`}</p><h3>{lesson.question}</h3>
-      <Prediction lesson={lesson} de={de} submit={i => setCode(code + 'AB'[i])} />
+      <Prediction lesson={lesson} de={de} letters="AB" submit={i => setCode(code + 'AB'[i])} />
     </section> : <section>
       <h2 tabIndex={-1} ref={node => { node?.focus(); }}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
       <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" aria-label={code.split('').join(' ')}>{code}</code></p>
@@ -63,12 +63,15 @@ export function Classroom({ lang }) {
       setRows([...rows, parsed]); setCode(''); event.currentTarget.elements.code.focus();
     }}>
       <label>{de ? 'Vier Buchstaben (A oder B)' : 'Four letters (A or B)'}
-        <input name="code" autoComplete="off" value={code} size={6} onChange={event => setCode(event.target.value.trim().toUpperCase())} />
+        <input name="code" autoComplete="off" value={code} size={6} onChange={event => setCode(event.target.value.replace(/\s/g, '').toUpperCase())} />
       </label>
       <button className="btn btn-emphasized" disabled={!parsed}>{de ? 'Gruppe zählen' : 'Add pair'}</button>
       <button className="btn" type="button" disabled={!rows.length} onClick={() => setRows(rows.slice(0, -1))}>{de ? 'Letzte entfernen' : 'Undo last'}</button>
     </form>
-    <p role="status">{code && !parsed ? (de ? 'Genau viermal A oder B eingeben.' : 'Enter exactly four As or Bs.') : `${de ? 'Gruppen' : 'Pairs'}: ${rows.length}`}</p>
+    <p role="status">{de ? 'Gruppen' : 'Pairs'}: {rows.length}
+      {parsed ? (de ? ' · Code vollständig' : ' · Code complete')
+        : code && (de ? ' · Genau viermal A oder B eingeben.' : ' · Enter exactly four As or Bs.')}
+    </p>
     {rows.length > 0 && <table><caption>{de ? 'Richtige Vorhersagen' : 'Correct predictions'}</caption>
       <tbody>{topics.map((topic, i) => <tr key={topic}>
         <th scope="row">{catalog[lang][topic].name}
