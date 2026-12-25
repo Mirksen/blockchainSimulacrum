@@ -161,6 +161,24 @@ describe('leaderboard query matches a plain JavaScript board', () => {
     });
   });
 
+  test('a refresh checks visibility per name, even across many rounds', async () => {
+    const board = await startServer({ tip: fakeTip({ current: ROUNDS[0], window: ROUNDS.length }) });
+    try {
+      for (const round of ROUNDS.slice(1)) board.tip.advance(round);
+      const samples = ROUNDS.map(round => ({ ...rows[0], round, proofs: 2 }));
+      seedRows(board, samples);
+      let folds = 0;
+      board.db.function('fold_name', { deterministic: true }, name => { folds++; return foldName(name); });
+      const { body } = await getLeaderboard(board);
+      assert.equal(body.allTime[0].proofs, 20);
+      assert.deepEqual(body.recent.rows, body.allTime);
+      assert.ok(folds <= 2, 'one visibility check per list for a single name');
+    } finally {
+      await board.close();
+      board.db.close();
+    }
+  });
+
   test('/api/leaderboard without a known round answers the all-time model board only', async () => {
     const { status, body } = await getLeaderboard(idle);
     assert.equal(status, 200);
