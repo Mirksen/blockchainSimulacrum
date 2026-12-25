@@ -476,8 +476,8 @@ function App() {
       {restarting && <RestartDialog onClose={() => setRestarting(false)} onRestart={() => {
         actions.reset();
         if (atDesk && !stepByStep) {
-          actions.setAutoMine(true);
-          actions.setAutoTransact(true);
+          actions.setAutoMine(true, { source: 'auto' });
+          actions.setAutoTransact(true, { source: 'auto' });
         }
         setRestarting(false);
       }} />}
