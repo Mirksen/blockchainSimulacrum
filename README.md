@@ -109,6 +109,7 @@ The transport uses the [PostHog Capture API](https://posthog.com/docs/api/captur
 | Events | Operation data |
 | --- | --- |
 | `app_opened`, `view_opened`, `start_chosen` | App start, fixed view key or starting point (`new`, `hash`, `play`, `resume`, `question`). Questions include a fixed view and lesson ID. |
+| `welcome_closed` | How the visitor left the welcome dialog: `mine` for its **Mine block** button, `close` for every other way. |
 | `lesson_link_opened`, `lesson_link_copied` | Document loads at a recognized lesson (including reloads) and successful link copies. No URLs or clipboard contents. |
 | `practice_started`, `practice_completed` | First successful step and success in a free Basics scene using the same rules as guidance. Free practice never changes stored mission progress. |
 | `mission_started`, `mission_step_completed`, `mission_skipped`, `mission_completed` | Fixed mission and step keys or the choice that automatically skipped a mission (`reason=route`). A single choice may bypass multiple missions. These are not exits. A start is counted when guidance becomes visible or progress advances. In Basics the matching scene must be open for visible guidance. Count the first completed step per visit and mission separately to measure participation. Saved history creates no completion events. |
@@ -116,8 +117,8 @@ The transport uses the [PostHog Capture API](https://posthog.com/docs/api/captur
 | `experiment_opened`, `experiment_action` | Fixed lab/view, action and selected aggregate results such as number of attempts, confirmations or correctness. Guided and free play both count. Text hashing counts the first manual proof per reset and automatic search outcomes. Signature checks count signing and validity changes. Merkle checks count selections and changes in validity during edits. The shipping comparison sends only the fixed action and view/experiment IDs. |
 | `demo_started`, `demo_completed`, `demo_failed`, `demo_cancelled` | Difficulty, resulting block count or fixed failure reason |
 | `mining_*`, `remine_*` | Start, completion, cancellation or failure. Mode (manual, auto, demo or remine), block height, slow-motion flag, elapsed time, attempts, counts and a fixed reason where applicable. Pair a start and its result by visit ID and `operation_id`. A refusal before a search can have a failure event without a start or operation ID. |
-| `transaction_created`, `transaction_rejected` | Source, counts or fixed reason. Automatic refills use `auto`. Historical refills used `random`. |
-| `difficulty_changed`, `settings_changed` | Difficulty or setting key and typed value |
+| `transaction_created`, `transaction_rejected` | Source, counts or fixed reason. Automatic refills use `auto`. Historical refills used `random`. Rejections count manual attempts only; before 2026-12-25 they included automatic refills without funds. |
+| `difficulty_changed`, `settings_changed` | Difficulty or setting key and typed value. Only the visitor's own changes count; before 2026-12-25 Panorama switching on Auto-mine and Auto-transact counted too. |
 | `tamper_applied`, `tamper_undone`, `chain_reset` | Block height, restored edit count or previous block count |
 | `leaderboard_request_failed`, `leaderboard_proof_accepted` | Fixed operation, error category and status on failure. Cancellations are excluded. |
 | `$exception` | Fixed source, browser error type, generic message and positions in observed production JS assets. The publicly served JS files reference their Vite source maps. |

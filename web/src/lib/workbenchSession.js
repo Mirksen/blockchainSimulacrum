@@ -545,10 +545,8 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       count++;
     }
     if (count) void telemetry.track('transaction_created', { source: 'auto', count, pending_count: chain.memPool.length });
-    else {
-      void telemetry.track('transaction_rejected', { source: 'auto', reason: 'insufficient_funds' });
-      state.dry = { chain, height: chain.blockArray.length };
-    }
+    // Nobody asked for this transfer, so an empty refill is not a rejected transaction.
+    else state.dry = { chain, height: chain.blockArray.length };
     changed({}, [{ type: 'transaction-created', source: 'random', count }]);
   }
 
@@ -594,16 +592,17 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     },
     // The toggle neither starts nor stops a search: off lets the current block finish,
     // on lets a running block continue into the next one.
-    setAutoMine(on) {
+    // Only a visitor's own switch counts as a changed setting; the app passes source 'auto'.
+    setAutoMine(on, { source = 'manual' } = {}) {
       const enabled = Boolean(on);
-      if (state.autoMine !== enabled) void telemetry.track('settings_changed', { setting: 'auto_mine', value: enabled });
+      if (source === 'manual' && state.autoMine !== enabled) void telemetry.track('settings_changed', { setting: 'auto_mine', value: enabled });
       state.autoMine = enabled;
       if (!state.autoMine && !busy()) state.running = false;
       return done({});
     },
-    setAutoTransact(on) {
+    setAutoTransact(on, { source = 'manual' } = {}) {
       const enabled = Boolean(on);
-      if (state.autoTransact !== enabled) void telemetry.track('settings_changed', { setting: 'auto_transact', value: enabled });
+      if (source === 'manual' && state.autoTransact !== enabled) void telemetry.track('settings_changed', { setting: 'auto_transact', value: enabled });
       state.autoTransact = enabled;
       if (state.autoTransact) state.dry = null;
       return done({});

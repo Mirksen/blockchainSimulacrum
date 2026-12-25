@@ -106,6 +106,29 @@ describe('Panorama home', () => {
   });
 });
 
+describe('Welcome dialog counts', () => {
+  const openWelcome = async () => {
+    render(<App />);
+    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    return { welcome, mine: await within(welcome).findByRole('button', { name: 'Mine block #1' }, LOAD) };
+  };
+  it('reports a click on Mine block once, and no setting the app switched itself', async () => {
+    const { mine } = await openWelcome();
+    expect(counted('welcome_closed')).toEqual([]);
+    fireEvent.click(mine);
+    expect(screen.queryByRole('dialog', { name: 'Welcome to Panorama' })).toBeNull();
+    expect(counted('welcome_closed')).toEqual([{ choice: 'mine' }]);
+    expect(counted('settings_changed')).toEqual([]);
+  });
+  it.each([['Close', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }))],
+    ['Escape', welcome => fireEvent(welcome, new Event('cancel', { cancelable: true }))]])('reports %s as closed', async (_, leave) => {
+    const { welcome } = await openWelcome();
+    leave(welcome);
+    expect(counted('welcome_closed')).toEqual([{ choice: 'close' }]);
+    expect(counted('settings_changed')).toEqual([]);
+  });
+});
+
 describe('Starting point link', () => {
   beforeEach(() => history.replaceState(null, '', '/#/start'));
   it('asks where to start, without rewriting the address, the ticker or a stored answer', async () => {
