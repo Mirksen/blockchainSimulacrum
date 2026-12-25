@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { bitsOfZeros, targetOf } from '../../../../shared/bitcoin-block.mjs';
 import { locale, t } from '../../i18n.js';
+import { hint } from '../../lib/hints';
+import { useHelpMode } from '../../lib/hints/helpMode';
 import { workOf } from '../../lib/miningTarget';
 import './TargetInspector.css';
 
@@ -8,6 +10,7 @@ import './TargetInspector.css';
 export function TargetInspector({ nextBlock }) {
   const { bits, difficulty } = nextBlock;
   const id = useId();
+  const explaining = useHelpMode();
   const root = useRef(null);
   const trigger = useRef(null);
   const panel = useRef(null);
@@ -62,7 +65,7 @@ export function TargetInspector({ nextBlock }) {
   const explain = () => setView(current => current || 'hint');
   return <div className="pan-target" ref={root}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
-    <button type="button" className="pan-target-trigger" ref={trigger} aria-describedby={view ? id : undefined}
+    <button type="button" className="pan-target-trigger" ref={trigger} {...explaining && hint('next.target')} aria-describedby={view ? id : undefined}
       onMouseEnter={explain} onFocus={explain} onClick={() => setView('open')}
       onMouseLeave={() => { if (view === 'hint' && document.activeElement !== trigger.current) close(); }}>
       {t('Target')} <b>{zeros}</b>{digits}

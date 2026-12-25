@@ -122,11 +122,14 @@
 .basics-ledger h4 { margin: 0; color: var(--text-2); font: 600 14px/1.4 var(--ui); }
 .basics-ledger ol { margin: 4px 0 0; padding: 0; list-style-position: inside; font: 600 15px/1.5 var(--mono); }
 @container copy (max-width: 560px) {
-  .basics-person { grid-template-columns: auto auto; justify-content: center; padding: 10px 6px; gap: 4px 8px; }
+  .basics-people { --branch: 42px; row-gap: 8px; }
+  .basics-person { grid-template-columns: auto auto; justify-content: center; padding: 6px 4px; gap: 3px 6px; }
+  .basics-transfer { height: calc(50% + 5px); }
   .basics-person .basics-person-avatar { width: 26px; height: 26px; }
-  .basics-person-items { min-height: 66px; text-align: center; }
-  .basics-chips { justify-content: center; gap: 8px; }
-  .basics-chip { flex-direction: column; gap: 0; }
+  .basics-person-items { min-height: 44px; text-align: center; }
+  .basics-chips { justify-content: center; gap: 6px; }
+  .basics-chip { flex-direction: column; gap: 0; white-space: nowrap; font-size: 14px; }
+  .basics-chip svg { width: 32px; height: 32px; }
 }
 
 /* ---------- 2 fingerprint ---------- */
@@ -263,7 +266,12 @@
   .basics-writer-rolls { grid-area: 4 / 2; text-align: left; }
 }
 @container stage-view (max-width: 700px) {
+  .basics-copy.stage-body { padding-block: 6px; }
+  .basics-copy + .stage-say { margin-top: 0; }
+  .stage:has(.basics-copy) + .stage-cards .stage-card { padding: 10px 12px; gap: 8px; }
   .basics-entry { grid-template-columns: minmax(0, 1fr); }
+  .stage .basics-entry { margin-top: 12px; gap: 6px; background: none; border: 0; padding: 0; }
+  .basics-entry .stage-input { font-size: 18px; padding: 10px 12px; }
   .basics-entry :is(.hint-wrap, .btn) { width: 100%; }
   .basics-compare { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
   .basics-compare > :is(.stage-field, .basics-hash), .basics-compare .basics-hash:nth-last-child(1) { grid-column: 1 / -1; }

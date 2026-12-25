@@ -18,8 +18,8 @@ export function RoundHistory({ refreshKey = 0 }) {
     }).catch(() => { if (!controller.signal.aborted) setLoaded({ state: 'unavailable', rounds: [] }); });
     return () => controller.abort();
   }, [refreshKey]);
-  return <section className="stage-card pool-panel-board pool-panel-rounds" aria-labelledby="finished-rounds-title">
-    <h3 id="finished-rounds-title"><span {...term('pool.finished-rounds')}>{t('Finished rounds')}</span></h3>
+  return <section className="stage-card pool-panel-board pool-panel-rounds" data-state={loaded.state} aria-labelledby="finished-rounds-title">
+    <h3 id="finished-rounds-title" tabIndex={-1}><span {...term('pool.finished-rounds')}>{t('Finished rounds')}</span></h3>
     <p>{t('Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.', { p0: ROUND_WINDOW })}</p>
     {loaded.state === 'loading' && <p>{t('Loading finished rounds…')}</p>}
     {loaded.state === 'unavailable' && <p>{t('Round history is unavailable right now.')}</p>}

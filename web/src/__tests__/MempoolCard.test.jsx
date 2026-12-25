@@ -71,6 +71,27 @@ describe('MempoolCard', () => {
     expect(card().querySelectorAll('.mempool-card-tx.is-mining')).toHaveLength(0);
   });
 
+  it('keeps the first payment draft but cannot submit before the first reward', () => {
+    const onCreateTransaction = vi.fn();
+    const props = { participants: ['Alice', 'Bob'], onCreateTransaction, onPreviewTransaction: vi.fn() };
+    const { rerender } = render(<MempoolCard {...props} nextIndex={1} />);
+    fireEvent.click(newTx());
+    const form = screen.getByRole('form');
+    expect(within(form).getByRole('button', { name: 'Go to mining' })).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText('From'), { target: { value: 'Alice' } });
+    fireEvent.change(within(form).getByLabelText('To'), { target: { value: 'Bob' } });
+    fireEvent.change(within(form).getByLabelText(/^Amount/), { target: { value: '1' } });
+    expect(form.querySelector('[type=submit]').disabled).toBe(true);
+    fireEvent.submit(form);
+    expect(onCreateTransaction).not.toHaveBeenCalled();
+    expect(props.onPreviewTransaction).not.toHaveBeenCalled();
+    rerender(<MempoolCard {...props} nextIndex={2} />);
+    expect(within(form).queryByRole('button', { name: 'Go to mining' })).toBeNull();
+    expect(form.querySelector('[type=submit]').disabled).toBe(false);
+    expect(within(form).getByLabelText(/^Amount/).value).toBe('1');
+    expect(props.onPreviewTransaction).toHaveBeenCalled();
+  });
+
   it('New transaction opens the form at the top of the card and validates it', () => {
     const onCreateTransaction = vi.fn();
     render(<MempoolCard transactions={transactions} nextIndex={5} participants={participants} onCreateTransaction={onCreateTransaction} />);

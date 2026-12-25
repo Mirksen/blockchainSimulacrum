@@ -6,7 +6,7 @@
 .merkle-tree-wires path[data-broken="true"] { stroke: var(--red); stroke-dasharray: 5 4; }
 .merkle-tree-level { --row: clamp(38px, calc(38vh / var(--levels)), 86px); position: relative; display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); place-items: center; height: var(--row); }
 .merkle-tree-node {
-  position: relative;   display: grid; place-items: center; min-width: 0; width: min(100% - 4px, 132px); height: min(var(--row) - 12px, 40px); padding: 0;
+  grid-column: var(--column); position: relative; display: grid; place-items: center; min-width: 0; width: min(100% - 4px, 132px); height: min(var(--row) - 12px, 40px); padding: 0;
   border: 1px solid var(--line-3); border-radius: 12px; background: var(--panel); color: var(--text-3); font: 500 14px/1 var(--mono); white-space: nowrap;
 }
 .merkle-tree-node b { font: 600 15px/1 var(--ui); }
@@ -50,6 +50,22 @@
   .merkle-proof-block p:nth-of-type(2) { align-self: start; }
   .merkle-tree-node { width: calc(100% - 2px); max-width: 110px; border-radius: 8px; }
   .merkle-tree[data-full="true"] { container-type: inline-size; }
+}
+.merkle-endpoints, .merkle-pick-label { display: none; }
+/* Keep the wire endpoints in their original columns. The same buttons reflow below them. */
+@container stage-view (max-width: 480px) {
+  .merkle-tree[data-dense="true"] { --pitch: 36px; }
+  .merkle-tree[data-dense="true"] .merkle-tree-level { --row: var(--pitch); }
+  .merkle-tree[data-dense="true"] .merkle-tree-wires { height: calc(var(--pitch) * var(--levels)); }
+  .merkle-tree[data-dense="true"] .merkle-tree-level:last-child { height: auto; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .merkle-endpoints { grid-column: 1 / -1; width: 100%; display: grid; grid-template-columns: repeat(var(--slots), 1fr); height: var(--pitch); place-items: center; }
+  .merkle-endpoints i { width: 10px; height: 10px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line-3); }
+  .merkle-endpoints i[data-selected="true"] { border: 2px solid var(--proof-color); }
+  .merkle-pick-label { display: block; grid-column: 1 / -1; justify-self: start; margin-bottom: 4px; }
+  .merkle-tree[data-dense="true"] button { grid-column: auto; width: 100%; height: 38px; }
+  .merkle-tree button[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
+  .merkle-tree[data-dense="true"] .merkle-tree-level:nth-last-child(3) span span { font-size: 11px; }
+  .merkle-proof-picture { gap: 6px; }
 }
 @container stage-view (max-width: 700px) {
   .merkle-tree { margin-inline: -6px; }

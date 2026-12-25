@@ -75,7 +75,7 @@ describe('Panorama home', () => {
     expect(main().getAttribute('aria-label')).toBe('Panorama');
     const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
     expect(await within(welcome).findByRole('heading', { name: 'Who will mine the next block?' }, LOAD)).toBeTruthy();
-    expect(within(welcome).getByRole('textbox', { name: 'Enter your name' })).toBeTruthy();
+    expect(within(welcome).getByRole('textbox', { name: 'Public miner name' })).toBeTruthy();
     expect(within(welcome).getByText(/verified work appear on the public leaderboard/)).toBeTruthy();
     expect(startQuestion()).toBeNull();
     expect(localStorage.getItem(START_KEY)).toBeNull();
@@ -121,6 +121,7 @@ describe('Welcome dialog counts', () => {
     expect(counted('settings_changed')).toEqual([]);
   });
   it.each([['Close', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }))],
+    ['Explore first', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Explore first' }))],
     ['Escape', welcome => fireEvent(welcome, new Event('cancel', { cancelable: true }))]])('reports %s as closed', async (_, leave) => {
     const { welcome } = await openWelcome();
     leave(welcome);

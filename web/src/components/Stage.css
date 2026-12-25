@@ -135,7 +135,9 @@ button.stage-model { cursor: pointer; }
 .is-negative { color: var(--red); }
 .is-dependent { color: var(--amber); }
 
+.stage .stage-jump { display: none; }
 @container stage-view (max-width: 700px) {
+  .stage .stage-jump:not([hidden]) { display: inline-flex; align-self: flex-start; margin-top: 12px; min-height: 44px; border-radius: 30px; }
   .stage { padding: 8px 12px 14px; }
   .stage-body { min-height: 0; padding-block: 12px; }
   .stage-view .stage-head h2 { flex: 1 0 100%; padding-top: 6px; font-size: 22px; }

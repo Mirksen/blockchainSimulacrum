@@ -20,6 +20,29 @@ const renderDialog = (props = {}) => {
 };
 
 describe('SettingsDialog', () => {
+  it('lets the first digit be incomplete and commits a whole interval only on Enter or blur', () => {
+    const { onHalvingInterval } = renderDialog({ halvingInterval: 21 });
+    const field = screen.getByLabelText('Halving interval');
+    const type = value => fireEvent.change(field, { target: { value } });
+    field.focus();
+    type('1');
+    expect(field.value).toBe('1');
+    expect(screen.getByRole('alert').textContent).toContain('2 to 100');
+    type('15');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(field.value).toBe('21');
+    for (const invalid of ['', '1', '2.5', '101']) {
+      type(invalid);
+      fireEvent.blur(field);
+      expect(field.value).toBe('21');
+    }
+    expect(onHalvingInterval).not.toHaveBeenCalled();
+    field.focus();
+    for (const value of ['1', '10', '100']) type(value);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onHalvingInterval.mock.calls).toEqual([[100]]);
+  });
+
   it('renders nothing while closed', () => {
     const { container } = render(<SettingsDialog open={false} coinName="testCoin" difficulty={2} halvingInterval={10} targetBlockTime={10} />);
     expect(container.innerHTML).toBe('');
@@ -106,6 +129,8 @@ describe('SettingsDialog', () => {
     fireEvent.change(screen.getByLabelText('Mining difficulty'), { target: { value: '3' } });
     expect(handlers.onDifficulty).toHaveBeenCalledWith(3);
     fireEvent.change(screen.getByLabelText('Halving interval'), { target: { value: '20' } });
+    expect(handlers.onHalvingInterval).not.toHaveBeenCalled();
+    fireEvent.blur(screen.getByLabelText('Halving interval'));
     expect(handlers.onHalvingInterval).toHaveBeenCalledWith(20);
     fireEvent.change(screen.getByLabelText('Target block time'), { target: { value: '15' } });
     fireEvent.blur(screen.getByLabelText('Target block time'));

@@ -4,7 +4,7 @@ import { NetworkLab } from './NetworkLab.jsx';
 import { catalog } from './catalog.js';
 import { Transfer } from './Transfer.jsx';
 
-export function Prediction({ lesson, de, submit }) {
+export function Prediction({ lesson, de, submit, letters }) {
   const [picked, setPicked] = useState(null);
   return <form className="prediction" onSubmit={event => {
     event.preventDefault();
@@ -13,7 +13,7 @@ export function Prediction({ lesson, de, submit }) {
     <fieldset aria-label={lesson.question}>
       {lesson.options.map((option, i) => <label key={i}>
         <input type="radio" name="choice" checked={picked === i} onChange={() => setPicked(i)} />
-        {option}
+        {letters && <b>{letters[i]}</b>}{option}
       </label>)}
     </fieldset>
     <button className="btn btn-emphasized" disabled={picked === null}>{de ? 'Vorhersage abgeben' : 'Submit prediction'}</button>

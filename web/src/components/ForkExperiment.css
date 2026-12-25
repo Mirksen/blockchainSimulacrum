@@ -1,3 +1,6 @@
+/* The scenario lives in a card that can be narrow even on a wide screen. */
+.fork-experiment .stage-cards fieldset.stage-seg { flex-wrap: wrap; border-radius: 20px; }
+.fork-experiment .stage-cards fieldset.stage-seg label { flex: 1 0 auto; max-width: 100%; min-height: 44px; white-space: normal; text-align: center; }
 .fork-experiment-power { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); }
 .fork-experiment-power > :last-child { text-align: right; }
 .fork-experiment-power b { display: block; color: var(--text); font: 600 30px/1.15 var(--ui); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
