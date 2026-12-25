@@ -217,8 +217,12 @@ export async function verifyLongChain(browser, base, output) {
     const opened = (await look()).seen[5];
     const line = page.locator(`.chain-timeline-row[data-index="${opened}"] .chain-timeline-sum`);
     await line.click();
-    await page.getByRole('button', { name: 'Close block', exact: true }).click();
-    await page.locator('.pan-inspector').waitFor({ state: 'detached' });
+    // Free play opens a modal over the list. Let its lazy content arrive
+    // before dismissing it; its close button moves as that content loads.
+    const inspector = page.getByRole('dialog', { name: `Block #${opened}`, exact: true });
+    await inspector.locator('.selected-block').waitFor();
+    await page.keyboard.press('Escape');
+    await inspector.waitFor({ state: 'detached' });
     await page.evaluate(() => scrollTo(0, 0));
     await settled(now => now.seen.includes(BLOCKS));
     assert.equal(await line.getAttribute('aria-expanded'), 'true');
