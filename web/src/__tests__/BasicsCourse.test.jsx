@@ -294,7 +294,7 @@ describe('Basics scenes complete their missions', () => {
     expect(events).toEqual([]);
     expect(screen.queryByText('Your first proof')).toBeNull();
     let rolls = 0;
-    let text = 'Learner';
+    let text;
     do { click('Roll'); rolls++; text = input.value; } while (!digest(text).startsWith('0'));
     expect(text).toBe(`Learner ${rolls}`);
     expect(screen.getByText(`Found after ${rolls} rolls. Hash the text once and check the leading zero.`)).toBeTruthy();

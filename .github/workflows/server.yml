@@ -38,7 +38,7 @@ jobs:
           sudo systemctl restart docker
           docker version --format '{{.Server.Version}}'
           docker info --format '{{json .DriverStatus}}'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.19.0'
           cache: npm
@@ -69,7 +69,7 @@ jobs:
           docker save proofofwork-lab:checked > checked-image/image.tar
           docker image inspect --format '{{.Id}}' proofofwork-lab:checked > checked-image/image.id
           (cd checked-image && sha256sum image.tar image.id > SHA256SUMS)
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lab-checked-image-${{ github.run_id }}-${{ github.run_attempt }}
           path: checked-image/
@@ -149,7 +149,7 @@ jobs:
           docker pull --platform linux/arm64 cloudflare/cloudflared@sha256:c6c7ae1d5dfdcb094ad344ed68ccffc26635c9c6be80965664c33baf064b0515
           mkdir -p lab-release
           python3 deploy/lab/proofofwork/make-release.py --revision "$SOURCE_REVISION" --run-id "$RELEASE_RUN_ID" --output lab-release/release.json
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lab-release-${{ github.run_id }}-${{ github.run_attempt }}
           path: lab-release/release.json
