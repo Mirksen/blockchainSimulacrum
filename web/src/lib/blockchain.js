@@ -209,7 +209,7 @@ function retargetAt(chain, height, current) {
   return adjustedDifficulty(current, checkPaceAt(chain, height), chain.targetSeconds);
 }
 
-function blockRecord(block) {
+export function blockRecord(block) {
   return {
     version: block.version, time: block.time, previousHash: block.previousHash, bits: block.bits, difficulty: block.difficulty,
     txRoot: block.txRoot, nonce: block.nonce, hash: block.hash, halved: block.halved === true,
@@ -245,6 +245,13 @@ export class Blockchain {
     this.tamperedOriginals = new Map();
     // Set by every change to an already mined block (tamper, undo, re-mine).
     this.historyEdited = false;
+    // Last change per historical height in this session, for incremental saves.
+    this.editedAt = new Map();
+  }
+
+  recordEdit(height) {
+    this.historyEdited = true;
+    this.editedAt.set(Number(height), ++this.revision);
   }
 
   // Whether a new block may be appended. acceptBlock only extends a valid tip,
@@ -809,8 +816,7 @@ export class Blockchain {
     block.difficulty = candidate.difficulty;
     block.nonce = nonce;
     block.hash = hash;
-    this.historyEdited = true;
-    this.revision++;
+    this.recordEdit(candidate.index);
     return { status: 'accepted', block };
   }
 
@@ -875,8 +881,7 @@ export class Blockchain {
     const key = `${blockIndex}:${txIndex}`;
     if (!this.tamperedOriginals.has(key)) this.tamperedOriginals.set(key, { blockIndex, txIndex, value: output.value });
     output.value = value;
-    this.historyEdited = true;
-    this.revision++;
+    this.recordEdit(blockIndex);
     if (this.tamperedOriginals.get(key).value === value) this.tamperedOriginals.delete(key);
     return { applied: true, reason: null };
   }
@@ -888,8 +893,7 @@ export class Blockchain {
       if (edit.blockIndex !== blockIndex) continue;
       this.blockArray[edit.blockIndex].transactions[edit.txIndex].outputs[0].value = edit.value;
       this.tamperedOriginals.delete(key);
-      this.historyEdited = true;
-      this.revision++;
+      this.recordEdit(blockIndex);
       restored++;
     }
     return { success: restored > 0, restored };

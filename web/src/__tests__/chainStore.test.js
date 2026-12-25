@@ -126,6 +126,69 @@ describe('chain store', () => {
   });
 });
 
+describe('incremental long saves', () => {
+  it('only serializes new or edited blocks, including undo and re-mining', async () => {
+    const db = await import('../lib/longChainStore');
+    const chain = playedChain();
+    // The in-memory snapshot advances even if IndexedDB is unavailable.
+    await new Promise(resolve => db.begin(chain, memoryStorage(), resolve));
+    chain.tamperTransaction(1, 0, 1);
+    chain.tamperTransaction(2, 1, 0.5);
+    db.save();
+    expect(db.saved()).toEqual(serializeChain(chain));
+    chain.undoTamper(1);
+    chain.undoTamper(2);
+    db.save();
+    expect(db.saved()).toEqual(serializeChain(chain));
+    const { candidate } = chain.prepareRemine(2, { timeRoll: 1 });
+    let nonce = 0;
+    while (!meetsTarget(candidateHash(candidate, nonce), candidate.bits)) nonce++;
+    expect(chain.acceptRemine(candidate, nonce, candidateHash(candidate, nonce)).status).toBe('accepted');
+    db.save();
+    expect(db.saved()).toEqual(serializeChain(chain));
+    mineNext(chain);
+    chain.ledger();
+    const old = vi.spyOn(chain.blockArray[1].transactions[0], 'serialize');
+    db.save();
+    expect(old).not.toHaveBeenCalled();
+    old.mockRestore();
+    expect(db.saved()).toEqual(serializeChain(chain));
+  });
+
+  it('flushes a second edit during a write even when the head stays identical', async () => {
+    const db = await import('../lib/longChainStore');
+    const chain = playedChain();
+    const rows = new Map();
+    const database = { transaction() {
+      const tx = { objectStore: () => ({
+        get(key) {
+          const request = { result: rows.get(key) };
+          queueMicrotask(() => { request.onsuccess(); tx.oncomplete(); });
+          return request;
+        },
+        clear: () => rows.clear(), put: (value, key) => rows.set(key, value)
+      }) };
+      return tx;
+    } };
+    vi.stubGlobal('indexedDB', { open() {
+      const request = { result: database };
+      queueMicrotask(() => request.onsuccess());
+      return request;
+    } });
+    try {
+      chain.tamperTransaction(1, 0, 1);
+      db.begin(chain, memoryStorage(), () => {});
+      chain.tamperTransaction(1, 0, 2);
+      db.save();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(JSON.parse(rows.get(1))).toEqual(serializeChain(chain).blocks[0]);
+    } finally {
+      database.onclose();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('signatures of a saved chain', () => {
   const paid = () => { const chain = playedChain(); mineNext(chain); return chain; };
   const plain = chain => JSON.parse(JSON.stringify(serializeChain(chain)));

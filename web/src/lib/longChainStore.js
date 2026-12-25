@@ -5,6 +5,7 @@
 //
 // Two tabs may both save. Each run of saves has its own `writer`; when the head names another
 // one, the save replaces every block, so the blocks of two chains never mix.
+import { blockRecord } from './blockchain';
 import { CHAIN_KEY, LONG_MARKER, serializeChain } from './chainStore';
 
 const DATABASE = 'proofofwork-chain';
@@ -14,8 +15,7 @@ const HEAD = 'head';
 const PATIENCE_MS = 8000;
 
 let opened = null;   // Promise of the open database.
-// The chain this page keeps here: { chain, storage, report, writer, head, blocks, dirty, state }.
-// `blocks` are the saved texts (index 0 is block 1), `dirty` the ones not written yet.
+// `blocks` are the texts as of `revision` (index 0 is block 1), `dirty` the ones not written yet.
 let kept = null;
 let writing = false;
 let stored = false;  // Whether the database may hold something.
@@ -51,7 +51,7 @@ async function transact(mode, work) {
 }
 
 const start = (chain, storage, report, head, blocks) => {
-  kept = { chain, storage, report, writer: `${Date.now()}-${Math.random()}`, head, blocks, dirty: new Set(), state: 'saving' };
+  kept = { chain, storage, report, writer: `${Date.now()}-${Math.random()}`, head, blocks, revision: 0, dirty: new Set(), state: 'saving' };
 };
 
 /** Reads the saved chain into this module (`saved` returns it); false when there is none. */
@@ -87,15 +87,21 @@ export function begin(chain, storage, report) {
 
 /** Saves the kept chain in the background; returns the state of the last save that ended. */
 export function save() {
-  // Mined blocks change only through an edit, and a chain never loses `historyEdited` again.
-  const from = kept.chain.historyEdited ? 0 : kept.blocks.length;
-  const { blocks, ...head } = serializeChain(kept.chain, from);
-  blocks.forEach((block, offset) => {
+  const { chain, revision } = kept;
+  const from = kept.blocks.length;
+  const { blocks, ...head } = serializeChain(chain, from);
+  const update = (index, block) => {
     const text = JSON.stringify(block);
-    if (kept.blocks[from + offset] === text) return;
-    kept.blocks[from + offset] = text;
-    kept.dirty.add(from + offset);
-  });
+    if (kept.blocks[index] === text) return;
+    kept.blocks[index] = text;
+    kept.dirty.add(index);
+  };
+  // An undo or re-mine changes an old record too. New blocks already include any edits.
+  for (const [height, changed] of chain.editedAt) {
+    if (changed > revision && height > 0 && height <= from) update(height - 1, blockRecord(chain.blockArray[height]));
+  }
+  blocks.forEach((block, offset) => update(from + offset, block));
+  kept.revision = chain.revision;
   kept.head = JSON.stringify(head);
   void write();
   return kept.state;
@@ -136,8 +142,8 @@ async function write() {
       save.state = 'too-large';
     }
     if (save === kept) save.report(save.state);
-    // Another change came while this one was written.
-  } while (kept && (kept !== save || (kept.head !== head && save.state === 'saved')));
+    // A second edit of the same output can change a block without changing the head.
+  } while (kept && (kept !== save || (save.state === 'saved' && (save.dirty.size || save.head !== head))));
   writing = false;
 }
 

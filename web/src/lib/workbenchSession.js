@@ -130,13 +130,16 @@ function blockViewOf(block, check) {
   });
 }
 
-function chainViewOf(chain) {
-  const blockStatus = chain.inspectBlocks();
+// Settings such as a miner's share leave the ledger alone. Reuse its views, but a
+// transaction description also names the wallets, which may have changed independently.
+function chainViewOf(chain, previous) {
+  const blockStatus = previous?.blockStatus ?? chain.inspectBlocks();
+  const sameNames = previous && chain.participants.every((p, i) => previous.participants[i]?.name === p.name);
   return {
-    blocks: Object.freeze(chain.blockArray.map((block, index) => blockViewOf(block, blockStatus[index]))),
+    blocks: previous?.blocks ?? Object.freeze(chain.blockArray.map((block, index) => blockViewOf(block, blockStatus[index]))),
     blockStatus,
     // The rule of chain.isChainValid(), read from the statuses above instead of inspecting twice.
-    chainValid: blockStatus.every(check => check.status === 'valid'),
+    chainValid: previous?.chainValid ?? blockStatus.every(check => check.status === 'valid'),
     memPool: Object.freeze([...chain.memPool]),
     participants: chain.participants.map(p => ({ ...p })),
     balances: chain.getAllBalances(),
@@ -149,7 +152,7 @@ function chainViewOf(chain) {
     loweringStartsNewChain: chain.loweringStartsNewChain(),
     canAddMiner: chain.canAddMiner(),
     tamperedEdits: chain.getTamperedEdits(),
-    describeTx: chain.describer(),
+    describeTx: sameNames ? previous.describeTx : chain.describer(),
     // The coins, change, size and fee a transfer at `feeRate` would use, before it is created.
     previewTransaction: (sender, amount, feeRate = DEFAULT_FEE_RATE, reference = '') =>
       chain.planAtRate(sender, Number(amount), Number(feeRate), reference),
@@ -192,6 +195,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   };
   const timers = { mine: null, transact: null };
   const listeners = new Set();
+  let viewedLedger = state.chain.ledger();
   let chainView = chainViewOf(state.chain);
   let snapshot = build();
   const unwatch = store?.watch?.(saveState => {
@@ -214,7 +218,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   const busy = () => Boolean(state.race || state.setup);
   // The chain changed: new views, and the store keeps it.
   function chainChanged() {
-    chainView = chainViewOf(state.chain);
+    const ledger = state.chain.ledger();
+    chainView = chainViewOf(state.chain, ledger === viewedLedger ? chainView : null);
+    viewedLedger = ledger;
     if (store) state.saveState = store.save(state.chain);
   }
   function publish(events = []) {
