@@ -203,7 +203,7 @@ describe('SelectedBlockCard', () => {
   it('opens Chain lab without offering a second block dialog', () => {
     const onOpenChainLab = vi.fn();
     render(<SelectedBlockCard block={block()} prevHash={PREV} onOpenChainLab={onOpenChainLab} />);
-    fireEvent.click(screen.getByRole('button', { name: /Open in Chain lab/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Try a sample chain/ }));
     expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
     expect(onOpenChainLab).toHaveBeenCalledWith(4);
   });

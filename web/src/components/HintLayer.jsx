@@ -54,6 +54,7 @@ function removeToken(node, attr, token) {
 export function HintLayer() {
   const id = `hint-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [shown, setShown] = useState(null);
+  const [missing, setMissing] = useState(false);
   const bubbleRef = useRef(null);
   const state = useRef({ target: null, timer: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null });
   const explaining = useHelpMode();
@@ -67,6 +68,7 @@ export function HintLayer() {
       s.target = null;
       s.warmUntil = Date.now() + WARM_MS;
     }
+    setMissing(false);
     setShown(null);
   }, [id]);
 
@@ -79,6 +81,7 @@ export function HintLayer() {
     if (s.target && s.target !== target) removeToken(s.target, 'aria-describedby', id);
     s.target = target;
     addToken(target, 'aria-describedby', id);
+    setMissing(false);
     setShown({ target, title: target.getAttribute('data-hint-title') || '', text, language: locale() });
   }, [id]);
 
@@ -144,7 +147,7 @@ export function HintLayer() {
       if (term && term.contains(event.target) && term !== s.downShown) show(term);
     };
     const onKeyDown = event => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || explaining) return;
       if (s.target || s.timer) hide();
       else setHelpMode(false);
     };
@@ -174,7 +177,37 @@ export function HintLayer() {
       window.removeEventListener('scroll', onMove, true);
       window.removeEventListener('resize', onMove);
     };
-  }, [show, hide]);
+  }, [show, hide, explaining]);
+
+  // The pointer shield does not catch keyboard or assistive activation.
+  // Leave navigation by Tab and the two exit buttons available.
+  useEffect(() => {
+    if (!explaining) return;
+    function explain(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        hide();
+        setHelpMode(false);
+        return;
+      }
+      if (event.target.closest?.('[data-hint-help-ui], [data-hint-help-toggle]')) return;
+      if (event.type === 'keydown') {
+        if (event.key === 'Tab' || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (!event.target.closest?.(ACTIVE) && !['m', 'M'].includes(event.key)) return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const target = targetOf(event.target);
+      if (target) show(target);
+      else { hide(); setMissing(true); }
+    }
+    const events = ['keydown', 'click', 'beforeinput'];
+    for (const type of events) document.addEventListener(type, explain, true);
+    return () => {
+      for (const type of events) document.removeEventListener(type, explain, true);
+    };
+  }, [explaining, hide, show]);
 
   // A re-render can remove the target or translate its hint while the bubble is open.
   useEffect(() => {
@@ -239,7 +272,8 @@ export function HintLayer() {
   const onExplainTap = event => {
     const target = hintUnder(event.clientX, event.clientY);
     if (target?.hasAttribute('data-hint-help-toggle')) setHelpMode(false);
-    else if (target && target !== state.current.downShown) show(target);
+    else if (!target) setMissing(true);
+    else if (target !== state.current.downShown) show(target);
   };
 
   return (
@@ -248,7 +282,7 @@ export function HintLayer() {
         <>
           <div className="hint-help-catch" data-hint-help-ui="" aria-hidden="true" onClick={onExplainTap} />
           <div className="hint-help-banner" data-hint-help-ui="" role="status">
-            <span><b>{t('Explain mode.')}</b> {t('Tap anything to see what it means.')}</span>
+            <span><b>{t('Explain mode.')}</b> {missing ? t('No explanation here. Try another item.') : t('Tap anything to see what it means.')}</span>
             <button type="button" className="btn btn-emphasized" onClick={() => setHelpMode(false)}>{t('Done')}</button>
           </div>
         </>

@@ -680,6 +680,14 @@ const EXPERIMENTS = Object.freeze({
   'follow-stronger-chain': 'fork', 'predict-two-nodes': 'nodes', 'wait-for-confirmations': 'confirmations',
   'prove-a-payment': 'merkle', 'sign-a-payment': 'keys'
 });
+export const CHAIN_TABS = [
+  { id: 'repair', get name() { return t('Change the past'); } },
+  { id: 'fork', get name() { return t('Competing branches'); } },
+  { id: 'merkle', get name() { return t('Prove a payment'); } },
+  { id: 'nodes', get name() { return t('Two nodes'); } },
+  { id: 'confirmations', get name() { return t('Double spend'); } },
+  { id: 'keys', get name() { return t('Sign a payment'); } },
+];
 export const CHAIN_EXPERIMENTS = Object.freeze(['repair', ...Object.values(EXPERIMENTS)]);
 // Missions whose experiment state is lost when Chain lab switches to another experiment.
 const RESTART_ON_SWITCH = Object.freeze(['follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations', 'sign-a-payment']);

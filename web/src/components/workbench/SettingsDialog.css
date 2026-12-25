@@ -48,6 +48,8 @@
 .settings-dialog input:not([type]) { flex: 1 1 auto; width: 100%; font-family: var(--ui); }
 .settings-dialog input[type="number"] { width: 84px; }
 .settings-dialog input[type="range"] { grid-column: 1/-1; width: 100%; height: 26px; padding: 0; border: 0; background: transparent; }
+.settings-dialog input[aria-invalid="true"] { border-color: var(--red); }
+.settings-dialog-help[role="alert"] { color: var(--red); }
 .settings-dialog input:disabled { opacity: .55; cursor: not-allowed; }
 .settings-dialog-foot { display: flex; justify-content: flex-end; }
 .settings-dialog-done {

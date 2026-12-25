@@ -313,11 +313,16 @@ describe('PoolPanel', () => {
     await waitFor(() => expect(status()).toBe(UNAVAILABLE));
     expect(screen.getAllByText(UNAVAILABLE)).toHaveLength(2);
     expect(screen.queryByRole('table')).toBeNull();
-    for (const code of [503, 429]) {
+    expect(screen.queryByRole('button', { name: 'Start mining' })).toBeNull();
+    vi.mocked(getLeaderboard).mockResolvedValue(EMPTY);
+    for (const [attempt, code] of [503, 429].entries()) {
+      fireEvent.click(screen.getByRole('button', { name: 'Check connection' }));
+      await screen.findByRole('button', { name: 'Start mining' });
+      expect(getChallenge).toHaveBeenCalledTimes(attempt);
       vi.mocked(getChallenge).mockRejectedValueOnce(httpError(code));
       join();
       await waitFor(() => expect(status()).toBe(UNAVAILABLE));
-      expect(screen.getByRole('button', { name: 'Start mining' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Check connection' })).toBeTruthy();
     }
     expect(getChallenge).toHaveBeenCalledTimes(2);
     expect(submitProof).not.toHaveBeenCalled();
@@ -333,7 +338,7 @@ describe('PoolPanel', () => {
     render(<Panel />);
     join();
     await waitFor(() => expect(status()).toBe(UNAVAILABLE));
-    expect(screen.getByRole('button', { name: 'Start mining' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Check connection' })).toBeTruthy();
     await settle(50);
     expect(submitProof).toHaveBeenCalledTimes(1);
     expect(getChallenge).toHaveBeenCalledTimes(1);

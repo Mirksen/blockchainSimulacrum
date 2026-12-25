@@ -100,7 +100,7 @@
 }
 .chain-timeline-order.is-next { background: var(--coach); border-color: var(--coach); color: var(--on-light); box-shadow: 0 0 0 3px var(--coach-ring); }
 
-/* tapped row: full hash with Copy and Open in Chain lab, in place */
+/* tapped row: full hash with Copy and Try a sample chain, in place */
 .chain-timeline-det {
   margin: var(--s-1) 0 var(--s-2); padding: 6px 10px 10px; border-radius: var(--r-md);
   background: var(--overlay); border: 1px solid var(--line-3);

@@ -34,13 +34,74 @@ describe('SettingsDialog', () => {
     for (const invalid of ['', '1', '2.5', '101']) {
       type(invalid);
       fireEvent.blur(field);
-      expect(field.value).toBe('21');
+      expect(field.value).toBe(invalid);
+      expect(field.getAttribute('aria-invalid')).toBe('true');
     }
     expect(onHalvingInterval).not.toHaveBeenCalled();
     field.focus();
     for (const value of ['1', '10', '100']) type(value);
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(onHalvingInterval.mock.calls).toEqual([[100]]);
+  });
+
+  it('keeps invalid numbers on blur and focuses the first error on Done until corrected', () => {
+    const { onClose, onTargetBlockTime, onHalvingInterval } = renderDialog();
+    const seconds = screen.getByLabelText('Target block time');
+    const interval = screen.getByLabelText('Halving interval');
+    const done = screen.getByRole('button', { name: 'Done' });
+    for (const field of [seconds, interval]) {
+      fireEvent.change(field, { target: { value: '999' } });
+      fireEvent.blur(field);
+      expect(field.value).toBe('999');
+      expect(document.getElementById(field.getAttribute('aria-describedby')).getAttribute('role')).toBe('alert');
+    }
+    fireEvent.click(done);
+    expect(document.activeElement).toBe(seconds);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onTargetBlockTime).not.toHaveBeenCalled();
+    expect(onHalvingInterval).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('1 min'));
+    expect(onTargetBlockTime.mock.calls).toEqual([[60]]);
+    fireEvent.click(done);
+    expect(document.activeElement).toBe(interval);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.change(interval, { target: { value: '15' } });
+    fireEvent.keyDown(interval, { key: 'Enter' });
+    expect(onHalvingInterval.mock.calls).toEqual([[15]]);
+    fireEvent.click(done);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a blank coin name local and allows Escape, correction or explicit dismissal', () => {
+    const { onClose, onCoinName } = renderDialog();
+    const name = screen.getByLabelText('Coin name');
+    for (const value of ['', '   ']) {
+      fireEvent.change(name, { target: { value } });
+      fireEvent.blur(name);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(document.activeElement).toBe(name);
+      expect(name.value).toBe(value);
+      expect(screen.getByRole('alert').textContent).toBe('Enter a coin name.');
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onCoinName).not.toHaveBeenCalled();
+    fireEvent.keyDown(name, { key: 'Escape' });
+    expect(name.value).toBe('testCoin');
+    fireEvent.change(name, { target: { value: '' } });
+    fireEvent.change(name, { target: { value: 'My coin' } });
+    expect(onCoinName.mock.calls).toEqual([['My coin']]);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(name, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close settings' }));
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows Done with an untouched factory interval outside the editable range', () => {
+    const { onClose, onHalvingInterval } = renderDialog({ halvingInterval: 210000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onHalvingInterval).not.toHaveBeenCalled();
   });
 
   it('renders nothing while closed', () => {

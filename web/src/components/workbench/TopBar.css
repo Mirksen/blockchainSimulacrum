@@ -36,7 +36,14 @@
   position: absolute; z-index: 60; right: 0; top: calc(100% + 8px); width: min(328px, 100vw - 32px);
   max-height: calc(100dvh - 68px); overflow-y: auto; overscroll-behavior: contain;
   padding: 4px 10px; border-radius: 20px; border: 1px solid var(--line-3);
-  background: linear-gradient(155deg, var(--panel), var(--bg-2)); box-shadow: 0 18px 48px var(--lamp-shadow);
+  scroll-padding-block: 16px;
+  /* The local covers hide each scroll cue at its corresponding edge. */
+  background:
+    linear-gradient(var(--panel) 40%, transparent) top / 100% 32px local,
+    linear-gradient(transparent, var(--panel) 60%) bottom / 100% 32px local,
+    linear-gradient(var(--line-3), transparent) top / 100% 14px scroll,
+    linear-gradient(transparent, var(--line-3)) bottom / 100% 14px scroll var(--panel);
+  background-repeat: no-repeat; box-shadow: 0 18px 48px var(--lamp-shadow);
 }
 .top-bar-menu-section { padding: 6px 0; }
 .top-bar-menu-section + .top-bar-menu-section { border-top: 1px solid var(--line-2); }
@@ -83,6 +90,10 @@
   .top-bar-menu { max-height: max(45dvh, 100dvh - 200px); }
 }
 
+@media (max-width: 700px) and (hover: none) {
+  .top-bar-menu { max-height: calc(100dvh - 106px); }
+}
+
 /* Five tabs between 768 and 1023 px: tighter spacing keeps them on one line. */
 @media (max-width: 1023.98px) {
   .top-bar:not(.is-compact) { gap: var(--s-4); padding: 0 var(--s-4); }
@@ -96,4 +107,10 @@
 @media (max-width: 359px) {
   .top-bar.is-compact { padding-inline: 8px; gap: 4px; }
   .top-bar.is-compact .top-bar-logo { display: none; }
+}
+
+/* Keep the touch buttons full-size even when translated tabs are wider. */
+@media (min-width: 768px) and (max-width: 839px) {
+  .top-bar:not(.is-compact) { gap: 6px; padding-inline: 8px; }
+  .top-bar-tabs a { padding-inline: 5px; }
 }

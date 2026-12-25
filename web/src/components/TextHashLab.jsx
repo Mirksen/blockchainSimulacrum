@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { telemetry } from '../lib/telemetry';
 import { locale, t } from '../i18n.js';
 import { averageTries, searchText, textHash, textSearchLimit, textTargetMet } from '../lib/textHash';
@@ -39,7 +39,7 @@ export function TargetChoice({ value, options, hintProps, onChange }) {
 // so the first proof can say on which try it was found.
 const LUCKY_TRIES = 3;
 
-export function TextHashLab({ onHeaders }) {
+export function TextHashLab({ onHeaders, visible = true }) {
   const [text, setText] = useState('');
   const [previous, setPrevious] = useState(null);
   const [zeros, setZeros] = useState(1);
@@ -48,18 +48,26 @@ export function TextHashLab({ onHeaders }) {
   const [attempts, setAttempts] = useState(0);
   const active = useRef(null);
   const tried = useRef(new Set());
-  const hash = textHash(text);
-  const changed = changedPositions(hash, previous);
-  const met = textTargetMet(hash, zeros);
-  const searching = status === 'searching';
-
-  useEffect(() => () => { const running = active.current; active.current = null; running?.abort(); }, []);
-
   function cancel() {
     const running = active.current;
     active.current = null;
     running?.abort();
   }
+  useLayoutEffect(() => {
+    if (!visible) return;
+    return () => {
+      if (!active.current) return;
+      cancel();
+      setStatus('stopped');
+    };
+  }, [visible]);
+  if (!visible) return null;
+
+  const hash = textHash(text);
+  const changed = changedPositions(hash, previous);
+  const met = textTargetMet(hash, zeros);
+  const searching = status === 'searching';
+
   function edit(next) {
     cancel();
     setPrevious(hash);
@@ -178,7 +186,7 @@ export function TextHashLab({ onHeaders }) {
         <p>{t('Bitcoin hashes an 80-byte block header instead of a text, and hashes it twice. The search for zeros stays the same.')}</p>
         <div className="stage-actions">
           <button type="button" className="btn btn-default" {...hint('lab.text.headers')}
-            onClick={() => { cancel(); onHeaders?.(); }}>{t('Continue to block mining')}</button>
+            onClick={onHeaders}>{t('Continue to block mining')}</button>
         </div>
       </section>
     </div>

@@ -73,3 +73,14 @@
   .leaderboard-ticker-button:hover .leaderboard-ticker-track,
   .leaderboard-ticker-button:focus-visible .leaderboard-ticker-track { animation-play-state: paused; }
 }
+
+/* In a static strip keep the rank and result, truncating only the name. */
+.is-static .leaderboard-ticker-viewport { mask-image: none; }
+@container leaderboard-ticker (max-width: 599.98px) {
+  .is-static :is(.leaderboard-ticker-track, .leaderboard-ticker-list, .leaderboard-ticker-row) {
+    display: flex; padding: 0; min-width: 0; width: 100%;
+  }
+  .is-static :is(.leaderboard-ticker-row ~ *, .leaderboard-ticker-hash, .leaderboard-ticker-points span, .leaderboard-ticker-you) { display: none; }
+  .is-static .leaderboard-ticker-name { overflow: hidden; text-overflow: ellipsis; }
+  .is-static .leaderboard-ticker-points { flex: none; }
+}

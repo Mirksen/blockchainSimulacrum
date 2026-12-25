@@ -9,7 +9,7 @@ export function LanguageSwitch({ compact = false }) {
   const label = t('Switch to {language}', { language: de ? 'English' : 'Deutsch' });
   return <>
     <button type="button" className={compact ? 'round-button language-switch' : 'language-switch'}
-      aria-label={label} data-hint={t('Change language without restarting the simulation.')} onClick={async () => {
+      aria-label={compact ? target.toUpperCase() + ' · ' + label : label} data-hint={t('Change language without restarting the simulation.')} onClick={async () => {
         setFailed(false);
         try { await setLanguage(target); } catch { setFailed(true); }
       }}>

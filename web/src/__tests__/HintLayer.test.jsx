@@ -197,6 +197,20 @@ describe('HintLayer on touch screens', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('explains keyboard and assistive activation without invoking the control', () => {
+    const run = vi.fn();
+    render(<><HintLayer /><button {...hint('nav.workbench')} onClick={run} onKeyDown={run}>Go</button></>);
+    const button = screen.getByText('Go');
+    act(() => setHelpMode(true));
+    for (const key of ['m', 'Enter', ' ']) expect(fireEvent.keyDown(button, { key })).toBe(false);
+    fireEvent.click(button);
+    expect(screen.getByRole('tooltip').textContent).toContain('Panorama');
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.click(button);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('a tap on the explain toggle in explain mode ends it, and so does Escape', () => {
     render(<><HintLayer /><button type="button" data-hint-help-toggle="" {...hint('menu.explain', true)}>Explain</button></>);
     act(() => setHelpMode(true));
