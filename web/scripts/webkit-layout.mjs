@@ -162,7 +162,7 @@ try {
   await asReturningVisitor(desktop);
   // full band: 32 px link
   assertApart('desktop', await tileEdges(desktop, '.chain-band:not(.is-compact)'), 32);
-  // The long German legend must wrap when the seal moves beside the payment.
+  // The German legend must fit its column when the seal moves beside the payment.
   const keys = await desktop.newPage();
   await keys.goto(new URL('/?lang=de#/chain-lab/keys', baseURL).href);
   const legend = keys.locator('.signature-lab-seal legend');
