@@ -186,7 +186,7 @@ function BlockSpace({ space, nextIndex }) {
   );
 }
 
-export function MempoolCard({ settled, replay,
+export function MempoolCard({ settled, replay, paused, onExplain,
   people, traced,
   transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
@@ -211,6 +211,7 @@ export function MempoolCard({ settled, replay,
           : <span className="card-kit-pill is-none">{t('Empty')}</span>}
         <span className="card-kit-aside mempool-card-aside">{selecting ? t('candidate #{nextIndex}', { nextIndex })
           : remining !== null ? t('waiting during re-mine #{remining}', { remining })
+          : paused ? t('Mining paused')
           : space && space.included < space.total
             ? space.included === 1 ? t('1 of {total} fit into #{nextIndex}', { total: space.total, nextIndex })
               : t('{included} of {total} fit into #{nextIndex}', { included: space.included, total: space.total, nextIndex })
@@ -231,7 +232,10 @@ export function MempoolCard({ settled, replay,
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
       </p>}
       {open && <NewTransactionForm names={names} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
-      {showSpace && space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
+      {paused && !settled && <p className="mempool-card-demo-recap">
+        {t('New payments cannot be confirmed until the chain is valid.')} <button type="button" className="card-kit-link" onClick={onExplain}>{t('Why?')}</button>
+      </p>}
+      {!paused && showSpace && space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
       <ul className="mempool-card-list" aria-label={settled ? t('Confirmed transactions') : t('Pending transactions')}>
         {pending === 0 && (
           <li className="card-kit-empty mempool-card-empty">{nextIndex === 1 ? <>
@@ -239,7 +243,7 @@ export function MempoolCard({ settled, replay,
             <small>{t('Mine block #1 first. The winner gets the reward. Send coins from their wallet.')}</small>
           </> : <>
             {t('No transactions waiting.')}
-            <small>{t('Add one with + Transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small>
+            {!paused && <small>{t('Add one with + Transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small>}
           </>}</li>
         )}
         {transactions.map((tx, i) => (
@@ -259,7 +263,7 @@ export function MempoolCard({ settled, replay,
             <span className="mempool-card-amt">{formatAmount(tx.amount)}</span>
           </li>
         ))}
-        {!settled && <li className="mempool-card-tx is-coinbase">
+        {!settled && !paused && <li className="mempool-card-tx is-coinbase">
           <span className="mempool-card-what"><b {...term('mempool.coinbase')}><TxPath future /></b><small><span className="tx-full">{t('added when #{n} is mined', { n: nextIndex })}</span><span className="tx-short">{t('in #')}{nextIndex}</span></small></span>
           <span className="mempool-card-amt">{reward != null ? formatAmount(reward) : ''}</span>
         </li>}

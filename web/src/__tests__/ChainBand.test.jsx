@@ -254,12 +254,12 @@ describe('ChainBand health line', () => {
     rerender(<ChainBand views={views} candidate={{ index: 5, txCount: 2, state: 'idle' }} keyFigures={keyFigures} healthOpen onToggleHealth={onToggleHealth} />);
     const open = screen.getByRole('button', { name: 'Chain valid' });
     expect(open.getAttribute('aria-expanded')).toBe('true');
-    expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' ')).toBe('4 of 4 hashes start with 00·4 of 4 links intact');
+    expect(container.querySelector('.chain-band-health-text').textContent.trim()).toBe('4/4 Hashes match 4/4 Targets met 4/4 Links intact 4/4 Transactions valid');
     await loadChecks();
     const strip = screen.getByRole('list', { name: 'Checks per block' });
     expect(open.getAttribute('aria-controls')).toBe(strip.id);
     const cells = within(strip).getAllByRole('listitem');
-    expect(cells.map(cell => cell.getAttribute('aria-label'))).toContain('Block 2: hash starts with 00, link to block 1 intact');
+    expect(cells.map(cell => cell.getAttribute('aria-label'))).toContain('Block 2: Linked to #1');
     expect(cells.at(-1).getAttribute('aria-label')).toBe('Block 5: not mined yet');
     expect(screen.queryByRole('button', { name: /checks/i })).toBeNull();
   });
@@ -269,14 +269,14 @@ describe('ChainBand health line', () => {
     expect(screen.getByRole('status').textContent).toBe('Chain invalid');
     expect(screen.getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' '))
-      .toBe('3 of 4 hashes start with 00·#2 changed after mining; #3 and #4 are unchanged but built on it');
+      .toBe('First error: #2× 3/4 Hashes match 4/4 Targets met 4/4 Links intact 4/4 Transactions valid');
     await loadChecks();
     const cells = within(screen.getByRole('list', { name: 'Checks per block' })).getAllByRole('listitem');
     const byLabel = label => cells.find(cell => cell.getAttribute('aria-label').startsWith(label));
-    expect(byLabel('Block 2:').textContent).toContain('#2 · hash mismatch');
-    expect(byLabel('Block 3:').textContent).toContain('Built on a broken block');
-    expect(byLabel('Block 3:').textContent).toContain('link unchanged');
-    expect(byLabel('Block 4:').textContent).toContain('link intact');
+    expect(byLabel('Block 2:').textContent).toContain('Hash mismatch');
+    expect(byLabel('Block 3:').textContent).toContain('Depends on #2');
+    expect(byLabel('Block 4:').textContent).toContain('Depends on #2');
+    expect(container.querySelectorAll('.chain-pulse.is-live')).toHaveLength(1);
   });
 
   it('keeps the invalid pill closed until it is clicked', () => {

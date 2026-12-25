@@ -62,7 +62,7 @@ function Flow({ tx }) {
   );
 }
 
-export function BlockTransactions({ headingRef, people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
+export function BlockTransactions({ issue, headingRef, people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
   const [openId, setOpenId] = useState(null);
   const title = t('Transactions');
   return (
@@ -82,7 +82,8 @@ export function BlockTransactions({ headingRef, people, onInspect, transactions 
                 setOpenId(open ? null : i);
               }}>
                 <b><TxPath tx={tx} people={people} /></b>
-                <small>{edited ? t('edited after mining') : summary(tx)}</small>
+                <small>{issue?.txIndex === i ? issue.reason === 'signature' ? t('Invalid signature') : t('Invalid transaction')
+                  : edited ? t('edited after mining') : summary(tx)}</small>
                 <span className="block-tx-amt">{formatAmount(tx.amount)}</span>
               </button>
               {open && (

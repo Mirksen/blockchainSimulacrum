@@ -87,7 +87,7 @@ function Details({ view, views, id, onOpenChainLab }) {
   );
 }
 
-function Row({ view, views, newest, selected, pinned, open, onTap, repairPosition, onOpenChainLab, foundHash, details }) {
+function Row({ view, views, checks, evidence, newest, selected, pinned, open, onTap, repairPosition, onOpenChainLab, foundHash, details }) {
   const detId = useId();
   const state = stateOf(view);
   const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
@@ -129,52 +129,33 @@ function Row({ view, views, newest, selected, pinned, open, onTap, repairPositio
         )}
         <ChevronIcon className="chain-timeline-chev" />
       </button>
+      {checks && <HealthCell inline view={view} views={views} checks={checks} />}
+      {evidence}
       {open && <Details view={view} views={views} id={detId} onOpenChainLab={onOpenChainLab} />}
     </li>
   );
 }
 
-// The list and its checks keep at least the height of all their blocks (minHeight), so Safari
-// does not cut the scroll position while rows and spacers change places. ROW is
-// --chain-timeline-row-h, until the rows are measured; CHECK_GAP the space between rows of checks.
+// Keep enough height for Safari while rows and spacers change places.
 const ROW = 32;
-const CHECK_GAP = 6;
 
 // The rows in view, counted from the newest block, which is always in the list. An open row is
 // taller; the rows kept ready on either side cover that.
 function rowsInView(list) {
   const [first, second] = list.querySelectorAll('.chain-timeline-row[data-index]');
-  const size = (second ?? first)?.querySelector('.chain-timeline-sum').getBoundingClientRect().height;
+  const row = second ?? first;
+  const size = row?.querySelector('.chain-timeline-sum').getBoundingClientRect().height +
+    (row?.querySelector('.chain-band-chk')?.getBoundingClientRect().height ?? 0);
   if (!size) return null;
   const { top } = first.getBoundingClientRect();
-  return [-top / size, (innerHeight - top) / size, size];
-}
-// The checks in view: a grid of two or three columns that starts with the candidate.
-function checksInView(strip) {
-  const { height } = strip.firstElementChild.getBoundingClientRect();
-  const style = getComputedStyle(strip);
-  if (!height) return null;
-  const size = (height + parseFloat(style.rowGap)) / style.gridTemplateColumns.split(' ').length;
-  const { top } = strip.getBoundingClientRect();
-  return [-top / size, (innerHeight - top) / size, size];
-}
-
-function Checks({ id, views, candidate, twoLine }) {
-  const ref = useRef(null);
-  const { range, size } = useBlockWindow(ref, checksInView, { page: true });
-  return (
-    <div ref={ref} className="chain-timeline-strip" style={{ minHeight: (views.length + 1) * size - CHECK_GAP }} id={id} role="list" aria-label={t('Checks per block')}>
-      {blockSlots(views.length + 1, { range }).map(slot => {
-        if (typeof slot !== 'number') return <div key={`gap-${slot.at}`} className="chain-timeline-gap" style={{ height: slot.skip * size - CHECK_GAP }} aria-hidden="true" />;
-        if (slot === 0) return <CandidateCell key="candidate" candidate={candidate} twoLine={twoLine} />;
-        const view = views[views.length - slot];
-        return <HealthCell key={view.index} view={view} views={views} twoLine={twoLine} />;
-      })}
-    </div>
-  );
+  // The comparison can be taller than the overscan on a phone.
+  const extra = [...list.querySelectorAll('.chain-evidence, .chain-timeline-det')].reduce((sum, node) =>
+    sum + Math.min(node.offsetHeight, Math.max(0, -node.getBoundingClientRect().top)), 0);
+  return [(-top - extra) / size, (innerHeight - top - extra) / size, size];
 }
 
 export function ChainTimeline({
+  checks = {}, evidence,
   views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect, onOpenChainLab,
   keyFigures, foundHash = null, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], viewSwitch = null, details = null
 }) {
@@ -190,7 +171,7 @@ export function ChainTimeline({
   const copy = candidateCopy(candidate, { short: true });
   const state = candidate.state ?? 'idle';
   const pending = count > 0 ? pendingLink(candidate.index, state) : null;
-  const slots = blockSlots(count, { range, keep: [openIndex, selectedIndex, focused].filter(index => index !== null).map(index => newestIndex - index) });
+  const slots = blockSlots(count, { range, keep: [openIndex, selectedIndex, focused, checks.index].filter(index => index != null).map(index => newestIndex - index) });
   const blocks = count === 1 ? t('1 block') : t('{count} blocks', { count });
 
   const tap = index => {
@@ -206,9 +187,12 @@ export function ChainTimeline({
         <span className="chain-timeline-aside">{t('tap a block for its hash')}</span>
         {viewSwitch}
       </div>
+      <div className={`chain-timeline-health chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
+        <HealthLine summary={summary} checks={checks} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} />
+      </div>
       {details?.panel}
       <CoachMark target="workbench.chain" coach={coach}>
-        <ol ref={listRef} className="chain-timeline-list" style={{ minHeight: count * (size ?? ROW) }} {...focusEvents}>
+        <ol ref={listRef} id={stripId} aria-label={healthOpen ? t('Checks per block') : undefined} className="chain-timeline-list" style={{ minHeight: count * (size ?? ROW) }} {...focusEvents}>
           <li className="chain-timeline-row is-cand">
             <span className="chain-timeline-mark" aria-hidden="true"><BlockModel showPlay /></span>
             {pending && <span className="chain-timeline-link is-pending" title={`${pending.title} · ${pending.text}`} aria-hidden="true" />}
@@ -223,22 +207,19 @@ export function ChainTimeline({
               {state === 'mining' && <span className="chain-timeline-mine-line" aria-hidden="true" />}
             </div>
             <CandidateStart candidate={candidate} />
+            {healthOpen && <CandidateCell inline candidate={candidate} />}
           </li>
           {slots.map(slot => {
             if (typeof slot !== 'number') return <li key={`gap-${slot.at}`} className="chain-timeline-gap" style={{ height: slot.skip * (size ?? ROW) }} aria-hidden="true" />;
             const view = views[newestIndex - slot];
             const position = repairOrder.indexOf(view.index) + 1;
             return (
-              <Row key={view.index} view={view} views={views} details={details} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
+              <Row key={view.index} view={view} checks={healthOpen && checks} evidence={checks.index === view.index && evidence} views={views} details={details} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
                 foundHash={foundHash} open={openIndex === view.index} onTap={tap} repairPosition={position || null} onOpenChainLab={onOpenChainLab} />
             );
           })}
         </ol>
       </CoachMark>
-      <div className={`chain-timeline-health chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
-        <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact />
-        {healthOpen && <Checks id={stripId} views={views} candidate={candidate} twoLine={invalid} />}
-      </div>
       {!details && <p className="chain-timeline-figs"><KeyFigures keyFigures={keyFigures} short /></p>}
     </section>
   );

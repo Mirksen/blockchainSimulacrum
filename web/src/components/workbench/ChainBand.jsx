@@ -13,7 +13,9 @@ import { hint, term } from '../../lib/hints';
 import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
 import './ChainBand.css';
 
-const BandChecks = lazy(() => import('./ChainChecks'));
+const loadChecks = () => import('./ChainChecks');
+const BandChecks = lazy(loadChecks);
+const PulseLink = lazy(() => loadChecks().then(module => ({ default: module.PulseLink })));
 
 // Chain band (web/DESIGN.md, "Chain band"): #0 … newest left to right, then the
 // open candidate, in one row that scrolls sideways with the touchpad; hairline links,
@@ -312,7 +314,7 @@ function tilesInView(scroller) {
 const END_SLACK = 48;
 
 export function ChainBand({
-  views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
+  checks = {}, evidence, views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
   keyFigures, events = {}, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], compact = false,
   viewSwitch = null, foundHash = null, title = null, details = null
 }) {
@@ -331,10 +333,9 @@ export function ChainBand({
   const newestIndex = count - 1;
   const summary = healthSummary(views);
   const invalid = !summary.valid;
-  const slots = blockSlots(count, { range, newestLast: true, keep: [selectedIndex, focused].filter(index => index !== null) });
+  const slots = blockSlots(count, { range, newestLast: true, keep: [selectedIndex, focused, checks.index].filter(index => index != null) });
   const cand = { ...candidate, prevHash: candidate.prevHash ?? views[newestIndex]?.storedHash };
-  // Compact cells sit under compact tiles on one line; the block card explains the details.
-  const twoLine = invalid && !compact;
+  const checking = healthOpen && checks.index != null;
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -355,22 +356,29 @@ export function ChainBand({
   const mounted = useRef(false);
   // A new block, or letting go of a held one, brings the newest end into view.
   useLayoutEffect(() => {
-    if (!pinned && atEnd.current) toEnd(mounted.current);
+    if (!pinned && !checking && atEnd.current) toEnd(mounted.current);
     mounted.current = true;
   }, [count]); // eslint-disable-line react-hooks/exhaustive-deps -- `pinned` has its own effect below
-  useLayoutEffect(() => { if (!pinned) toEnd(true); }, [pinned]);
+  useLayoutEffect(() => { if (!pinned && !checking) toEnd(true); }, [pinned]); // eslint-disable-line react-hooks/exhaustive-deps -- closing a check must not move the row
   // A resize moves the row's end; a row that was following stays on the newest block.
   useEffect(() => {
     const el = scrollRef.current;
-    if (pinned || !el || typeof ResizeObserver !== 'function') return undefined;
+    if (pinned || checking || !el || typeof ResizeObserver !== 'function') return undefined;
     // The edge fade follows the scroll position: scroll after delivery, not inside WebKit's resize loop.
-    const observer = new ResizeObserver(() => requestAnimationFrame(() => { if (atEnd.current) toEnd(false); }));
+    let width = el.clientWidth;
+    let frame;
+    const observer = new ResizeObserver(() => {
+      if (width === el.clientWidth) return; // the checks change height, not the end of the row
+      width = el.clientWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => { if (atEnd.current) toEnd(false); });
+    });
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [pinned]);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [pinned, checking]);
   // A held or repaired block that sits outside the view scrolls in.
   useLayoutEffect(() => {
-    if (!pinned && !repairOrder.length) return;
+    if (checking || (!pinned && !repairOrder.length)) return;
     const el = scrollRef.current;
     const tile = el?.querySelector(`[data-index="${selectedIndex}"]`);
     if (!el || !tile || typeof el.scrollTo !== 'function') return;
@@ -379,7 +387,21 @@ export function ChainBand({
     const behavior = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
     if (left < el.scrollLeft) el.scrollTo({ left: left - END_SLACK, behavior });
     else if (right > el.scrollLeft + el.clientWidth) el.scrollTo({ left: right - el.clientWidth + END_SLACK, behavior });
-  }, [selectedIndex, pinned, repairOrder.length]);
+  }, [selectedIndex, pinned, repairOrder.length, checking]);
+
+  // Opening the checks widens the touch targets on phones. Preserve the
+  // reader's location, or show the newest pair instead of half a candidate.
+  const stride = useRef(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const size = tilesInView(el)?.[2];
+    if (compact && !checking && size && stride.current && size !== stride.current) {
+      following.current = false;
+      if (atEnd.current) el.scrollLeft = el.scrollWidth - el.clientWidth - (healthOpen ? size : 0);
+      else el.scrollLeft *= size / stride.current;
+    }
+    stride.current = size;
+  }, [compact, healthOpen, checking]);
 
   const shadeOf = view => {
     if (view.isGenesis) return 0;
@@ -388,11 +410,11 @@ export function ChainBand({
   };
 
   return (
-    <section className={`chain-band${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}${condensed ? ' is-condensed' : ''}`} aria-label={t('Chain')}>
+    <section className={`chain-band${healthOpen ? ' is-checking' : ''}${invalid ? ' is-invalid' : ''}${compact ? ' is-compact' : ''}${condensed ? ' is-condensed' : ''}`} aria-label={t('Chain')}>
       <div className="chain-band-inner">
         <div className={`chain-band-header chain-band-health${healthOpen ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}>
           {title ?? <h2 {...term('chain.title')}>{t('Chain')}</h2>}
-          <HealthLine summary={summary} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} compact={compact} />
+          <HealthLine summary={summary} checks={checks} healthOpen={healthOpen} onToggleHealth={onToggleHealth} stripId={stripId} />
           {!details && !(compact && healthOpen) && <KeyFigures keyFigures={keyFigures} className="chain-band-stats" short={compact} />}
           {viewSwitch}
         </div>
@@ -414,8 +436,11 @@ export function ChainBand({
                 const tile = { view, model, newest, selected: selectedIndex === view.index, pinned,
                   repairPosition: position || null, shade: shadeOf(view), onSelect, condensed, pace };
                 return (
-                  <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${found ? ' is-found' : ''}`} data-index={view.index}>
-                    {!view.isGenesis && <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />}
+                  <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${found ? ' is-found' : ''}`} data-index={view.index}
+                    data-pair={checking && (view.index === checks.index || view.index === checks.index - 1) || undefined}>
+                    {!view.isGenesis && (healthOpen ? <Suspense fallback={<span className="chain-band-link" />}>
+                      <PulseLink view={view} previous={views[view.index - 1]} checks={checks} epoch={!condensed && Boolean(events[view.index]?.length)} />
+                    </Suspense> : <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
                     {compact
                       ? <MiniTile {...tile} />
                       : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} events={events[view.index]} />}
@@ -429,10 +454,11 @@ export function ChainBand({
               </div>
             </div>
             {healthOpen && <Suspense fallback={null}>
-              <BandChecks id={stripId} views={views} slots={slots} candidate={cand} invalid={invalid} twoLine={twoLine} />
+              <BandChecks id={stripId} views={views} slots={slots} candidate={cand} checks={checks} />
             </Suspense>}
           </div>
         </CoachMark>
+        {evidence}
       </div>
     </section>
   );

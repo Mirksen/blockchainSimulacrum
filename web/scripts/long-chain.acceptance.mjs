@@ -161,6 +161,15 @@ export async function verifyLongChain(browser, base, output) {
       }, seen[1]);
       assert.ok(apart < 2, `${at}: the check stands under its block (${apart} px apart)`);
       await shot(page, `${width}-checks`);
+      if (width > 1024) {
+        await item(seen[1]).locator('.chain-compare').click();
+        await page.locator('.chain-evidence').waitFor();
+        await item(seen[1]).locator('.chain-compare').hover();
+        await page.mouse.wheel(-1000000, 0);
+        await settled(now => now.seen.includes(0));
+        await page.waitForTimeout(240);
+        assert.ok((await row()).seen.includes(0), 'Inspecting a link must not pull the row back after a wheel scroll');
+      }
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -168,6 +177,16 @@ export async function verifyLongChain(browser, base, output) {
   /* ---------- the list on a phone ---------- */
   const { context, page, errors } = await open(390, 844);
   try {
+    const toggle = workbench(page).chainPill();
+    await toggle.tap();
+    await page.locator('.chain-band-strip').waitFor();
+    // The lazy strip adds height. Neither that resize nor Safari scroll snap
+    // should replace the newest pair with a view of the candidate.
+    await page.waitForTimeout(300);
+    const newest = page.locator(`[data-index="${BLOCKS}"] .chain-compare`);
+    const linkBox = await newest.boundingBox();
+    assert.ok(linkBox && linkBox.x >= 0 && linkBox.x + linkBox.width <= 390, 'The newest link is visible on first open');
+    await toggle.tap();
     await page.getByRole('button', { name: /list/i }).first().click();
     await page.locator('.chain-timeline-row[data-index]').first().waitFor();
     const look = () => page.evaluate(() => {
@@ -198,18 +217,27 @@ export async function verifyLongChain(browser, base, output) {
     const opened = (await look()).seen[5];
     const line = page.locator(`.chain-timeline-row[data-index="${opened}"] .chain-timeline-sum`);
     await line.click();
+    // Free play opens a modal over the list. Let its lazy content arrive
+    // before dismissing it; its close button moves as that content loads.
+    const inspector = page.getByRole('dialog', { name: `Block #${opened}`, exact: true });
+    await inspector.locator('.selected-block').waitFor();
+    await page.keyboard.press('Escape');
+    await inspector.waitFor({ state: 'detached' });
     await page.evaluate(() => scrollTo(0, 0));
     await settled(now => now.seen.includes(BLOCKS));
     assert.equal(await line.getAttribute('aria-expanded'), 'true');
-    // The checks below the list, two in a row.
-    await page.locator('.chain-timeline-health button').first().evaluate(button => button.click());
+    // The status belongs at the top, and each check is attached to its own block.
+    const health = page.locator('.chain-timeline-health button').first();
+    assert.ok(await health.evaluate(button => button.getBoundingClientRect().bottom < innerHeight));
+    await health.click();
     const strip = page.getByRole('list', { name: 'Checks per block' });
     await strip.waitFor();
     const box = await strip.evaluate(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.getBoundingClientRect().height }));
     for (const share of [0, .5, .8]) {
       await page.evaluate(top => scrollTo(0, top), box.top + box.height * share);
       await settled();
-      assert.ok(await strip.getByRole('listitem').count() <= 2 * MOST_TILES, 'List: only the checks around the view are in the page');
+      assert.ok(await strip.getByRole('listitem').count() <= MOST_TILES + 1, 'List: only the checks around the view are in the page');
+      assert.equal(await strip.locator('.chain-timeline-row:not(:has(.chain-band-chk))').count(), 0);
     }
     await shot(page, 'list-checks');
     assert.deepEqual(errors, []);

@@ -23,7 +23,6 @@
   --chain-band-below: 280px;
   --chain-band-order-size: 22px;
   --chain-band-link-y: calc(var(--chain-band-tile-h) * .49);
-  --chain-band-chk-h-tall: 36px;
   --chain-band-amber-line: color-mix(in srgb, var(--amber) 70%, transparent);
 
   position: relative;
@@ -300,7 +299,6 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band-health-line .chain-band-health-sum b { color: inherit; }
 .chain-band-health-sum i { width: var(--link-dot-size); height: var(--link-dot-size); border-radius: 50%; background: currentColor; }
 .chain-band-health.is-invalid .chain-band-health-sum { color: var(--red); border-color: var(--red); background: var(--red-bg); }
-.chain-band-health-issues { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .chain-band-strip { align-items: center; margin-top: var(--s-3); }
 .chain-band-strip.is-invalid, .chain-band-health.is-invalid .chain-band-strip { align-items: stretch; }
@@ -309,25 +307,11 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   padding: 0 var(--s-2); overflow: hidden; border-radius: 13px; border: 1px solid var(--line-3); background: var(--panel);
   font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap;
 }
-.chain-band-chk b { color: var(--text); font-weight: 600; }
-.chain-band-ok { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); font-weight: 500; }
 .chain-band-chk.is-broken { border-color: var(--red); color: var(--red); }
 .chain-band-chk.is-dependent { border-color: var(--amber); color: var(--amber); }
 .chain-band-chk.is-pending { border-style: dashed; border-color: var(--pend-line); background: transparent; color: var(--text-3); }
-.chain-band-chk.is-two {
-  height: var(--chain-band-chk-h-tall, 36px); border-radius: var(--r-md); flex-direction: column; gap: 0; line-height: 14px;
-}
-.chain-band-chk-st { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 15px; font-weight: 600; }
-.chain-band-chk-dt {
-  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden;
-  font-size: 11px; line-height: 14px; color: var(--text-3); white-space: nowrap;
-}
-.chain-band-chk.is-ok .chain-band-chk-st { color: var(--text); }
 .chain-band-chk.is-broken { background: var(--red-bg); }
-.chain-band-chk.is-broken .chain-band-chk-st, .chain-band-chk.is-broken .chain-band-chk-dt { color: var(--red); }
 .chain-band-chk.is-dependent { border-style: dashed; background: var(--amber-bg); }
-.chain-band-chk.is-dependent .chain-band-chk-st { color: var(--amber); }
-.chain-band-chk.is-dependent .chain-band-chk-dt { color: var(--text-2); }
 .chain-band-chk-link { position: relative; flex: 0 0 var(--chain-band-link-w); width: var(--chain-band-link-w); min-height: 26px; }
 .chain-band-chk-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--link-line); }
 .chain-band-chk-link.is-pending::before { background: repeating-linear-gradient(90deg, var(--link-line) 0 3px, transparent 3px 6px); }
@@ -381,6 +365,8 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   pointer-events: auto; touch-action: pan-x pan-y;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--chain-band-page-x);
 }
+/* Disable snapping with the width change, before the lazy checks arrive. */
+.chain-band.is-compact.is-checking .chain-band-scroll { scroll-snap-type: none; }
 .chain-band.is-compact .chain-band-item { scroll-snap-align: start; }
 .chain-band.is-compact .chain-band-item.is-cand { scroll-snap-align: end; }
 
@@ -398,7 +384,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band.is-compact .chain-band-strip { margin-top: var(--s-2); }
 .chain-band.is-compact .chain-band-chk { height: 22px; padding: 0 6px; gap: 4px; border-radius: 11px; font-size: 11px; }
 .chain-band.is-compact .chain-band-chk > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.chain-band.is-compact .chain-band-chk-dt { display: none; }
+.wb-main .chain-band.is-compact.is-checking { --chain-band-link-w: clamp(32px, 100vw - 290px, 48px); }
 .chain-band.is-compact .chain-band-chk-link { min-height: 22px; }
 
 /* each check sits under its block */

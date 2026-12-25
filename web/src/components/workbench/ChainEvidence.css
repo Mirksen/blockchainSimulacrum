@@ -1,0 +1,369 @@
+.chain-evidence {
+  position: relative;
+  margin: 10px 0 3px;
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(100deg, var(--panel-2), var(--panel));
+  color: var(--text);
+  padding: 10px 17px 15px;
+  container-type: inline-size;
+  font: 14px/1.4 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.chain-evidence h3,
+.chain-evidence h4,
+.chain-evidence h5,
+.chain-evidence p {
+  margin: 0;
+}
+.chain-evidence .lens-head,
+.chain-evidence .checks,
+.chain-evidence .checks button,
+.chain-evidence .close-lens,
+.chain-evidence h5,
+.chain-evidence .readout,
+.chain-evidence .money div {
+  display: flex;
+  align-items: center;
+}
+.chain-evidence .lens-head {
+  gap: 16px;
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.chain-evidence h3 {
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.chain-evidence h3 span {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.chain-evidence button {
+  appearance: none;
+  font: 550 13px var(--ui);
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-2);
+  padding: 0;
+  border: 1px solid transparent;
+}
+.chain-evidence .checks {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.chain-evidence .checks button {
+  padding: 6px 11px;
+  border-radius: 20px;
+  gap: 5px;
+}
+.chain-evidence .checks button[aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--line-3);
+  background: var(--panel-3);
+}
+.chain-evidence .checks button:hover,
+.chain-evidence .close-lens:hover {
+  border-color: var(--green-line);
+  color: var(--text);
+  background: var(--green-bg);
+}
+.chain-evidence button:focus-visible,
+.chain-evidence .paired:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.chain-evidence .close-lens {
+  justify-content: center;
+  position: relative;
+  margin-left: auto;
+  border-radius: 100%;
+  background: var(--panel-3);
+  width: 33px;
+  height: 33px;
+  flex: none;
+}
+.chain-evidence .close-lens:before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.chain-evidence .proof-detail {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(230px, 1fr) minmax(0, 2.4fr);
+  align-items: center;
+}
+.chain-evidence .reason h4 {
+  font-size: clamp(16px, 1.55cqw, 20px);
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.chain-evidence .reason p {
+  color: var(--text-2);
+  margin-top: 5px;
+  text-wrap: pretty;
+  max-width: 56ch;
+}
+.chain-evidence .problem h4 {
+  color: var(--red);
+}
+.chain-evidence .caution h4 {
+  color: var(--amber);
+}
+.chain-evidence .paired {
+  display: grid;
+  row-gap: 5px;
+  min-width: 0;
+  outline: none;
+  border-radius: 6px;
+  container-type: inline-size;
+}
+.chain-evidence .hashline {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 158px minmax(0, 1fr);
+  gap: 10px;
+}
+.chain-evidence .hashline > span {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.chain-evidence .hashline code {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0 0.45em;
+  line-height: 1.65;
+  font-family: var(--mono);
+  font-size: clamp(13px, 1.64cqw, 17px);
+  color: var(--text);
+  cursor: crosshair;
+  min-width: 0;
+}
+.chain-evidence .octet {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  border-radius: 4px;
+  background: var(--bg);
+  text-align: center;
+  isolation: isolate;
+  position: relative;
+}
+.chain-evidence .octet > span {
+  z-index: 1;
+}
+.chain-evidence .octet .zero {
+  color: var(--proof-color);
+  font-weight: 700;
+}
+.chain-evidence .octet .different:not(.zero) {
+  color: var(--red);
+}
+.chain-evidence .octet .different {
+  background: var(--red-bg);
+}
+.chain-evidence .octet .decisive {
+  border-bottom: 2px solid var(--proof-color);
+}
+.chain-evidence .octet .here {
+  outline: 1px solid var(--green);
+  background: var(--green-bg);
+  border-radius: 2px;
+}
+.chain-evidence .problem .octet .here,
+.chain-evidence .different.here {
+  outline-color: var(--red);
+  background: var(--red-bg);
+}
+.chain-evidence .readout {
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 3px;
+}
+.chain-evidence .readout b {
+  font-weight: 600;
+  color: var(--green);
+}
+.chain-evidence .problem .readout b {
+  color: var(--red);
+}
+.chain-evidence .caution .readout b {
+  color: var(--amber);
+}
+.chain-evidence .readout strong {
+  font: 600 13px var(--mono);
+  color: var(--text);
+  padding-left: 6px;
+}
+.chain-evidence .money {
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.chain-evidence .money div {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.chain-evidence .money span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.chain-evidence .money strong {
+  font: 600 clamp(13px, 1.35cqw, 19px) var(--mono);
+}
+@container (max-width:1100px) {
+  .chain-evidence .proof-detail {
+    grid-template-columns: minmax(215px, 0.8fr) minmax(0, 1.9fr);
+  }
+}
+@container (max-width:790px) {
+  .chain-evidence .lens-head {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chain-evidence .lens-head .checks {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .chain-evidence .proof-detail {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .chain-evidence .reason p {
+    max-width: 75ch;
+  }
+  .chain-evidence .checks button {
+    padding: 5px 8px;
+  }
+}
+@container (max-width:760px) {
+  .chain-evidence .hashline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .chain-evidence .hashline code {
+    font-size: clamp(13px, 2.08cqw, 15px);
+  }
+}
+@container (max-width:600px) {
+  .chain-evidence .hashline code {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: clamp(13px, 3.8cqw, 16px);
+    line-height: 1.55;
+  }
+  .chain-evidence .hashline > span {
+    font-size: 12px;
+  }
+  .chain-evidence h3 {
+    font-size: 16px;
+  }
+  .chain-evidence .money {
+    grid-template-columns: 1fr;
+  }
+  .chain-evidence .money div {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chain-evidence .money strong {
+    font-size: 14px;
+  }
+  .chain-evidence .checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .chain-evidence .checks button {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .chain-evidence .checks button svg {
+    flex: none;
+  }
+  .chain-evidence .lens-head {
+    margin-bottom: 10px;
+  }
+}
+@container (max-width:315px) {
+  .chain-evidence .hashline code {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: 12px;
+    gap: 0 0.18em;
+  }
+  .chain-evidence .checks button {
+    padding: 5px 3px;
+    gap: 3px;
+  }
+  .chain-evidence .money div {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width:248px) {
+  .chain-evidence .hashline code {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chain-evidence .octet:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--green-bg);
+    border-bottom: 2px solid var(--green);
+    opacity: 0;
+    animation: chain-decode 0.72s ease-out calc(var(--seq) * 0.075s) 1;
+  }
+  .chain-evidence .problem .octet:after {
+    background: var(--red-bg);
+    border-color: var(--red);
+  }
+  .chain-evidence .caution .octet:after {
+    background: var(--amber-bg);
+    border-color: var(--amber);
+  }
+  .chain-evidence .proof-detail {
+    animation: chain-reveal 0.24s ease-out;
+  }
+}
+@keyframes chain-decode {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); }
+  20% { opacity: 1; clip-path: inset(0); }
+  100% { opacity: 0; }
+}
+@keyframes chain-reveal { from { opacity: .5; translate: 0 3px; } }
+.chain-evidence .pass {
+  color: var(--green);
+}
+.chain-evidence .fail {
+  color: var(--red);
+  font-size: 16px;
+}
+.chain-evidence .chain-cause {
+  color: var(--amber);
+  margin-top: 7px;
+}
+.chain-evidence .chain-cause.is-payment { color: var(--red); }
+.chain-evidence .checks button { min-height: 34px; }
+.chain-evidence .checks button:has(.fail):hover { background: var(--red-bg); border-color: var(--red); }
+.chain-evidence .close-lens {
+  font-size: 20px;
+}
+.pan-inspector .chain-evidence {
+  margin: 8px var(--gutter);
+}
+@media (max-width: 750px) {
+  .chain-evidence {
+    padding: 8px 11px 12px;
+  }
+}

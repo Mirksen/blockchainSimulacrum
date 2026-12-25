@@ -63,7 +63,7 @@ function ScriptRow({ label, kind, asm }) {
 }
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onClose, coinName = 'powfyicoin' }) {
+export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin' }) {
     if (!transaction) return null;
     const { coinbase, inputs, outputs, fee, signed } = transaction;
     const from = transaction.from === 'Unknown' && !inputs[0]?.owner ? t('Unknown') : transaction.from;
@@ -91,6 +91,9 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                 </div>
 
                 <div className="details-modal-body">
+                    {blockIndex != null && onExplain && <button type="button" className="card-kit-link" onClick={onExplain}>
+                        {t('Confirmations stop before #{n}. Why?', { n: height + 1 })}
+                    </button>}
                     <div className="details-modal-amount">
                         <div className="details-modal-amount-value">{coins(transaction.amount)}</div>
                         <div className="details-modal-amount-label">

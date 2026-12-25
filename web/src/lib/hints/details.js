@@ -57,7 +57,7 @@ export const DETAILS_HINTS = {
       }
     : {
         title: t('Previous hash'),
-        text: t('The hash of the block before this one. Storing it chains the blocks together: change an earlier block and this link no longer fits.')
+        text: t('This field copies the previous block’s stored hash. Editing that block changes its calculated hash. The link breaks only when the stored hash changes, for example after re-mining.')
       }),
   get 'details.merkle-root'() { return {
     title: t('Merkle root'),
@@ -167,7 +167,7 @@ export const DETAILS_HINTS = {
   'details.output-kind': kind => (OUTPUT_KIND_TEXT[kind] ?? OUTPUT_KIND_TEXT.payment)(),
   get 'details.confirmations'() { return {
     title: t('Confirmations'),
-    text: t('How many blocks confirm this payment: the one that contains it and every block after it. Each further block makes the payment harder to reverse. One confirmation is a good sign, not a guarantee.')
+    text: t('Count the block containing this payment and each block after it, stopping before the first invalid block. A valid signature alone does not confirm a payment.')
   }; },
   get 'details.fee'() { return {
     title: t('Fee'),

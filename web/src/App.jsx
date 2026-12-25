@@ -176,8 +176,10 @@ function App() {
     settings, luck, raceWinner, describeTx, saveState } = snapshot;
   const busy = run.kind !== 'idle';
   const { nextBlock, chainValid, blockStatus, previewTransaction } = snapshot;
-  // A payment is confirmed only when its block and every block before it are valid.
-  const validUpTo = index => blockStatus.slice(0, index + 1).every(check => check.status === 'valid');
+  // Count only the uninterrupted valid prefix, including for wallet history.
+  const firstFailure = blockStatus.findIndex(check => check.status !== 'valid');
+  const validHeight = firstFailure < 0 ? blocks.length - 1 : firstFailure - 1;
+  const showFailure = useRef(null);
   const active = missions.activeStep(progress);
   const activeMission = active?.mission;
   const firstPayment = activeMission?.id === 'send-first-coin';
@@ -398,6 +400,11 @@ function App() {
   // Slow motion is a look at one miner in its drawer: leaving the workbench, closing the drawer
   // or opening another miner ends it.
   const atDesk = view === 'workbench';
+  const explainFailure = atDesk && firstFailure >= 0 ? () => {
+    setBlockTx(null);
+    setWalletDetails(null);
+    requestAnimationFrame(() => showFailure.current?.());
+  } : null;
   const stepByStep = steps || !railCollapsed || touring;
   const showWelcome = atDesk && !stepByStep && welcome && !busy && !snapshot.repeating;
   const toggleSteps = () => {
@@ -427,7 +434,7 @@ function App() {
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
           <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" touring={touring} collapsed={railCollapsed}
             onToggle={toggleRail} onShowMe={showMe} /></div>
-          {atDesk && <Panorama openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
+          {atDesk && <Panorama showFailure={showFailure} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
               welcome={showWelcome} onWelcomeClose={hide => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
@@ -482,11 +489,11 @@ function App() {
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
         {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
           onClose={() => setPendingTx(null)} coinName={coinName} />}
-        {blockTx && <TransactionDetailsModal expanded={atDesk} height={blocks.length - 1} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={validUpTo(blockTx.blockIndex)}
+        {blockTx && <TransactionDetailsModal expanded={atDesk} height={validHeight} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={blockTx.blockIndex <= validHeight} onExplain={explainFailure}
           onClose={() => setBlockTx(null)} coinName={coinName} />}
       </Suspense>
       {wallet && <Suspense fallback={<p role="status">{t('Loading wallet details…')}</p>}><ParticipantDetailsModal participant={wallet}
-        balance={balances.find(b => b.name === wallet.name)} blocks={blocks} validUpTo={validUpTo} describeTx={describeTx} onClose={() => setWalletDetails(null)}
+        balance={balances.find(b => b.name === wallet.name)} blocks={blocks} validHeight={validHeight} onExplain={explainFailure} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}
         onOpenMiner={name => { setWalletDetails(null); openMiner(name); }} /></Suspense>}
