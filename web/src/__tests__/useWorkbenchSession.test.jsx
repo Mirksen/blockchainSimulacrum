@@ -5,6 +5,7 @@ import CryptoJS from 'crypto-js/core.js';
 import { ec as EC } from 'elliptic';
 import { useWorkbenchSession } from '../hooks/useWorkbenchSession';
 import { telemetry } from '../lib/telemetry';
+import { AUTO_TRANSACT_MS } from '../lib/workbenchSession';
 vi.mock('../lib/telemetry', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, telemetry: { track: vi.fn(), reportError: vi.fn() } };
@@ -277,5 +278,15 @@ describe('operation telemetry boundaries', () => {
     const {result,rerender}=renderHook(()=>useWorkbenchSession(config));
     act(()=>{actionsOf(result).setDifficulty(2);actionsOf(result).setDifficulty(2);actionsOf(result).setHalvingInterval(4);actionsOf(result).setHalvingInterval(4);});
     rerender();expect(events('difficulty_changed')).toHaveLength(1);expect(events('settings_changed')).toHaveLength(1);
+  });
+  it('counts a visitor switching Auto-mine or Auto-transact, not the app doing it', async () => {
+    const {result}=renderHook(()=>useWorkbenchSession(config));
+    act(()=>{actionsOf(result).setAutoMine(true,{source:'auto'});actionsOf(result).setAutoTransact(true,{source:'auto'});});
+    expect(snap(result).settings).toMatchObject({autoMine:true,autoTransact:true});
+    // The refill on a chain without funds is the app's own attempt, not a rejected transaction.
+    await act(async()=>{await vi.advanceTimersByTimeAsync(AUTO_TRANSACT_MS);});
+    expect(events('settings_changed')).toEqual([]);expect(events('transaction_rejected')).toEqual([]);
+    act(()=>{actionsOf(result).setAutoMine(false);actionsOf(result).setAutoTransact(false);});
+    expect(events('settings_changed').map(([,properties])=>properties)).toEqual([{setting:'auto_mine',value:false},{setting:'auto_transact',value:false}]);
   });
 });
