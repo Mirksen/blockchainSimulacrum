@@ -1,0 +1,37 @@
+[
+  {
+    "id": "pow-storage",
+    "for": "0s",
+    "expr": "max(pow_write_errors_5m) > 0 or max(pow_sqlite_errors_5m) > 0 or min(pow_database_readable) == 0",
+    "summary": "Leaderboard storage failure",
+    "description": "Check SQLite errors and POST /api/shares failures. A healthy process can still reject writes. Never resubmit a block as a probe."
+  },
+  {
+    "id": "pow-rounds",
+    "for": "1m",
+    "expr": "time() - max(pow_refresh_seconds) > 300 or min(pow_round_available) == 0",
+    "summary": "Leaderboard round missing or stale",
+    "description": "Check both upstream sources and the last complete window refresh. A stable block height alone is normal."
+  },
+  {
+    "id": "pow-space",
+    "for": "2m",
+    "expr": "min(pow_free_bytes) < 8388608",
+    "summary": "Leaderboard volume has under 8 MiB available or could not be measured",
+    "description": "Inspect the data volume and WAL before the next write fails. A value of -1 means the filesystem check failed."
+  },
+  {
+    "id": "pow-browser",
+    "for": "0s",
+    "expr": "min(pow_browser_ok) == 0",
+    "summary": "Public site probe failed",
+    "description": "Inspect the Public site monitor workflow for startup, asset, round or CORS failures. The probe already rechecks a transient failure."
+  },
+  {
+    "id": "pow-monitor",
+    "for": "3m",
+    "expr": "absent(pow_collected_seconds) or time() - max(pow_collected_seconds) > 300 or absent(pow_report_seconds) or time() - max(pow_report_seconds) > 240 or absent(pow_browser_started_seconds) or time() - max(pow_browser_started_seconds) > 2700 or min(pow_workflow_ok) == 0 or min(pow_logs_ok) == 0",
+    "summary": "Monitoring data missing for proofofwork.fyi",
+    "description": "Check the collector, log ingestion and scheduled browser workflow. A quiet site still emits storage reports."
+  }
+]
