@@ -32,6 +32,32 @@ const typesOf = outcome => outcome.events.map(event => event.type);
 beforeEach(() => { fixture.wallet = 0; vi.spyOn(Math, 'random').mockReturnValue(0.5); });
 afterEach(() => { for (const session of sessions.splice(0)) session.dispose(); vi.restoreAllMocks(); });
 
+it('changes miner shares without walking history, but refreshes names and edited blocks', async () => {
+  const chain = createBlockchain(config);
+  const { clock, actions, now } = start({ chain, store: null });
+  await finish(clock, actions.mine());
+  const before = now();
+  const reward = before.blocks[1].transactions[0];
+  const winner = before.describeTx(reward).to;
+  const inspect = vi.spyOn(chain, 'inspectBlocks');
+  const describe = vi.spyOn(chain, 'describer');
+  expect(actions.setMinerShare('Miner One', 70).ok).toBe(true);
+  expect(now().participants[0].hashpower).toBe(70);
+  expect(inspect).not.toHaveBeenCalled();
+  expect(describe).not.toHaveBeenCalled();
+  expect(now().blocks).toBe(before.blocks);
+  expect(actions.renameMiner(winner, 'Ada').ok).toBe(true);
+  expect(now().describeTx(reward).to).toBe('Ada');
+  actions.tamper(1, 0, 1);
+  expect(now().chainValid).toBe(false);
+  expect(now().describeTx(reward).amount).toBe(1);
+  actions.undo(1);
+  expect(now().chainValid).toBe(true);
+  expect(now().describeTx(reward).amount).toBe(before.describeTx(reward).amount);
+  actions.reset();
+  expect(now().blocks).toHaveLength(1);
+});
+
 describe('Auto-mine', () => {
   it('starts the next race after the interval when a block is found, and not before', async () => {
     const { clock, actions, published, now } = start();
