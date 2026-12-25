@@ -2,6 +2,7 @@ import { verifyWorkbenchProof } from './workbench-proof.acceptance.mjs';
 import { verifyFeeMission, verifyMerkleMission, verifyMiningLessons, verifySignatureMission } from './new-missions.acceptance.mjs';
 import { verifyConfirmationsMission, verifySignPaymentMission, verifyTwoNodesMission } from './chain-lab-missions.acceptance.mjs';
 import { verifyPanorama } from './panorama.acceptance.mjs';
+import { verifyDesign } from './design.acceptance.mjs';
 import { verifyViewports } from './viewports.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 import { verifyStaleTab } from './stale-tab.acceptance.mjs';
@@ -100,6 +101,7 @@ try {
  results.push(...await verifyWorkbenchProof(browser, baseURL, output));
  results.push(...await verifyMiningControlsAndSound(browser, baseURL, output));
  results.push(...await verifyMiningFeedback(browser, baseURL, output));
+ results.push(...await verifyDesign(browser, baseURL));
  results.push(...await verifyPanorama(browser, baseURL, output));
  results.push(...await verifyViewports(browser, baseURL, output, { pool: leaderboardMock }));
  results.push(...await verifyLongChain(browser, baseURL, output));
@@ -462,6 +464,9 @@ try {
  await band.locator('[data-index="3"] .chain-compare').click();
  await band.getByRole('button', { name: 'See cause in #2' }).click();
  await band.getByRole('button', { name: 'Contents: Invalid', pressed: true }).waitFor();
+ const closeChecks = band.getByRole('button', { name: 'Close checks for this block' });
+ assert.ok(await closeChecks.evaluate(button => button.querySelector('svg') && button.offsetWidth >= 44 && button.offsetHeight >= 44),
+  'Block checks use the shared close target');
  await invalidPill.click();
  await checks.waitFor({state:'detached'});
  assert.equal(await invalidPill.getAttribute('aria-expanded'), 'false', 'The invalid pill closes the checks');
