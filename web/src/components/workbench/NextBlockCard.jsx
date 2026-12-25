@@ -253,7 +253,6 @@ export function NextBlockCard({
 
 function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onOpenMiner, openMinerName }) {
   const d = lastRound?.difficulty ?? difficulty;
-  const coached = coach?.target === 'workbench.back-miner';
   let summary;
   if (race) {
     summary = race.attempts === 1 ? t('Paused after one attempt · {time}. Mining again starts a fresh search.', { time: <b>{seconds(race.elapsedMs)}</b> })
@@ -301,7 +300,7 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
                 </div> : <Track zeros={zeros} difficulty={d} hintProps={hint('next.progress')}
                   label={result ? t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d }) : t('{p0} has not raced yet', { p0: miner.name })} />}
                 <div className="next-block-lane-end">
-                  <button type="button" className={`card-kit-btn is-sm${backed ? ' is-pressed' : coached ? '' : ' is-ghost'}`}
+                  <button type="button" className="card-kit-btn"
                     aria-pressed={backed ? 'true' : 'false'} {...hint('next.back', miner.name, backed)} onClick={() => onBack?.(backed ? null : miner.name)}>
                     {backed && <CheckIcon />}{t('Back {name}', { name: miner.name })}
                   </button>

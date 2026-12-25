@@ -43,3 +43,12 @@
   .start-questions ul { display: grid; grid-template-columns: minmax(0, 1fr); }
   .start-questions .btn { width: 100%; }
 }
+@container stage-view (max-width: 410px) {
+  .start-choice-list .start-choice-option {
+    grid-template: "picture title arrow" auto "text text text" auto / 48px minmax(0, 1fr) 44px;
+    gap: 6px 9px; padding: 12px;
+  }
+  .start-choice-picture { height: 48px; }
+  .start-choice-title { font-size: 18px; }
+  .start-choice-text { line-height: 1.4; }
+}

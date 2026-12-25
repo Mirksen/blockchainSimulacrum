@@ -19,7 +19,8 @@
   color: var(--text-2); text-decoration: none; font-size: 14px; line-height: 20px; white-space: nowrap;
 }
 .top-bar-tabs a:hover { background: var(--panel); color: var(--text); }
-.top-bar-tabs a.is-current { color: var(--text); background: var(--panel-2); }
+.top-bar-tabs a.is-current { position: relative; color: var(--text); background: var(--panel-2); }
+.top-bar-tabs a.is-current::after { content: ''; position: absolute; inset: auto 12px 1px; height: 2px; border-radius: 2px; background: var(--blue); }
 
 .top-bar-end { position: relative; margin-left: auto; display: flex; align-items: center; }
 /* Explain mode exists for screens without hover (web/DESIGN.md, "Hints"). */

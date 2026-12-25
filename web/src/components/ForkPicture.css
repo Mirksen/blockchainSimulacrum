@@ -16,7 +16,7 @@
 .fork-picture-branch.is-selected .fork-picture-label { color: var(--text); }
 .fork-picture-track { position: relative; display: flex; align-items: center; gap: var(--gap); min-height: var(--lab-size); }
 .fork-picture-track > div { position: relative; }
-.fork-picture-root { padding: 8px 12px; border: 1px solid var(--line-3); border-radius: 20px; font-weight: 600; }
+.fork-picture-root { margin-left: auto; padding: 8px 12px; border: 1px solid var(--line-3); border-radius: 20px; font-weight: 600; }
 .fork-picture-slot { width: calc(var(--lab-size) * .76); height: calc(var(--lab-size) * .76); margin: calc(var(--lab-size) * .12); border: 1.5px dashed var(--line-3); border-radius: 20%; }
 .fork-picture-track > div + div::before, .is-shared > .fork-picture-track::after {
   content: ''; position: absolute; top: 50%; width: var(--gap); border-top: 1px solid var(--wire);
@@ -32,11 +32,13 @@
 /* A wide stage has room beside a single block, so a long label stays on one line. */
 @container (min-width: 800px) {
   .fork-picture-label > span { max-width: none; }
+  .fork-picture-branch.is-shared .fork-picture-label { width: max-content; }
 }
 .fork-picture-totals { display: none; }
 @container (max-width: 799px) {
   .fork-picture-paths { --label: 48px; --lab-size: clamp(46px, calc(72cqi / var(--cols)), min(var(--lab-max, 190px), 19vh)); }
-  .fork-picture-branch.is-shared { min-width: 0; }
+  .fork-picture-branch.is-shared { min-width: 94px; }
+  .fork-picture-branch.is-shared .fork-picture-label { font-size: 14px; justify-content: center; text-align: center; }
   .fork-picture-label > span { max-width: none; }
   .fork-picture-branch:not(.is-shared) { min-width: 100px; }
   .fork-picture-units { display: none; }

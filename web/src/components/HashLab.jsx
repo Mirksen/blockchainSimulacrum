@@ -215,7 +215,7 @@ export function HashLab(props) {
   // teaches fingerprints).
   if (props.lesson) return <div className="stage-view"><BlockHeaderLab {...props} /></div>;
   return <div className="stage-view">
-    <nav className="stage-seg" aria-label={t('Hash lab experiment')}>
+    <nav className="stage-seg hash-lab-tabs" aria-label={t('Hash lab experiment')}>
       <button type="button" aria-pressed={!headers} {...hint('lab.text.back')} onClick={() => setHeaders(false)}>{t('Text')}</button>
       <button type="button" aria-pressed={headers} {...hint('lab.text.headers')} onClick={() => setHeaders(true)}>{t('Block header')}</button>
     </nav>

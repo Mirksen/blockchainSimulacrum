@@ -128,7 +128,10 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     void telemetry.track('welcome_closed', { choice: choice === 'mine' ? 'mine' : 'close' });
     onWelcomeClose(skip);
   };
-  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}><PencilIcon /></span></button></h2>;
+  const title = <h2><button className="pan-name" onClick={name} {...hint('chain.edit-name')}
+    aria-label={`${owner}: ${t('Edit your miner name')}`}>
+    <span>{owner}</span><PencilIcon />
+  </button></h2>;
   const controls = <div className="pan-tools">
     <button className="pan-identity" {...hint('next.your-name')} onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
     <div className="pan-actions">

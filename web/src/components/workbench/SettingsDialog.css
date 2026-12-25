@@ -12,7 +12,10 @@
 .settings-dialog-head { display: flex; align-items: center; gap: var(--s-2); }
 .settings-dialog-head h2 { margin: 0; font: 600 24px/1.2 var(--ui); letter-spacing: -.04em; }
 .settings-dialog-close { margin-left: auto; }
-.settings-dialog-intro, .settings-dialog-help, .settings-dialog-busy { margin: 0; font-size: 12px; line-height: 17px; color: var(--text-2); }
+.settings-dialog-intro, .settings-dialog-help, .settings-dialog-busy, .settings-dialog-value, .settings-dialog-unit, .settings-dialog-shortcut {
+  margin: 0; font-size: var(--type-meta); line-height: 1.35; color: var(--text-2);
+}
+.settings-dialog .language-switch { margin-left: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .settings-dialog-help { grid-column: 1/-1; }
 .block-time-presets { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-block: 4px; }
 .block-time-presets.is-challenge { grid-template-columns: repeat(6, 1fr); }
@@ -21,7 +24,7 @@
   background: var(--panel); color: var(--text); font: 600 14px var(--ui); cursor: pointer;
 }
 .block-time-presets button[aria-pressed=true] {
-  border-color: var(--blue); background: var(--blue-bg); color: var(--proof-color); box-shadow: inset 0 0 0 1px var(--blue);
+  border-color: var(--blue); background: var(--blue-bg); color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue);
 }
 .block-time-presets button:hover:not(:disabled) { background: var(--panel-3); }
 .block-time-presets button:disabled { opacity: .55; cursor: not-allowed; }
@@ -36,8 +39,8 @@
 }
 .settings-dialog-label { font-size: 14px; font-weight: 600; }
 .settings-dialog-control { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-.settings-dialog-value { min-height: 2lh; font-size: 12px; color: var(--text-2); }
-.settings-dialog-unit { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.settings-dialog-value { min-height: 2lh; }
+.settings-dialog-unit { color: var(--text-3); white-space: nowrap; }
 .settings-dialog input {
   height: 36px; min-width: 0; padding: 0 10px; border: 1px solid var(--line-3); border-radius: 10px;
   background: var(--bg); color: var(--text); font: 14px var(--mono); accent-color: var(--blue);
@@ -48,8 +51,8 @@
 .settings-dialog input:disabled { opacity: .55; cursor: not-allowed; }
 .settings-dialog-foot { display: flex; justify-content: flex-end; }
 .settings-dialog-done {
-  height: 40px; padding: 0 var(--s-5); border-radius: 24px; border: 0;
-  background: var(--blue); color: var(--on-accent); font: 600 14px var(--ui); cursor: pointer;
+  height: 44px; padding: 0 var(--s-5); border-radius: 24px; border: 0;
+  background: var(--blue); color: var(--on-accent); font: 600 var(--type-control) var(--ui); cursor: pointer;
 }
 .settings-dialog-done:hover { background: var(--blue-2); }
 .settings-dialog button:focus-visible, .settings-dialog input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -58,4 +61,4 @@
   .settings-dialog-field { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); padding: 8px 0; }
   .settings-dialog input:not([type]), .settings-dialog input[type=number] { font-size: 16px; }
 }
-.settings-dialog-shortcut { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; font-size: 13px; color: var(--text); }
+.settings-dialog-shortcut { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; color: var(--text); }

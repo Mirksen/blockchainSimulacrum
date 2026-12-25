@@ -182,6 +182,10 @@
 /* The width is set as well as the flex basis: WebKit sizes the block's flex item from its
    children's widths and would leave out an empty link, so the tiles overlapped in Safari. */
 .chain-band-link { position: relative; flex: 0 0 var(--chain-band-link-w); width: var(--chain-band-link-w); min-width: 0; cursor: help; }
+.chain-band:not(.is-checking) .chain-band-link:not(.is-broken, .is-dependent) {
+  --link-line: color-mix(in srgb, var(--text-3) 78%, var(--panel)); --link-dot: var(--text-3);
+  --link-line-hover: var(--text-2); --pend-line: var(--text-3);
+}
 .chain-band-link::before {
   content: ""; position: absolute; left: 0; right: 0; top: var(--chain-band-link-y); height: 1px; background: var(--link-line);
 }
@@ -442,8 +446,9 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-details-toggle:focus-visible, .wb-network:focus-visible, .chain-view-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* after the key figures, which give way first */
 .chain-band.is-compact .chain-band-stats + .chain-view-switch { margin-left: 0; }
-/* on a phone the key figures need the room: the switch keeps its icon and its label for screen readers */
+/* Inline figures need the room in Step by step. Panorama has a separate controls row. */
 @container chain-band (max-width: 479.98px) {
-  .chain-band.is-compact .chain-view-switch { width: 30px; padding: 0; justify-content: center; }
-  .chain-band.is-compact .chain-view-switch span { display: none; }
+  .chain-band.is-compact .chain-view-switch { height: 32px; border-radius: 16px; font-size: 12px; border-color: var(--line-3); }
+  .chain-band-header:not(:has(.chain-details-toggle)) .chain-view-switch { width: 32px; padding: 0; justify-content: center; }
+  .chain-band-header:not(:has(.chain-details-toggle)) .chain-view-switch span { display: none; }
 }

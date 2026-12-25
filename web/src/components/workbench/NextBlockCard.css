@@ -89,15 +89,16 @@
 /* One width for "Peak 3/4" and "Back Hal", so the tracks stay equally long in every round. */
 .next-block-lane-end { text-align: right; }
 .next-block-lane-end .card-kit-btn {
-  display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: right;
-  font-size: var(--type-control); overflow: hidden; text-overflow: ellipsis;
+  display: block; width: 100%; height: 34px; padding: 0 1px; border: 1px solid var(--line-3); border-radius: 18px;
+  background: var(--panel-2); color: var(--text-2); font-size: var(--type-meta); letter-spacing: -.035em; overflow: hidden; text-overflow: ellipsis;
 }
-.next-block-lane-end .card-kit-btn:hover:not(:disabled) { background: none; color: var(--blue); }
+.next-block-lane-end .card-kit-btn:hover:not(:disabled) { border-color: var(--blue); }
+.next-block-lane-end .card-kit-btn[aria-pressed=true] { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
 
 .next-block-track { position: relative; height: 16px; min-width: 0; }
-.next-block-track-rail { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: var(--panel-3); }
+.next-block-track-rail { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: var(--line); }
 .next-block-track-fill { position: absolute; left: 0; top: 6px; height: 4px; border-radius: 2px; background: var(--miner-color, var(--blue)); }
-.next-block-track-cp { position: absolute; top: 2px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--line-3); }
+.next-block-track-cp { position: absolute; top: 2px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: color-mix(in srgb, var(--text-3) 80%, var(--panel)); }
 .next-block-track-cp.is-goal { background: var(--proof-color); }
 .next-block-track-runner {
   position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
@@ -121,7 +122,7 @@
   width: calc(100% - 2px); height: 22px; line-height: 20px; border-radius: 4px; text-align: center;
   border: 1px solid var(--line-3); background: var(--panel-3);
 }
-.next-block-hx-c.is-empty { border-style: dashed; background: transparent; }
+.next-block-hx-c.is-empty { border-style: dashed; border-color: color-mix(in srgb, var(--text-3) 72%, var(--panel)); background: transparent; }
 .next-block-hx-c.is-hit { border-color: var(--proof-color); background: var(--amber-bg); color: var(--proof-color); }
 .next-block-hx-rest, .next-block-hx-rest + span {
   padding-left: calc((var(--pitch) - 2px - 1ch) / 2); letter-spacing: calc(var(--pitch) - 1ch); overflow: hidden;
@@ -171,6 +172,10 @@
   position: relative; display: flex; align-items: center; gap: var(--s-3); margin-top: 10px; padding: var(--s-2);
   border-radius: var(--r-md); background: var(--lane-bg); border: 1px solid var(--line);
 }
+.next-block-repair-row .btn-primary {
+  height: auto; min-height: 44px; padding: 8px 14px; border-radius: 22px; white-space: normal; text-wrap: balance; line-height: 1.28;
+}
+.next-block-repair-row .btn-primary svg { flex: none; }
 .next-block-repair-row small { font-size: var(--type-meta); line-height: 1.35; color: var(--text-2); }
 
 /* ---------- narrow card (phone): the primary takes the full width, lanes stack ---------- */
@@ -198,7 +203,7 @@
 
 .next-block-action .btn-primary:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; position: relative; z-index: 1; }
 /* Both focus outlines sit inside the joined control, on the fill itself. */
-html[data-theme="light"] .next-block-action :is(.btn-primary, .repeat-toggle[aria-pressed="true"]):focus-visible { outline-color: var(--on-accent); }
+.next-block-action :is(.btn-primary, .repeat-toggle[aria-pressed="true"]):focus-visible { outline-color: var(--on-accent); }
 
 .next-block-lane-wrap { display: grid; gap: 4px; min-width: 0; }
 /* Room for miner, button and nine digits of 15 px in one row; German buttons are longer. */

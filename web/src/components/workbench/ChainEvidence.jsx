@@ -3,6 +3,7 @@ import { targetOf } from '../../../../shared/bitcoin-block.mjs';
 import { t } from '../../i18n.js';
 import { brokenBefore, formatAmount, issueText, zerosOf } from './blockView';
 import { CheckIcon } from './blockParts';
+import { CloseButton } from '../CloseButton';
 import './ChainEvidence.css';
 
 // The first two rows are the comparison. A third, when present, explains
@@ -137,7 +138,7 @@ export default function ChainEvidence({ views, checks, focus }) {
           <span className={fact.pass ? 'pass' : 'fail'} aria-hidden="true">{fact.pass ? <CheckIcon size={14} /> : '×'}</span>{fact.label}
         </button>)}
       </div>
-      <button type="button" className="close-lens" aria-label={t('Close checks for this block')} onClick={close}>×</button>
+      <CloseButton className="close-lens" aria-label={t('Close checks for this block')} onClick={close} />
     </div>
     <div className={`proof-detail${!selected.pass ? ' problem' : cause != null ? ' caution' : ''}`} key={kind}>
       <div className="reason" aria-live="polite"><h4>{selected.title}</h4><p>{selected.text}</p>

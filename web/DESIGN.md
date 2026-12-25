@@ -10,7 +10,10 @@ and changed code follows it, and deviations in existing code are named under
 [Deviations](#deviations). A section marked "Target picture" is decided but
 not yet built. Origin and trade-offs of a rule live in the PR, not here; the
 workshop behind the current design is in PRs #14 and #15. The product is the
-reference.
+reference. Start with the shared [foundation](#foundation), then the relevant
+[component](#components) and its [narrow-screen checks](#narrow-screen-checks).
+Rules without a named automated check require visual or interaction review;
+a passing build does not certify the whole design.
 
 ## Panorama is the product reference
 
@@ -53,8 +56,10 @@ be real money or a real network.
 Five principles follow from that. They decide when a detailed rule is
 missing:
 
-1. **One step leads, the rest accompanies.** Each view has exactly one filled
-   primary action. Everything else is quieter.
+1. **One step leads, the rest accompanies.** Give the next step one filled
+   primary action. A live result such as a payment proof needs no submit button.
+   A pressed Auto shares its action's fill, not its keyboard focus. A permission
+   notice or an open dialog has its own actions.
 2. **Show the mechanism, then the number.** A hash is shown with what to look
    at: its leading zeros, the link to the previous block. The chain is the
    picture on top; numbers are a quiet line beside it.
@@ -64,9 +69,9 @@ missing:
 4. **Everything at once, nothing squeezed.** Panorama shows mining and payments
    together, with block details on demand, and every card
    is as tall as its content.
-5. **Honest about the model.** The coin is virtual, there is no network, a
-   reset starts over. The UI says so where it matters and never claims more
-   than the simulation does.
+5. **Honest about the model.** Coins are virtual and the node network is a
+   local simulation. The public leaderboard is real. Restarting a local chain
+   does not withdraw a submitted proof (ADR 0003).
 
 Panorama uses an adaptive numeric target, or a fixed challenge of 6–10 leading
 hexadecimal zeros. Step by step retains the manual 1–10 zero controls for lessons.
@@ -77,7 +82,11 @@ The automatic adjustment every 10 blocks may lower it without one.
 
 ## Language and tone
 
-English, short sentences, plain words. Blockchain terms are welcome (hash,
+English and German, short sentences, plain words. Switch language without
+resetting the experiment or translating its data. Localize hints, errors and
+accessible names too (`src/i18n.js`, `src/components/LanguageSwitch.jsx`,
+[language guide](README.md#english-and-german); `check:languages`, `test:languages`).
+Blockchain terms are welcome (hash,
 nonce, mempool, coinbase, difficulty); jargon that the simulation does not
 show stays out.
 
@@ -228,8 +237,12 @@ decision, 2026-10-27):
 - **Leaderboard** is the last tab: Basics · Panorama · Hash lab · Chain lab ·
   Leaderboard. The labs and the board are views behind the tabs, not dialogs;
   the tab is in the URL (`#/hash-lab`, `#/chain-lab`, `#/pool`).
-- **Miner name** (Mirko, 2026-11-01): the strip at the top of the Next block
-  card holds the visitor's name, in every mode. A visitor starts with a
+- **Miner name:** the name pill and the pencil in the chain title open the
+  name dialog. Keep the owner in the accessible name and explain both the edit
+  and the mining pause. The generic chain heading explains the chain instead
+  (`Panorama.jsx`, `src/lib/hints/workbench.js`, `scripts/design.acceptance.mjs`).
+  In Step by step the Next block card also has a name strip (`Workbench.jsx`,
+  `MinerName.jsx`). A visitor starts with a
   generated name from Bitcoin's history (`Not-Satoshi-4`); until they choose
   their own the strip invites them: label "Enter your name", larger, accented, the
   field glows. Once a name is chosen the strip steps back to a quiet line
@@ -503,9 +516,12 @@ decision, 2026-10-27):
   timelines; an edge with nothing behind it stays clear (`Panorama.css`, reviewed visually).
 - **No hint text in the header** (Mirko, 2026-11-03): no "grows to the right",
   no "click a block …"; the band explains itself.
-- **At rest, links are a 1 px hairline with a small neutral dot.** No
-  icon, no badge, no color while intact. Hover explains the link ("Link
-  intact · #3 stores the hash of #2"). Red or amber only when broken.
+- **At rest, links are a 1 px hairline with a 6 px neutral dot.** Solid line
+  and filled dot for a stored reference; dashes and a hollow dot for pending.
+  No predecessor arrow or extra glow. Hover or focus explains the link. Raise
+  contrast against the band, not stroke width. Keep broken, dependent and
+  actively checked links separate (`ChainBand.css`, `ChainChecks.css`; review
+  all five states in both themes).
 - **Key figures teach the rules, not only the state** (Mirko, 2026-11-03,
   workshop variants B + D with the forecast of A). In Step by step they stay
   in the band header. Every figure says what happens next, so a learner can predict the
@@ -667,8 +683,9 @@ decision, 2026-10-27):
   the wallets' name rules, starts at 0 and races from the next block with an equal share of the hashpower; it
   shows a lane and a wallet row at once. The button is disabled during a race, between auto-mined blocks,
   during repair or when the race is full. At most six miners race.
-- **Wallets:** a narrow column with name and balance, sized for the five sample
-  wallets plus one the learner creates; more wallets scroll inside the card and
+- **Wallets:** a narrow column with name and balance. The default chain starts
+  with six wallets, including the three miners (`src/lib/blockchain.js`). More
+  wallets scroll inside the card and
   "+ Wallet" (Create wallet) stays in its header as a quiet tinted pill matching "+ Transaction"
   (`WalletsCard.jsx`, `WalletsCard.css`, `cardKit.css`; `scripts/panorama.acceptance.mjs`). Role, blocks won and hash rate appear
   where the card is wider; blocks won and the share of a miner are in the wallet details.
@@ -967,7 +984,7 @@ No transaction bytes or proof inputs are stored or sent by this experiment.
 
 ## Decision labs
 
-The starting question and the overflow menu link to independent, shareable experiments (`StartChoice.jsx`, `TopBar.jsx`). Keep these links quieter than the selected entry path. The experiments, four-prediction challenge and teacher view are available in English and German; the simulator remains in English. A language link opens the same question from the beginning. Keep the two versions' option order identical.
+The starting question and the overflow menu link to independent, shareable experiments (`StartChoice.jsx`, `TopBar.jsx`). Keep these links quieter than the selected entry path. Like the simulator, the experiments, four-prediction challenge and teacher view are available in English and German. A language switch updates the URL and the current exercise in place (`src/lessons/main.jsx`). Keep the two versions' option order identical.
 
 In the four-prediction challenge only, label the choices A and B in answer-code
 order. The classroom accepts spaces and lowercase, never truncates an invalid
@@ -1062,11 +1079,13 @@ one device.
 | < 800 tall (e.g. 1366 × 657) | The chain uses the small blocks of the compact band at every width (`Workbench.jsx`). A row of the three cards takes 50 instead of 58 px, and their headers and Mine block follow (`--row` in `Panorama.css`). Type keeps its size. Wallets, payments and the last round continue below. |
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1180 it spans Mempool and Wallets. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
-| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A small switch at the end of the header ("List", only its icon on phones) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
+| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Open in Chain lab"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
 | < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
-No size scrolls sideways.
+The **page** never scrolls sideways. The chain strip, long fork histories and
+other explicitly scrollable data regions may pan within their own bounds.
+A clipped button or label is still a failure even if the page fits.
 
 ## Foundation
 
@@ -1087,19 +1106,18 @@ and validity states are semantic tokens.
 | Block housing | `--polar-*`, `--seal-*`, `--lamp-*` | shared Polar layers, chalk on dark and slate on light |
 | Proof digits | `--proof-color` | leading zeros, distinct from green validation |
 | Candidate | shared housing, `--pend-*` for pending labels | unsealed until a real hash exists |
-| Links | `--link-line`, `--link-dot` | `#33415f`, `#55668d`, neutral |
+| Links | `--link-line`, `--link-dot`, `--pend-line` | neutral defaults; the resting band mixes `--text-3` with `--panel` in `ChainBand.css` |
 
 - **Type:** system UI font; monospace (`ui-monospace`, SF Mono) for hashes
   and amounts; tabular figures. Shared roles in `src/styles/tokens.css`:
   14 meta · 15 control · 18 body · 20 section · 24 title. Participant initials
   use a 28 px tile. Keep the miniature display tied to the physical model.
   The block inspector, the labs and the three Panorama cards use these roles: card
-  titles 24, names, amounts and Mine block 18, other buttons 15, status, nonce and notes 14.
-  Up to 740 px the cards step down to 21, 16, 14 and 13 px with 24 px initials
-  (`Panorama.css`). **Target picture – type rollout:** use the same role for the same
-  object in wallet and transaction details, lessons, leaderboard and settings. Review
-  narrow controls and long translations before replacing the older 11–16 px scale on
-  each remaining surface.
+  titles 24, names, amounts and Mine block 18, main controls 15, status, nonce and notes 14.
+  Up to 740 px the cards cap titles at 21 and body at 16 (both scale down on
+  narrow phones), controls at 14 and metadata at 13, with 24 px initials
+  (`Panorama.css`). These are roles, not a global minimum for every diagram,
+  compact button or table. See [Deviations](#deviations) for older surfaces.
 - **Mining hash:** the checked boxes, the rest and the last four digits share one type
   size, weight and pitch of about 19 px; only hits are orange. The grid holds whole
   columns, so a narrow lane drops digits in the middle and the end closes with the track.
@@ -1107,13 +1125,22 @@ and validity states are semantic tokens.
   `NextBlockCard.css`; `scripts/panorama.acceptance.mjs`).
 - **Spacing:** 4/8 grid (`--s-1` 4 px … `--s-7` 28 px).
 - **Radius:** 6 / 8 / 10 px inside a card, 20 px on the enclosing panels. The rendered housing supplies block depth; do not add a second CSS bevel.
-- **Contrast:** body text ≥ 4.5:1 in both themes, including text on block
-  blocks and on the candidate.
+- **Contrast:** body text ≥ 4.5:1 in both themes, including on the candidate.
+  Check meaningful marks and focus rings against the actual adjacent fill
+  (≥ 3:1), not just the page. A 2 px inset ring on a filled action uses
+  `--on-accent`; a ring on a neutral surface uses `--focus`. Tab through Mine
+  and Auto separately, pressed and unpressed (`NextBlockCard.css`,
+  `RepeatToggle.css`; `scripts/design.acceptance.mjs` checks the filled pair;
+  review ratios and the unpressed state by eye and with a contrast sampler).
 - **Icons:** inline SVG; no emoji. Icon-only close actions use `src/components/CloseButton.jsx`
   and `RoundButton.css`: a centered cross in a soft 34 px disc on a 44 px target.
   Keep each contextual accessible name. Review alignment and spacing in both themes
   at 320 px and desktop. `AppStart.test.jsx` checks the welcome icon and
   `MinerDetails.test.jsx` checks the miner drawer’s close icon and initial focus.
+  The block comparison uses the same target (`ChainEvidence.jsx`, `scripts/acceptance.mjs`).
+  Measure the interactive element, not just its glyph. Keep a control at least
+  24 × 24 CSS px or verify its spacing or other applicable WCAG 2.2 exception;
+  do not infer usability from a glyph's size alone (manual review).
 
 ## Components
 
@@ -1131,10 +1158,10 @@ and validity states are semantic tokens.
 | Miner drawer | Session name, share slider, attempts per second, newest attempts, Freeze, Slow motion, best hash, zero histogram, luck and the header with its ticking nonce |
 | Coach ring | Ring plus small label on the element a mission step needs |
 | Key-value rows | Label, mono value, quiet explanation |
-| Wallet row | Avatar, name, role, hash rate for miners, balance in mono |
+| Wallet row | Avatar, name, balance in mono; role and miner statistics in details (`WalletsCard.jsx`, `ParticipantDetailsModal.jsx`) |
 | Mission rail | Open and collapsed forms, steps with done/current/locked |
 | Stage head | Question, verdict pill (quiet, ok, warn or bad, always worded), reset and share, one lead sentence |
-| Pill row | Tabs and choices with few options; pressed or checked shows a raised pill with an accent line |
+| Pill row | Raised selection for short choices. In Hash lab only, add a short line and border; keyboard focus takes precedence. Keep proof digits in their own color (`HashLab.css`, `Stage.css`). |
 | Tooltip | Overlay surface, mono content, Copy |
 | Hint | Overlay surface, bold title, plain explaining text in the UI font, arrow to its element; one at a time (see "Hints") |
 
@@ -1158,6 +1185,27 @@ Rules for every workbench component (`src/components/workbench/`):
 - Each component has a test (vitest and Testing Library) for its states and
   callbacks.
 
+### Narrow-screen checks
+
+Review these transitions in English and German at 320 and 390 px, then on a
+wide screen. Check real text, not just the bounds of its container. The final
+column names the source and the check; “review” means hands-on review.
+
+| Surface | Required behavior | Evidence |
+|---|---|---|
+| Welcome and entry | On short phones scale the block with available height; allow scrolling to the one-click usage opt-out. On narrow entry cards put the explanation below picture, title and arrow, spanning the card. | `Welcome.css`, `StartChoice.css`; `scripts/quality.acceptance.mjs`, review with a server error |
+| Navigation and labs | Underline only the current desktop tab (2 px); preserve `aria-current`. In Hash lab switch experiments, choose a target and tab through it without moving digits. | `TopBar.css`, `HashLab.css`; `scripts/text-hash.acceptance.mjs`, review focus and pressed states |
+| Basics and fork | Keep Coin and Guessing whole. Give the shared start its own label before the branch, wrapping between words; keep both scenario choices visible. Pan long branches, not the form. | `Basics.css`, `ForkPicture.css`, `ForkExperiment.css`; `scripts/design.acceptance.mjs`, review long branches |
+| Payment proof | On narrow screens retain the wire endpoints and use separate rows of payment buttons. One pressed choice matches exactly one endpoint. | `MerkleTree.jsx`, `MerkleProof.css`; review all 16 selections by touch and keyboard |
+| Chain header | Keep owner and pencil beside status in free play. Only the name may ellipsize. At ≤ 480 px give List, Details and Network a second row. The status chevron follows `aria-expanded`; put open counts below, never four permanent badges. | `Panorama.css`, `ChainBand.css`; `scripts/design.acceptance.mjs`, `scripts/panorama.acceptance.mjs`, review invalid and long names |
+| Race and undo | Quiet 34 px Back buttons use metadata type. Only the pressed choice has a check and accent. Keep empty boxes dashed, ticks 2 × 12 px and rail 4 px. A long Undo wraps beside its 14 px icon; it never promises to repair a forgery. | `NextBlockCard.css`, `NextBlockCard.jsx`; `scripts/design.acceptance.mjs`, review live, paused, ten targets and multi-digit block numbers |
+| Transaction | Distinguish field borders from errors. Up to 740 px use 16 px input text and ≥ 42 px fields and actions. Accent the enabled submit, not Cancel. | `Panorama.css`, `cardKit.css`; review disabled, ready and invalid states |
+| Leaderboard and profile | Keep a single copyable 64-character record with highlighted zeros. Use two rows of 32 when they fit, otherwise four of 16. | `PoolPanel.css`; `scripts/design.acceptance.mjs` measures character positions on both surfaces |
+| Predictions and network | Whole labels select native 20 px radios; reinforce the checked border. On phones use a full-width submit. In the network dialog keep language and close by the title, modes below, playback together above speed and elapsed time. | `lessons.css`, `NetworkReplay.css`; `scripts/lessons.acceptance.mjs`, `scripts/design.acceptance.mjs`, review long answers and Replay |
+| Settings | Keep effects and units beside the value at 14 px, underline language, distinguish the selected preset and keep Done 44 px high. The dialog scrolls; changes apply immediately. | `SettingsDialog.css`; `scripts/panorama.acceptance.mjs`, review short windows |
+| Miner and wallet | Wrap Freeze and Slow motion together under the title when needed (36 px buttons). Separate the 14 px stream heading from rows. Wallet totals use 18 px over 14 px labels, not a larger font for every hash. | `MinerDetails.css`, `DetailsModal.css`; review empty and populated data |
+| Missions | Status, progress and footer use 13 px. Separate status from title without breaking the continuous path. | `MissionRail.css`; review expanded rail and phone sheet |
+
 ## Guards
 
 - Labs and the leaderboard view load on demand; the workbench starts without their
@@ -1180,6 +1228,9 @@ Rules for every workbench component (`src/components/workbench/`):
 
 ## Deviations
 
+- Compact controls, embedded block displays, transaction details and dense tables
+  still use local sizes below the shared type roles. Check legibility, focus and
+  target spacing in context; the token guard checks color literals, not these properties.
 - The workshop prototype started the right column under the third visible tile
   and gave the Next block card a notch pointing at the candidate; both are not
   built, because the chain band shows a varying number of tiles.
@@ -1199,11 +1250,13 @@ The finding the redesign answered. Inventory of `web/src` at the time:
 
 ## Verification
 
-Each view is checked at 1512 × 860 dark and light, at 390 × 664, at one small
-(1366 × 657) and one large (2560 × 1310) size, and by keyboard. Nothing
-scrolls sideways; exactly one filled primary action per view. The lead looks
-at the screenshots and judges them; technical checks alone do not replace
-looking.
+Review changed views at 1512 × 860 dark and light, 390 × 664, 320 × 700,
+1366 × 657 and 2560 × 1310, and by keyboard. Check page and local overflow,
+focus return, the leading action and any error path. Run `npm run check`,
+`npm run test:browser` (includes `scripts/design.acceptance.mjs`),
+`npm run test:webkit` and `npm run test:quality` in `web/`. For copy also run
+`npm run build` then `npm run test:languages`. Compare actual screenshots;
+the automated suites sample states, not every combination or assistive technology.
 
 ## How design is made
 
