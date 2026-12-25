@@ -268,25 +268,23 @@ export function createApp({
   const IN_SCOPE = `(?2 IS NULL OR (round_height, round_hash) IN (
     SELECT CAST(key AS INTEGER), value FROM json_each(?2)
   ))`;
-  // Join grouped totals to the ranked rows rather than running a second window over every row.
+  // Rank only the keys and counters. Visibility is per name, so check it once
+  // per winner before the cut and fetch proof bytes only for the displayed rows.
   const selectBest = db.prepare(`
-    WITH scoped AS (
-      SELECT * FROM blocks
-      WHERE genesis_hash = ?1 AND ${IN_SCOPE}
-        AND ${NOT_HIDDEN}
-    ),
-    totals AS (
-      SELECT name AS total_name, SUM(proofs) AS total FROM scoped GROUP BY name
-    ),
-    ranked AS (
-      SELECT * FROM (
-        SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY hash ASC, created_at ASC) AS rn FROM scoped
-      ) JOIN totals ON total_name = name
+    WITH ranked AS (
+      SELECT rowid AS id, name, hash, created_at,
+        ROW_NUMBER() OVER by_name AS rn, SUM(proofs) OVER by_name AS total
+      FROM blocks WHERE genesis_hash = ?1 AND ${IN_SCOPE}
+      WINDOW by_name AS (PARTITION BY name ORDER BY hash, created_at
+        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+    ), leaders AS (
+      SELECT id, total FROM ranked AS blocks
+      WHERE rn = 1 AND ${NOT_HIDDEN}
+      ORDER BY hash, created_at, name LIMIT ${LEADERBOARD_SIZE}
     )
     SELECT name, round_height, round_hash, header, coinbase, branch, hash, zeros, total, created_at
-    FROM ranked WHERE rn = 1
-    ORDER BY hash ASC, created_at ASC, name ASC
-    LIMIT ${LEADERBOARD_SIZE}
+    FROM leaders JOIN blocks ON blocks.rowid = leaders.id
+    ORDER BY hash, created_at, name
   `);
   // Each visible name with a better block is ahead exactly once, regardless of
   // its number of rounds. No personal best in scope means no place.
@@ -320,14 +318,22 @@ export function createApp({
     SELECT MIN(hash) AS best, SUM(proofs) AS proofs, COUNT(*) AS rounds
     FROM blocks WHERE genesis_hash = ?1 AND name = ?3 AND ${IN_SCOPE}
   `);
+  // Walk the height index newest first. A height can have several round
+  // hashes after a reorg, so the final cut still has to be by round.
   const selectHistory = db.prepare(`
-    WITH finished AS (
-      SELECT *, ROW_NUMBER() OVER (PARTITION BY round_height, round_hash ORDER BY hash, created_at, name) AS place,
-        SUM(proofs) OVER (PARTITION BY round_height, round_hash) AS total,
-        COUNT(*) OVER (PARTITION BY round_height, round_hash) AS miners
-      FROM blocks WHERE genesis_hash = ? AND round_height < ?
+    WITH heights AS (
+      SELECT DISTINCT round_height FROM blocks
+      WHERE genesis_hash = ?1 AND round_height < ?2 AND ${NOT_HIDDEN}
+      ORDER BY round_height DESC LIMIT ?3
+    ), finished AS (
+      SELECT round_height, round_hash, name, hash, zeros,
+        ROW_NUMBER() OVER by_round AS place, SUM(proofs) OVER by_round AS total,
+        COUNT(*) OVER by_round AS miners
+      FROM blocks WHERE genesis_hash = ?1 AND round_height IN (SELECT round_height FROM heights)
         AND ${NOT_HIDDEN}
-    ) SELECT * FROM finished WHERE place = 1 ORDER BY round_height DESC, round_hash ASC LIMIT ?
+      WINDOW by_round AS (PARTITION BY round_height, round_hash ORDER BY hash, created_at, name
+        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+    ) SELECT * FROM finished WHERE place = 1 ORDER BY round_height DESC, round_hash ASC LIMIT ?3
   `);
   const summarize = (name, scope) => {
     const row = selectSummary.get(genesisHash, scope, name);
