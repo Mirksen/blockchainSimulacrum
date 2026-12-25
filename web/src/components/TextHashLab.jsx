@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { telemetry } from '../lib/telemetry';
 import { locale, t } from '../i18n.js';
-import { textHash, textTargetMet, searchText } from '../lib/textHash';
+import { averageTries, searchText, textHash, textSearchLimit, textTargetMet } from '../lib/textHash';
 import { changedPositions } from '../lib/hashLab';
 import { hint, term } from '../lib/hints/labs';
 import { shortHash } from '../lib/shortHash';
@@ -11,13 +11,13 @@ import { ResetButton, StageBlock, StageHead, StagePill } from './Stage';
 // The housing counts leading zeros. Announce the full hash rather than each digit.
 export function HashReadout({ hash, label, changed, zeros, input, children }) {
   return <div className="hash-lab-readout">
-    <div className="hash-lab-block" aria-hidden="true"><StageBlock hash={hash}><i>{shortHash(hash, 3)}</i></StageBlock></div>
+    <div className="hash-lab-block" aria-hidden="true"><StageBlock hash={hash}><i>{shortHash(hash, Math.max(3, zeros))}</i></StageBlock></div>
     <div className="hash-lab-values">
       {input}
       <div className="hash-lab-hash-label">{children}</div>
       <div className="hash-lab-fingerprint" role="img" aria-label={`${label}: ${hash}`}>
         {[...hash].map((character, index) => <span key={index} aria-hidden="true"
-          className={[changed[index] ? 'hash-lab-changed' : '', index < zeros && hash.slice(0, index + 1) === '0'.repeat(index + 1) ? 'text-hash-zero' : ''].join(' ')}>{character}</span>)}
+          className={[index < zeros ? 'hash-lab-required' : '', changed[index] ? 'hash-lab-changed' : '', index < zeros && hash.slice(0, index + 1) === '0'.repeat(index + 1) ? 'text-hash-zero' : ''].join(' ')}>{character}</span>)}
       </div>
     </div>
   </div>;
@@ -25,10 +25,11 @@ export function HashReadout({ hash, label, changed, zeros, input, children }) {
 
 // Required leading zeros. Both experiments ask for them the same way.
 export function TargetChoice({ value, options, hintProps, onChange }) {
+  const labels = [t('One zero'), t('Two zeros'), t('Three zeros'), t('Four zeros'), t('Five zeros')];
   return <fieldset className="stage-field"><legend>{t('The hash must start with')}</legend>
     <div className="stage-seg">
       {options.map(zeros => <button key={zeros} type="button" aria-pressed={value === zeros} {...hintProps}
-        aria-label={zeros === 1 ? t('One zero') : zeros === 2 ? t('Two zeros') : t('Three zeros')}
+        aria-label={labels[zeros - 1]}
         onClick={() => { if (zeros !== value) onChange(zeros); }}><span className="is-zeros">{'0'.repeat(zeros)}</span></button>)}
     </div>
   </fieldset>;
@@ -36,7 +37,6 @@ export function TargetChoice({ value, options, hintProps, onChange }) {
 
 // The free "Mine by hand" experiment. It counts the distinct non-empty texts hashed by hand,
 // so the first proof can say on which try it was found.
-const AVERAGE_TRIES = 16;
 const LUCKY_TRIES = 3;
 
 export function TextHashLab({ onHeaders }) {
@@ -122,7 +122,7 @@ export function TextHashLab({ onHeaders }) {
       : t('The computer found a match in {n} attempts. Check the text and its hash above.', { n }))
     : status === 'stopped' ? (attempts === 1 ? t('Stopped after one attempt. The last text stays above.')
       : t('Stopped after {n} attempts. The last text stays above.', { n }))
-    : status === 'exhausted' ? t('No match in 50,000 attempts. Change the text and try again.')
+    : status === 'exhausted' ? t('No match in {n} attempts. Try another message or require fewer zeros.', { n })
     : status === 'error' ? t('The search could not finish. Your text is safe. Try again or keep editing by hand.')
     : met && text.length ? t('Match: this hash starts with {target}.', { target })
     : t('Change the text until its hash starts with {target}.', { target });
@@ -143,7 +143,7 @@ export function TextHashLab({ onHeaders }) {
               aria-describedby="text-hash-help" {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
           </div>}>
           <span className="stage-label" {...term('lab.text.hash')}>{t('SHA-256 hash')}</span>
-          <span className="text-hash-target" data-zeros={zeros}>{t('Target: start with {target}', { target })}</span>
+          <span className="text-hash-target">{t('Target: start with {target}', { target })}</span>
         </HashReadout>
       </div>
       <p className="stage-say" role="status">{feedback}</p>
@@ -152,7 +152,7 @@ export function TextHashLab({ onHeaders }) {
     <div className="stage-cards">
       {proof ? <section className="stage-card text-hash-proof" aria-label={t('Your first proof of work')}>
         <h3>{t('You mined by hand')}</h3>
-        <p>{t('Found on try {n}.', { n: proof.tries.toLocaleString(locale()) })}{proof.tries <= LUCKY_TRIES && <> {t('That was a lucky roll: on average it takes {n} tries.', { n: AVERAGE_TRIES })}</>} {t('Every new text counts as a try, even one more letter.')} {t('Finding it takes trial and error. Checking it takes one hash.')}</p>
+        <p>{t('Found on try {n}.', { n: proof.tries.toLocaleString(locale()) })}{proof.tries <= LUCKY_TRIES && <> {t('That was a lucky roll: on average it takes {n} tries.', { n: averageTries(1) })}</>} {t('Every new text counts as a try, even one more letter.')} {t('Finding it takes trial and error. Checking it takes one hash.')}</p>
         <details><summary {...hint('lab.text.proof')}>{t('Your first proof')}</summary><pre>{proof.text}</pre><code>{proof.hash}</code></details>
       </section> : <section className="stage-card" aria-labelledby="text-hash-challenge">
         <h3 id="text-hash-challenge">{t('Your challenge')}</h3>
@@ -165,11 +165,11 @@ export function TextHashLab({ onHeaders }) {
           nonce: <span {...term('lab.text.nonce')}>{t('nonce')}</span>,
           difficulty: <span {...term('lab.text.difficulty')}>{t('difficulty')}</span>
         })}</p>
-        <TargetChoice value={zeros} options={[1, 2]} hintProps={hint('lab.text.harder')} onChange={changeTarget} />
-        {zeros === 2 && <p>{t('Two zeros are about 16 times rarer than one, on average.')}</p>}
+        <TargetChoice value={zeros} options={[1, 2, 3, 4, 5]} hintProps={hint('lab.text.harder')} onChange={changeTarget} />
+        <p>{t('This takes {n} tries on average.', { n: averageTries(zeros).toLocaleString(locale()) })}</p>
         <div className="stage-actions">
           <button type="button" className="btn btn-emphasized" disabled={!text.length}
-            {...hint(searching ? 'lab.text.stop' : 'lab.text.automate')}
+            {...(searching ? hint('lab.text.stop') : hint('lab.text.automate', textSearchLimit(zeros)))}
             onClick={searching ? stopSearch : automate}>{searching ? t('Stop trying') : t('Try automatically')}</button>
         </div>
       </section>}
