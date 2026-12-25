@@ -20,7 +20,12 @@
 .pool-panel-record-zeros { color: var(--text-2); font-size: 18px; }
 .pool-panel-record-zeros strong { font: 650 28px/1.3 var(--mono); color: var(--proof-color); }
 .miner-profile-zeros { font: 650 clamp(28px, 4cqi, 54px)/1.1 var(--ui); letter-spacing: -.05em; }
-.stage-view :is(.pool-panel-record, .miner-profile-best) code { font: 500 clamp(15px, 1.5cqi, 21px)/1.55 var(--mono); color: var(--text-2); max-width: 32ch; overflow-wrap: anywhere; }
+/* Fit whole 16-character rows to the actual column without inserting copyable separators. */
+.stage-view :is(.pool-panel-record, .miner-profile-best) code {
+  font: 500 clamp(15px, 1.5cqi, 21px)/1.55 var(--mono); color: var(--text-2); font-variant-ligatures: none;
+  width: clamp(16ch, round(down, 100%, 16ch), 32ch); max-width: min(100%, 32ch); word-break: break-all;
+}
+.stage-view :is(.pool-panel-record, .miner-profile-best) code span { font-weight: inherit; }
 .pool-panel-personal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 
 /* ---------- mining card: name and button, then what the search does ---------- */

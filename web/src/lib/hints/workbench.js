@@ -106,6 +106,10 @@ export const WORKBENCH_HINTS = {
   }; },
 
   // ---------- chain band ----------
+  get 'chain.edit-name'() { return {
+    title: t('Edit your miner name'),
+    text: t('Change your name on the leaderboard here. Opening the dialog pauses mining.')
+  }; },
   get 'chain.title'() { return {
     title: t('Chain'),
     text: t('The blockchain: a row of blocks, oldest on the left. Each block stores the previous block’s hash. Changing an old block invalidates it and the chain built on it. Click a block to see its details below.')

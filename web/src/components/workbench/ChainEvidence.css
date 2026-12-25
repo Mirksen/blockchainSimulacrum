@@ -19,7 +19,6 @@
 .chain-evidence .lens-head,
 .chain-evidence .checks,
 .chain-evidence .checks button,
-.chain-evidence .close-lens,
 .chain-evidence h5,
 .chain-evidence .readout,
 .chain-evidence .money div {
@@ -41,7 +40,7 @@
   color: var(--text-2);
   font-weight: 500;
 }
-.chain-evidence button {
+.chain-evidence button:where(:not(.round-button)) {
   appearance: none;
   font: 550 13px var(--ui);
   cursor: pointer;
@@ -64,31 +63,18 @@
   border-color: var(--line-3);
   background: var(--panel-3);
 }
-.chain-evidence .checks button:hover,
-.chain-evidence .close-lens:hover {
+.chain-evidence .checks button:hover {
   border-color: var(--green-line);
   color: var(--text);
   background: var(--green-bg);
 }
-.chain-evidence button:focus-visible,
+.chain-evidence button:not(.round-button):focus-visible,
 .chain-evidence .paired:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .chain-evidence .close-lens {
-  justify-content: center;
-  position: relative;
   margin-left: auto;
-  border-radius: 100%;
-  background: var(--panel-3);
-  width: 33px;
-  height: 33px;
-  flex: none;
-}
-.chain-evidence .close-lens:before {
-  content: "";
-  position: absolute;
-  inset: -5px;
 }
 .chain-evidence .proof-detail {
   display: grid;
@@ -356,9 +342,6 @@
 .chain-evidence .chain-cause.is-payment { color: var(--red); }
 .chain-evidence .checks button { min-height: 34px; }
 .chain-evidence .checks button:has(.fail):hover { background: var(--red-bg); border-color: var(--red); }
-.chain-evidence .close-lens {
-  font-size: 20px;
-}
 .pan-inspector .chain-evidence {
   margin: 8px var(--gutter);
 }

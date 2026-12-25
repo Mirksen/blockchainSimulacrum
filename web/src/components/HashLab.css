@@ -1,4 +1,9 @@
 .hash-lab { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Keep the active marker out of the way of the keyboard ring and the proof digits. */
+:is(.hash-lab-tabs, .hash-lab .stage-seg) > :is([aria-pressed=true], :has(:checked)):not(:focus-visible, :has(:focus-visible)) {
+  outline: 1px solid var(--blue); outline-offset: -1px;
+  &::after { content: ''; position: absolute; inset: auto 36% 4px; height: 2px; border-radius: 2px; background: var(--blue); }
+}
 .hash-lab-readout { display: grid; grid-template-columns: clamp(180px, min(26cqi, 40vh), 420px) minmax(0, 1fr); align-items: center; gap: 28px; width: min(100%, 1360px); margin: auto; }
 .hash-lab-values { display: grid; gap: 10px; min-width: 0; }
 .hash-lab-hash-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin-top: 8px; }

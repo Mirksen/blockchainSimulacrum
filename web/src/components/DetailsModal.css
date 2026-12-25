@@ -73,6 +73,9 @@ dialog.modal-overlay:not([open]) { display: none; }
   display: grid; grid-template-columns: repeat(auto-fit, minmax(114px, 1fr)); gap: 12px;
   padding: 14px 0; border-block: 1px solid var(--line); margin-bottom: var(--s-5);
 }
+.participant-details-modal .details-modal-stats { row-gap: 14px; }
+.participant-details-modal .details-modal-stat-value:not(.is-small) { font-size: var(--type-body); line-height: 1.35; }
+.participant-details-modal .details-modal-stat-label { font-size: var(--type-meta); line-height: 1.35; }
 .details-modal-stat { min-width: 0; }
 .details-modal-stat-value { font: 600 14px/20px var(--mono); color: var(--text); overflow-wrap: anywhere; }
 .details-modal-stat-value.is-ui { font-family: var(--ui); }
