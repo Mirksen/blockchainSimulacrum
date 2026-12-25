@@ -217,6 +217,10 @@ describe('createTipTracker', () => {
     assert.deepEqual(t.round(), { height: TOP, hash: chain.hashAt(TOP) });
     assert.equal(t.accepts({ height: TOP, hash: old }), false);
     assert.equal(t.accepts({ height: TOP - 1, hash: chain.hashAt(TOP - 1) }), true);
+    const hashes = t.windowHashes();
+    assert.equal(Object.keys(hashes).length, WINDOW_BLOCKS);
+    assert.equal(hashes[TOP], t.round().hash);
+    for (const [height, hash] of Object.entries(hashes)) assert.ok(t.accepts({ height: Number(height), hash }));
   });
 
   test('a reorganisation deeper than one page drops the stale blocks and refetches them', async () => {
