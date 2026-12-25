@@ -98,6 +98,37 @@ describe('MinerDrawer', () => {
     expect(rows()[0]).toBe('4,243ffffff0');
   });
 
+  it('keeps the drawer in place, resets Freeze and returns focus to the newly selected lane', async () => {
+    const { default: App } = await import('../App');
+    localStorage.clear();
+    localStorage.setItem('proofofwork-panorama-intro', 'hide');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    try {
+      render(<App />);
+      const open = name => {
+        const button = screen.getByRole('button', { name: `${name}: hashpower, attempts and name` });
+        button.focus();
+        fireEvent.click(button);
+        return button;
+      };
+      open('Hal');
+      const frame = await screen.findByRole('complementary', { name: 'Hal' }, { timeout: 5000 });
+      fireEvent.click(within(frame).getByRole('button', { name: 'Freeze' }));
+      expect(within(frame).getByRole('button', { name: 'Resume' })).toBeTruthy();
+      const lane = open('Dorian');
+      expect(screen.getByRole('complementary', { name: 'Dorian' })).toBe(frame);
+      expect(within(frame).getByRole('textbox', { name: 'Name' }).value).toBe('Dorian');
+      expect(within(frame).getByRole('button', { name: 'Freeze' }).getAttribute('aria-pressed')).toBe('false');
+      expect(document.activeElement).toBe(within(frame).getByRole('button', { name: 'Close miner details' }));
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+      expect(frame.isConnected).toBe(false);
+      expect(document.activeElement).toBe(lane);
+    } finally {
+      vi.unstubAllGlobals();
+      localStorage.clear();
+    }
+  });
+
   it('switches slow motion for the whole race', () => {
     const onSlowMotion = vi.fn();
     const { rerender } = drawer({ onSlowMotion });

@@ -87,7 +87,7 @@ function Details({ view, views, id, onOpenChainLab }) {
   );
 }
 
-function Row({ view, views, checks, evidence, newest, selected, pinned, open, onTap, repairPosition, onOpenChainLab, foundHash, details }) {
+function Row({ view, views, checks, evidence, newest, selected, numberRef, pinned, open, onTap, repairPosition, onOpenChainLab, foundHash, details }) {
   const detId = useId();
   const state = stateOf(view);
   const link = view.isGenesis ? null : linkInto(view, views[view.index - 1]);
@@ -103,7 +103,7 @@ function Row({ view, views, checks, evidence, newest, selected, pinned, open, on
       {link && <span className={`chain-timeline-link is-${link.state}`} title={`${link.title} · ${link.text}`} aria-hidden="true" />}
       <button type="button" className="chain-timeline-sum" aria-expanded={open} aria-controls={open ? detId : undefined}
         aria-pressed={selected && pinned} aria-label={rowLabel(view, { newest, selected, link, repairPosition })} onClick={() => onTap(view.index)}>
-        <span className="chain-timeline-n">#{view.index}</span>
+        <span ref={numberRef} className="chain-timeline-n">#{view.index}</span>
         {state === 'ok' ? (
           <>
             <span className="chain-timeline-who">
@@ -155,7 +155,7 @@ function rowsInView(list) {
 }
 
 export function ChainTimeline({
-  checks = {}, evidence,
+  checks = {}, evidence, numberRef,
   views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect, onOpenChainLab,
   keyFigures, foundHash = null, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], viewSwitch = null, details = null
 }) {
@@ -214,7 +214,7 @@ export function ChainTimeline({
             const view = views[newestIndex - slot];
             const position = repairOrder.indexOf(view.index) + 1;
             return (
-              <Row key={view.index} view={view} checks={healthOpen && checks} evidence={checks.index === view.index && evidence} views={views} details={details} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
+              <Row key={view.index} numberRef={selectedIndex === view.index ? numberRef : null} view={view} checks={healthOpen && checks} evidence={checks.index === view.index && evidence} views={views} details={details} newest={view.index === newestIndex} selected={selectedIndex === view.index} pinned={pinned}
                 foundHash={foundHash} open={openIndex === view.index} onTap={tap} repairPosition={position || null} onOpenChainLab={onOpenChainLab} />
             );
           })}
