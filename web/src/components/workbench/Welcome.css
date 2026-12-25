@@ -35,6 +35,7 @@ html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--lin
 .welcome-actions, .welcome-options, .welcome-options label { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
 .welcome-actions { font-size: 15px; }
 .welcome-actions button { min-height: 44px; }
+.welcome-actions .welcome-explore { font-weight: 600; text-decoration: underline var(--line-3); text-underline-offset: 4px; }
 .welcome-actions .welcome-mine {
   background: var(--blue); color: var(--on-accent); padding: 0 24px; min-height: 52px; border-radius: 32px; font: 600 17px var(--ui);
 }
@@ -73,22 +74,24 @@ html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--lin
   .welcome-art .pan-model { width: min(100%, 400px); }
 }
 @media (max-width: 760px) {
-  .modal-overlay .pan-welcome { display: flex; flex-direction: column; width: min(100%, 520px); padding: 22px; }
+  .modal-overlay .pan-welcome { display: flex; flex-direction: column; width: min(100%, 520px); padding: 14px 16px; }
   .pan-welcome { --tool-inset: 5px; }
   .welcome-copy { display: contents; }
-  .welcome-kicker { font-size: 10px; margin-top: 30px; }
-  .welcome-copy h2 { margin: 15px 0 10px; font-size: clamp(34px, 10.6vw, 49px); }
-  .welcome-art { height: clamp(145px, 24dvh, 214px); flex: none; margin-bottom: 14px; }
-  .welcome-art::before, .welcome-art .pan-model { width: clamp(145px, 24dvh, 214px); }
+  .welcome-kicker { display: none; }
+  .welcome-copy h2 { margin: 37px 0 6px; font-size: clamp(34px, 10.6vw, 49px); }
+  .welcome-art { --size: clamp(110px, 16dvh, 180px); height: var(--size); flex: none; margin-bottom: 14px; }
+  .welcome-art::before, .welcome-art .pan-model { width: var(--size); }
   .welcome-art .pan-screen { font-size: 4.4cqi; }
-  .welcome-art > code { left: 4%; bottom: -3px; font-size: 14px; padding: 4px 9px; }
+  .welcome-art > code { left: 8%; bottom: -3px; font-size: 12px; padding: 4px 9px; }
   .welcome-art figcaption { display: none; }
   .welcome-story, .welcome-copy .miner-name, .welcome-actions, .welcome-options, .pan-welcome .usage-consent { order: 1; }
-  .welcome-story { font-size: 15px; line-height: 1.42; }
-  .welcome-copy .miner-name { margin-block: 14px; }
+  .welcome-story { font-size: 15px; line-height: 1.35; }
+  .welcome-copy .miner-name { margin-block: 8px; gap: 4px; }
   .welcome-copy .miner-name .miner-name-input { height: 44px; }
-  .welcome-actions { font-size: 14px; gap: 12px; }
-  .welcome-actions .welcome-mine { min-height: 44px; padding: 0 14px; font-size: 14px; }
-  .welcome-options { margin-top: 10px; font-size: 13px; gap: 0 12px; }
+  .welcome-actions { font-size: 14px; gap: 10px; }
+  .welcome-actions .welcome-mine { min-height: 44px; padding: 0 12px; font-size: 14px; }
+  .welcome-options { margin-top: 4px; font-size: 13px; gap: 0 12px; }
+  .pan-welcome .usage-consent { margin-top: 6px; padding-top: 6px; gap: 6px; }
+  .pan-welcome .usage-consent-copy { line-height: 1.3; }
 }
 :lang(de) .welcome-copy h2 { font-size: clamp(32px, 4vw, 60px); }

@@ -96,15 +96,24 @@ export async function verifyLessons(browser, base, audit) {
         }
         await check(`${lang}:${id}:result`);
       } else if (id === 'challenge') {
-        for (const i of [1, 0, 1, 0]) await submit(i);
+        for (const i of [1, 0, 1, 0]) {
+          assert.deepEqual(await page.locator('.prediction label b').allTextContents(), ['A', 'B']);
+          await submit(i);
+        }
         assert.equal(await page.locator('code').innerText(), 'BABA');
         assert.match(await page.locator('h2').innerText(), /4 \/ 4/);
         await check(`${lang}:score`);
       } else if (id === 'classroom') {
         const input = page.getByRole('textbox');
-        await input.fill('XXXX');
-        assert.ok(await page.locator('form button').first().isDisabled());
-        for (const code of ['baba', 'AAAA']) { await input.fill(code); await input.press('Enter'); }
+        for (const invalid of ['XXXX', 'BABAB', 'BA-BA', 'A B A']) {
+          await input.fill(invalid);
+          assert.ok(await page.locator('form button').first().isDisabled());
+        }
+        for (const code of ['b a b a', 'AAAA']) {
+          await input.fill(code);
+          assert.equal(await input.inputValue(), code.replaceAll(' ', '').toUpperCase());
+          await input.press('Enter');
+        }
         assert.deepEqual(await page.locator('td').allTextContents(), ['1 / 2', '2 / 2', '1 / 2', '2 / 2']);
         await page.locator('form button').last().click();
         assert.equal(await page.locator('td').first().textContent(), '1 / 1');

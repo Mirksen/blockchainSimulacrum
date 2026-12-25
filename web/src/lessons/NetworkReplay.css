@@ -164,6 +164,13 @@
   .net-controls { gap: 6px; }
   .net-caption { min-height: 72px; font-size: 15px; }
 }
+@media (max-width: 540px) {
+  .net-desk > .net-row { display: grid; grid-template-columns: 1fr auto auto; }
+  .net-desk > .net-row .net-dismiss { grid-area: 1 / 3; }
+  .net-desk > .net-row > .btn:not(.net-dismiss) { grid-row: 2; min-width: 0; }
+  .net-desk > .net-row > .btn + .btn { grid-column: 2 / 4; }
+  .net-desk .net-controls { scroll-margin-top: 116px; }
+}
 @media (max-width: 379px) {
   .net-row h2 { width: 100%; }
   :is(#lesson .net-lab, .net-desk) :is(.btn, select) { padding-inline: 8px; }

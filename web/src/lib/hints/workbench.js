@@ -110,6 +110,12 @@ export const WORKBENCH_HINTS = {
     title: t('Chain'),
     text: t('The blockchain: a row of blocks, oldest on the left. Each block stores the previous block’s hash. Changing an old block invalidates it and the chain built on it. Click a block to see its details below.')
   }; },
+  get 'chain.network'() { return {
+    title: t('Network'), text: t('Explore a local network · pauses mining')
+  }; },
+  get 'next.target'() { return {
+    title: t('Target'), text: t('The block hash must be at most this value. After Done, tap the target to compare all the digits.')
+  }; },
   get 'chain.details'() { return {
     text: t('Show the target time, average attempts, reward and the gaps between blocks. During mining, also the round rule, attempts, elapsed time and all miners’ streams.')
   }; },

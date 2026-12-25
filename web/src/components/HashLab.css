@@ -34,7 +34,13 @@
   .hash-lab-fingerprint { grid-template-columns: repeat(16, minmax(0, 1fr)); font-size: 18px; column-gap: 1px; }
 }
 @container stage-view (max-width: 560px) {
-  .hash-lab-inputs { grid-template-columns: minmax(0, 1fr); }
+  .hash-lab-readout:has(.hash-lab-inputs) { grid-template-columns: 74px minmax(0, 1fr); align-items: end; gap: 12px; }
+  .hash-lab-readout:has(.hash-lab-inputs) .hash-lab-block { width: 74px; align-self: center; }
+  .hash-lab-values:has(.hash-lab-inputs), .hash-lab-inputs { display: contents; }
+  .hash-lab-inputs > .stage-field:nth-child(2), .hash-lab-hash-label, .hash-lab-fingerprint { grid-column: 1 / -1; }
+  .hash-lab-inputs .stage-input { font-size: 18px; padding: 10px 12px; }
+  .hash-lab-inputs + .hash-lab-hash-label { margin-top: 0; }
+  .hash-lab-inputs ~ .hash-lab-fingerprint { font-size: 16px; row-gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hash-lab *, .hash-lab *::before, .hash-lab *::after { transition: none; animation: none; }

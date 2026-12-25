@@ -1,5 +1,6 @@
 import { t } from '../i18n.js';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { StageJump } from './StageJump';
 import { telemetry } from '../lib/telemetry';
 import { createKeyPair, signMessage, verifyMessage } from '../lib/signatureLab';
 import { createHints } from '../lib/hints';
@@ -35,6 +36,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
   const id = useId();
   const [pairs] = useState(() => keys ?? { alice: createKeyPair(), bob: createKeyPair() });
   const [text, setText] = useState(DEFAULT_TEXT);
+  const signRef = useRef(null);
   const [signer, setSigner] = useState('alice');
   const [last, setLast] = useState(null); // { signer, text, signature } of the last signing.
   const [checkSignature, setCheckSignature] = useState('');
@@ -83,6 +85,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
       <StageHead id={`${id}-title`} title={t('Who signed this payment?')} link={link}
         lead={t('A private key signs. The matching public key checks the signature, which fits only this exact text.')}
         pill={<StagePill tone={valid === null ? 'quiet' : valid ? 'ok' : 'bad'}>{valid === null ? t('Not signed yet') : valid ? t('Signature valid') : t('Signature invalid')}</StagePill>} />
+      {!last && !coach && <StageJump target={signRef}>{t('Go to signing')}</StageJump>}
       <div className="stage-body">
         <CoachMark target="chain-lab.keys-check" coach={coach}>
           <div className="signature-lab-payment">
@@ -114,7 +117,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
     </div>
 
     <div className="stage-cards">
-      <section className="stage-card" aria-labelledby={`${id}-sign`}>
+      <section className="stage-card" ref={signRef} aria-labelledby={`${id}-sign`}>
         <h3 id={`${id}-sign`}>{t('Sign')}</h3>
         <fieldset className="stage-field">
           <legend>{t('Signer')}</legend>

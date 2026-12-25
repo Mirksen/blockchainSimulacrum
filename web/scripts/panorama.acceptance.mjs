@@ -156,7 +156,44 @@ async function checkTools(scope, count) {
   assert.ok(centered, 'The filled half ends at the exact center without a stroke across the diameter');
 }
 
+async function verifyPhoneControls(browser, baseURL) {
+  const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, reducedMotion: 'reduce' });
+  await isolateNetwork(phone);
+  try {
+    await phone.goto(baseURL);
+    await phone.locator('.welcome-explore').tap();
+    await phone.locator('.top-bar-explain').tap();
+    const bubble = phone.locator('.hint-layer');
+    for (const selector of ['.pan-identity', '.wb-network', '.pan-target-trigger']) {
+      const target = phone.locator(selector);
+      // The unanswered usage notice pushes the target underneath the fixed Done bar.
+      await target.evaluate(element => {
+        const banner = document.querySelector('.hint-help-banner');
+        if (element.getBoundingClientRect().bottom >= banner.getBoundingClientRect().top) {
+          element.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      });
+      const box = await target.boundingBox();
+      await phone.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await bubble.getByText(await target.getAttribute('data-hint'), { exact: true }).waitFor();
+      const hint = await bubble.boundingBox();
+      const banner = await phone.locator('.hint-help-banner').boundingBox();
+      assert.ok(hint.y + hint.height <= banner.y && (hint.y >= box.y + box.height || hint.y + hint.height <= box.y));
+      assert.equal(await phone.locator('dialog[open], .target-inspector').count(), 0);
+    }
+    await phone.locator('.hint-help-banner button').tap();
+    await phone.locator('.top-bar-more').tap();
+    await phone.locator('.analytics-control summary').tap();
+    await phone.waitForFunction(() => {
+      const menu = document.querySelector('.top-bar-menu').getBoundingClientRect();
+      const choice = document.querySelector('.analytics-control label').getBoundingClientRect();
+      return choice.top >= menu.top && choice.bottom <= menu.bottom;
+    });
+  } finally { await phone.close(); }
+}
+
 export async function verifyPanorama(browser, baseURL, output) {
+  await verifyPhoneControls(browser, baseURL);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await isolateNetwork(page);
   const errors = [];
@@ -171,18 +208,30 @@ export async function verifyPanorama(browser, baseURL, output) {
     await intro.locator('.theme-button').click();
     await checkTools(intro, 3);
     await intro.locator('.theme-button').click();
-    const name = intro.getByRole('textbox', { name: 'Enter your name' });
+    const name = intro.getByRole('textbox', { name: 'Public miner name' });
     const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
     assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
     await name.fill('Miner-42');
-    assert.equal(await intro.getByRole('button', { name: 'Explore first →' }).count(), 0);
-    await intro.getByRole('button', { name: 'Close', exact: true }).click();
+    await intro.getByRole('button', { name: 'Explore first', exact: true }).click();
+    await intro.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('.chain-band-tile').count(), 1);
     await page.reload();
     assert.equal(await intro.getByRole('textbox').inputValue(), 'Miner-42');
     await intro.getByRole('checkbox').check();
     await intro.getByRole('button', { name: 'Close', exact: true }).click();
     const desk = page.locator('.wb-grid');
     await checkTools(page.locator('.top-bar'), 6);
+    const editor = page.getByRole('dialog', { name: 'Name on the leaderboard' });
+    for (const draft of ['X', 'Another-42']) {
+      await page.locator('.pan-identity').click();
+      await editor.getByRole('textbox').fill(draft);
+      assert.equal(await editor.getByRole('button', { name: 'Done' }).isDisabled(), draft === 'X');
+      assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-pool-name')), 'Miner-42');
+      if (draft === 'X') await page.keyboard.press('Escape');
+      else await editor.getByRole('button', { name: 'Close' }).click();
+      await editor.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('.pan-identity').textContent(), 'Miner-42');
+    }
     const strip = page.locator('.chain-band-cand .filament');
     await strip.waitFor();
     assert.equal(await strip.locator('i').count(), 4);

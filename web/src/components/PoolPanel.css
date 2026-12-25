@@ -101,7 +101,14 @@
   .stage-card.pool-panel-mine { grid-template-columns: minmax(0, 1fr); }
   .pool-panel-stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 }
+.pool-shortcuts { display: none; }
 @container stage-view (max-width: 620px) {
+  .pool-shortcuts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 12px; }
+  .pool-shortcuts button { background: var(--panel-2); border: 1px solid var(--line-3); border-radius: 24px; color: var(--text); font: 600 14px var(--ui); min-height: 42px; cursor: pointer; }
+  .pool-panel:not(:has(.pool-panel-rounds[data-state="ready"])) .pool-jump-rounds { display: none; }
+  .pool-panel-board h3, .pool-panel-explainer summary { scroll-margin-top: 48px; }
+  .pool-panel .pool-panel-record-seal { width: 112px; }
+  .pool-panel .pool-panel-record { gap: 12px; }
   .pool-panel-record, .miner-profile-best { flex-direction: column; }
   .pool-panel-record-facts, .miner-profile-facts { justify-items: center; text-align: center; }
   .pool-panel-record-seal, .miner-profile-seal { width: min(52cqi, 220px); }

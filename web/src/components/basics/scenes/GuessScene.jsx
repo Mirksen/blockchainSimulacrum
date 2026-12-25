@@ -121,6 +121,17 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
   return <>
     <div className="stage">
       {head(found && <StagePill tone="ok">{t('Found')}</StagePill>)}
+      <section className="stage-card basics-entry">
+        <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
+        <input id={inputId} className="stage-input" type="text" value={text} maxLength={200} placeholder={t('Type your name')}
+          {...hint('basics.guess.input')} onChange={event => type(event.target.value)} />
+        <CoachMark target="basics.guess" coach={coach}>
+          <span className="hint-wrap" {...hint('basics.guess.roll')}>
+            <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={!text}
+              onClick={roll}>{t('Roll')}</button>
+          </span>
+        </CoachMark>
+      </section>
       <div className="stage-body">
         <div className="basics-readout basics-guess">
           <Die key={rolls} face={hash?.[0] ?? null} />
@@ -136,17 +147,6 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
       <p className={`stage-say${found ? ' is-positive' : ''}`} role="status">{status}</p>
     </div>
     <div className="stage-cards">
-      <section className="stage-card basics-entry">
-        <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
-        <input id={inputId} className="stage-input" type="text" value={text} maxLength={200} placeholder={t('Type your name')}
-          {...hint('basics.guess.input')} onChange={event => type(event.target.value)} />
-        <CoachMark target="basics.guess" coach={coach}>
-          <span className="hint-wrap" {...hint('basics.guess.roll')}>
-            <button type="button" className={`btn ${done ? 'btn-default' : 'btn-emphasized'}`} disabled={!text}
-              onClick={roll}>{t('Roll')}</button>
-          </span>
-        </CoachMark>
-      </section>
       {found ? <section className="stage-card basics-proof" aria-label={t('Your first proof')}>
         <h3 {...term('basics.guess.proof')}>{t('Your first proof')}</h3>
         <pre>{found.text}</pre>

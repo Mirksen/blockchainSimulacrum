@@ -109,7 +109,7 @@ function transactionError(error) {
   return error;
 }
 
-function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose }) {
+function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose, beforeReward }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
@@ -119,6 +119,7 @@ function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose }) {
   const value = Number(amount.trim());
   const submit = event => {
     event.preventDefault();
+    if (beforeReward) return;
     if (!from || !to) return setError('wallets');
     if (from === to) return setError('same');
     if (!amount.trim() || !Number.isFinite(value) || value <= 0) return setError('amount');
@@ -127,10 +128,14 @@ function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose }) {
     else setError(result?.error || 'failed');
   };
   const edit = setter => event => { setter(event.target.value); setError(''); };
-  const plan = from && value > 0 ? onPreview?.(from, value, feeRate, reference.trim()) ?? null : null;
+  const plan = !beforeReward && from && value > 0 ? onPreview?.(from, value, feeRate, reference.trim()) ?? null : null;
   return (
     <form id="mempool-card-form" className="card-kit-form mempool-card-form" onSubmit={submit} aria-label={t('New transaction')} noValidate
       onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
+      {beforeReward && <p className="mempool-first" role="status">
+        {t('No coins yet. The first reward goes to a wallet when block #1 is mined.')} <button type="button" className="card-kit-link"
+          onClick={() => document.querySelector('.next-block .btn-primary')?.focus()}>{t('Go to mining')}</button>
+      </p>}
       <div className="mempool-card-fields">
         <label className="card-kit-field"><span {...term('mempool.from')}>{t('From')}</span>
           <select className="card-kit-select" value={from} onChange={edit(setFrom)}>
@@ -161,7 +166,7 @@ function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose }) {
       <SpendPreview plan={plan} to={to} />
       {error && <p className="card-kit-error" role="alert">{transactionError(error)}</p>}
       <div className="card-kit-form-actions">
-        <button type="submit" className="card-kit-btn" {...hint('mempool.add')}>{t('Add to mempool')}</button>
+        <button type="submit" disabled={beforeReward} className="card-kit-btn" {...hint('mempool.add')}>{t('Add to mempool')}</button>
         <button type="button" className="card-kit-btn is-ghost" onClick={onClose}>{t('Cancel')}</button>
         <span className="card-kit-t3 mempool-card-form-hint">{t('The payment waits here until a block has room. Higher fee rates get priority.')}</span>
       </div>
@@ -197,6 +202,7 @@ export function MempoolCard({ settled, replay, paused, onExplain,
   const closeForm = () => { setOpen(false); trigger.current?.focus(); };
   const names = participants.map(p => (typeof p === 'string' ? p : p.name)).filter(Boolean);
   const pending = transactions.length;
+  const beforeReward = nextIndex === 1 && pending === 0;
   const selecting = mining;
   const included = space?.included ?? transactions.filter(tx => !tx.waits).length;
   return (
@@ -231,13 +237,13 @@ export function MempoolCard({ settled, replay, paused, onExplain,
       {firstPaymentReady && <p id={demoRecapId} className="mempool-card-demo-recap">
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
       </p>}
-      {open && <NewTransactionForm names={names} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
+      {open && <NewTransactionForm beforeReward={beforeReward} names={names} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
       {paused && !settled && <p className="mempool-card-demo-recap">
         {t('New payments cannot be confirmed until the chain is valid.')} <button type="button" className="card-kit-link" onClick={onExplain}>{t('Why?')}</button>
       </p>}
       {!paused && showSpace && space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
       <ul className="mempool-card-list" aria-label={settled ? t('Confirmed transactions') : t('Pending transactions')}>
-        {pending === 0 && (
+        {pending === 0 && !(open && beforeReward) && (
           <li className="card-kit-empty mempool-card-empty">{nextIndex === 1 ? <>
             <b>{t('No funds yet')}</b>
             <small>{t('Mine block #1 first. The winner gets the reward. Send coins from their wallet.')}</small>

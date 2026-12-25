@@ -4,7 +4,7 @@ import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
 import './SettingsDialog.css';
 import { hint, term } from '../../lib/hints';
-import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS } from '../../lib/blockchain';
+import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS, MIN_HALVING_INTERVAL, MAX_HALVING_INTERVAL } from '../../lib/blockchain';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import { MIN_CHALLENGE } from '../../lib/miningTarget';
 import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
@@ -43,6 +43,31 @@ function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
     </div>
     {!valid && <span className="settings-dialog-help" role="alert">{t('Enter 1–600 seconds.')}</span>}
   </div>;
+}
+
+function HalvingInterval({ interval, busy, lockedBy, change }) {
+  const [draft, setDraft] = useState(null);
+  const help = useId();
+  const value = Number(draft ?? interval);
+  const valid = Number.isInteger(value) && value >= MIN_HALVING_INTERVAL && value <= MAX_HALVING_INTERVAL;
+  return <label className="settings-dialog-field">
+    <span className="settings-dialog-label" {...term('settings.halving')}>{t('Halving interval')}</span>
+    <span className="settings-dialog-control">
+      <input aria-label={t('Halving interval')} type="number" min={MIN_HALVING_INTERVAL} max={MAX_HALVING_INTERVAL}
+        disabled={busy} value={draft ?? interval} aria-invalid={!valid} aria-describedby={lockedBy ? `${help} ${lockedBy}` : help}
+        onChange={event => setDraft(event.target.value)} onBlur={() => {
+          if (!busy && valid && value !== interval) change?.(value);
+          setDraft(null);
+        }} onKeyDown={event => {
+          if (event.key === 'Enter' && valid) event.currentTarget.blur();
+          if (event.key === 'Escape' && draft !== null) { event.preventDefault(); setDraft(null); }
+        }} />
+      <span className="settings-dialog-unit">{t('blocks')}</span>
+    </span>
+    <span id={help} className="settings-dialog-help" role={valid ? undefined : 'alert'}>{valid
+      ? t('{min}–{max} blocks. Only future rewards change.', { min: MIN_HALVING_INTERVAL, max: MAX_HALVING_INTERVAL })
+      : t('Enter a whole number from {min} to {max}.', { min: MIN_HALVING_INTERVAL, max: MAX_HALVING_INTERVAL })}</span>
+  </label>;
 }
 
 const challenges = Array.from({ length: MAX_DIFFICULTY - MIN_CHALLENGE + 1 }, (_, i) => MIN_CHALLENGE + i);
@@ -88,7 +113,6 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   const lockedBy = busy ? busyId : undefined;
   const coinLabel = t('Coin name');
   const difficultyLabel = t('Mining difficulty');
-  const halvingLabel = t('Halving interval');
   return (
     <dialog ref={ref} className="settings-dialog" aria-labelledby={titleId} aria-describedby={helpId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose?.(); }}
@@ -121,15 +145,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
               {t('Each extra zero takes about 16× as many attempts on average. Select Pause to stop mining. Lowering the difficulty by hand starts a new chain.')}
             </span>
           </label>}
-          <label className="settings-dialog-field">
-            <span className="settings-dialog-label" {...term('settings.halving')}>{halvingLabel}</span>
-            <span className="settings-dialog-control">
-              <input aria-label={halvingLabel} type="number" min="2" max="100" value={halvingInterval} disabled={busy}
-                aria-describedby={lockedBy} onChange={event => onHalvingInterval?.(Number(event.target.value))} />
-              <span className="settings-dialog-unit">{t('blocks')}</span>
-            </span>
-            <span className="settings-dialog-help">{t('Halving reduces future rewards only.')}</span>
-          </label>
+          <HalvingInterval interval={halvingInterval} busy={busy} lockedBy={lockedBy} change={onHalvingInterval} />
         </div>
 
         <label className="settings-dialog-shortcut" {...term('settings.shortcut')}>
