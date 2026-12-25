@@ -1,3 +1,4 @@
+import { verifyLabMotion } from './lab-motion.acceptance.mjs';
 import { verifyWorkbenchProof } from './workbench-proof.acceptance.mjs';
 import { verifyFeeMission, verifyMerkleMission, verifyMiningLessons, verifySignatureMission } from './new-missions.acceptance.mjs';
 import { verifyConfirmationsMission, verifySignPaymentMission, verifyTwoNodesMission } from './chain-lab-missions.acceptance.mjs';
@@ -101,6 +102,7 @@ try {
  results.push(...await verifyWorkbenchProof(browser, baseURL, output));
  results.push(...await verifyMiningControlsAndSound(browser, baseURL, output));
  results.push(...await verifyMiningFeedback(browser, baseURL, output));
+ results.push(...await verifyLabMotion(browser, baseURL, output));
  results.push(...await verifyDesign(browser, baseURL));
  results.push(...await verifyPanorama(browser, baseURL, output));
  results.push(...await verifyViewports(browser, baseURL, output, { pool: leaderboardMock }));

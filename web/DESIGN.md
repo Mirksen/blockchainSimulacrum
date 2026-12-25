@@ -142,6 +142,9 @@ for fun: nothing is at stake", not "Back this miner".
   the leaderboard ticker runs directly below it, except on the start question
   and in Basics, where nothing competes with the one idea on screen. The chain
   status is not repeated here (Mirko, 2026-11-03): it lives once, on the chain.
+- **Orientation in Panorama.** Switching miners keeps the drawer frame and
+  resets the miner-specific controls. On phones, switching row and list marks
+  the same block number once when visible, only while idle and with motion enabled.
 - **Starting point** (`#/start`) asks "Where do
   you want to start?" with three statements a visitor recognizes themselves
   in, never level labels: "Bitcoin is new to me" (the Basics course from its
@@ -195,10 +198,17 @@ for fun: nothing is at stake", not "Back this miner".
   forged signature, real ledger or measured attack probability. Mission completion
   leaves the observed outcome visible. Closing guidance cancels pending lesson work
   and hides coaching; completed mission rewards remain.
+- **Show sequence** moves focus to the diagram and plays only the recorded
+  step. Keep the result beside the control and the final state readable with
+  reduced motion. A new action replaces playback. Never repeat a draw, a
+  submission or a mission event. Chain repair buttons keep their size as
+  emphasis moves. A new signature seats the seal once.
 - **Prove a payment** draws the block's tree. The learner chooses a block of 4, 16,
   256 or 4,096 toy payments ("12 hashes instead of 4,096 transactions") and one
   transaction. With 4 or 16 transactions the whole tree is drawn and each leaf is
-  a button; larger blocks show only the path and its siblings (`MerkleTree.jsx`).
+  a button. Choosing one traces the path upwards. Typing updates the verdict
+  without restarting the trace. Replay stops at the first mismatch, also named
+  beside the edited input. Larger blocks show only the path and its siblings (`MerkleTree.jsx`).
   On narrow stages with more than eight payments keep the wire endpoints in place
   and wrap the same buttons into rows of eight below. Mark the selection in both.
   Below, the path runs level by level from the txid to the computed root, each
@@ -212,14 +222,17 @@ for fun: nothing is at stake", not "Back this miner".
   picture; the pill says whether both hold the same tip. The deliver button, the one filled action, stays disabled
   until a prediction is picked; the reveal names the prediction, whether it held and
   why, in the status line under the observation. Reset clears the predictions and
-  moves focus to the first question.
+  moves focus to the first question. The first pair arrives in opposite orders
+  with 420 ms between arrivals. Only the receiving node animates for block 4A.
 - **Double spend** sets the attacker's hash share (10, 25, 40 %) and the
   confirmations the merchant waits (0, 1, 2, 3, 6). "Run one attempt" is the filled
   action; "Run 100 attempts" is quieter. The last attempt shows the honest and the
   attacker's secret chain as two rows of blocks on one scale with a "Merchant
   ships" marker. Both rows branch off one shared start block, drawn once, whose
   record says that both spend the same coin (`DoubleSpendExperiment.test.jsx`), and the pill says whether the payment stayed. Before the first
-  attempt the rows show empty positions. A table compares reversed attempts with the model estimate per setting. Blocks are
+  attempt the rows show empty positions. Play the recorded draw order with
+  a pause at shipment, then distinguish a tie from taking the lead. A batch
+  highlights the changed row and leaves the last single attempt in place. A table compares reversed attempts with the model estimate per setting. Blocks are
   drawn by hash share, nothing is hashed; the note says so and that the estimate
   assumes an attacker who never gives up, while this one gives up 20 blocks behind.
 - **Sign a payment** keeps one payment, its signature and the seal drawn from it on
@@ -290,7 +303,8 @@ decision, 2026-10-27):
   the count beside it. While a find of this browser is announced, the rows fade
   out and the message stands alone in the middle (`LeaderboardTicker.jsx`,
   `Panorama.css`; `LeaderboardTicker.test.jsx`, `scripts/panorama.acceptance.mjs`).
-  Clicking it opens the Leaderboard tab. The visitor's own row shows their
+  A separate button hides the moving rows across visits. Keep the band height,
+  link and announcement of a personal find. Clicking the link opens the Leaderboard tab. The visitor's own row shows their
   name in the accent with a quiet "you". Below 1024 px it stays at the top
   while the page scrolls ("Screen sizes").
 - **Record celebration** (Mirko, 2026-11-03): when a block of this browser

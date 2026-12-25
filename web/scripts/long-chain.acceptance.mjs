@@ -128,6 +128,20 @@ export async function verifyLongChain(browser, base, output) {
       await wb.mine(BLOCKS + 2).evaluate(button => button.click());
       await wb.mine(BLOCKS + 3).waitFor();
       assert.equal(await face.getAttribute('aria-pressed'), 'true', `${at}: the held block stays`);
+      if (width < 600) {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.locator('.chain-view-switch').click();
+        const number = page.locator(`.chain-timeline-row[data-index="${held}"] .chain-timeline-n`);
+        await number.waitFor({ state: 'attached' });
+        assert.ok(await number.evaluate(el => el.getBoundingClientRect().top > innerHeight));
+        assert.equal(await number.evaluate(el => el.getAnimations().length), 0);
+        await number.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await page.waitForFunction(() => document.querySelector('.chain-timeline-row.is-selected .chain-timeline-n')?.getAnimations().length);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.locator('.chain-view-switch').click();
+        await face.waitFor();
+        assert.equal(await face.getAttribute('aria-pressed'), 'true');
+      }
       await face.evaluate(button => button.click());
       await settled(now => now.end && now.seen.includes(BLOCKS + 2));
       // At the end the row follows the next block.

@@ -235,10 +235,21 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
   };
   const numberRef = useCallback(node => {
     if (!node || !switched.current) return;
-    if (switched.current === anchorHash && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      node.animate?.([{ color: 'var(--blue)', scale: '1.15' }, {}], 360);
-    }
+    const same = switched.current === anchorHash;
     switched.current = null;
+    const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!same || reduced()) return;
+    const mark = () => node.animate?.([{ color: 'var(--blue)', scale: '1.15', boxShadow: '0 0 0 2px var(--blue-line)' }, {}], 360);
+    if (!globalThis.IntersectionObserver) { mark(); return; }
+    // A held block can be hundreds of rows below the fold. Leave scrolling
+    // to the reader and mark it only when its number actually comes into view.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (!reduced()) mark();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
   }, [anchorHash]);
   const selectedView = views[selected];
   const selectedBlock = block ? {

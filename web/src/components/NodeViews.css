@@ -14,3 +14,4 @@
   .node-views-node + .node-views-node { padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
   .node-views-ask > .hint-wrap, .node-views-ask .btn { width: 100%; }
 }
+.node-views-ask .lab-replay { flex: 1 0 100%; }

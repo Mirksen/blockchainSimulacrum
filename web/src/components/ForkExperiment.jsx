@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { locale, t } from '../i18n.js';
 import { BLOCK_WORK, ROUND_LIMIT, createForkExperiment, inspectFork, mineForkRound } from '../lib/forkLab';
 import { CoachMark } from './workbench/CoachMark';
+import { LabReplay } from './LabReplay';
+import { showArrivals, useLabReplay } from './useLabReplay';
 import { ForkPicture } from './ForkPicture';
 import { ResetButton, StageHead, StagePill } from './Stage';
 import { hint, term } from '../lib/hints/labs';
@@ -65,6 +67,8 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
   const active = useRef(null);
   const id = useId();
   const check = inspectFork(experiment);
+  const found = feedback.type === 'found' ? feedback : null;
+  const { picture, replay } = useLabReplay(found, showArrivals);
   const capped = experiment.rounds >= ROUND_LIMIT;
   const shared = experiment.branches.original.slice(0, check.commonLength);
 
@@ -161,9 +165,9 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
         pill={<StagePill {...term('lab.fork.rounds')}>{t('{n} / {limit} new blocks', { n: experiment.rounds, limit: ROUND_LIMIT })}</StagePill>}>
         <ResetButton label={t('Reset fork experiment')} {...hint('lab.fork.reset')} onClick={() => reset()} />
       </StageHead>
-      <div className="stage-body">
+      <div ref={picture} tabIndex={-1} className="stage-body">
         <ForkPicture branches={experiment.branches} shared={shared} check={check}
-          names={[nameOf('original'), nameOf('alternative')]} initial={[3, rewrite ? 1 : 3]} />
+          names={[nameOf('original'), nameOf('alternative')]} arrivals={found && new Map([[experiment.branches[found.winner].at(-1).hash, 0]])} />
       </div>
       <p className={`stage-say${error ? ' is-error' : ''}`} role="status">{feedbackText(feedback)}</p>
     </div>
@@ -177,6 +181,9 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
             <label {...hint('lab.fork.rewrite')}><input type="radio" name={`${id}-scenario`} value="rewrite" checked={rewrite} onChange={() => reset('rewrite')} />{t('Rewrite history')}</label>
           </fieldset>
         </CoachMark>
+        {found && !running && <LabReplay onShow={replay}>
+          {t('New block on {winner}. Selected: {selected}.', { winner: nameOf(found.winner), selected: nameOf(check.selected) })}
+        </LabReplay>}
         <CoachMark target="chain-lab.fork-mine" coach={coach} className="stage-last">
           <span className="stage-actions">
             <span className="hint-wrap" {...hint('lab.fork.run', running ? 'stop' : capped ? 'done' : error ? 'retry' : 'run')}>

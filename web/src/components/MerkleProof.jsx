@@ -4,6 +4,8 @@ import { BLOCK_SIZES, LISTED_LIMIT, sampleBlock, txidOf, verifyProof } from '../
 import { HeaderBytes } from './HeaderBytes';
 import { hint, term } from '../lib/hints/labs';
 import { CoachMark } from './workbench/CoachMark';
+import { LabReplay } from './LabReplay';
+import { useLabReplay } from './useLabReplay';
 import { MerkleTree } from './MerkleTree';
 import { ResetButton, StageBlock, StageHead, StagePill } from './Stage';
 import { shortHash } from '../lib/shortHash';
@@ -26,6 +28,29 @@ function paymentSummary(payment) {
     : t('Payment {index}: demo wallet {wallet} pays shop {shop} {amount} virtual coins.', { index, wallet, shop, amount });
 }
 
+// The SVG draws edges from the leaves upwards. The HTML rows read top down.
+function traceProof(root, animate) {
+  const levels = [...root.querySelectorAll('.merkle-tree-level')].reverse();
+  const wires = root.querySelectorAll('path[data-lit="true"]');
+  const stop = Number(root.dataset.failed ?? levels.length);
+  const duration = Math.min(290, 2000 / levels.length);
+  for (const [level, row] of levels.entries()) {
+    const delay = level * duration;
+    const failed = level === stop;
+    for (const node of row.querySelectorAll(failed ? '[data-role="path"]' : '[data-role="path"], [data-role="sibling"]')) {
+      animate(node, [{ opacity: .4 }, { opacity: 1, boxShadow: '0 0 0 3px var(--blue-bg)' }, { opacity: 1 }], { delay, duration });
+    }
+    if (failed) break;
+    const wire = wires[level];
+    if (wire) {
+      const { width, height } = wire.getBoundingClientRect();
+      const length = Math.ceil(Math.hypot(width, height));
+      animate(wire, [{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }],
+        { delay: delay + duration / 3, duration: duration * 2 / 3 });
+    }
+  }
+}
+
 // Prove a payment: an isolated Chain lab experiment. A light client holds the block header
 // only; the proof is the chosen payment plus one sibling hash per tree level.
 export function MerkleProof({ link, onLessonEvent, coach = null, source = null, onUseExample, onBack }) {
@@ -40,6 +65,8 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   const [text, setText] = useState(null); // null: the block's own payment text.
   const [changedTxid, setChangedTxid] = useState(null);
   const [siblings, setSiblings] = useState({}); // level -> edited sibling hash.
+  const [selection, setSelection] = useState(null);
+  const { picture, replay, finish } = useLabReplay(selection, traceProof);
   const [indexInput, setIndexInput] = useState(String(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE)));
 
   const block = source ?? sampleBlock(size);
@@ -61,6 +88,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   }, [edited, result.valid]);
 
   function choose(nextIndex, nextSize = size, shouldReport = true) {
+    finish();
     setIndex(nextIndex);
     setIndexInput(String(nextIndex));
     setText(null);
@@ -113,10 +141,13 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
     verdict = t('The copied transactions produce a different root from the mined header. Reset proof cannot undo an edit made in the Panorama.');
   } else verdict = t('The proof fails at level {level}. From there the computed hashes differ from the block’s tree, and the computed root does not match the header’s Merkle root.', { level: result.failedAt });
 
+  const review = <LabReplay onShow={replay}>{result.valid
+    ? t('Transaction {index} matches the header.', { index })
+    : t('First mismatch at level {level}.', { level: result.failedAt })}</LabReplay>;
   const describe = position => `${t('Tx {n}', { n: position })} ${source ? block.texts[position] : paymentSummary(block.texts[position])}`;
   const max = (size - 1).toLocaleString(locale());
 
-  return <section className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
+  return <section onChangeCapture={finish} className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Is this payment in the block?')} link={link}
         lead={size === 1 && result.valid ? t('Only the coinbase is in this block. Its TXID is already the Merkle root, so no sibling hashes are needed.')
@@ -125,8 +156,8 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
         pill={<StagePill tone={result.valid ? 'ok' : 'bad'}>{result.valid ? t('Inclusion proven') : t('Inclusion not proven')}</StagePill>}>
         <ResetButton label={source ? t('Reset proof') : t('Reset example')} {...hint(source ? 'lab.merkle.reset-proof' : 'lab.merkle.reset')} onClick={reset} />
       </StageHead>
-      <div className="stage-body merkle-proof-picture">
-        <MerkleTree levels={block.levels} index={index} path={path} result={result} full={size <= LISTED_LIMIT} onChoose={choose} describe={describe} />
+      <div ref={picture} tabIndex={-1} data-failed={result.failedAt} className="stage-body merkle-proof-picture">
+        <MerkleTree levels={block.levels} index={index} path={path} result={result} full={size <= LISTED_LIMIT} onChoose={position => { choose(position); setSelection({ position }); }} describe={describe} />
         <div className="merkle-proof-block">
           <StageBlock hash={block.hash}>{source ? `#${source.blockIndex}` : <i>{shortHash(block.hash, 3)}</i>}</StageBlock>
           <p>{t('Header’s Merkle root')} <code>{shortHash(block.root, 8)}</code></p>
@@ -181,6 +212,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
           <label htmlFor={`${id}-text`}>{t('Payment text of transaction {index}', { index })}</label>
           <textarea id={`${id}-text`} rows={2} maxLength={300} value={paymentText} {...hint('lab.merkle.text')} onChange={event => { setText(event.target.value); report?.({ type: 'lesson_reset' }); }} />
         </div>}
+        {review}
       </section>
 
       <section className="stage-card" aria-labelledby={`${id}-header`}>
@@ -214,10 +246,12 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
                 <label htmlFor={`${id}-sibling-${step.level}`}>{sibling.side === 'left'
                   ? t('Sibling at level {level} (on the left)', { level: step.level })
                   : t('Sibling at level {level} (on the right)', { level: step.level })}</label>
+                {result.failedAt === step.level + 1 && <span className="is-negative">{t('First mismatch at level {level}.', { level: result.failedAt })}</span>}
                 <input id={`${id}-sibling-${step.level}`} className="merkle-proof-hash-input" spellCheck={false} value={sibling.hash} {...hint('lab.merkle.sibling', sibling.side)}
                   aria-invalid={siblingInvalid} aria-describedby={siblingInvalid ? `${id}-sibling-${step.level}-error` : undefined}
                   onChange={event => editSibling(step.level, event.target.value)} />
                 {siblingInvalid && <p id={`${id}-sibling-${step.level}-error`} className="is-negative">{t('Enter 64 hexadecimal characters.')}</p>}
+                {siblings[step.level] !== undefined && (result.failedAt === step.level + 1 ? <LabReplay onShow={replay} /> : review)}
               </div></CoachMark>}
             </li>;
           })}

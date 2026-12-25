@@ -24,10 +24,4 @@
 @media (prefers-reduced-motion: no-preference) {
   .lab-block { transition: translate .18s ease-out; }
   .lab-block:is(:hover, :focus-visible) { translate: 0 -2px; }
-  .lab-arrival { animation: lab-arrival .42s ease-out; }
-  @keyframes lab-arrival {
-    from { transform: translateY(-10px); opacity: 0; }
-    75% { transform: translateY(2px); }
-    to { transform: none; opacity: 1; }
-  }
 }

@@ -2,6 +2,8 @@ import { locale, t } from '../i18n.js';
 import { useId, useState } from 'react';
 import { CONFIRMATIONS, GIVE_UP_BEHIND, SHARES, reversalChance, runAttempt, runBatch } from '../lib/doubleSpendLab';
 import { createHints } from '../lib/hints';
+import { LabReplay } from './LabReplay';
+import { useLabReplay } from './useLabReplay';
 import { LabBlock } from './LabBlock';
 import { ShippingQuestion } from './ShippingQuestion';
 import { StageHead, StagePill } from './Stage';
@@ -71,17 +73,51 @@ function SharedStart() {
   </div>;
 }
 
-function ChainRow({ id, kind, label, count, shipAt }) {
+// The two visible rows share the original draw order. Even an abbreviated
+// row keeps the merchant's exact place in it.
+function timing({ blocks, shippedAfter, reversed }) {
+  const interval = Math.min(275, 2300 / blocks.length);
+  const at = { honest: [], attacker: [], ship: shippedAfter * interval };
+  blocks.forEach((side, i) => {
+    const afterShip = i >= shippedAfter;
+    const breaksTie = afterShip && reversed && i === blocks.length - 1;
+    at[side].push(i * interval + (afterShip ? 600 : 0) + (breaksTie ? 300 : 0));
+  });
+  return at;
+}
+
+function showAttempt(root, animate) {
+  let end = 0;
+  for (const tile of root.querySelectorAll('[data-at]')) {
+    const delay = Number(tile.dataset.at);
+    end = Math.max(end, delay);
+    animate(tile, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { delay, duration: 220 });
+  }
+  // The ship marker or the overtaking block may be beyond the edge of a
+  // narrow track. Keep the two turning points readable above the controls.
+  for (const caption of root.querySelectorAll('[data-moment]')) {
+    const delay = Number(caption.dataset.moment);
+    const duration = Number(caption.dataset.hold);
+    animate(caption, [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .9 }, { opacity: 0 }],
+      { delay, duration, fill: 'none' });
+    end = Math.max(end, delay + duration - 180);
+  }
+  for (const label of root.querySelectorAll('.double-spend-count, .double-spend-summary')) {
+    animate(label, [{ opacity: 0 }, { opacity: 1 }], { delay: end + 180, duration: 200 });
+  }
+}
+
+function ChainRow({ id, kind, label, count, shipAt, at }) {
   const drawn = count !== null;
   const items = drawn ? rowItems(count, kind, shipAt) : [];
   return <div className={`double-spend-row is-${kind}`}>
     <h3><span id={id} {...term(kind)}>{label}</span> {drawn && <span className="double-spend-count">{blocksText(count)}</span>}</h3>
     {drawn && items.length > 0 ? <ol className="double-spend-chips" aria-labelledby={id}>
       {items.map(item => item.ship
-        ? <li key={item.key} className="double-spend-ship"><span {...term('ship')}>{t('Merchant ships')}</span></li>
+        ? <li key={item.key} data-at={at.ship} className="double-spend-ship"><span {...term('ship')}>{t('Merchant ships')}</span></li>
         : item.hidden !== undefined
-          ? <li key={item.key} className="double-spend-gap"><span {...term('hidden')}>{t('{n} more', { n: item.hidden })}</span></li>
-          : <li key={item.key} className={`double-spend-chip${item.number === 1 ? ' is-payment' : ''}`}
+          ? <li key={item.key} data-at={at[kind][ROW_HEAD]} className="double-spend-gap"><span {...term('hidden')}>{t('{n} more', { n: item.hidden })}</span></li>
+          : <li key={item.key} data-at={at[kind][item.number - 1]} className={`double-spend-chip${item.number === 1 ? ' is-payment' : ''}`}
             aria-label={item.number === 1 ? t('Block 1, {p0}', { p0: kind === 'honest' ? t('pays the merchant') : t('pays the coin back') }) : t('Block {p0}', { p0: item.number })}>
             <LabBlock context={label} position={item.number}>
               <p>{kind === 'honest' ? t('Block 1 pays the merchant.') : t('Block 1 pays the coin back to the attacker.')}</p>
@@ -100,6 +136,8 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
   const [share, setShare] = useState(25);
   const [confirmations, setConfirmations] = useState(0);
   const [last, setLast] = useState(null);
+  const [batchShown, setBatchShown] = useState(false);
+  const { picture, replay, finish } = useLabReplay(batchShown ? null : last, showAttempt);
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState(() => () => t('Choose the settings, then run one attempt.'));
 
@@ -117,7 +155,8 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
 
   function runOne() {
     const attempt = runAttempt({ share, confirmations, random });
-    setLast({ ...attempt, share, confirmations });
+    setBatchShown(false);
+    setLast({ ...attempt, share, confirmations, at: timing(attempt) });
     setStatus(() => () => attempt.reversed
       ? t('Payment reversed: the secret chain had more work after the merchant shipped.')
       : t('The attacker gave up {p0} blocks behind. The payment stays.', { p0: GIVE_UP_BEHIND }));
@@ -125,6 +164,8 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
   }
 
   function runMany() {
+    finish();
+    setBatchShown(true);
     const batch = runBatch({ share, confirmations, count: BATCH, random });
     setStatus(() => () => t('{p0} attempts at {p1}% and {p2}: {p3} reversed.', { p0: BATCH, p1: share, p2: confirmationsText(confirmations), p3: batch.reversed }));
     record(batch.attempts, batch.reversed);
@@ -132,6 +173,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
 
   const atShip = last ? last.blocks.slice(0, last.shippedAfter).filter(block => block === 'attacker').length : 0;
 
+  const overtakes = last?.reversed && last.shippedAfter < last.blocks.length;
   // Both rows share one scale, so their lengths compare. The ship marker takes about a block,
   // the shared start with its lines a little more.
   const columns = 1.4 + (last ? Math.max(6, rowItems(last.honest, 'honest', last.confirmations).length + .5, rowItems(last.attacker, 'attacker', null).length) : 6);
@@ -141,14 +183,22 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
       <StageHead id={`${id}-title`} title={t('When is it safe to ship?')} link={link}
         lead={t('An attacker pays the merchant, then secretly mines a second chain from the same start that pays the coin back. If it gets more work than the honest chain, the payment disappears.')}
         pill={last && <StagePill tone={last.reversed ? 'bad' : 'ok'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</StagePill>} />
-      <div className="stage-body double-spend-tracks" role="group" aria-label={t('Last attempt')}>
+      <div ref={picture} tabIndex={-1} className="stage-body double-spend-tracks" role="group" aria-label={t('Last attempt')}>
         <div className="double-spend-chains" style={{ '--cols': columns }}>
           <SharedStart />
-          <ChainRow id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last ? last.honest : null} shipAt={last?.confirmations} />
-          <ChainRow id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last ? last.attacker : null} shipAt={null} />
+          <ChainRow at={last?.at} id={`${id}-honest`} kind="honest" label={t('Honest chain · pays the merchant')} count={last ? last.honest : null} shipAt={last?.confirmations} />
+          <ChainRow at={last?.at} id={`${id}-attacker`} kind="attacker" label={t('Attacker’s secret chain · pays the coin back')} count={last ? last.attacker : null} shipAt={null} />
         </div>
-        {last && <p className="double-spend-summary">{t('{share}% attacker · merchant waits for {confirmations}. The secret chain had {blocks} when the goods were shipped.', {
-          share: last.share, confirmations: confirmationsText(last.confirmations), blocks: blocksText(atShip) })}</p>}
+        {last && <div className="double-spend-moments">
+          <p className="double-spend-summary"><strong>{t('Last single attempt')} · </strong>{t('{share}% attacker · merchant waits for {confirmations}. The secret chain had {blocks} when the goods were shipped.', {
+            share: last.share, confirmations: confirmationsText(last.confirmations), blocks: blocksText(atShip) })}</p>
+          <strong aria-hidden="true" data-moment={last.at.ship} data-hold="600">
+            {t('At shipment · honest {honest}, secret {secret}', { honest: last.confirmations, secret: atShip })}
+          </strong>
+          {overtakes && last.honest > 0 && <strong aria-hidden="true" data-moment={last.at.attacker.at(-1) - 300} data-hold="300">
+            {t('Tie · {n} to {n}', { n: last.honest })}
+          </strong>}
+        </div>}
       </div>
       <p className="stage-say" role="status">{status()}</p>
       <div className="double-spend-bar" role="group" aria-label={t('Try your own settings')}>
@@ -175,6 +225,11 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
           </CoachMark>
         </div>
       </div>
+      {last && <LabReplay onShow={replay}>
+        {batchShown ? t('Last single attempt') : overtakes
+          ? t('A tie keeps the payment. The next secret block reverses it.')
+          : last.reversed ? t('The secret chain already led at shipment.') : t('The payment stands. The attacker gave up.')}
+      </LabReplay>}
     </div>
 
     <ShippingQuestion random={random} guided={coach?.mission === 'wait-for-confirmations'} />
@@ -190,7 +245,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
               <th scope="col"><span {...term('observed')}>{t('Observed')}</span></th>
               <th scope="col"><span {...term('model')}>{t('Model estimate')}</span></th>
             </tr></thead>
-            <tbody>{results.map(row => <tr key={`${row.share}-${row.confirmations}`}>
+            <tbody>{results.map(row => <tr key={`${row.share}-${row.confirmations}-${row.attempts}`}>
               <th scope="row">{percentText(row.share)}</th>
               <td>{row.confirmations}</td>
               <td>{row.attempts.toLocaleString(locale())}</td>
