@@ -2,7 +2,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { proofScore } from '../../shared/pool-proof.mjs';
 import { leadingHexZeros, MINER_ROUNDS } from '../src/app.js';
-import { createHiddenNames } from '../src/names.js';
+import { createHiddenNames, foldName } from '../src/names.js';
 import { T0, TEST_GENESIS, ROUND_A, ROUND_B, ROUND_C, fakeTip, startServer, getLeaderboard, prove } from './helpers.js';
 
 const OTHER_GENESIS = 'b2'.repeat(32);
@@ -188,4 +188,33 @@ describe('miner profile', () => {
     assert.equal(preflight.status, 204);
     assert.match(preflight.headers.get('access-control-allow-methods'), /GET/);
   });
+});
+
+test('profile work follows the displayed rounds and distinct miners, even with a long history', async () => {
+  const srv = await startServer();
+  try {
+    for (let i = 1; i <= 100; i++) {
+      const round = { height: ROUND_A.height - i, hash: i.toString(16).padStart(64, '0') };
+      insert(srv, { name: 'regular', round, hash: hashOf('01'), createdAt: T0 });
+    }
+    const add = (name, round, hash) => insert(srv, { name, round, hash: hashOf(hash), createdAt: T0 });
+    add('regular', ROUND_A, '02');
+    add('visitor', ROUND_A, '02');
+    add('hidden', ROUND_A, '01');
+    add('other-fork', { ...ROUND_A, hash: 'd'.repeat(64) }, '01');
+    createHiddenNames(srv.db).hide('hidden', T0);
+
+    // Count SQL moderation lookups instead of timing a shared CI runner.
+    let folds = 0;
+    srv.db.function('fold_name', { deterministic: true }, name => { folds++; return foldName(name); });
+    assert.equal((await getMiner(srv, 'unknown')).status, 404);
+    assert.equal(folds, 0);
+    const { body } = await getMiner(srv, 'visitor');
+    assert.deepEqual(body.rank, { window: 2, allTime: 3 });
+    assert.deepEqual(body.blocks.map(block => block.rank), [2]);
+    assert.ok(folds < 100, 'unrelated rounds should not each need a moderation lookup');
+  } finally {
+    await srv.close();
+    srv.db.close();
+  }
 });
