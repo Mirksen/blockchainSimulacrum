@@ -17,7 +17,7 @@ import {
   LEADERBOARD_SIZE,
   MAX_BLOCKS,
 } from '../src/app.js';
-import { createHiddenNames } from '../src/names.js';
+import { createHiddenNames, foldName } from '../src/names.js';
 import {
   T0,
   TEST_GENESIS,
@@ -605,6 +605,60 @@ describe('rate limiting', () => {
     const limited = await postShare(srv, '{}', client);
     assert.equal(limited.status, 429);
     assert.deepEqual(limited.body, { error: 'rate limited' });
+  });
+
+  test('60 miner profiles per minute per client, then 429; the leaderboard has no limit', async () => {
+    const headers = { 'cf-connecting-ip': '198.51.100.30' };
+    const profile = () => fetch(`${srv.base}/api/miner?name=nobody`, { headers });
+    for (let i = 0; i < 60; i += 1) assert.equal((await profile()).status, 404, `request ${i + 1}`);
+    assert.equal((await profile()).status, 429);
+    for (let i = 0; i < 130; i += 1) {
+      assert.equal((await fetch(`${srv.base}/api/leaderboard`, { headers })).status, 200, `request ${i + 1}`);
+    }
+  });
+});
+
+describe('unusual request paths', () => {
+  test('a path starting with two slashes is an unknown path, not an internal error', async () => {
+    const srv = await startServer();
+    try {
+      for (const target of ['//', '///', '//api/leaderboard']) assert.equal((await rawGet(srv.port, target)).status, 404, target);
+      assert.ok(!srv.lines.some((line) => line.includes('internal error')));
+    } finally {
+      await srv.close();
+    }
+  });
+});
+
+describe('leaderboard answer kept in memory', () => {
+  test('ranks once, then again after a block, a new round or a name hidden elsewhere', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'board-'));
+    const file = path.join(dir, 'board.sqlite');
+    const srv = await startServer({ db: new DatabaseSync(file) });
+    const other = new DatabaseSync(file);
+    const names = async () => (await getLeaderboard(srv)).body.allTime.map((row) => row.name).sort();
+    // Every ranking folds each name, so a request that folds none was answered from memory.
+    let folds = 0;
+    srv.db.function('fold_name', { deterministic: true }, (name) => { folds += 1; return foldName(name); });
+    try {
+      assert.deepEqual(await names(), []);
+      await prove(srv, 'miner-one');
+      assert.deepEqual(await names(), ['miner-one']);
+      await prove(srv, 'miner-two');
+      assert.deepEqual(await names(), ['miner-one', 'miner-two']);
+      assert.ok(folds > 0);
+      folds = 0;
+      assert.deepEqual(await names(), ['miner-one', 'miner-two']);
+      assert.equal(folds, 0);
+      createHiddenNames(other).hide('miner-one', T0);
+      assert.deepEqual(await names(), ['miner-two']);
+      srv.tip.advance(ROUND_B);
+      assert.equal((await getLeaderboard(srv)).body.recent.to, ROUND_B.height);
+    } finally {
+      other.close();
+      await srv.close();
+      await rm(dir, { recursive: true });
+    }
   });
 });
 
