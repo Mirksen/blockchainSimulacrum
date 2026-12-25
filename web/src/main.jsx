@@ -8,7 +8,9 @@ import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { telemetry, installErrorTracking } from './lib/telemetry'
 import { prepareChain } from './lib/chainStore'
 import { learningLink } from './lib/learningLinks'
+import { watchLostParts } from './lib/staleTab'
 
+watchLostParts()
 telemetry.start()
 const link = learningLink(location.hash.replace(/^#\/?/, ''))
 if (link?.id) void telemetry.track('lesson_link_opened', { view: link.view, lesson: link.id })
