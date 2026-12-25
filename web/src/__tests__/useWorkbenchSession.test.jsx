@@ -2,7 +2,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CryptoJS from 'crypto-js/core.js';
-import { ec as EC } from 'elliptic';
 import { useWorkbenchSession } from '../hooks/useWorkbenchSession';
 import { telemetry } from '../lib/telemetry';
 import { AUTO_TRANSACT_MS } from '../lib/workbenchSession';
@@ -38,7 +37,7 @@ async function mine(result) {
 }
 describe('simulation lifecycle', () => {
   it('does not generate fresh wallets on rerender', () => {
-    const generation = vi.spyOn(EC.prototype, 'genKeyPair');
+    const generation = vi.spyOn(globalThis.crypto, 'getRandomValues');
     const {result, rerender} = renderHook(() => useWorkbenchSession(config));
     const keys = snap(result).participants.map(p => p.publicKey);
     generation.mockClear();
