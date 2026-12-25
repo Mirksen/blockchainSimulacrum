@@ -121,6 +121,7 @@ describe('Welcome dialog counts', () => {
     expect(counted('settings_changed')).toEqual([]);
   });
   it.each([['Close', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }))],
+    ['Explore first', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Explore first' }))],
     ['Escape', welcome => fireEvent(welcome, new Event('cancel', { cancelable: true }))]])('reports %s as closed', async (_, leave) => {
     const { welcome } = await openWelcome();
     leave(welcome);

@@ -166,9 +166,16 @@ async function verifyPhoneControls(browser, baseURL) {
     const bubble = phone.locator('.hint-layer');
     for (const selector of ['.pan-identity', '.wb-network', '.pan-target-trigger']) {
       const target = phone.locator(selector);
+      // The unanswered usage notice pushes the target underneath the fixed Done bar.
+      await target.evaluate(element => {
+        const banner = document.querySelector('.hint-help-banner');
+        if (element.getBoundingClientRect().bottom >= banner.getBoundingClientRect().top) {
+          element.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      });
       const box = await target.boundingBox();
       await phone.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await phone.getByText(await target.getAttribute('data-hint'), { exact: true }).waitFor();
+      await bubble.getByText(await target.getAttribute('data-hint'), { exact: true }).waitFor();
       const hint = await bubble.boundingBox();
       const banner = await phone.locator('.hint-help-banner').boundingBox();
       assert.ok(hint.y + hint.height <= banner.y && (hint.y >= box.y + box.height || hint.y + hint.height <= box.y));
