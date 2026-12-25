@@ -165,7 +165,7 @@ function parseShare(raw) {
 export function createApp({
   db,
   // The Bitcoin rounds: { round() → newest {height, hash} | null, windowStart() → oldest accepted
-  // height | null, accepts({height, hash}) → boolean } (createTipTracker in bitcoinTip.js).
+  // height | null, windowHashes() → hashes by height, accepts({height, hash}) → boolean } (bitcoinTip.js).
   tip,
   now = Date.now,
   allowedOrigins = ['https://proofofwork.fyi'],
@@ -182,7 +182,7 @@ export function createApp({
   shared,
 } = {}) {
   if (!db) throw new Error('createApp: db is required');
-  if (!tip || typeof tip.round !== 'function' || typeof tip.accepts !== 'function' || typeof tip.windowStart !== 'function') {
+  if (!tip || ['round', 'accepts', 'windowStart', 'windowHashes'].some(method => typeof tip[method] !== 'function')) {
     throw new Error('createApp: tip is required');
   }
   if (typeof genesisHash !== 'string' || !/^[0-9a-f]{64}$/.test(genesisHash)) throw new Error('createApp: genesisHash is required');
@@ -214,6 +214,20 @@ export function createApp({
     );
     CREATE INDEX IF NOT EXISTS blocks_window ON blocks (genesis_hash, round_height);
   `);
+  // Synchronous only: keep a multi-query read on one snapshot, or commit a new row and
+  // its eviction together. SQLite may already have rolled back after an I/O error.
+  function transaction(run) {
+    db.exec('BEGIN');
+    try {
+      const result = run();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      if (db.isTransaction) db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   const hiddenNames = createHiddenNames(db);
   // Lets the leaderboard compare stored names with hidden_names.folded in SQL.
   db.function('fold_name', { deterministic: true }, (name) => foldName(name));
@@ -249,13 +263,16 @@ export function createApp({
   }
   // Best block per name: the smallest hash, which means the most leading zeros and,
   // among equal zeros, the higher difficulty. Fixed-length lowercase hex sorts by value.
-  // Only blocks for the current genesis count; ?2 restricts to rounds from that Bitcoin
-  // height on (the window), NULL means all rounds. The blocks sent per name come from a
-  // GROUP BY joined to the ranked rows: much faster than a second window over every row.
+  // A reorganisation can replace a round at the same height. Match the tracker's exact
+  // window in both rankings and totals; NULL includes every retained round.
+  const IN_SCOPE = `(?2 IS NULL OR (round_height, round_hash) IN (
+    SELECT CAST(key AS INTEGER), value FROM json_each(?2)
+  ))`;
+  // Join grouped totals to the ranked rows rather than running a second window over every row.
   const RANKED = `
     WITH scoped AS (
       SELECT * FROM blocks
-      WHERE genesis_hash = ?1 AND (?2 IS NULL OR round_height >= ?2)
+      WHERE genesis_hash = ?1 AND ${IN_SCOPE}
         AND ${NOT_HIDDEN}
     ),
     totals AS (
@@ -295,7 +312,7 @@ export function createApp({
   `);
   const selectSummary = db.prepare(`
     SELECT MIN(hash) AS best, SUM(proofs) AS proofs, COUNT(*) AS rounds
-    FROM blocks WHERE genesis_hash = ? AND name = ? AND (? IS NULL OR round_height >= ?)
+    FROM blocks WHERE genesis_hash = ?1 AND name = ?3 AND ${IN_SCOPE}
   `);
   const selectHistory = db.prepare(`
     WITH finished AS (
@@ -306,13 +323,13 @@ export function createApp({
         AND ${NOT_HIDDEN}
     ) SELECT * FROM finished WHERE place = 1 ORDER BY round_height DESC, round_hash ASC LIMIT ?
   `);
-  const summarize = (name, from) => {
-    const row = selectSummary.get(genesisHash, name, from, from);
+  const summarize = (name, scope) => {
+    const row = selectSummary.get(genesisHash, scope, name);
     return { bestHash: row.best, bestZeros: row.best ? leadingHexZeros(row.best) : null,
       proofs: row.proofs ?? 0, rounds: row.rounds };
   };
 
-  const leaderboardRows = (fromHeight) => selectBest.all(genesisHash, fromHeight).map((row) => ({
+  const leaderboardRows = (scope) => selectBest.all(genesisHash, scope).map((row) => ({
     name: row.name,
     round: { height: row.round_height, hash: row.round_hash },
     header: row.header,
@@ -382,8 +399,10 @@ export function createApp({
     const fields = [proof.header, proof.coinbase, JSON.stringify(proof.branch), hash, zeros, now()];
     if (stored?.hash === hash) throw new HttpError(409, 'duplicate proof');
     if (!stored) {
-      insertBlock.run(...place, ...fields);
-      trimBlocks();
+      transaction(() => {
+        insertBlock.run(...place, ...fields);
+        trimBlocks();
+      });
     } else if (hash < stored.hash) replaceBest.run(...fields, ...place);
     else countBlock.run(...place);
     send(res, 200, { accepted: true, hash, zeros, difficulty: proofScore(hash), round });
@@ -398,13 +417,14 @@ export function createApp({
   function handleLeaderboard(res) {
     const round = tip.round();
     const from = tip.windowStart();
-    const key = [round?.height, from, selectOwnWrites.get().n, selectOtherWrites.get().data_version].join(' ');
+    const key = [round?.height, round?.hash, from, selectOwnWrites.get().n, selectOtherWrites.get().data_version].join(' ');
     if (board.key !== key) {
-      board = { key, answer: {
+      const answer = transaction(() => ({
         genesisHash,
-        recent: round ? { from, to: round.height, rows: leaderboardRows(from) } : null,
+        recent: round ? { from, to: round.height, rows: leaderboardRows(JSON.stringify(tip.windowHashes())) } : null,
         allTime: leaderboardRows(null),
-      } };
+      }));
+      board = { key, answer };
     }
     send(res, 200, board.answer);
   }
@@ -414,15 +434,19 @@ export function createApp({
     if (!takeToken('miner', clientKeyOf(req))) throw new HttpError(429, 'rate limited');
     const name = url.searchParams.get('name');
     if (typeof name !== 'string' || !NAME_RE.test(name)) throw new HttpError(400, 'invalid name', POOL_ERRORS.invalidName);
+    send(res, 200, transaction(() => minerProfile(name)));
+  }
+
+  function minerProfile(name) {
     if (hiddenNames.isHidden(name)) throw new HttpError(404, 'unknown name', POOL_ERRORS.unknownName);
     const rows = selectMinerBlocks.all(genesisHash, name);
     if (rows.length === 0) throw new HttpError(404, 'unknown name', POOL_ERRORS.unknownName);
-    const from = tip.round() ? tip.windowStart() : null;
-    const rankIn = (fromHeight) => selectRank.get(genesisHash, fromHeight, name)?.place ?? null;
-    send(res, 200, {
+    const window = tip.round() ? JSON.stringify(tip.windowHashes()) : null;
+    const rankIn = (scope) => selectRank.get(genesisHash, scope, name)?.place ?? null;
+    return {
       name,
-      summary: { allTime: summarize(name, null), window: from === null ? null : summarize(name, from) },
-      rank: { window: from === null ? null : rankIn(from), allTime: rankIn(null) },
+      summary: { allTime: summarize(name, null), window: window === null ? null : summarize(name, window) },
+      rank: { window: window === null ? null : rankIn(window), allTime: rankIn(null) },
       blocks: rows.map((row) => ({
         round: { height: row.round_height, hash: row.round_hash },
         header: row.header,
@@ -434,9 +458,9 @@ export function createApp({
         proofs: row.proofs,
         foundAt: row.created_at,
         rank: row.place,
-        inWindow: from !== null && row.round_height >= from,
+        inWindow: tip.accepts({ height: row.round_height, hash: row.round_hash }),
       })),
-    });
+    };
   }
 
   function handleRounds(url, req, res) {
