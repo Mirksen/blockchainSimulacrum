@@ -269,7 +269,7 @@ export function createApp({
     SELECT CAST(key AS INTEGER), value FROM json_each(?2)
   ))`;
   // Join grouped totals to the ranked rows rather than running a second window over every row.
-  const RANKED = `
+  const selectBest = db.prepare(`
     WITH scoped AS (
       SELECT * FROM blocks
       WHERE genesis_hash = ?1 AND ${IN_SCOPE}
@@ -282,32 +282,38 @@ export function createApp({
       SELECT * FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY hash ASC, created_at ASC) AS rn FROM scoped
       ) JOIN totals ON total_name = name
-    )`;
-  const selectBest = db.prepare(`${RANKED}
+    )
     SELECT name, round_height, round_hash, header, coinbase, branch, hash, zeros, total, created_at
     FROM ranked WHERE rn = 1
-    ORDER BY hash ASC, created_at ASC
+    ORDER BY hash ASC, created_at ASC, name ASC
     LIMIT ${LEADERBOARD_SIZE}
   `);
-  // A name's place in that same ordering, without the limit; no row when the name has no
-  // block in the scope.
-  const selectRank = db.prepare(`${RANKED},
-    placed AS (
-      SELECT name, ROW_NUMBER() OVER (ORDER BY hash ASC, created_at ASC) AS place FROM ranked WHERE rn = 1
+  // Each visible name with a better block is ahead exactly once, regardless of
+  // its number of rounds. No personal best in scope means no place.
+  const selectRank = db.prepare(`
+    WITH mine AS (
+      SELECT hash, created_at, name FROM blocks
+      WHERE genesis_hash = ?1 AND name = ?3 AND ${IN_SCOPE}
+      ORDER BY hash, created_at LIMIT 1
+    ),
+    ahead AS (
+      SELECT DISTINCT name FROM blocks
+      WHERE genesis_hash = ?1 AND ${IN_SCOPE}
+        AND (hash, created_at, name) < (SELECT hash, created_at, name FROM mine)
     )
-    SELECT place FROM placed WHERE name = ?3
+    SELECT 1 + (SELECT COUNT(*) FROM ahead AS blocks WHERE ${NOT_HIDDEN}) AS place FROM mine
   `);
-  // Every round of one name, newest Bitcoin block first. Names match exactly, as the
-  // leaderboard groups them.
+  // Look up this name first. Count only visible peers in each displayed round,
+  // including the miner itself, in the same order as the finished-round history.
   const selectMinerBlocks = db.prepare(`
-    WITH placed AS (
-      SELECT *, ROW_NUMBER() OVER (PARTITION BY round_height, round_hash ORDER BY hash, created_at, name) AS place
-      FROM blocks WHERE genesis_hash = ?1
+    SELECT mine.*, (
+      SELECT COUNT(*) FROM blocks
+      WHERE genesis_hash = ?1 AND round_height = mine.round_height AND round_hash = mine.round_hash
+        AND (hash, created_at, name) <= (mine.hash, mine.created_at, mine.name)
         AND ${NOT_HIDDEN}
-    )
-    SELECT place, round_height, round_hash, header, coinbase, branch, hash, zeros, proofs, created_at
-    FROM placed WHERE genesis_hash = ?1 AND name = ?2
-    ORDER BY round_height DESC, round_hash ASC
+    ) AS place
+    FROM blocks mine WHERE mine.genesis_hash = ?1 AND mine.name = ?2
+    ORDER BY mine.round_height DESC, mine.round_hash ASC
     LIMIT ${MINER_ROUNDS}
   `);
   const selectSummary = db.prepare(`
