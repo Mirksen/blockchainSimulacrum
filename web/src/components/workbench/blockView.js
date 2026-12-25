@@ -19,11 +19,6 @@ export function zerosOf(hash) {
   return match ? match[0].length : 0;
 }
 
-// The zeros a block's target needs ("00"), or null without a target.
-export function targetZeros(view) {
-  return view.difficulty > 0 ? '0'.repeat(view.difficulty) : null;
-}
-
 // Keep the exact precision of the display string, without grouping its digits.
 export function localDecimal(text) {
   return locale() === 'de' ? text.replace('.', ',') : text;
@@ -117,6 +112,10 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
       minerKey,
       txCount: (block.transactions ?? []).length,
       nonce: block.nonce,
+      bits: block.bits,
+      issue: check.issue,
+      payout: block.transactions?.[0]?.outputs?.[0]?.value,
+      allowance: check.fees == null || check.fees < 0 ? null : block.subsidy + check.fees,
       // Output zero is the payment or coinbase; change is not volume. Sum in satoshis.
       volume: (block.transactions ?? []).reduce((sum, tx) => sum + (tx.outputs[0]?.value ?? 0), 0) / 1e8,
       fees: check.fees == null || check.fees < 0 ? null : check.fees / 1e8,
@@ -208,9 +207,12 @@ export function issueText(reason, index) {
   }
 }
 
-// Whether the hash as it is now starts with the zeros its target needs.
-export function hashChecksOut(view) {
-  return view.hashMatches && view.meetsTarget;
+// An edit can break a signature and the hash at once. Show the rule that
+// re-mining cannot fix first, without hiding the other failed checks.
+export function checkFor(view) {
+  if (view.issue || view.signaturesValid === false) return 'tx';
+  if (!view.hashMatches) return 'content';
+  return view.meetsTarget ? 'link' : 'target';
 }
 
 // The link from block view.index - 1 into `view`. `previous` is the view before it.
@@ -259,64 +261,20 @@ export function pendingLink(candidateIndex, state) {
     label: t('Not linked yet: block {candidateIndex} will store the hash of block {p}', { candidateIndex, p }) };
 }
 
-// The zeros mined blocks need, when they all share one target ("00"); else null.
-export function sharedTarget(views) {
-  const mined = views.filter(view => !view.isGenesis);
-  if (mined.length === 0) return null;
-  const difficulty = mined[0].difficulty;
-  if (difficulty <= 0 || mined.some(view => view.difficulty !== difficulty)) return null;
-  return '0'.repeat(difficulty);
-}
-
-// Chain health summary computed from the views (Genesis has no target and no link,
-// so hashes and links count the mined blocks only).
+// The four checks are independent. In particular, changing a transaction
+// changes the recomputed hash, not the proof stored in the header.
 export function healthSummary(views) {
-  const mined = views.filter(view => !view.isGenesis);
-  const valid = views.every(view => view.status === 'valid');
-  const hashOk = mined.filter(hashChecksOut).length;
-  const linkOk = mined.filter(view => view.linkIntact).length;
-  const target = sharedTarget(views);
-  const hashPhrase = target ? t('hashes start with {target}', { target }) : t('hashes meet their target');
-  // The same for the compact line: "start 00", "meet target".
-  const shortHashPhrase = target ? t('start {target}', { target }) : t('meet target');
-
-  const issues = [];
-  const byStatus = status => views.filter(view => view.status === status).map(view => view.index);
-  const changed = byStatus('hash-mismatch');
-  const unsigned = byStatus('signature-invalid');
-  const rejected = byStatus('transaction-invalid');
-  const unlinked = byStatus('link-broken');
-  const dependents = byStatus('built-on-broken');
-  if (changed.length) issues.push(t('{blocks} changed after mining', { blocks: listBlocks(changed) }));
-  if (unsigned.length) issues.push(unsigned.length > 1
-    ? t('{blocks} have a signature that no longer matches', { blocks: listBlocks(unsigned) })
-    : t('{blocks} has a signature that no longer matches', { blocks: listBlocks(unsigned) }));
-  if (rejected.length) issues.push(rejected.length > 1
-    ? t('{blocks} break a transaction rule', { blocks: listBlocks(rejected) })
-    : t('{blocks} breaks a transaction rule', { blocks: listBlocks(rejected) }));
-  for (const index of unlinked) issues.push(t('#{index} does not store the hash of #{previous}', { index, previous: index - 1 }));
-  if (dependents.length) {
-    const roots = changed.length + unsigned.length + rejected.length + unlinked.length;
-    const blocks = listBlocks(dependents);
-    if (roots === 1) issues.push(dependents.length > 1
-      ? t('{blocks} are unchanged but built on it', { blocks })
-      : t('{blocks} is unchanged but built on it', { blocks }));
-    else issues.push(dependents.length > 1
-      ? t('{blocks} are unchanged but built on a broken block', { blocks })
-      : t('{blocks} is unchanged but built on a broken block', { blocks }));
+  const firstBroken = views.find(view => view.status !== 'valid')?.index ?? null;
+  const summary = { valid: firstBroken == null, firstBroken, minedCount: 0, hashOk: 0, targetOk: 0, linkOk: 0, txOk: 0 };
+  for (const view of views) {
+    if (view.isGenesis) continue;
+    summary.minedCount++;
+    if (view.hashMatches) summary.hashOk++;
+    if (view.meetsTarget) summary.targetOk++;
+    if (view.linkIntact) summary.linkOk++;
+    if (!view.issue && view.signaturesValid) summary.txOk++;
   }
-
-  return {
-    valid,
-    minedCount: mined.length,
-    hashOk,
-    linkOk,
-    target,
-    hashPhrase,
-    shortHashPhrase,
-    issues,
-    firstBroken: views.find(view => view.status !== 'valid')?.index ?? null
-  };
+  return summary;
 }
 
 // Text of the candidate in each state; `short` for the list, where "Mine below" fits.

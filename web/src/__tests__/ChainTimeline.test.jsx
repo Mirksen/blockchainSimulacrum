@@ -103,8 +103,9 @@ describe('ChainTimeline', () => {
     expect(onToggleHealth).toHaveBeenCalledTimes(1);
     rerender(<ChainTimeline views={makeViews()} candidate={{ index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 148 }} keyFigures={keyFigures} healthOpen onToggleHealth={onToggleHealth} />);
     expect(screen.getByRole('button', { name: 'Chain valid' }).getAttribute('aria-expanded')).toBe('true');
-    expect(container.querySelector('.chain-band-health-text').textContent.replace(/\s+/g, ' ')).toBe('4/4 start 00·4/4 links');
-    const cells = within(screen.getByRole('list', { name: 'Checks per block' })).getAllByRole('listitem');
+    expect(container.querySelector('.chain-band-health-text').textContent.trim()).toBe('4/4 Hashes match 4/4 Targets met 4/4 Links intact 4/4 Transactions valid');
+    const rows = within(screen.getByRole('list', { name: 'Checks per block' })).getAllByRole('listitem');
+    const cells = rows.map(row => row.querySelector('.chain-band-chk'));
     expect(cells.map(cell => cell.getAttribute('aria-label').split(':')[0])).toEqual(['Block 5', 'Block 4', 'Block 3', 'Block 2', 'Block 1', 'Block 0']);
     expect(cells[0].getAttribute('aria-label')).toBe('Block 5: being mined');
     expect(screen.getByLabelText('Key figures').textContent.replace(/\s+/g, ' ')).toBe('3.9 s / 10 s·diff 2 → 3 at #10·½ in 4');

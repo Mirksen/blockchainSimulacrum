@@ -149,27 +149,41 @@ describe('buildBlockViews', () => {
     expect(views[1]).toMatchObject({ status: 'signature-invalid', minerName: 'Unknown miner', minerKey: 'other', seconds: null });
     expect(stateOf(views[1])).toBe('broken');
     expect(statusLabel('signature-invalid')).toBe('Signature invalid');
-    expect(healthSummary(views).issues).toEqual(['#1 has a signature that no longer matches']);
+    expect(healthSummary(views)).toMatchObject({ firstBroken: 1, txOk: 0, hashOk: 1, targetOk: 1, linkOk: 1 });
   });
 });
 
 describe('healthSummary', () => {
   it('counts mined hashes and links of a valid chain', () => {
     const summary = healthSummary(snapshotViews(minedChain()));
-    expect(summary).toMatchObject({ valid: true, minedCount: 4, hashOk: 4, linkOk: 4, target: '0', hashPhrase: 'hashes start with 0', issues: [], firstBroken: null });
+    expect(summary).toMatchObject({ valid: true, minedCount: 4, hashOk: 4, linkOk: 4, targetOk: 4, txOk: 4, firstBroken: null });
   });
-  it('names the changed block and the blocks built on it', () => {
+  it('separates the changed contents from stored targets and intact links', () => {
     const chain = minedChain();
     chain.tamperTransaction(2, 0, 1);
     const summary = healthSummary(snapshotViews(chain));
     expect(summary.valid).toBe(false);
     expect(summary.firstBroken).toBe(2);
     expect(summary.hashOk).toBe(3);
-    expect(summary.issues).toEqual(['#2 changed after mining', '#3 and #4 are unchanged but built on it']);
+    expect(summary).toMatchObject({ targetOk: 4, linkOk: 4, txOk: 4 });
+  });
+  it('leads to the signed payment even when the changed hash is reported first', () => {
+    const chain = minedChain();
+    chain.createTransaction('Hal', 'Dana7', 0.1, 0.00001, '');
+    const candidate = chain.prepareCandidate(chain.getActiveMiner(), { time: T0 + 15 });
+    const nonce = findNonce(candidate);
+    expect(chain.acceptBlock(candidate, nonce, candidateHash(candidate, nonce)).status).toBe('accepted');
+    expect(chain.tamperTransaction(5, 1, 0.09).applied).toBe(true);
+    const views = snapshotViews(chain);
+    expect(views[5]).toMatchObject({ status: 'hash-mismatch', issue: { reason: 'signature', txIndex: 1 } });
+    expect(blockView.checkFor(views[5])).toBe('tx');
+    expect(healthSummary(views)).toMatchObject({ hashOk: 4, targetOk: 5, linkOk: 5, txOk: 4, firstBroken: 5 });
+    chain.undoTamper(5);
+    expect(healthSummary(snapshotViews(chain))).toMatchObject({ valid: true, hashOk: 5, txOk: 5 });
   });
   it('reports genesis only', () => {
     const chain = createBlockchain({ participants: ['Lars'], miners: ['Lars'] });
-    expect(healthSummary(snapshotViews(chain))).toMatchObject({ valid: true, minedCount: 0, target: null });
+    expect(healthSummary(snapshotViews(chain))).toMatchObject({ valid: true, minedCount: 0, targetOk: 0, linkOk: 0 });
   });
 });
 

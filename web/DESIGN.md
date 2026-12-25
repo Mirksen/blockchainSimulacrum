@@ -85,7 +85,7 @@ show stays out.
 |---|---|---|
 | Buttons are verb plus object where the context is not unique | "Add" | "Mine block" |
 | A plus sign replaces the verb in the header of the card that holds the object; the accessible name keeps the verb | "+ Create miner" | "+ Miner", announced as "Create miner" |
-| Status says what holds, with its basis on request | "OK" | "Chain valid", a click adds "5 of 5 hashes start with 00 · 4 of 4 links intact" |
+| Status says what holds, with its basis on request | "OK" | "Chain valid", a click adds "5/5 Hashes match · 5/5 Targets met · 5/5 Links intact · 5/5 Transactions valid" |
 | Invalid states name the cause and never overclaim | "Chain broken from #2 on" | #2 "Hash mismatch"; #3 "Built on a broken block" (its own link is intact) |
 | The coin is virtual, not "not real" | "no real coins" | "powfyicoin · virtual" |
 | A hint says what happens next | "Mempool" | "goes into #5", "added when #5 is mined" |
@@ -495,7 +495,7 @@ decision, 2026-10-27):
   timelines; an edge with nothing behind it stays clear (`Panorama.css`, reviewed visually).
 - **No hint text in the header** (Mirko, 2026-11-03): no "grows to the right",
   no "click a block …"; the band explains itself.
-- **Links between tiles are a 1 px hairline with a small neutral dot.** No
+- **At rest, links are a 1 px hairline with a small neutral dot.** No
   icon, no badge, no color while intact. Hover explains the link ("Link
   intact · #3 stores the hash of #2"). Red or amber only when broken.
 - **Key figures teach the rules, not only the state** (Mirko, 2026-11-03,
@@ -543,10 +543,20 @@ decision, 2026-10-27):
     in numbers.
 - **Chain health is one pill** beside the title, "Chain valid" or "Chain
   invalid": the only standing chain status in the product (Mirko,
-  2026-11-03). A click on it shows the line "N of N hashes meet their target ·
-  N of N links intact" (or the causes) and the per-block checks aligned under
-  the tiles; another click hides them. They open by themselves when a block
-  is tampered with, and the pill closes them like any other time.
+  2026-11-03). Open it to count contents, stored targets, links and transaction
+  rules independently per mined block. #1 links to Genesis. The candidate has
+  no proof. The checks sit under their tiles or inside each mobile list row;
+  the pill stays above the list. An edit opens the failed check automatically.
+  - Only while open, visible links on the valid prefix carry a green double
+    pulse reflected on the seal and case. A static trace conveys the same
+    state with reduced motion. Stop at the first error; an unchanged pointer
+    on an invalid history is not a broken link. Orange stays with proof of work.
+  - Select a link or check to inspect one of the four tests. Compare all 64
+    digits in aligned groups with a shared pointer, touch or keyboard cursor.
+    Keep the selection across list, row and inspector, independent of Details.
+    Manual scrolling wins. Explain a dependent block locally and link to its
+    cause. A signature error can coexist with a hash mismatch; re-mining cannot
+    fix the signature. Confirmations count only the uninterrupted valid prefix.
 - **The Block card follows the newest block.** A click on a tile holds that
   block, also while new blocks are mined; a second click lets go. A held tile has a strong frame.
   Tampering and re-mining show their block while the chain is invalid, without
@@ -1088,8 +1098,8 @@ and validity states are semantic tokens.
 | Top bar | Brand, five navigation links, overflow menu (with the coin label); below 768 px the links fold into the menu |
 | Block tile | Number above, age ("2 min"), miner chip, tx count, short hash with highlighted zeros; gap and stored previous hash in detail; states `is-selected` (held), `is-current` (followed), `is-newest`, `is-broken`, `is-dependent`; full-hash tooltip with Copy on hover and keyboard focus |
 | Candidate tile | Play on the open lid; idle with waiting count, mining with attempts, paused while invalid |
-| Link | 1 px hairline with a neutral 6 px dot; `is-broken` red, `is-dependent` amber; explaining tooltip |
-| Chain health | One line, collapsible strip of per-block checks on the tile column grid |
+| Link | At rest a 1 px hairline and neutral 6 px dot; green double pulse on the valid prefix during checks; broken red, dependent amber |
+| Chain health | One pill, four independent counts, aligned checks and one focused comparison |
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |
 | Next block card | Miner name, primary action, Auto-mine, difficulty control, race lanes; live race state; repair state |
 | Repeat toggle | "Auto" with the repeat icon, joined right of its action; pressed takes the look of that action (filled beside Mine block, tinted beside New transaction); the card gives height, border and outer corners |

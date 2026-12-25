@@ -27,7 +27,7 @@
   "Fold the missions away and play freely. Your progress is kept.": "Blende die Missionen aus und probiere selbst etwas aus. Dein Fortschritt bleibt erhalten.",
   "Jumps to the place where this step happens and marks the button you need.": "Springt zur richtigen Stelle für diesen Schritt und markiert die Schaltfläche, die du brauchst.",
   "The blockchain: a row of blocks, oldest on the left. Each block stores the previous block’s hash. Changing an old block invalidates it and the chain built on it. Click a block to see its details below.": "Die Blockchain ist eine Reihe von Blöcken. Links steht der älteste. Jeder Block speichert den Hash seines Vorgängers. Änderst du einen alten Block, werden er und die Kette ab dort ungültig. Klicke auf einen Block, um unten die Details zu sehen.",
-  "Every block passes the hash, link and transaction checks.": "Bei jedem Block stimmen Hash, Verknüpfung und Transaktionen.",
+  "Every block passes the checks for contents, target, link and transactions. Select a link to compare the hashes.": "In jedem Block stimmen Inhalt, Ziel, Verweis und Transaktionen. Wähle eine Verbindung, um die Hashes zu vergleichen.",
   "Click to hide the checks.": "Klicke, um die Prüfungen auszublenden.",
   "Click to see the checks per block.": "Klicke, um die Prüfungen für jeden Block zu sehen.",
   "At least one block fails a check, usually because its data was changed after mining.": "Mindestens ein Block fällt bei einer Prüfung durch. Meist wurden seine Daten nach dem Mining geändert.",

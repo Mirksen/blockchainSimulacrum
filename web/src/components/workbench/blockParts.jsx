@@ -152,19 +152,16 @@ export function MinerMark({ view }) {
 
 /* ---------- health ---------- */
 
-// "#2 changed after mining" with the block numbers in bold.
-function BoldBlocks({ text }) {
-  return text.split(/(#\d+)/).map((part, i) => (/^#\d+$/.test(part) ? <b key={i}>{part}</b> : part));
-}
-
 // Stands in the chain band for the blocks out of view (useBlockWindow.js); Genesis has no link.
 export const BandGap = ({ slot }) => <div className={`chain-band-gap${slot.at === 0 ? ' is-first' : ''}`} style={{ '--skip': slot.skip }} aria-hidden="true" />;
 
 // The one standing chain status: a pill. A click opens the checks behind it.
-export function HealthLine({ summary, healthOpen, onToggleHealth, stripId, compact = false }) {
-  const { valid, minedCount, hashOk, linkOk, hashPhrase, shortHashPhrase, issues } = summary;
+export function HealthLine({ summary, healthOpen, onToggleHealth, stripId, checks }) {
+  const { valid, minedCount, hashOk, targetOk, linkOk, txOk, firstBroken } = summary;
   const label = valid ? t('Chain valid') : t('Chain invalid');
-  const count = n => compact ? `${n}/${minedCount}` : t('{n} of {total}', { n, total: minedCount });
+  const count = (n, text) => <span className={n === minedCount ? 'is-pass' : 'is-fail'}>
+    {n === minedCount ? <CheckIcon /> : '×'} {n}/{minedCount} {text}
+  </span>;
   const pill = <><i aria-hidden="true" /><b>{label}</b></>;
   return (
     <span className="chain-band-health-line">
@@ -180,13 +177,13 @@ export function HealthLine({ summary, healthOpen, onToggleHealth, stripId, compa
             <span>{t('Genesis only · no links yet')}</span>
           ) : (
             <>
-              <span><b>{count(hashOk)}</b> {compact ? shortHashPhrase : hashPhrase}</span>
-              <span className="chain-band-sep" aria-hidden="true">·</span>
-              {valid || compact ? (
-                <span><b>{count(linkOk)}</b> {compact ? t('links') : t('links intact')}</span>
-              ) : (
-                <span className="chain-band-health-issues"><BoldBlocks text={issues.join('; ')} /></span>
-              )}
+              {!valid && <button type="button" className="chain-cause" onClick={() => checks.open(firstBroken)}>
+                {t('First error: #{n}', { n: firstBroken })}
+              </button>}
+              {count(hashOk, t('Hashes match'))}
+              {count(targetOk, t('Targets met'))}
+              {count(linkOk, t('Links intact'))}
+              {count(txOk, t('Transactions valid'))}
             </>
           )}
         </span>

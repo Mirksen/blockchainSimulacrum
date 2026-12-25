@@ -393,7 +393,7 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
   const then = rest.length ? t(' Then {blocks}.', { blocks: rest.map(i => `#${i}`).join(t(', then ')) }) : '';
   return (
     <div className="next-block-body" data-round="repair">
-      <div className="next-block-repair-head"><span><b>{t('Chain invalid')}</b> · {repair?.undoOnly ? t('undo the edit') : t('re-mine in order')}</span>
+      <div className="next-block-repair-head"><span><b>{t('Chain invalid')}</b> · {repair?.undoOnly ? t('undo the edit') : t('re-mine in order')} {repair?.explain && <button type="button" className="card-kit-link" onClick={repair.explain}>{t('Why?')}</button>}</span>
         {order.length > 0 && !repair.undoOnly && (
           <span className="next-block-order" aria-label={t('Re-mine order, {done} of {total} done', { done, total: order.length })} {...hint('next.repair-order')}>
             {order.map((blockIndex, i) => (

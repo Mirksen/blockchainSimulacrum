@@ -29,7 +29,8 @@ export function ParticipantDetailsModal({
     participant,
     balance,
     blocks,
-    validUpTo,
+    validHeight = blocks.length - 1,
+    onExplain,
     describeTx,
     onClose,
     toggleMiner,
@@ -265,10 +266,10 @@ export function ParticipantDetailsModal({
                 </div>
             </div>
             {selectedTransaction && (
-                <TransactionDetailsModal height={blocks.length - 1} expanded
+                <TransactionDetailsModal height={validHeight} expanded onExplain={onExplain}
                     transaction={selectedTransaction.view}
                     blockIndex={selectedTransaction.blockIndex}
-                    chainValid={selectedTransaction.blockIndex == null || !validUpTo || validUpTo(selectedTransaction.blockIndex)}
+                    chainValid={selectedTransaction.blockIndex == null || selectedTransaction.blockIndex <= validHeight}
                     onClose={() => setSelectedTransaction(null)}
                     coinName={coinName}
                 />

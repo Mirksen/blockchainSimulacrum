@@ -161,6 +161,15 @@ export async function verifyLongChain(browser, base, output) {
       }, seen[1]);
       assert.ok(apart < 2, `${at}: the check stands under its block (${apart} px apart)`);
       await shot(page, `${width}-checks`);
+      if (width > 1024) {
+        await item(seen[1]).locator('.chain-compare').click();
+        await page.locator('.chain-evidence').waitFor();
+        await item(seen[1]).locator('.chain-compare').hover();
+        await page.mouse.wheel(-1000000, 0);
+        await settled(now => now.seen.includes(0));
+        await page.waitForTimeout(240);
+        assert.ok((await row()).seen.includes(0), 'Inspecting a link must not pull the row back after a wheel scroll');
+      }
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -198,18 +207,23 @@ export async function verifyLongChain(browser, base, output) {
     const opened = (await look()).seen[5];
     const line = page.locator(`.chain-timeline-row[data-index="${opened}"] .chain-timeline-sum`);
     await line.click();
+    await page.getByRole('button', { name: 'Close block', exact: true }).click();
+    await page.locator('.pan-inspector').waitFor({ state: 'detached' });
     await page.evaluate(() => scrollTo(0, 0));
     await settled(now => now.seen.includes(BLOCKS));
     assert.equal(await line.getAttribute('aria-expanded'), 'true');
-    // The checks below the list, two in a row.
-    await page.locator('.chain-timeline-health button').first().evaluate(button => button.click());
+    // The status belongs at the top, and each check is attached to its own block.
+    const health = page.locator('.chain-timeline-health button').first();
+    assert.ok(await health.evaluate(button => button.getBoundingClientRect().bottom < innerHeight));
+    await health.click();
     const strip = page.getByRole('list', { name: 'Checks per block' });
     await strip.waitFor();
     const box = await strip.evaluate(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.getBoundingClientRect().height }));
     for (const share of [0, .5, .8]) {
       await page.evaluate(top => scrollTo(0, top), box.top + box.height * share);
       await settled();
-      assert.ok(await strip.getByRole('listitem').count() <= 2 * MOST_TILES, 'List: only the checks around the view are in the page');
+      assert.ok(await strip.getByRole('listitem').count() <= MOST_TILES + 1, 'List: only the checks around the view are in the page');
+      assert.equal(await strip.locator('.chain-timeline-row:not(:has(.chain-band-chk))').count(), 0);
     }
     await shot(page, 'list-checks');
     assert.deepEqual(errors, []);

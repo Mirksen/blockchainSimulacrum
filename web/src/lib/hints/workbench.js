@@ -116,7 +116,7 @@ export const WORKBENCH_HINTS = {
   'chain.health': (valid, open) => (valid
     ? {
         title: t('Chain valid'),
-        text: t('Every block passes the hash, link and transaction checks.') + ' ' + (open
+        text: t('Every block passes the checks for contents, target, link and transactions. Select a link to compare the hashes.') + ' ' + (open
           ? t('Click to hide the checks.')
           : t('Click to see the checks per block.'))
       }
@@ -175,7 +175,7 @@ export const WORKBENCH_HINTS = {
     title: t('Previous'),
     text: isGenesis
       ? t('The genesis block has no block before it. Here it stores the hash of a real Bitcoin block instead, which proves this chain was started after that block existed.')
-      : t('The hash of the block before this one. Storing it chains the blocks together: change an earlier block and this link no longer fits.')
+      : t('This field copies the previous block’s stored hash. Editing that block changes its calculated hash. The link breaks only when the stored hash changes, for example after re-mining.')
   }),
   'block.link-intact': index => ({
     title: t('Link intact'),

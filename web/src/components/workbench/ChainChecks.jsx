@@ -1,107 +1,127 @@
-import { locale, t } from '../../i18n.js';
-import { linkInto, shortHash, statusLabel, targetZeros } from './blockView';
-import { BandGap, CheckIcon } from './blockParts';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { t } from '../../i18n.js';
+import { brokenBefore, linkInto, stateOf, statusLabel } from './blockView';
+import { BandGap, CheckIcon, ChevronIcon } from './blockParts';
+import './ChainChecks.css';
 
-// The checks per block behind the chain status pill: one cell per block, and the strip of
-// them under the chain band. Loaded when the learner opens the checks.
-
-function cellFor(view, views, twoLine) {
-  const zeros = targetZeros(view);
-  const zeroOk = zeros ? <span className="chain-band-ok"><CheckIcon /><span className="chain-band-mono">{zeros}</span></span> : null;
-  if (view.isGenesis) {
-    const label = t('Block 0: genesis, no previous block');
-    const genesis = t('genesis');
-    return twoLine
-      ? { cls: 'is-ok', label, st: t('#0 · valid'), dt: genesis }
-      : { cls: 'is-ok', label, one: <><b>#0</b><span>{genesis}</span></> };
-  }
-  const prevLink = linkInto(view, views[view.index - 1]);
-  const linkWord = prevLink.state === 'dependent' ? t('link unchanged') : t('link intact');
-  // Keep German nouns capitalized in the inline status.
-  const status = statusLabel(view.status);
-  const inline = locale() === 'de' && view.status !== 'valid' ? status : status.toLowerCase();
-  const named = t('Block {p0}: {p1}', { p0: view.index, p1: inline });
-  const st = `#${view.index} · ${inline}`;
-  const hashCheck = zeros ? t('starts with {zeros}', { zeros }) : t('checks out');
-  const previous = view.index - 1;
-  switch (view.status) {
-    case 'hash-mismatch': {
-      const hash = shortHash(view.computedHash);
-      const count = Math.min(view.zerosNow, view.difficulty);
-      const total = view.difficulty;
-      return { cls: 'is-broken', label: t('{named}, hash now {hash}, {count} of {total} zeros', { named, hash, count, total }),
-        st, dt: <><span className="chain-band-mono">{hash}</span> · {t('{count}/{total} zeros', { count, total })}</> };
-    }
-    case 'signature-invalid':
-    case 'transaction-invalid':
-      return { cls: 'is-broken', label: t('{named}; its hash and link are intact', { named }), st,
-        dt: view.status === 'signature-invalid' ? t('a transaction signature fails') : t('a transaction breaks a rule') };
-    case 'link-broken':
-      return { cls: 'is-broken', label: t('{named}, it does not store the hash of block {previous}', { named, previous }),
-        st, dt: t('prev is not the hash of #{previous}', { previous }) };
-    case 'built-on-broken':
-      return { cls: 'is-dependent', label: t('{named}; its own hash {hashCheck} and its {linkWord}', { named, hashCheck, linkWord }),
-        st: status, dt: <>#{view.index} · {zeroOk}{zeroOk ? ' · ' : ''}{linkWord}</> };
-    default: {
-      const block = twoLine ? t('Block {n} valid', { n: view.index }) : t('Block {p0}', { p0: view.index });
-      const label = t('{block}: hash {hashCheck}, link to block {previous} intact', { block, hashCheck, previous });
-      return twoLine
-        ? { cls: 'is-ok', label, st, dt: <>{zeroOk}{zeroOk ? ' · ' : ''}{t('link intact')}</> }
-        : { cls: 'is-ok', label, one: <><b>#{view.index}</b>{zeroOk}{zeroOk && <span className="chain-band-sep">·</span>}<span className="chain-band-ok">{t('link')}<CheckIcon /></span></> };
-    }
-  }
+// The pulse describes an intact history, not just a pair of equal strings.
+// A single observer for the mounted window lets offscreen lamps stay still.
+let observer;
+function usePulseWindow(live) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!live || !globalThis.IntersectionObserver) return;
+    const wire = ref.current;
+    observer ??= new IntersectionObserver(entries => {
+      const clock = `${performance.now() % 4700}ms`;
+      for (const { target, isIntersecting } of entries) {
+        const light = target.parentElement;
+        if (!light) continue;
+        if (isIntersecting) light.style.setProperty('--clock', clock);
+        light.classList.toggle('is-pulsing', isIntersecting);
+      }
+    });
+    observer.observe(wire);
+    return () => observer.unobserve(wire);
+  }, [live]);
+  return ref;
 }
 
-function candidateCell(candidate, twoLine) {
+const wave = 'M0 25 H18 Q22 25 25 21 T32 25 L38 25 L42 31 L48 4 L55 43 L61 22 L65 25 H71 Q76 25 79 19 Q82 16 86 23 Q87 25 91 25 H100';
+
+export function PulseLink({ view, previous, checks, epoch }) {
+  const link = linkInto(view, previous);
+  const expanded = checks.index === view.index && checks.kind === 'link';
+  const tone = view.status === 'valid' ? 'live' : !view.linkIntact ? 'broken' : view.status === 'built-on-broken' ? 'dependent' : 'halt';
+  const wire = usePulseWindow(tone === 'live');
+  return <>
+    <button type="button" className={`chain-band-link chain-compare is-${tone}${epoch ? ' is-epoch' : ''}`}
+      aria-label={t('Compare hashes: {link}', { link: link.label })} aria-expanded={expanded}
+      onClick={() => expanded ? checks.close() : checks.open(view.index, 'link')}>
+      <span className="chain-fragment" aria-hidden="true">{view.linkIntact ? '…' : <>{previous.storedHash.slice(-4)}<i>≠</i></>}{view.prevHash.slice(-4)}</span>
+    </button>
+    <span aria-hidden="true" className={`chain-pulse is-${tone}`} key={tone}
+      style={{ '--phase': `${(view.index * 335) % 4700 - 4700}ms` }}>
+      {tone === 'live' ? <>
+        <span className="pulse-pool" /><span className="pulse-contact" /><span className="pulse-rim" />
+        <svg ref={wire} viewBox="0 0 100 50" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
+          {['base', 'haze', 'streak', 'core'].map(c => <path key={c} className={c} d={wave} pathLength="100" vectorEffect="non-scaling-stroke" />)}
+        </svg>
+      </> : <span className="pulse-stop">{tone === 'broken' ? '≠' : tone === 'dependent' ? '=' : '·'}</span>}
+    </span>
+  </>;
+}
+
+export function HealthCell({ view, views, checks = {}, inline }) {
+  if (view.isGenesis) return <div role={inline ? 'group' : 'listitem'} className="chain-band-chk" aria-label={t('Block 0: genesis, no previous block')}>{t('Genesis')}</div>;
+  const n = view.index;
+  const state = stateOf(view);
+  const expanded = checks.index === n;
+  const text = state === 'dependent' ? t('Depends on #{n}', { n: brokenBefore(views, n) })
+    : state === 'ok' ? t('Linked to #{n}', { n: n - 1 }) : statusLabel(view.status);
+  const label = t('Block {n}: {text}', { n, text });
+  return <div role={inline ? 'group' : 'listitem'} className={`chain-band-chk is-${state}`} aria-label={label}>
+    <button type="button" aria-label={label} aria-expanded={expanded} onClick={() => expanded ? checks.close() : checks.open(n)}>
+      {state === 'ok' && <CheckIcon size={13} />}{state === 'broken' && '×'}<span>{text}</span><ChevronIcon className="check-chevron" />
+    </button>
+  </div>;
+}
+
+export function CandidateCell({ candidate, inline }) {
   const n = candidate.index;
-  if (candidate.state === 'paused') {
-    const paused = t('paused');
-    return { cls: 'is-pending', label: t('Block {n}: paused until the chain is valid', { n }),
-      st: `#${n} · ${paused}`, dt: t('until the chain is valid'), one: <><b>#{n}</b><span>{paused}</span></> };
-  }
-  const word = candidate.state === 'mining' ? t('being mined') : t('not mined yet');
-  return twoLine
-    ? { cls: 'is-pending', label: t('Block {p0}: {p1}', { p0: n, p1: word }), st: `#${n} · ${word}`, dt: t('no hash yet') }
-    : { cls: 'is-pending', label: t('Block {p0}: {p1}', { p0: n, p1: word }), one: <><b>#{n}</b><span>{word}</span></> };
+  const paused = candidate.state === 'paused';
+  const mining = candidate.state === 'mining';
+  const label = paused ? t('Block {n}: paused until the chain is valid', { n })
+    : mining ? t('Block {p0}: being mined', { p0: n }) : t('Block {p0}: not mined yet', { p0: n });
+  return <div role={inline ? 'group' : 'listitem'} className="chain-band-chk is-pending" aria-label={label}>
+    {paused ? t('paused') : mining ? t('being mined') : t('no hash yet')}
+  </div>;
 }
 
-function Cell({ cell, twoLine }) {
-  return (
-    <div className={`chain-band-chk ${cell.cls}${twoLine ? ' is-two' : ''}`} role="listitem" aria-label={cell.label}>
-      {twoLine || !cell.one ? <><span className="chain-band-chk-st">{cell.st}</span><span className="chain-band-chk-dt">{cell.dt}</span></> : cell.one}
+// Reveal once on selection or a real width change. Observing the moving
+// virtual row itself would recenter the chain on every manual scroll.
+function usePair(stripRef, index) {
+  useLayoutEffect(() => {
+    if (index == null) return;
+    // On a list → row switch the parent's ref is not attached yet.
+    const el = stripRef.current.parentElement;
+    const tile = el.querySelector(`[data-index="${index}"]`);
+    if (!tile) return;
+    let width, size;
+    function reveal() {
+      if (width === el.clientWidth && size === tile.offsetWidth) return;
+      width = el.clientWidth;
+      size = tile.offsetWidth;
+      const box = el.getBoundingClientRect();
+      const right = tile.getBoundingClientRect().right;
+      const pair = size + tile.lastElementChild.offsetWidth;
+      if (right > box.right || right - pair < box.left) el.scrollLeft += right - box.right + (box.width - pair) / 2;
+    }
+    reveal();
+    if (!globalThis.ResizeObserver) return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(el);
+    observer.observe(tile);
+    return () => observer.disconnect();
+  }, [stripRef, index]);
+}
+
+export default function BandChecks({ id, views, slots, candidate, checks }) {
+  const strip = useRef(null);
+  usePair(strip, checks.index);
+  return <div ref={strip} className="chain-band-row chain-band-strip" style={{ '--blocks': views.length }} id={id} role="list" aria-label={t('Checks per block')}>
+    {slots.map(slot => {
+      if (typeof slot !== 'number') return <BandGap key={`gap-${slot.at}`} slot={slot} />;
+      const view = views[slot];
+      return <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}`}>
+        {!view.isGenesis && <span className={`chain-band-chk-link is-${stateOf(view)}`} aria-hidden="true" />}
+        <HealthCell view={view} views={views} checks={checks} />
+      </div>;
+    })}
+    <div className="chain-band-item is-cand">
+      {views.length > 0 && <span className="chain-band-chk-link is-pending" aria-hidden="true" />}
+      <CandidateCell candidate={candidate} />
+      <span className="chain-band-depth" aria-hidden="true" />
     </div>
-  );
-}
-
-// The checks of one mined block, one line or two.
-export function HealthCell({ view, views, twoLine }) {
-  return <Cell cell={cellFor(view, views, twoLine)} twoLine={twoLine} />;
-}
-
-// The checks of the candidate: no hash yet.
-export function CandidateCell({ candidate, twoLine }) {
-  return <Cell cell={candidateCell(candidate, twoLine)} twoLine={twoLine} />;
-}
-
-// The checks under the band, on the column grid of its tiles; `slots` as in the band.
-export default function BandChecks({ id, views, slots, candidate, invalid, twoLine }) {
-  return (
-    <div className={`chain-band-row chain-band-strip${invalid ? ' is-invalid' : ''}`} style={{ '--blocks': views.length }} id={id} role="list" aria-label={t('Checks per block')}>
-      {slots.map(slot => {
-        if (typeof slot !== 'number') return <BandGap key={`gap-${slot.at}`} slot={slot} />;
-        const view = views[slot];
-        return (
-          <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}`}>
-            {!view.isGenesis && <span className={`chain-band-chk-link is-${linkInto(view, views[slot - 1]).state}`} aria-hidden="true" />}
-            <HealthCell view={view} views={views} twoLine={twoLine} />
-          </div>
-        );
-      })}
-      <div className="chain-band-item is-cand">
-        {views.length > 0 && <span className="chain-band-chk-link is-pending" aria-hidden="true" />}
-        <CandidateCell candidate={candidate} twoLine={twoLine} />
-        <span className="chain-band-depth" aria-hidden="true" />
-      </div>
-    </div>
-  );
+  </div>;
 }

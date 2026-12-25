@@ -108,32 +108,30 @@ describe('health checks', () => {
 
   it('names each broken status by the one status name', () => {
     const views = makeViews({ 1: 'signature-invalid', 2: 'hash-mismatch', 3: 'built-on-broken' });
-    expect(cell(views, 1).textContent).toContain(`#1 · ${statusLabel('signature-invalid').toLowerCase()}`);
-    expect(cell(views, 2).getAttribute('aria-label')).toMatch(/^Block 2: hash mismatch, hash now ffffff…ffff, 0 of 2 zeros$/);
-    expect(cell(views, 3).textContent).toContain(statusLabel('built-on-broken'));
+    expect(cell(views, 1).textContent).toContain(statusLabel('signature-invalid'));
+    expect(cell(views, 2).getAttribute('aria-label')).toBe('Block 2: Hash mismatch');
+    expect(cell(views, 3).textContent).toContain('Depends on #2');
     expect(cell(views, 3).className).toContain('is-dependent');
   });
 
-  it('shows a valid block on one line with its target and link', () => {
+  it('opens the comparison with the preceding block', () => {
     const views = makeViews();
     const one = cell(views, 1, false);
-    expect(one.getAttribute('aria-label')).toBe('Block 1: hash starts with 00, link to block 0 intact');
-    expect(one.textContent).toBe('#100·link');
+    expect(one.getAttribute('aria-label')).toBe('Block 1: Linked to #0');
+    expect(one.querySelector('button').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('shows the candidate as not mined, being mined or paused', () => {
     const { container, rerender } = render(<CandidateCell candidate={{ index: 4, state: 'idle' }} twoLine={false} />);
     expect(container.firstChild.getAttribute('aria-label')).toBe('Block 4: not mined yet');
     rerender(<CandidateCell candidate={{ index: 4, state: 'paused' }} twoLine />);
-    expect(container.textContent).toBe('#4 · paused' + 'until the chain is valid');
+    expect(container.firstChild.getAttribute('aria-label')).toBe('Block 4: paused until the chain is valid');
   });
 
-  it('says how many hashes and links check out, shorter on the compact line', () => {
+  it('counts all four checks independently', () => {
     const summary = healthSummary(makeViews());
-    const { container, rerender } = render(<HealthLine summary={summary} healthOpen />);
-    expect(container.querySelector('.chain-band-health-text').textContent).toBe('3 of 3 hashes start with 00·3 of 3 links intact');
-    rerender(<HealthLine summary={summary} healthOpen compact />);
-    expect(container.querySelector('.chain-band-health-text').textContent).toBe('3/3 start 00·3/3 links');
+    const { container } = render(<HealthLine summary={summary} healthOpen />);
+    expect(container.querySelector('.chain-band-health-text').textContent.trim()).toBe('3/3 Hashes match 3/3 Targets met 3/3 Links intact 3/3 Transactions valid');
     expect(screen.getByRole('status').textContent).toBe('Chain valid');
   });
 });

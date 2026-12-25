@@ -142,7 +142,7 @@ function jumpTo(heading) {
   heading.current.scrollIntoView({ block: 'center' });
 }
 
-export function SelectedBlockCard({ block, status, txHeading, headerHeading, prevHash, edit, onOpenChainLab, onTamper, onUndo, coach = null, children = null }) {
+export function SelectedBlockCard({ checks, evidence, block, status, txHeading, headerHeading, prevHash, edit, onOpenChainLab, onTamper, onUndo, coach = null, children = null }) {
   // The editor belongs to one block; selecting another block closes it.
   const [editorFor, setEditorFor] = useState(null);
 
@@ -275,9 +275,12 @@ export function SelectedBlockCard({ block, status, txHeading, headerHeading, pre
         {aside && <span className="card-kit-aside">{aside}</span>}
       </div>
       {txHeading && headerHeading && <div className="selected-block-jumps">
+        {!isGenesis && checks && <button type="button" className="card-kit-btn" aria-expanded={checks.index === block.index}
+          onClick={() => checks.index === block.index ? checks.close() : checks.open(block.index)}>{t('Checks')}</button>}
         <button type="button" className="card-kit-btn" onClick={() => jumpTo(txHeading)}>{t('Transactions')} · {transactions.length}</button>
         <button type="button" className="card-kit-btn" onClick={() => jumpTo(headerHeading)}>{t('Header · 80 bytes')}</button>
       </div>}
+      {evidence}
       <dl className="selected-block-facts">
         <div tabIndex={0} {...term('block.volume')}>
           <dt>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>
