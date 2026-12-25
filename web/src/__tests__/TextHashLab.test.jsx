@@ -6,6 +6,7 @@ import { HashLab } from '../components/HashLab';
 
 const digest = text => createHash('sha256').update(text).digest('hex');
 const fingerprint = () => screen.getByRole('img', { name: /^SHA-256 hash:/ }).getAttribute('aria-label').slice(14);
+const click = name => fireEvent.click(screen.getByRole('button', { name }));
 const edit = text => fireEvent.change(screen.getByLabelText('Your text'), { target: { value: text } });
 function manualMatch() {
   let text = 'Learner A';
@@ -60,9 +61,57 @@ describe('plain text hashing and manual mining', () => {
     edit('abc');
     expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByText(digest(text))).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to block mining' }));
+    const stage = screen.getByRole('navigation', { name: 'Hash lab experiment' }).closest('.stage-view');
+    stage.scrollIntoView = vi.fn();
+    click('Continue to block mining');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Which nonce meets the target?' }));
+    expect(stage.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     expect(screen.getByText('Double SHA-256 fingerprint')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'You mined by hand' })).toBeNull();
+  });
+
+  it('keeps both drafts and targets across tabs, with a separate reset for each', () => {
+    render(<HashLab />);
+    const proof = manualMatch();
+    edit('Test 123');
+    click('Five zeros');
+    click('Block header');
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'My message' } });
+    fireEvent.change(screen.getByLabelText('Nonce'), { target: { value: '42' } });
+    click('Three zeros');
+    click('Text');
+    expect(screen.getByLabelText('Your text').value).toBe('Test 123');
+    expect(screen.getByText(proof)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Five zeros', pressed: true })).toBeTruthy();
+    click('Reset text experiment');
+    click('Block header');
+    expect(screen.getByLabelText('Message').value).toBe('My message');
+    expect(screen.getByLabelText('Nonce').value).toBe('42');
+    expect(screen.getByRole('button', { name: 'Three zeros', pressed: true })).toBeTruthy();
+    click('Text');
+    expect(screen.getByLabelText('Your text').value).toBe('');
+    expect(screen.queryByRole('region', { name: 'Your first proof of work' })).toBeNull();
+    edit('Another draft');
+    click('Continue to block mining');
+    click('Reset lab');
+    expect(screen.getByLabelText('Nonce').value).toBe('0');
+    click('Text');
+    expect(screen.getByLabelText('Your text').value).toBe('Another draft');
+  });
+
+  it('stops the header search on switching back to text and keeps its last displayed nonce', async () => {
+    vi.useFakeTimers();
+    render(<HashLab />);
+    click('Block header');
+    click('Find a nonce');
+    await act(async () => { vi.advanceTimersToNextTimer(); });
+    expect(screen.getByLabelText('Nonce').value).toBe('99');
+    click('Text');
+    await act(async () => { await vi.runAllTimersAsync(); });
+    click('Block header');
+    expect(screen.getByLabelText('Nonce').value).toBe('99');
+    expect(screen.getByRole('status').textContent).toContain('Stopped after 100 attempts');
+    expect(screen.getByRole('button', { name: 'Find a nonce' })).toBeTruthy();
   });
 
   it('counts the distinct texts hashed by hand and names the try that found the proof', () => {
@@ -152,7 +201,7 @@ describe('plain text hashing and manual mining', () => {
   it.each(['edit', 'reset', 'stop', 'target', 'headers', 'unmount'])('cancels pending automation on %s', async action => {
     vi.useFakeTimers();
     const view = render(<HashLab />);
-    manualMatch();
+    const first = manualMatch();
     fireEvent.click(screen.getByRole('button', { name: 'Two zeros' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try automatically' }));
     if (action === 'target') fireEvent.click(screen.getByRole('button', { name: 'Five zeros' }));
@@ -173,7 +222,9 @@ describe('plain text hashing and manual mining', () => {
     if (action === 'headers') {
       expect(screen.getByText('Double SHA-256 fingerprint')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Text' }));
-      expect(fingerprint()).toBe(digest(''));
+      expect(fingerprint()).toBe(digest(first));
+      expect(screen.getByRole('status').textContent).toContain('Stopped after 0 attempts');
+      expect(screen.getByRole('button', { name: 'Try automatically' })).toBeTruthy();
     }
     if (action === 'unmount') expect(screen.queryByRole('status')).toBeNull();
   });

@@ -54,7 +54,7 @@ const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ defau
 // whose controls call the session's actions. It owns only view state: the selected or held
 // block, the block a repair is about, the open chain checks, dismissed notes, the arrival of
 // a found block and the chain view. `onOpen({ kind: 'proof' | 'transaction' | 'wallet' |
-// 'miner', ... })` opens details, `onNavigate(view)` another view. `suggestion` ({ title,
+// 'miner', ... })` opens details, `onNavigate(view, lesson)` another view. `suggestion` ({ title,
 // onOpen } or null) is App's free-play pointer to the next mission, shown in the Next block card.
 
 // Below 1024 px, and in a window under 800 px tall, the chain band turns compact. Below
@@ -167,7 +167,7 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
     setHealthOpen(open => !open);
   };
   const onDismissNote = key => setDismissedNotes(current => new Set(current).add(key));
-  const openChainLab = () => onNavigate?.('chain-lab');
+  const openChainLab = () => onNavigate?.('chain-lab', 'repair');
   const openMiner = name => onOpen?.({ kind: 'miner', name });
   // A repair shows its block only while the chain is invalid; a click on a tile outranks it.
   const shownIndex = panorama ? panorama.index : !chainValid && repairFocus !== null ? repairFocus : selectedIndex;

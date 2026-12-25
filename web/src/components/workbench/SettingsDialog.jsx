@@ -18,7 +18,9 @@ import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
 function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
   const [draft, setDraft] = useState(null);
   const label = t('Target block time');
-  const value = Number(draft ?? seconds);
+  const errorId = useId();
+  const shown = busy || challenge ? seconds : draft ?? seconds;
+  const value = Number(shown);
   const valid = value >= MIN_TARGET_SECONDS && value <= MAX_TARGET_SECONDS;
   function commit(next) {
     setDraft(null);
@@ -27,9 +29,9 @@ function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
   return <div className="settings-dialog-field">
     <label htmlFor="block-seconds" className="settings-dialog-label" {...term('settings.block-time')}>{label}</label>
     <span className="settings-dialog-control">
-      <input id="block-seconds" type="number" min={MIN_TARGET_SECONDS} max={MAX_TARGET_SECONDS} step="any" value={draft ?? seconds}
-        disabled={busy || challenge} aria-describedby={lockedBy} aria-invalid={!valid} {...hint('settings.block-time')}
-        onChange={event => setDraft(event.target.value)} onBlur={() => commit(valid ? value : seconds)}
+      <input id="block-seconds" type="number" min={MIN_TARGET_SECONDS} max={MAX_TARGET_SECONDS} step="any" value={shown}
+        disabled={busy || challenge} aria-describedby={valid ? lockedBy : errorId} aria-invalid={!valid} {...hint('settings.block-time')}
+        onChange={event => setDraft(event.target.value)} onBlur={() => { if (valid) commit(value); }}
         onKeyDown={event => {
           if (event.key === 'Enter' && valid) event.currentTarget.blur();
           if (event.key === 'Escape' && draft !== null) { event.preventDefault(); setDraft(null); }
@@ -41,7 +43,7 @@ function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
         <button key={n} type="button" disabled={busy || challenge} aria-pressed={value === n}
           {...(n === 600 && hint('settings.bitcoin-time'))} onMouseDown={event => event.preventDefault()} onClick={() => commit(n)}>{text}</button>)}
     </div>
-    {!valid && <span className="settings-dialog-help" role="alert">{t('Enter 1–600 seconds.')}</span>}
+    {!valid && <span id={errorId} className="settings-dialog-help" role="alert">{t('Enter 1–600 seconds.')}</span>}
   </div>;
 }
 
@@ -49,14 +51,16 @@ function HalvingInterval({ interval, busy, lockedBy, change }) {
   const [draft, setDraft] = useState(null);
   const help = useId();
   const value = Number(draft ?? interval);
-  const valid = Number.isInteger(value) && value >= MIN_HALVING_INTERVAL && value <= MAX_HALVING_INTERVAL;
+  // A restored chain can have a factory interval outside the editable range.
+  const valid = draft === null || (Number.isInteger(value) && value >= MIN_HALVING_INTERVAL && value <= MAX_HALVING_INTERVAL);
   return <label className="settings-dialog-field">
     <span className="settings-dialog-label" {...term('settings.halving')}>{t('Halving interval')}</span>
     <span className="settings-dialog-control">
       <input aria-label={t('Halving interval')} type="number" min={MIN_HALVING_INTERVAL} max={MAX_HALVING_INTERVAL}
         disabled={busy} value={draft ?? interval} aria-invalid={!valid} aria-describedby={lockedBy ? `${help} ${lockedBy}` : help}
         onChange={event => setDraft(event.target.value)} onBlur={() => {
-          if (!busy && valid && value !== interval) change?.(value);
+          if (busy || !valid) return;
+          if (value !== interval) change?.(value);
           setDraft(null);
         }} onKeyDown={event => {
           if (event.key === 'Enter' && valid) event.currentTarget.blur();
@@ -112,6 +116,13 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   }, []);
   const lockedBy = busy ? busyId : undefined;
   const coinLabel = t('Coin name');
+  const coinError = useId();
+  const [blankName, setBlankName] = useState(null);
+  function done() {
+    const invalid = ref.current.querySelector('input:enabled[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    else onClose?.();
+  }
   const difficultyLabel = t('Mining difficulty');
   return (
     <dialog ref={ref} className="settings-dialog" aria-labelledby={titleId} aria-describedby={helpId}
@@ -128,8 +139,18 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
           <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.coin')}>{coinLabel}</span>
             <span className="settings-dialog-control">
-              <input aria-label={coinLabel} value={coinName} maxLength={16} onChange={event => onCoinName?.(event.target.value)} />
+              <input aria-label={coinLabel} value={blankName ?? coinName} maxLength={16}
+                aria-invalid={blankName !== null} aria-describedby={blankName !== null ? coinError : undefined}
+                onChange={event => {
+                  const name = event.target.value;
+                  if (!name.trim()) return setBlankName(name);
+                  setBlankName(null);
+                  onCoinName?.(name);
+                }} onKeyDown={event => {
+                  if (event.key === 'Escape' && blankName !== null) { event.preventDefault(); setBlankName(null); }
+                }} />
             </span>
+            {blankName !== null && <span id={coinError} className="settings-dialog-help" role="alert">{t('Enter a coin name.')}</span>}
           </label>
           <BlockTime seconds={targetBlockTime} change={onTargetBlockTime} busy={busy} lockedBy={lockedBy} challenge={challenge} />
           {(!stepByStep || challenge) && <Challenge zeros={challenge ? difficulty : 0} busy={busy} chainValid={chainValid} lockedBy={lockedBy} onDifficulty={onDifficulty} onResume={onResume} />}
@@ -155,7 +176,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
         {busy && <p className="settings-dialog-busy" id={busyId} role="status">{t('Mining is running. You can change difficulty, halving interval and target block time when it stops.')}</p>}
 
         <div className="settings-dialog-foot">
-          <button type="button" className="settings-dialog-done" onClick={() => onClose?.()}>{t('Done')}</button>
+          <button type="button" className="settings-dialog-done" onClick={done}>{t('Done')}</button>
         </div>
       </div>
     </dialog>

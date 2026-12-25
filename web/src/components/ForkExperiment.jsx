@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { locale, t } from '../i18n.js';
 import { BLOCK_WORK, ROUND_LIMIT, createForkExperiment, inspectFork, mineForkRound } from '../lib/forkLab';
 import { CoachMark } from './workbench/CoachMark';
+import { StageJump } from './StageJump';
 import { LabReplay } from './LabReplay';
 import { showArrivals, useLabReplay } from './useLabReplay';
 import { ForkPicture } from './ForkPicture';
@@ -64,6 +65,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
   const [attempts, setAttempts] = useState(0);
   const [feedback, setFeedback] = useState({ type: 'initial' });
   const [error, setError] = useState(false);
+  const runRef = useRef(null);
   const active = useRef(null);
   const id = useId();
   const check = inspectFork(experiment);
@@ -165,6 +167,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
         pill={<StagePill {...term('lab.fork.rounds')}>{t('{n} / {limit} new blocks', { n: experiment.rounds, limit: ROUND_LIMIT })}</StagePill>}>
         <ResetButton label={t('Reset fork experiment')} {...hint('lab.fork.reset')} onClick={() => reset()} />
       </StageHead>
+      {!coach && !running && experiment.rounds === 0 && <StageJump target={runRef}>{t('Go to experiment controls')}</StageJump>}
       <div ref={picture} tabIndex={-1} className="stage-body">
         <ForkPicture branches={experiment.branches} shared={shared} check={check}
           names={[nameOf('original'), nameOf('alternative')]} arrivals={found && new Map([[experiment.branches[found.winner].at(-1).hash, 0]])} />
@@ -187,7 +190,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
         <CoachMark target="chain-lab.fork-mine" coach={coach} className="stage-last">
           <span className="stage-actions">
             <span className="hint-wrap" {...hint('lab.fork.run', running ? 'stop' : capped ? 'done' : error ? 'retry' : 'run')}>
-              <button type="button" className="btn btn-emphasized" disabled={!running && capped} onClick={running ? stop : () => mine(true)}>{running ? t('Stop experiment') : error ? t('Retry experiment') : t('Run experiment')}</button></span>
+              <button ref={runRef} type="button" className="btn btn-emphasized" disabled={!running && capped} onClick={running ? stop : () => mine(true)}>{running ? t('Stop experiment') : error ? t('Retry experiment') : t('Run experiment')}</button></span>
             <span className="hint-wrap" {...hint('lab.fork.mine-one', capped)}>
               <button type="button" className="btn btn-default" disabled={running || capped} onClick={() => mine(false)}>{t('Mine one block')}</button></span>
           </span>

@@ -47,7 +47,7 @@ describe('ChainTimeline', () => {
     expect(row(3).getAttribute('aria-label')).toBe('Block 3, Minas, 1 tx, 2 s, hash 0003cc…cc03, link to block 2 intact');
   });
 
-  it('expands a tapped row with the full hash, Copy and Open in Chain lab, and selects it', async () => {
+  it('expands a tapped row with the full hash, Copy and Try a sample chain, and selects it', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     const { onSelect, onOpenChainLab } = renderTimeline();
@@ -62,7 +62,7 @@ describe('ChainTimeline', () => {
     expect([...details.querySelectorAll('dd')].map(el => el.textContent)).toEqual(['2', '3.125', '0.00']);
     await act(async () => { fireEvent.click(within(details).getByRole('button', { name: 'Copy full hash of block 2' })); });
     expect(writeText).toHaveBeenCalledWith(hashOf(2));
-    fireEvent.click(within(details).getByRole('button', { name: 'Open in Chain lab' }));
+    fireEvent.click(within(details).getByRole('button', { name: 'Try a sample chain' }));
     expect(onOpenChainLab).toHaveBeenCalledWith(2);
     fireEvent.click(row(2));
     expect(row(2).getAttribute('aria-expanded')).toBe('false');

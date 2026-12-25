@@ -54,7 +54,7 @@
   "stored hash no longer matches": "gespeicherter Hash passt nicht mehr",
   "sits on #{n}": "baut auf #{n} auf",
   "hash and link intact": "Hash und Verbindung intakt",
-  "Open in Chain lab": "Im Kettenlabor öffnen",
+  "Try a sample chain": "Beispielkette ausprobieren",
   "start": "Start",
   "1 block": "1 Block",
   "{count} blocks": "{count} Blöcke",

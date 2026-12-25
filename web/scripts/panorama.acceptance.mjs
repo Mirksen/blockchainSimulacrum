@@ -164,7 +164,13 @@ async function verifyPhoneControls(browser, baseURL) {
     await phone.locator('.welcome-explore').tap();
     await phone.locator('.top-bar-explain').tap();
     const bubble = phone.locator('.hint-layer');
-    for (const selector of ['.pan-identity', '.wb-network', '.pan-target-trigger']) {
+    const mine = phone.locator('.next-block .btn-primary');
+    const idle = await mine.innerText();
+    await mine.focus();
+    for (const key of ['m', 'Enter', 'Space']) await phone.keyboard.press(key);
+    assert.equal(await mine.innerText(), idle, 'Explain mode also shields keyboard activation');
+    await phone.evaluate(() => window.scrollTo(0, 0));
+    for (const selector of ['.top-bar-brand', '.mission-rail-bar', '.pan-identity', '.wb-network', '.pan-target-trigger']) {
       const target = phone.locator(selector);
       // The unanswered usage notice pushes the target underneath the fixed Done bar.
       await target.evaluate(element => {
@@ -183,6 +189,8 @@ async function verifyPhoneControls(browser, baseURL) {
     }
     await phone.locator('.hint-help-banner button').tap();
     await phone.locator('.top-bar-more').tap();
+    await phone.keyboard.press('m');
+    assert.equal(await mine.innerText(), idle, 'The menu suspends M');
     await phone.locator('.analytics-control summary').tap();
     await phone.waitForFunction(() => {
       const menu = document.querySelector('.top-bar-menu').getBoundingClientRect();

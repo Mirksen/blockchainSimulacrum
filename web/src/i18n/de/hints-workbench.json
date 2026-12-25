@@ -34,7 +34,7 @@
   "At least one block fails a check, usually because its data was changed after mining.": "Mindestens ein Block fällt bei einer Prüfung durch. Meist wurden seine Daten nach dem Mining geändert.",
   "Click to see which block fails and why.": "Klicke, um zu sehen, welcher Block durchfällt und warum.",
   "Show the blocks in a row you can swipe sideways.": "Zeige die Blöcke in einer Reihe, durch die du seitlich wischen kannst.",
-  "Show the blocks as a list, newest on top. Tap a block for its full hash, Copy and “Open in Chain lab”.": "Zeige die Blöcke als Liste, den neuesten ganz oben. Tippe auf einen Block, um den ganzen Hash und die Optionen „Kopieren“ und „Im Kettenlabor öffnen“ zu sehen.",
+  "Show the blocks as a list, newest on top. Tap a block for its full hash, Copy and “Try a sample chain”.": "Zeige die Blöcke als Liste, den neuesten ganz oben. Tippe auf einen Block, um den ganzen Hash und die Optionen „Kopieren“ und „Beispielkette ausprobieren“ zu sehen.",
   "Block time": "Blockzeit",
   "The average time between blocks this chain aims for. Single blocks come much faster or slower, that is luck. Bitcoin aims at 10 minutes.": "So viel Zeit soll im Schnitt zwischen zwei Blöcken liegen. Einzelne Blöcke kommen viel schneller oder langsamer, das ist Glück. Bitcoin strebt 10 Minuten an.",
   "Difficulty check": "Prüfung der Schwierigkeit",

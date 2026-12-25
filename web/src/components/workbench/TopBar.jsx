@@ -126,7 +126,7 @@ export function TopBar({
 
   return (
     <header className={`top-bar${compact ? ' is-compact' : ''}`}>
-      <a className="top-bar-brand" href="#/" aria-label={t('proofofwork.fyi home')}
+      <a className="top-bar-brand" href="#/" {...hint('nav.workbench')} aria-label={t('proofofwork.fyi home')}
         onClick={event => {
           if (!plainClick(event) || !onNavigate) return;
           event.preventDefault();

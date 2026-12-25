@@ -77,7 +77,7 @@ function Rows({ rows, finds, hidden, ownName }) {
           <span className="leaderboard-ticker-rank">#{Number.isSafeInteger(row.rank) ? row.rank : index + 1}</span>
           <span className="leaderboard-ticker-name">{row.name}</span>
           {row.name === ownName && <span className="leaderboard-ticker-you">{t('you')}</span>}
-          <span className="leaderboard-ticker-points">{zerosText(row.bestZeros)} · {formatFindDifficulty(row.difficulty)}</span>
+          <span className="leaderboard-ticker-points">{zerosText(row.bestZeros)}<span> · {formatFindDifficulty(row.difficulty)}</span></span>
           <ShortHash hash={row.bestHash} />
         </span>
       ))}

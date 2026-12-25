@@ -255,7 +255,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
     : t('{p0}. Open missions', { p0: finishedText(info) });
   return (<>
     <div className={`mission-rail is-bar${collapsed ? ' is-free-play' : ''}`}>
-      <button type="button" className="mission-rail-bar" aria-haspopup="dialog" aria-expanded={open} aria-label={label}
+      <button type="button" className="mission-rail-bar" {...hint('mission.open')} aria-haspopup="dialog" aria-expanded={open} aria-label={label}
         onClick={() => { if (collapsed) onToggle?.(); setOpen(true); }}>
         <span className={`mission-rail-bar-n${!collapsed && !current ? ' is-done' : ''}`}>{collapsed ? Icon.flag : current ? index + 1 : Icon.check(12)}</span>
         {collapsed ? <span className="mission-rail-bar-txt"><b>{t('Missions')}</b></span> : current ? (

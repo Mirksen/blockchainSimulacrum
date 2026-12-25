@@ -68,7 +68,7 @@ export function TargetInspector({ nextBlock }) {
     <button type="button" className="pan-target-trigger" ref={trigger} {...explaining && hint('next.target')} aria-describedby={view ? id : undefined}
       onMouseEnter={explain} onFocus={explain} onClick={() => setView('open')}
       onMouseLeave={() => { if (view === 'hint' && document.activeElement !== trigger.current) close(); }}>
-      {t('Target')} <b>{zeros}</b>{digits}
+      {t('Target')} <span><b>{zeros}</b>{digits}</span>
     </button>
     {view && <div popover="manual" ref={panel} className="target-inspector" role="tooltip" id={id}>
       <strong>{t('Valid when hash ≤ target')}</strong>

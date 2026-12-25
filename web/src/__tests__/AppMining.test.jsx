@@ -409,7 +409,10 @@ describe('lowering the difficulty by hand (ADR 0004)', () => {
     expect(warning()).toBeNull();
     expect(shown()).toBe('2');
 
-    lower();
+    await act(async () => {
+      lower();
+      await import('../components/workbench/LowerDifficultyDialog');
+    });
     expect(warning()).not.toBeNull();
     expect(within(warning()).getByText(/removes the 1 mined block,/)).toBeTruthy();
     expect(document.activeElement).toBe(within(warning()).getByRole('button', { name: 'Keep chain' }));

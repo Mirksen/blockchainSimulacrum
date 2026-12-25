@@ -1,6 +1,6 @@
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { locale, t } from '../i18n.js';
 import { MAX_NONCE } from '../lib/blockHeader';
 import { HashReadout, TargetChoice, TextHashLab } from './TextHashLab';
@@ -29,6 +29,7 @@ function reducer(state, action) {
       }
     }
     case 'start': return { ...state, status: 'searching', attempts: 0 };
+    case 'stopped': return { ...state, status: 'stopped' };
     case 'stopping': return { ...state, status: 'stopping' };
     case 'progress':
     case 'result': {
@@ -73,10 +74,22 @@ function SearchComparison({ comparison }) {
   </section>;
 }
 
-export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workComparison = null, onWorkComparison }) {
+export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workComparison = null, onWorkComparison, visible = true, headingRef }) {
   const [state, dispatch] = useReducer(reducer, { difficulty: lesson === 'work' ? 1 : 2, comparison: workComparison }, initialState);
   const activeSearch = useRef(null);
-  useEffect(() => () => activeSearch.current?.abort(), []);
+  function invalidateSearch() {
+    activeSearch.current?.abort();
+    activeSearch.current = null;
+  }
+  useLayoutEffect(() => {
+    if (!visible) return;
+    return () => {
+      if (!activeSearch.current) return;
+      invalidateSearch();
+      dispatch({ type: 'stopped' });
+    };
+  }, [visible]);
+  if (!visible) return null;
 
   const { message, nonce, difficulty, trial, previousHash, status, attempts, error } = state;
   const searching = status === 'searching' || status === 'stopping';
@@ -84,10 +97,6 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
   const changedCount = changed.filter(Boolean).length;
   const targetMet = !error && meetsTarget(trial.hash, difficulty);
 
-  function invalidateSearch() {
-    activeSearch.current?.abort();
-    activeSearch.current = null;
-  }
   function edit(patch) {
     invalidateSearch();
     dispatch({ type: 'edit', patch });
@@ -140,7 +149,7 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
   const work = lesson === 'work';
   return <section className="hash-lab" aria-labelledby="hash-lab-title">
     <div className="stage">
-      <StageHead id="hash-lab-title" title={work ? t('Same message. A stricter target.') : t('Which nonce meets the target?')}
+      <StageHead id="hash-lab-title" headingRef={headingRef} title={work ? t('Same message. A stricter target.') : t('Which nonce meets the target?')}
         lead={work ? t('Compare two searches, each beginning at nonce 0.') : t('A block header holds a hash of the message, the target and a number you may change freely: the nonce.')}
         pill={<StagePill tone={error ? 'warn' : targetMet ? 'ok' : 'quiet'} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? t('Waiting for valid input') : targetMet ? t('Target met') : t('Looking for {target}', { target: '0'.repeat(difficulty) })}</StagePill>}>
         <ResetButton label={t('Reset lab')} {...hint('lab.hash.reset')} onClick={reset} />
@@ -210,6 +219,14 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
 // Text comes first; Bitcoin's header is the next experiment.
 export function HashLab(props) {
   const [headers, setHeaders] = useState(Boolean(props.workComparison));
+  const heading = useRef(null);
+  const continuing = useRef(false);
+  useLayoutEffect(() => {
+    if (!headers || !continuing.current) return;
+    continuing.current = false;
+    heading.current.focus({ preventScroll: true });
+    heading.current.closest('.stage-view').scrollIntoView?.({ block: 'start' });
+  }, [headers]);
   useTrackedScreen('hash-lab', props.lesson || headers ? 'header' : 'text');
   // Only the work lesson guides this lab; text hashing is free play (the Basics course
   // teaches fingerprints).
@@ -219,6 +236,8 @@ export function HashLab(props) {
       <button type="button" aria-pressed={!headers} {...hint('lab.text.back')} onClick={() => setHeaders(false)}>{t('Text')}</button>
       <button type="button" aria-pressed={headers} {...hint('lab.text.headers')} onClick={() => setHeaders(true)}>{t('Block header')}</button>
     </nav>
-    {headers ? <BlockHeaderLab {...props} /> : <TextHashLab onHeaders={() => setHeaders(true)} />}
+    {/* Keep both drafts in this visit, but only render and run the selected experiment. */}
+    <TextHashLab visible={!headers} onHeaders={() => { continuing.current = true; setHeaders(true); }} />
+    <BlockHeaderLab {...props} visible={headers} headingRef={heading} />
   </div>;
 }

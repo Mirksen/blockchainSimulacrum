@@ -295,7 +295,14 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
     }
   }
 
+  function reconnect() {
+    if (board.state !== 'unavailable') return;
+    setBoard(current => ({ ...current, state: 'retrying' }));
+    setRetry(n => n + 1);
+  }
+
   function join() {
+    if (phase === 'unavailable') return reconnect();
     setTriedJoin(true);
     if (!nameValid || nameRefused || joined) return;
     run.current?.abort();
@@ -331,7 +338,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
   if (phase === 'searching') status = t('Trying new nonces in round {round}.', { round: round?.height });
   if (phase === 'submitting') status = t('Hash found. Sending the block for verification…');
   if (phase === 'stopped') status = t('Stopped. Accepted blocks stay on the leaderboard.');
-  if (phase === 'unavailable') status = unavailable;
+  if (phase === 'unavailable') status = board.state === 'retrying' ? t('Loading the leaderboard…') : unavailable;
   if (phase === 'error' && miningError) status = t('{error} Mining stopped. Start mining to try again.', { error: miningErrorMessage(miningError) });
 
   const recent = board.recent;
@@ -350,7 +357,10 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
             aria-describedby={showNameError || nameRefused ? 'pool-panel-name-error' : 'pool-panel-name-help'} />
         </div>
         {joined ? <button className="btn btn-negative" {...hint('pool.stop')} onClick={stop}>{t('Stop')}</button>
-          : <button className="btn btn-emphasized" {...hint('pool.join')} onClick={join}>{t('Start mining')}</button>}
+          : <button className="btn btn-emphasized" {...(phase !== 'unavailable' && hint('pool.join'))}
+              aria-disabled={board.state === 'retrying'} onClick={join}>
+              {phase === 'unavailable' ? t('Check connection') : t('Start mining')}
+            </button>}
       </div>
       {showNameError || nameRefused
         ? <p id="pool-panel-name-error" className="pool-panel-error" role="alert">{nameRefused ? t('This name is not available. Please choose another.') : nameHint}</p>
@@ -389,10 +399,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
         <button type="button" onClick={() => { rules.current.open = true; jump('pool-rules-title'); }}>{t('Rules')}</button>
       </nav>
       <div className="stage-body" ref={record} tabIndex={-1} aria-live="polite">
-        <AllTimeRecord board={board} onOpenProfile={onOpenProfile} joined={joined} onRetry={() => {
-          setBoard(current => ({ ...current, state: 'retrying' }));
-          setRetry(n => n + 1);
-        }} />
+        <AllTimeRecord board={board} onOpenProfile={onOpenProfile} joined={joined} onRetry={reconnect} />
       </div>
       {nameValid && <p className="pool-panel-personal"><a className="btn btn-default" href={minerProfileHash(name)} {...hint('pool.own-profile')} onClick={event => {
         if (!onOpenProfile || !plainClick(event)) return;
