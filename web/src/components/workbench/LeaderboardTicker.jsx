@@ -15,6 +15,22 @@ import './LeaderboardTicker.css';
 // component of the shell that fetches: on mount, every `refreshMs` and when `refreshKey`
 // changes (a block was accepted); `onBoard` hands the rows up.
 export const TICKER_REFRESH_MS = 60_000;
+const HIDDEN_KEY = 'proofofwork-ticker-hidden';
+// Keep the choice across visits to Basics (which unmounts the band) even if storage is blocked.
+let unsaved;
+function tickerHidden() {
+  if (unsaved !== undefined) return unsaved;
+  try { return localStorage.getItem(HIDDEN_KEY) === '1'; }
+  catch { return false; }
+}
+
+function rememberHidden(hidden) {
+  try {
+    localStorage.setItem(HIDDEN_KEY, hidden ? '1' : '0');
+    unsaved = undefined;
+  } catch { unsaved = hidden; }
+}
+
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function subscribeReducedMotion(callback) {
@@ -78,6 +94,7 @@ function Rows({ rows, finds, hidden, ownName }) {
 
 export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refreshMs = TICKER_REFRESH_MS, ownName = null }) {
   const [board, setBoard] = useState(null);
+  const [hidden, setHidden] = useState(tickerHidden);
   const [paused, setPaused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
 
@@ -100,10 +117,15 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
 
   if (!board) return null;
 
+  function toggle() {
+    setHidden(!hidden);
+    rememberHidden(!hidden);
+  }
+
   const rows = board.allTime;
-  const finds = findsOf(board).map(findText);
+  const finds = hidden ? [] : findsOf(board).map(findText);
   const leader = rows[0];
-  const label = leader
+  const label = hidden ? t('Open the leaderboard') : leader
     ? t('Leaderboard, {miners}, leader {name} with {zeros}. Open the leaderboard', {
         miners: rows.length === 1 ? t('1 miner') : t('{n} miners', { n: rows.length }),
         name: leader.name, zeros: zerosText(leader.bestZeros),
@@ -119,10 +141,10 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
         onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
         <span className="leaderboard-ticker-title">
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10.5V6.5M6 10.5V2.5M10 10.5V4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-          <span className="leaderboard-ticker-title-text">{t('All-time best')}</span>
+          {hidden ? t('Leaderboard') : <span className="leaderboard-ticker-title-text">{t('All-time best')}</span>}
         </span>
-        <span className="leaderboard-ticker-viewport">
-          {leader
+        <span className="leaderboard-ticker-viewport" id="ticker-rows">
+          {hidden ? null : leader
             ? <span className="leaderboard-ticker-track" style={{ '--leaderboard-ticker-duration': duration }}>
               <Rows rows={rows} finds={finds} ownName={ownName} />
               {!reduced && <Rows rows={rows} finds={finds} ownName={ownName} hidden />}
@@ -133,6 +155,14 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
           {t('Open')}
           <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
+      </button>
+      <button type="button" className="leaderboard-ticker-toggle" aria-controls="ticker-rows" aria-expanded={!hidden}
+        aria-label={hidden ? t('Show ticker') : t('Hide ticker')} {...hint('pool.toggle-ticker')} onClick={toggle}>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M1 8Q8 -2 15 8Q8 18 1 8Z" />
+          <circle cx="8" cy="8" r="2" />
+          {!hidden && <path d="M2 2l12 12" />}
+        </svg>
       </button>
     </div>
   );

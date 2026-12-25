@@ -1,4 +1,5 @@
 {
+  "Hide or show the leaderboard rows. Your own finds still appear here.": "Blende die Einträge der Bestenliste ein oder aus. Deine eigenen Funde erscheinen hier weiterhin.",
   "The fees from all payments in this block go to the miner. They are already included in the coinbase, so they do not add to the volume a second time. A dash means the fees could not be verified.": "Der Miner erhält die Gebühren aller Zahlungen in diesem Block. Sie stecken schon in der Coinbase und zählen deshalb beim Volumen nicht doppelt. Ein Strich bedeutet, dass die Gebühren nicht geprüft werden konnten.",
   "Click to see which coins it spends, who receives what, the change back to the sender and the fee.": "Klicke, um zu sehen, welche Coins ausgegeben werden, wer wie viel bekommt und wie hoch Wechselgeld und Gebühr sind.",
   "Show the target time, average attempts, reward and the gaps between blocks. During mining, also the round rule, attempts, elapsed time and all miners’ streams.": "Zeigt Zielzeit, durchschnittliche Versuche, Belohnung und Abstände zwischen Blöcken. Beim Mining siehst du auch die Regel der Runde, die Laufzeit und die Versuche aller Miner.",
