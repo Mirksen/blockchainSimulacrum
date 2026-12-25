@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { hint } from '../../lib/hints';
+import { telemetry } from '../../lib/telemetry';
 import { ThemeButton } from '../ThemeButton';
 import { CloseButton } from '../CloseButton';
 import { Modal } from '../Modal';
@@ -84,13 +85,13 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
   useEffect(() => {
     const initial = session.getSnapshot();
     if (stepByStep || initial.run.kind !== 'idle' || initial.repeating) return;
-    actions.setAutoMine(true);
-    actions.setAutoTransact(true);
+    actions.setAutoMine(true, { source: 'auto' });
+    actions.setAutoTransact(true, { source: 'auto' });
     return () => {
       const current = session.getSnapshot();
       if (current.repeating || current.run.kind !== 'idle') actions.pause();
-      actions.setAutoMine(initial.settings.autoMine);
-      actions.setAutoTransact(initial.settings.autoTransact);
+      actions.setAutoMine(initial.settings.autoMine, { source: 'auto' });
+      actions.setAutoTransact(initial.settings.autoTransact, { source: 'auto' });
     };
   }, [actions, session, stepByStep]);
   useEffect(() => session.subscribe(events => {
@@ -123,7 +124,10 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     if (busy || repeating) actions.pause();
     setEditingName(true);
   }
-  const dismiss = () => onWelcomeClose(skip);
+  const dismiss = choice => {
+    void telemetry.track('welcome_closed', { choice: choice === 'mine' ? 'mine' : 'close' });
+    onWelcomeClose(skip);
+  };
   const title = <h2><button className="pan-name" onClick={name} {...hint('chain.title')}>{owner} <span title={t('Edit your miner name')}><PencilIcon /></span></button></h2>;
   const controls = <div className="pan-tools">
     <button className="pan-identity" onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>

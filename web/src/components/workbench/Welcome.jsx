@@ -34,7 +34,7 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
       </> : t('The chain must be valid before you mine the next block. The seal shows the stored hash.')}</p>
       <MinerName identity={identity} rows={boardRows} welcome />
       <div className="welcome-actions">
-        {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose(); onMine(); }}>
+        {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose('mine'); onMine(); }}>
           <span aria-hidden="true">▶</span> {t('Mine block #{p0}', { p0: index + 1 })}
         </button>}
       </div>

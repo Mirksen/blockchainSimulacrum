@@ -58,6 +58,7 @@ const SCHEMAS = {
     tamper_undone: { block_height: count, restored_count: count },
     chain_reset: { previous_block_count: count },
     start_chosen: { choice: oneOf('new', 'hash', 'play', 'resume', 'question'), view, lesson },
+    welcome_closed: { choice: oneOf('mine', 'close') },
     lesson_link_opened: { view, lesson },
     lesson_link_copied: { view, lesson },
     practice_started: { mission: practice },

@@ -130,6 +130,13 @@ describe('explicit PostHog event transport', () => {
         await client.track('mission_completed', { mission: MISSIONS[0].id });
         expect(request).not.toHaveBeenCalled();
     });
+    it('counts how the welcome dialog was left with two fixed values only', async () => {
+        const { client, payloads } = fixture();
+        await client.track('welcome_closed', { choice: 'mine', name: 'private' });
+        await client.track('welcome_closed', { choice: 'close' });
+        await client.track('welcome_closed', { choice: 'private' });
+        expect(payloads().map(({ properties }) => [properties.choice, properties.name])).toEqual([['mine', undefined], ['close', undefined], [undefined, undefined]]);
+    });
     it('allows curriculum identifiers only for practice and lesson links', async () => {
         const { client, payloads } = fixture();
         await client.track('start_chosen', { choice: 'question', view: 'chain-lab', lesson: 'keys', text: 'private' });
