@@ -84,11 +84,13 @@ The automatic adjustment every 10 blocks may lower it without one.
 
 English and German, short sentences, plain words. Switch language without
 resetting the experiment or translating its data. Localize hints, errors and
-accessible names too (`src/i18n.js`, `src/components/LanguageSwitch.jsx`,
+accessible names too. The language switch shows the destination language.
+The compact button’s accessible name starts with the visible code, EN or DE
+(`src/i18n.js`, `src/components/LanguageSwitch.jsx`,
 [language guide](README.md#english-and-german); `check:languages`, `test:languages`).
-Blockchain terms are welcome (hash,
-nonce, mempool, coinbase, difficulty); jargon that the simulation does not
-show stays out.
+Review the code and accessible name in both languages.
+Use the blockchain terms the simulation shows (hash, nonce, mempool,
+coinbase, difficulty).
 
 | Rule | Instead of | Better |
 |---|---|---|
@@ -102,6 +104,15 @@ show stays out.
 
 Titles carry no full stop. Numbers use tabular figures; hashes and amounts
 use the monospace font.
+
+### Privacy pages
+
+Keep the script-free privacy pages in the current theme via `#light` or
+`#dark`. A direct link without a fragment follows the system. The return
+link carries the page language back to Panorama (`/?lang=en` or `/?lang=de`).
+Review the return with the opposite browser language in both themes
+(`public/privacy.html`, `public/de/privacy.html`, `src/i18n/preference.js`).
+`scripts/languages.acceptance.mjs` checks the pages and theme.
 
 ### Hints
 
@@ -123,10 +134,12 @@ for fun: nothing is at stake", not "Back this miner".
   layer above dialogs. Escape, a click and scrolling close it.
 - Touch screens have no hover (Mirko, 2026-11-03), so a tap on a control
   stays a plain click. A tap on a term that is not itself a control opens its
-  bubble. For everything else the top bar shows a "?" (explain mode) where the
-  primary pointer cannot hover: while it is on, a clear layer catches every
-  tap and explains what lies under the finger, and a banner at the bottom
-  ends it with Done. Nothing acts until then.
+  bubble. When the primary pointer cannot hover, **?** starts Explain mode.
+  The home link and Missions bar have their own hints. A tap, Enter, Space
+  or assistive activation explains the target without running its action.
+  If there is no hint, the banner says so. Tab still moves focus. Done,
+  Escape or **?** ends the mode (`HintLayer.jsx`, `TopBar.jsx`, `MissionRail.jsx`,
+  `HintLayer.test.jsx`, `scripts/panorama.acceptance.mjs`).
 - A control that can be disabled carries its hint on a `.hint-wrap` span.
 - Native `title` stays only where it reveals raw data (a full txid) and
   inside the chain tiles and links, which have their own tooltip; elsewhere
@@ -142,6 +155,10 @@ for fun: nothing is at stake", not "Back this miner".
   the leaderboard ticker runs directly below it, except on the start question
   and in Basics, where nothing competes with the one idea on screen. The chain
   status is not repeated here (Mirko, 2026-11-03): it lives once, on the chain.
+- **Browser titles.** Show the current view followed by `proofofwork.fyi`.
+  In Basics and Chain lab, put the scene or experiment name first.
+  Review the localized title after switching language and using Back and
+  Forward (`App.jsx`, `src/lib/missions.js`).
 - **Orientation in Panorama.** Switching miners keeps the drawer frame and
   resets the miner-specific controls. On phones, switching row and list marks
   the same block number once when visible, only while idle and with motion enabled.
@@ -178,6 +195,12 @@ for fun: nothing is at stake", not "Back this miner".
   **Block header**. Chain lab offers six experiments: **Change the past**,
   **Competing branches**, **Prove a payment**, **Two nodes**, **Double spend** and
   **Sign a payment**.
+- **Try a sample chain** in the selected block and the vertical list always
+  opens **Change the past** (`#/chain-lab/repair`) with sample data. The Chain lab
+  tab reopens the selected experiment. [Prove inclusion](#prove-a-workbench-transaction)
+  uses the selected transaction instead. Review both sample links after a
+  different experiment (`SelectedBlockCard.jsx`, `ChainTimeline.jsx`,
+  `Workbench.jsx`, `App.jsx`).
 - **Change the past** shows three housings joined by their links. Each caption
   names the state: sealed, hash mismatch, broken link, or built on a broken block.
   A press opens the block in the inspector with its checks, nonce, stored hash and
@@ -185,8 +208,9 @@ for fun: nothing is at stake", not "Back this miner".
   first broken block has the filled action. Re-mining starts at nonce 0, so an
   invalid nonce never blocks re-mining (`ChainLab.test.jsx`).
 - **Competing branches** has Competition and Rewrite history scenarios, a
-  nominal hash-power split and one fork picture. The shared prefix is drawn once
-  and both paths remain visible after a switch; a check identifies the selected
+  nominal hash-power split and one fork picture. Let scenario choices wrap
+  on narrow cards (`ForkExperiment.css`, layout review). Draw the shared prefix once
+  and keep both paths visible after a switch. A check identifies the selected
   path. A long history scrolls inside the picture and keeps the newest block in
   view (`ForkPicture.jsx`, `ForkExperiment.test.jsx`). Each block opens its record.
   Runs stop after twelve new blocks. Each branch states its block count, validity
@@ -274,10 +298,12 @@ decision, 2026-10-27):
   and whole hash. The continuous search for one more zero follows directly below,
   then both lists side by side with ten rows each and **Show all**, then the finished
   rounds. The visitor's own row is highlighted, and their all-time rank stands on the
-  stage even when the row is folded away. The rules are a closed disclosure at the end (`PoolPanel.test.jsx`, `pool.acceptance.mjs`).
-  After an outage, Check connection reloads the board. Mining needs a separate
-  start after recovery (PoolPanel.test.jsx). On phones offer shortcuts to the available tables and rules. Move focus as well
-  as the viewport; open the rules before focusing their summary.
+  stage even when the row is folded away. On phones, shortcuts scroll to and
+  focus the available tables or rules. Keep the rules closed initially.
+  Open them before focusing their summary.
+  During an outage, **Check connection** replaces **Start mining**. It reloads
+  the board. Only a separate start begins a new search after recovery
+  (`PoolPanel.jsx`, `PoolPanel.test.jsx`, `scripts/pool.acceptance.mjs`).
 - **Miner profile** (2026-11-03): a name on the board opens that miner's
   profile inside the Leaderboard tab at `#/pool/<name>`, a shareable link
   ("Copy link"); browser back and a "Leaderboard" link return to the lists.
@@ -297,18 +323,20 @@ decision, 2026-10-27):
 - **Leaderboard ticker** (Mirko): a slim band directly under the top bar
   runs the all-time leaderboard of all visitors from right to left (rank,
   name, zeros, difficulty, best hash), then the special finds: best today,
-  most blocks, latest find. It pauses on hover and focus, is static under
-  `prefers-reduced-motion` (on phones keep rank and zeros, shorten the name first,
-  LeaderboardTicker.css, layout review), invites to the first block while the board is
-  empty and disappears quietly when the leaderboard server is unavailable.
-  Its short hash keeps every leading zero, also beyond six, so it agrees with
+  most blocks, latest find. It pauses on hover and focus. With reduced motion
+  the strip stays still. Below 600 px of ticker width, the static strip shows
+  only the leader. Shorten the name first so rank and zero count stay visible.
+  Review with a long name at 320 and 390 px (`LeaderboardTicker.css`).
+  An empty board invites the first block. The band disappears during an outage.
+  When shown, the short hash keeps every leading zero so it agrees with
   the count beside it. While a find of this browser is announced, the rows fade
   out and the message stands alone in the middle (`LeaderboardTicker.jsx`,
   `Panorama.css`; `LeaderboardTicker.test.jsx`, `scripts/panorama.acceptance.mjs`).
   A separate button hides the moving rows across visits. Keep the band height,
   link and announcement of a personal find. Clicking the link opens the Leaderboard tab. The visitor's own row shows their
-  name in the accent with a quiet "you". Below 1024 px it stays at the top
-  while the page scrolls ("Screen sizes").
+  name in the accent with a quiet "you" except in the compact static strip.
+  Below 1024 px the band stays at the top while the page scrolls
+  (see [Screen sizes](#screen-sizes)).
 - **Record celebration** (Mirko, 2026-11-03): when a block of this browser
   is accepted and the all-time board afterwards shows a record for the
   visitor's name, a card drops in at the top with a confetti burst and a
@@ -339,14 +367,16 @@ decision, 2026-10-27):
   hover/focus hints. The row below, **Leading zeros**, offers Auto and a fixed 6–10 leading zeros;
   hover or focus previews the attempts without moving a key. A challenge suspends the pace
   control until Auto resumes the adjustment. Step by step shows the row only while a
-  challenge is active (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`, `panorama.acceptance.mjs`).
-  The halving interval accepts whole numbers from 2 to 100. Commit valid numbers on
-  Enter or blur. Keep invalid drafts visible and focus the first error on Done.
-  Escape discards the draft. Coin names need a non-space character. Only future
-  rewards change (SettingsDialog.test.jsx).
+  challenge is active. The halving interval accepts whole numbers from
+  2 to 100 and affects future rewards only.
+  Apply valid time and interval edits on Enter or blur. Apply nonblank
+  coin names as typed. Keep invalid drafts visible. **Done** focuses the first enabled
+  field with an error and keeps the dialog open. Escape in a field with a draft
+  discards that draft (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`,
+  `scripts/panorama.acceptance.mjs`).
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
   opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
-  privacy policy (`/privacy.html`), a filled "OK" and a plain "Opt out" beside it
+  [privacy policy](#privacy-pages), a filled "OK" and a plain "Opt out" beside it
   (Mirko, 2026-11-04: OK is the suggested answer, opting out stays one click and
   needs no extra menu). In More, opening usage sharing brings the checkbox into
   view directly below its summary, before the details and privacy link.
@@ -618,9 +648,11 @@ decision, 2026-10-27):
 
 ### Card grid
 
-- **One grid.** The Block card spans both rows on the left. Next block and
-  Mempool share their column edges with the cards beside them; Wallets is the
-  narrow column next to Mempool.
+- **One grid.** On wide screens, align Next block, Mempool and Wallets
+  in one row. Free play opens the selected block in an inspector. Step by
+  step places it below the cards across the full grid width (`Workbench.jsx`,
+  `Panorama.css`, `scripts/panorama.acceptance.mjs`). See [Screen sizes](#screen-sizes)
+  for the layout on smaller screens.
 - **Block:** one card for the block shown in the chain: the whole hash with
   Copy, the whole previous hash, nonce, miner with time, tries and reward, the
   whole Merkle root; "Try a sample chain", "Tamper with this block". The same card
@@ -644,8 +676,8 @@ decision, 2026-10-27):
 - **Key M** (Mirko, 2026-11-03) presses the button that announces it (`aria-keyshortcuts="M"`):
   "Mine block" between races, "Re-mine block #K" during a repair. Nothing else: not "Start demo",
   not during a race or a repeating run, not while typing, with Cmd/Ctrl/Alt, on key repeat or
-  under an open dialog, in the menu or in explain mode. In explain mode Enter and Space
-  explain the focused control instead. Escape and Done exit (HintLayer.test.jsx, panorama.acceptance.mjs).
+  under an open dialog, in the menu or in [Explain mode](#hints)
+  (`NextBlockCard.jsx`, `scripts/panorama.acceptance.mjs`).
   Settings lets the learner disable this single-letter shortcut, including its
   announcement, for speech input or assistive technology. The choice stays in this
   browser; the mining button remains available.
@@ -727,8 +759,8 @@ decision, 2026-10-27):
   low, 5 normal as default, 20 high) and its preview names the size and rate. A row opens its
   transaction details; **"+ Transaction" (New transaction) sits in the card header** as a tinted button
   with the same glow as Mine block, with the Auto-transact Repeat toggle joined to its right.
-- **Activity** (only on tall screens): recent confirmed transactions and
-  block times.
+- **Activity** shows recent confirmed transactions and block times in Step by
+  step on tall screens (`Workbench.jsx`, `Panorama.css`, [Screen sizes](#screen-sizes)).
 
 ### Stage frame
 
@@ -750,6 +782,15 @@ profiles. From top to bottom, leaving out what a view does not need:
    Where the picture is long and the controls are few, as in Double spend, settings and
    start stand in one row at the foot of the stage (`DoubleSpendExperiment.css`).
 5. **How this model works** as a closed disclosure for limits and assumptions.
+   Throughout the stage the entire summary row is a target at least 42 px high.
+   Review the top and bottom edges by touch and toggle with Enter (`Stage.css`).
+
+In free play, offer a shortcut when the prediction or signing controls start
+below the first screen, or the initial draw, fork or double-spend button
+does not fully fit. Scroll to the task and focus its control without making
+a choice or starting the action. Review on a short and a tall screen
+(`StageJump.jsx`, `NodeViews.jsx`, `SignatureExperiment.jsx`, `WhyGuessScene.jsx`,
+`ForkExperiment.jsx`, `DoubleSpendExperiment.jsx`).
 
 Choices between few options are a pill row, not a select. The view scrolls as one
 page; only a long picture scrolls inside its own box. Unit tests check states and
@@ -964,26 +1005,24 @@ know hashes gets the same stops in the product's terms.
 
 Hash lab opens with a plain UTF-8 text input and its single SHA-256 hash. The
 visible input is the entire preimage, matching ordinary SHA-256 text tools.
-The first challenge asks for one leading zero: type a name, then append or
+The first challenge asks for one leading zero. Type a name, then append or
 change a number by hand. A successful edit reveals the first proof, says on
 which try it came and calls an early hit a lucky roll, explains nonce and
 difficulty, and offers automatic attempts with one to five leading zeros.
 Show all five choices in one row, outline the required digits and give the
 average number of tries (`TextHashLab.jsx`, `HashLab.css`, checked by
 `scripts/text-hash.acceptance.mjs` and `TextHashLab.test.jsx`).
-Changing this target does not change the hash. The original proof stays visible.
-The experiment is free play; its guided form is the Basics scene "Guess a
-fingerprint". Text and
-proof remain only during the visit to Hash lab. Switching tabs preserves each
-draft and stops a search. Reset clears just that experiment. Continue moves focus
-to the block header (TextHashLab.test.jsx). Block-header mining remains a
-separate experiment, with the Bitcoin-format double hash explicitly explained.
-On phones pair its block with the message and give the nonce row the full width.
-Let narrow fork scenario labels wrap onto separate rows. In free play, offer a
-shortcut to prediction or signing below the fold. Also offer a shortcut when the
-first draw, fork or double-spend action does not fully fit. Move focus without
-running the action (StageJump.jsx, phone layout review).
-Free play may open it directly. Previously completed missions remain completed.
+Changing the target leaves the hash and first proof intact. The Basics scene
+**Guess a fingerprint** is the guided version of the text experiment.
+
+In free play, switching tabs stops the active search and keeps the text,
+first proof, block message, nonce and each target for this visit. Reset
+clears only the current experiment. **Continue to block mining** scrolls to
+the start of the stage and focuses the **Block header** question
+(`HashLab.jsx`, `TextHashLab.jsx`, `TextHashLab.test.jsx`). Explain the
+Bitcoin-format double hash separately. On phones pair the block with its
+message and give the nonce row the full width. Review both entry paths
+on a phone. Opening the header directly keeps completed missions intact.
 
 ### Prove a workbench transaction
 
@@ -1011,7 +1050,18 @@ In the four-prediction challenge only, label the choices A and B in answer-code
 order. The classroom accepts spaces and lowercase, never truncates an invalid
 code, and counts a pair only on submit (`scripts/lessons.acceptance.mjs`).
 
-`src/lessons/` uses the common tokens and lab buttons, reads Panorama’s saved `proofofwork-light` choice (`1` light, `0` dark) without writing storage, and puts the prediction before the result. Follow the system only when the choice is missing, invalid or inaccessible. Keep the script-free privacy page in the current theme via a local `#light` or `#dark` fragment; a direct link without one follows the system. Outside the simulator shell, use visible instructions and native disclosures rather than requiring hover or explain mode. In `NetworkLab.jsx` keep each computer's chain and waiting list together, with its local tip highlighted. Show all three side by side or stack them on a phone. Keep a step caption next to the controls; video is optional and never autoplays. Classroom answers stay behind a disclosure. Keyboard, layouts, route parity and axe: `scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
+`src/lessons/` uses the common tokens and lab buttons. Read Panorama’s
+`proofofwork-light` choice (`1` light, `0` dark) without writing storage.
+Follow the system only when the choice is missing, invalid or inaccessible.
+Show the prediction before the result. Use visible instructions and native
+disclosures outside the simulator shell. Classroom answers stay behind a
+disclosure.
+
+In `NetworkLab.jsx`, keep each computer's chain and waiting list together
+and highlight its local tip. Show all three side by side or stack them on a
+phone. Keep the step caption beside the controls. Video is optional and
+never autoplays. Check keyboard, layouts, route parity and axe with
+`scripts/lessons.acceptance.mjs`. Review the clips and wording by eye.
 
 ### Network replay
 
@@ -1051,6 +1101,13 @@ themes and layouts in `scripts/lessons.acceptance.mjs`. Review packet paths,
 spacing and reduced motion visually.
 
 ## Interaction patterns
+
+**Browser history restores the page.** Back, Forward and hash changes close
+Settings, Welcome, restart and difficulty confirmations, wallet and transaction
+details and the miner drawer. Focus moves to the main view. Review both history
+directions with Settings and wallet details open (`App.jsx`). Separately check
+that ordinary dialog dismissal returns focus to the opener
+(`scripts/quality.acceptance.mjs`).
 
 **Opening a detail keeps the desk in view.** The overflow menu, settings,
 inspectors and miner drawer inherit the current palette. Use Panorama’s rounded
@@ -1192,7 +1249,7 @@ and validity states are semantic tokens.
 | Wallet row | Avatar, name, balance in mono; role and miner statistics in details (`WalletsCard.jsx`, `ParticipantDetailsModal.jsx`) |
 | Mission rail | Open and collapsed forms, steps with done/current/locked |
 | Stage head | Question, verdict pill (quiet, ok, warn or bad, always worded), reset and share, one lead sentence |
-| Pill row | Raised selection for short choices. In Hash lab only, add a short line and border; keyboard focus takes precedence. Keep proof digits in their own color (`HashLab.css`, `Stage.css`). |
+| Pill row | Raised selection for short choices. In Hash lab add a short line and border. Keyboard focus takes precedence. Keep proof digits in their own color. In the light theme use `--panel` behind the selected zeros. Review the digits in Text and Block header for ≥ 4.5:1 against the actual fill (`HashLab.css`, `Stage.css`). |
 | Tooltip | Overlay surface, mono content, Copy |
 | Hint | Overlay surface, bold title, plain explaining text in the UI font, arrow to its element; one at a time (see "Hints") |
 
@@ -1224,16 +1281,17 @@ column names the source and the check; “review” means hands-on review.
 
 | Surface | Required behavior | Evidence |
 |---|---|---|
-| Welcome and entry | On short phones scale the block with available height; allow scrolling to the one-click usage opt-out. On narrow entry cards put the explanation below picture, title and arrow, spanning the card. | `Welcome.css`, `StartChoice.css`; `scripts/quality.acceptance.mjs`, review with a server error |
-| Navigation and labs | Underline only the current desktop tab (2 px); preserve `aria-current`. In Hash lab switch experiments, choose a target and tab through it without moving digits. | `TopBar.css`, `HashLab.css`; `scripts/text-hash.acceptance.mjs`, review focus and pressed states |
+| Welcome and entry | Hide the illustration on short phones. Keep the name, start and usage choices accessible. On narrow entry cards the explanation spans the card below the picture, title and arrow. | `Welcome.css`, `StartChoice.css`, `scripts/quality.acceptance.mjs`. Review at 320 × 568 and 667 × 375 with a server error |
+| Menu | Use the available height on touch screens. Show a shadow at each edge with more content. Keep focus in view as the menu scrolls. Escape returns focus to More. | `TopBar.jsx`, `TopBar.css`, `TopBar.test.jsx`. Review Tab, arrow keys and touch with usage sharing expanded |
+| Navigation and labs | Underline only the current desktop tab (2 px). Preserve `aria-current`. From 768 to 839 px tighten tab spacing to fit the German labels. Keep the public key selector within its column. In Hash lab tab through targets without shifting digits. | `TopBar.css`, `SignatureExperiment.css`, `HashLab.css`. Review German at 768 px. `scripts/webkit-layout.mjs` checks the key caption at 1024 and 1080 px. `scripts/text-hash.acceptance.mjs` covers the lab |
 | Basics and fork | Keep Coin and Guessing whole. Give the shared start its own label before the branch, wrapping between words; keep both scenario choices visible. Pan long branches, not the form. | `Basics.css`, `ForkPicture.css`, `ForkExperiment.css`; `scripts/design.acceptance.mjs`, review long branches |
 | Payment proof | On narrow screens retain the wire endpoints and use separate rows of payment buttons. One pressed choice matches exactly one endpoint. | `MerkleTree.jsx`, `MerkleProof.css`; review all 16 selections by touch and keyboard |
 | Chain header | Keep owner and pencil beside status in free play. Only the name may ellipsize. At ≤ 480 px give List, Details and Network a second row. The status chevron follows `aria-expanded`; put open counts below, never four permanent badges. | `Panorama.css`, `ChainBand.css`; `scripts/design.acceptance.mjs`, `scripts/panorama.acceptance.mjs`, review invalid and long names |
-| Race and undo | Quiet 34 px Back buttons use metadata type. Only the pressed choice has a check and accent. Keep empty boxes dashed, ticks 2 × 12 px and rail 4 px. A long Undo wraps beside its 14 px icon; it never promises to repair a forgery. | `NextBlockCard.css`, `NextBlockCard.jsx`; `scripts/design.acceptance.mjs`, review live, paused, ten targets and multi-digit block numbers |
+| Race and undo | In compact free play, keep the target digits together when they wrap below the label. At 320 × 568 review whether the first mining action fits on screen. Quiet 34 px Back buttons use metadata type. Only the pressed choice has a check and accent. Keep empty boxes dashed, ticks 2 × 12 px and rail 4 px. A long Undo wraps beside its 14 px icon. It never promises to repair a forgery. | `Panorama.css`, `TargetInspector.jsx`, `NextBlockCard.css`, `NextBlockCard.jsx`, `scripts/design.acceptance.mjs`, review live, paused, ten targets and multi-digit block numbers |
 | Transaction | Distinguish field borders from errors. Up to 740 px use 16 px input text and ≥ 42 px fields and actions. Accent the enabled submit, not Cancel. | `Panorama.css`, `cardKit.css`; review disabled, ready and invalid states |
 | Leaderboard and profile | Keep a single copyable 64-character record with highlighted zeros. Use two rows of 32 when they fit, otherwise four of 16. | `PoolPanel.css`; `scripts/design.acceptance.mjs` measures character positions on both surfaces |
-| Predictions and network | Whole labels select native 20 px radios; reinforce the checked border. On phones use a full-width submit. In the network dialog keep language and close by the title, modes below, playback together above speed and elapsed time. | `lessons.css`, `NetworkReplay.css`; `scripts/lessons.acceptance.mjs`, `scripts/design.acceptance.mjs`, review long answers and Replay |
-| Settings | Keep effects and units beside the value at 14 px, underline language, distinguish the selected preset and keep Done 44 px high. The dialog scrolls; changes apply immediately. | `SettingsDialog.css`; `scripts/panorama.acceptance.mjs`, review short windows |
+| Predictions and network | Align 20 px radios with the first line even when answers wrap. The whole label selects the answer. Reinforce the checked border. On phones use a full-width submit. In the network dialog keep language and close by the title, modes below, playback together above speed and elapsed time. | `lessons.css`, `NetworkReplay.css`, `scripts/lessons.acceptance.mjs`, `scripts/design.acceptance.mjs`. Review all four predictions with enlarged text and check Replay |
+| Settings | Keep effects and units beside the value at 14 px, underline language, distinguish the selected preset and keep Done 44 px high. Scroll within the dialog. Keep the first field needing correction in view on Done. | `SettingsDialog.css`, `SettingsDialog.test.jsx`, `scripts/panorama.acceptance.mjs`. Review short windows |
 | Miner and wallet | Wrap Freeze and Slow motion together under the title when needed (36 px buttons). Separate the 14 px stream heading from rows. Wallet totals use 18 px over 14 px labels, not a larger font for every hash. | `MinerDetails.css`, `DetailsModal.css`; review empty and populated data |
 | Missions | Status, progress and footer use 13 px. Separate status from title without breaking the continuous path. | `MissionRail.css`; review expanded rail and phone sheet |
 
@@ -1241,7 +1299,8 @@ column names the source and the check; “review” means hands-on review.
 
 - Labs and the leaderboard view load on demand; the workbench starts without their
   code or styles. `check:bundle` follows the build manifest's static imports and caps
-  initial gzip transfer at 255 KiB JavaScript and 25 KiB CSS.
+  initial gzip transfer at 215 KiB JavaScript and 25 KiB CSS
+  (`scripts/check-bundle.mjs`).
 - `test:quality` checks WCAG A/AA axe rules in both themes at 360 px and desktop,
   plus the skip link, dialog focus return and shortcut preference. The skip link
   focuses the current view without changing experiments. Explaining bubbles remain
@@ -1310,8 +1369,11 @@ the automated suites sample states, not every combination or assistive technolog
 `App.jsx` retains `workbench` as the internal mission and analytics ID. In free
 play the welcome pairs “Who will mine the next block?” and a full-width name
 field with the last sealed block, its display and a sample of its stored hash.
-Use a two-column spread up to 1100 px, with the block below the headline on
-phones. The name label says it is public. Close and Explore first both dismiss
+Use a two-column spread up to 1100 px. On phones the block sits below the
+headline when height permits. On a short phone in landscape, place the
+explanation beside the name and actions when both columns fit
+(`Welcome.css`, [narrow-screen checks](#narrow-screen-checks)).
+The name label says it is public. Close and Explore first both dismiss
 without mining. In the separate name dialog only Done changes the active name;
 Escape and Close discard even a valid draft. In Explain mode the name, network
 and target give hints instead of opening their controls. Keep the target and
@@ -1362,8 +1424,10 @@ needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
 
-In free play the Target pill shows only the leading zeros, in orange. Hover or
-focus shows all 64 digits with a neutral suffix and explains comparison. A click
+In free play the Target pill highlights the leading zeros. For an adjusted
+target it also shows the following digits up to position eight
+(`TargetInspector.test.jsx`). Hover or focus shows all 64 digits with a
+neutral suffix and explains comparison. A click
 or tap keeps the explanation open until Escape or a press outside. The pill changes
 nothing: challenges are chosen in Settings. Mining and repair lock the choice.
 Manual lowering still requires confirmation after a find
