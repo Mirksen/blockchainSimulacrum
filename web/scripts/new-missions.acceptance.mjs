@@ -63,7 +63,7 @@ export async function verifyMiningLessons(browser, baseURL, output) {
     await page.getByRole('button', { name: 'Hide missions' }).click();
     assert.equal(await page.locator('.mission-question:visible').count(), 0);
     await page.getByRole('button', { name: 'Open missions' }).click();
-    await page.keyboard.press('Escape');
+    await page.getByRole('dialog', { name: 'Missions' }).waitFor();
     await page.screenshot({ path: join(output, 'pace-review-390.png') });
     await applyIdea(page, 'beat-difficulty-adjustment');
     assert.deepEqual(errors, []);

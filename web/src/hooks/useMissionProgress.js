@@ -9,7 +9,8 @@ export function useMissionProgress(storage) {
   // are reduced in order, even when React batches the resulting render.
   const current = useRef(progress);
   const started = useRef(new Map());
-  useEffect(() => { save(storage, progress); }, [storage, progress]);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { setSaved(save(storage, current.current)); }, [storage, progress]);
 
   const seen = useCallback((mission, step) => {
     const { enabled, visit } = telemetry.getSnapshot();
@@ -51,5 +52,5 @@ export function useMissionProgress(storage) {
     if (previous && after.skipped.includes(previous.id)) started.current.delete(previous.id);
   }, []);
 
-  return { progress, report, choose, seen };
+  return { progress, saved, report, choose, seen };
 }

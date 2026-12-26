@@ -69,9 +69,15 @@ describe('WalletsCard', () => {
     fireEvent.change(screen.getByLabelText('Wallet name'), { target: { value: 'Dana2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(onCreateWallet).toHaveBeenCalledWith('Dana2');
+    const trigger = screen.getByRole('button', { name: /Create wallet/ });
+    expect(document.activeElement).toBe(trigger);
     expect(screen.queryByRole('form')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Create wallet/ }));
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByLabelText('Wallet name'), { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(trigger);
     expect(screen.queryByRole('form')).toBeNull();
   });
 });

@@ -132,6 +132,23 @@ describe('Welcome dialog counts', () => {
 
 describe('Starting point link', () => {
   beforeEach(() => history.replaceState(null, '', '/#/start'));
+  it.each(['Just let me play', 'Bitcoin is new to me', 'I know what a hash is'])('starts %s at the top without scrolling on history navigation', async title => {
+    localStorage.setItem('proofofwork-panorama-intro', 'hide');
+    const scroll = vi.fn();
+    vi.stubGlobal('scrollTo', scroll);
+    vi.stubGlobal('scrollY', 145);
+    render(<App />);
+    await choose(title);
+    if (title !== 'Just let me play') await findCourse();
+    expect(document.activeElement).toBe(main());
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    history.replaceState(null, '', '/#/start');
+    fireEvent.popState(window);
+    expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Start');
+  });
+
   it('asks where to start, without rewriting the address, the ticker or a stored answer', async () => {
     render(<App />);
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
@@ -387,10 +404,13 @@ describe('the Basics view', () => {
 });
 
 describe('opening the missions', () => {
-  it('goes to the course while the active mission is a Basics scene', async () => {
+  it('opens the course only when Show me is chosen for a Basics scene', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);
-    fireEvent.click(rail().getByRole('button', { name: 'Expand mission rail' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
+    expect(location.hash).toBe('');
+    expect(localStorage.getItem(RAIL)).toBeNull();
+    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
     await findCourse();
     expect(location.hash).toBe('#/basics');
     expect(course.props.coach.target).toBe('basics.copy-photo');
@@ -400,7 +420,7 @@ describe('opening the missions', () => {
     localStorage.setItem(START_KEY, 'play');
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS }));
     render(<App />);
-    fireEvent.click(rail().getByRole('button', { name: 'Expand mission rail' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(collapsed()).toBe(false);
     expect(location.hash).toBe('');
     expect(screen.getByTestId('workbench')).toBeTruthy();

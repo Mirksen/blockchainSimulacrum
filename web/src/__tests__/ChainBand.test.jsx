@@ -245,6 +245,7 @@ describe('ChainBand health line', () => {
     expect(screen.getByRole('status').textContent).toBe('Chain valid');
     const pill = within(screen.getByRole('status')).getByRole('button', { name: 'Chain valid' });
     expect(pill.getAttribute('aria-expanded')).toBe('false');
+    expect(pill.hasAttribute('aria-controls')).toBe(false);
     // Closed: no check line, no strip, and no separate show/hide control.
     expect(container.querySelector('.chain-band-health-text')).toBeNull();
     expect(screen.queryByRole('list', { name: 'Checks per block' })).toBeNull();

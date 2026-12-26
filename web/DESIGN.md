@@ -88,7 +88,10 @@ accessible names too. The language switch shows the destination language.
 The compact button’s accessible name starts with the visible code, EN or DE
 (`src/i18n.js`, `src/components/LanguageSwitch.jsx`,
 [language guide](README.md#english-and-german); `check:languages`, `test:languages`).
-Review the code and accessible name in both languages.
+Keep fixed visible words and target digits in the accessible name. Put the
+ticker's changing leader in its description. Check both languages in
+`MissionRail.test.jsx`, `TextHashLab.test.jsx`, `LeaderboardTicker.test.jsx`,
+`Experiment.test.jsx` and `NetworkReplay.test.jsx`.
 Use the blockchain terms the simulation shows (hash, nonce, mempool,
 coinbase, difficulty).
 
@@ -146,6 +149,12 @@ for fun: nothing is at stake", not "Back this miner".
   it never explains.
 
 ## Information architecture
+
+Use one primary heading per view. In the simulator it names the view and,
+when available, the current experiment or profile. Keep the existing stage
+heading visible. ARIA references must resolve in the current state
+(`App.jsx`, `ChainLab.jsx`, `blockParts.jsx`, checked by
+`scripts/languages.acceptance.mjs` and `ChainBand.test.jsx`).
 
 - **Top bar:** the logo and wordmark link home to Panorama (`#/`) without resetting the chain. Navigation follows with **Basics · Panorama · Hash lab · Chain lab ·
   Leaderboard**, folded into the menu on phones. Free players can reopen
@@ -320,6 +329,13 @@ decision, 2026-10-27):
   mempool.space, zeros, difficulty, blocks, time) with Verify. A name without
   blocks says "No blocks for this name yet."; the visitor's own name gets a
   quiet "you". A running search stays in view and keeps running while a profile is open.
+  On your own profile a new name stays a draft until **Start mining** gets an
+  accepted response. Escape and Cancel restore the current name. The profile
+  link keeps its original name. Keep a failed request distinct from a name
+  with no blocks and offer **Reload profile** on the failed profile. When the round
+  table stacks, label Zeros, Rarity and Blocks beside their values
+  (`MinerProfile.jsx`, `MinerProfile.css`, `PoolPanel.jsx`, checked by
+  `MinerProfile.test.jsx`, `PoolPanel.test.jsx` and `scripts/leaderboard-growth.acceptance.mjs`).
 - **Leaderboard ticker** (Mirko): a slim band directly under the top bar
   runs the all-time leaderboard of all visitors from right to left (rank,
   name, zeros, difficulty, best hash), then the special finds: best today,
@@ -689,6 +705,8 @@ decision, 2026-10-27):
   stays in the panel. Keep the round close button at the top right with an orange rim,
   and return focus to the opener on close. Between races the name beside the pencil is
   editable. Enter or leaving the field saves the session name without closing the drawer.
+  Moving between the drawer and modal keeps the draft, text selection and
+  frozen attempts for the selected miner. Resizing never confirms an edit.
   Blocks and transactions store scripts, so every view follows the name and the color stays.
   Reset restores the defaults. The share slider sets 5 to 90 % of racing hashpower and
   distributes the rest in proportion, effective from the next turn. The drawer shows
@@ -755,6 +773,11 @@ decision, 2026-10-27):
   mining, only the rows that fit read "being mined into #N". Before the first reward,
   explain the empty wallets above the form and disable submission. Go to mining
   focuses the action without starting it or clearing the draft.
+  Keep both wallet selections tied to their keys across name changes. Validate
+  the amount and reference before pricing a payment. Show the first error at
+  the field and focus it on submit. Closing a wallet or miner name form returns
+  focus to its opener or the next available mining action. Check with
+  `MempoolCard.test.jsx`, `NextBlockCard.test.jsx` and `WalletsCard.test.jsx`.
   The form offers a **Fee rate** (1 sat/B
   low, 5 normal as default, 20 high) and its preview names the size and rate. A row opens its
   transaction details; **"+ Transaction" (New transaction) sits in the card header** as a tinted button
@@ -814,17 +837,20 @@ uses fixtures for populated records.
 
 ### Mission rail
 
-- **Starts collapsed for free play.** The learner can expand it at any
-  time; the browser remembers the expanded or collapsed state. With the
-  rail collapsed, Hash lab and Chain lab open without the mission lesson;
-  tasks, XP and coach marks stay hidden (Basics marks its own next step). The entry is labelled Missions in
-  the 56 px desktop rail, or shown as a neutral Missions bar on smaller
-  screens. On smaller screens, Hide missions returns to free play; closing
-  the task sheet alone keeps guidance enabled. Opening or closing missions
-  preserves progress.
+- **Starts collapsed for free play.** The 56 px desktop rail and the
+  neutral bar on smaller screens both say **Missions**. Opening either one
+  previews the list in place. Escape returns focus to the entry and keeps
+  the lab draft, browser history and guidance preference intact.
+  **Show me** starts guidance and takes the learner to the selected step.
+  Closing a task sheet keeps the current guidance setting. Collapse the
+  guided rail or use **Hide missions** to return to free play. Free play
+  hides coach marks, tasks and XP outside the preview. Basics marks its
+  own next step. If saving mission progress fails, the rail and sheet both
+  say **Only for this visit**, independently of chain storage.
 - **Starting point is optional.** Choosing a
-  guided start expands the rail and opens the first scene directly; a
-  learner never has to look for where a mission happens.
+  guided start expands the rail and opens the first scene directly.
+  A new start lands at the top of the selected view and focuses its main
+  content unless a dialog is open. Back restores the previous position.
 - **Free play suggests a goal once.** While the rail is collapsed and was
   never opened or hidden, block #1 is mined and the active mission happens
   on the workbench, the Next block card shows one quiet line below the race:
@@ -850,8 +876,11 @@ uses fixtures for populated records.
 - **Texts follow the tone of the starting point.** A mission text may have a
   plain and a technical form; plain says the picture first ("page", "seal",
   "roll"), technical names the term ("block", "hash", "nonce").
-- When missions are open, the current step **marks the element it needs
+- With guidance enabled, the current step **marks the element it needs
   with a coach ring** and a small label ("Step 3 · back Hal").
+
+Check guidance, storage feedback and focus in `App.jsx` and `MissionRail.jsx`
+with `AppMissions.test.jsx` and `scripts/missions-visibility.acceptance.mjs`.
 
 ### Fee, inclusion and signature missions
 
@@ -1024,6 +1053,15 @@ Bitcoin-format double hash separately. On phones pair the block with its
 message and give the nonce row the full width. Review both entry paths
 on a phone. Opening the header directly keeps completed missions intact.
 
+### Switching Chain lab experiments
+
+In free play, remember the last state of each of the six experiments until
+the learner leaves Chain lab. Stop searches and replays and close inspectors
+when their experiment goes out of view. Reset acts on the current experiment
+only. A guided experiment still follows the mission rules above. Check
+`ChainLab.jsx` and `ForkExperiment.jsx` with `ChainLab.test.jsx`,
+`ForkExperiment.test.jsx` and `scripts/workbench-proof.acceptance.mjs`.
+
 ### Prove a workbench transaction
 
 An expanded transaction in the selected block offers **Prove inclusion in Chain lab**.
@@ -1037,12 +1075,19 @@ The learner can edit the TXID or sibling hashes, follow the recomputed levels an
 see the first divergence. A one-transaction block needs no siblings; its TXID is the
 root. **Reset proof** restores the selected copied transaction and path, preserving
 the copied header and any preexisting mismatch. **Back to Panorama** returns to the
-held block. **Use example block** returns to the independent text experiment.
+held block. Keep the copy and its edits across free-play tabs within this
+visit. **Use example block** returns to the independent text experiment.
 Imported exploration has no mission coaching or progress effects. A matching path
 proves inclusion only, not signatures, balances, block validity or network consensus.
 No transaction bytes or proof inputs are stored or sent by this experiment.
 
 ## Decision labs
+
+On retry, bring the question and its first available choice into view.
+Space must select that choice. In the sealed pages exercise focus the
+comparison after the reveal and the question on retry
+(`Experiment.jsx`, `Classroom.jsx`, `PageChallenge.jsx`, checked by
+`scripts/lessons.acceptance.mjs` and `PageChallenge.test.jsx`).
 
 The starting question and the overflow menu link to independent, shareable experiments (`StartChoice.jsx`, `TopBar.jsx`). Keep these links quieter than the selected entry path. Like the simulator, the experiments, four-prediction challenge and teacher view are available in English and German. A language switch updates the URL and the current exercise in place (`src/lessons/main.jsx`). Keep the two versions' option order identical.
 

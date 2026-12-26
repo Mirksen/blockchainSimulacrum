@@ -15,7 +15,7 @@ const TITLES = { new: 'Bitcoin is new to me', hash: 'I know what a hash is', pla
 const isLocal = baseURL => ['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname);
 const question = page => page.getByRole('region', { name: 'Where do you want to start?' });
 const choice = (page, id) => question(page).getByRole('button', { name: new RegExp(`^${TITLES[id]}`) });
-const access = page => page.getByRole('button', { name: page.viewportSize().width < 1024 ? 'Open missions' : 'Expand mission rail', exact: true });
+const access = page => page.getByRole('button', { name: page.viewportSize().width < 1024 ? 'Open missions' : 'Missions – expand', exact: true });
 const hide = page => page.getByRole('button', { name: page.viewportSize().width < 1024 ? 'Hide missions' : 'Collapse mission rail', exact: true });
 const stored = (page, key) => page.evaluate(name => localStorage.getItem(name), key);
 const storedProgress = page => page.evaluate(name => JSON.parse(localStorage.getItem(name)), PROGRESS);
@@ -164,6 +164,49 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     }
     results.push(`Start question: ${local ? '"Bitcoin is new to me" and ' : ''}"I know what a hash is" store the answer, open the missions and the first Basics scene with its coach mark and tone${local ? '' : ' (the beginner answer is checked against a local preview only)'}; the second skips scenes 2 and 3; Starting point reopens the question with the answer marked`);
 
+    // A long starting page must not donate its scroll position to Panorama.
+    const short = await visit({ width: 320 });
+    await asReturningVisitor(short);
+    await short.setViewportSize({ width: 320, height: 568 });
+    await short.reload();
+    await choice(short, 'play').scrollIntoViewIfNeeded();
+    await short.waitForFunction(() => window.scrollY > 0);
+    await choice(short, 'play').press('Enter');
+    await short.locator('.next-block').waitFor();
+    await short.waitForFunction(() => window.scrollY === 0 && document.activeElement === document.querySelector('main'));
+    await short.goBack();
+    await question(short).waitFor();
+    await short.waitForFunction(() => window.scrollY > 0);
+    await short.context().close();
+
+    for (const width of [1440, 390]) {
+      const page = await visit({ width, path: '/#/chain-lab/keys' });
+      const field = page.getByRole('textbox', { name: 'Payment', exact: true });
+      await field.fill('Keep this draft');
+      const before = await page.evaluate(() => history.length);
+      await access(page).press('Enter');
+      await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
+      await page.keyboard.press('Escape');
+      await expectCollapsed(page);
+      assert.ok(await access(page).evaluate(button => document.activeElement === button));
+      assert.equal(await field.inputValue(), 'Keep this draft');
+      assert.equal(await stored(page, RAIL), null);
+      assert.equal(await page.evaluate(() => history.length), before);
+      await access(page).press('Enter');
+      await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
+      await page.setViewportSize({ width: width === 390 ? 1440 : 390, height: 844 });
+      await expectCollapsed(page);
+      await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));
+      assert.ok(await access(page).evaluate(button => document.activeElement === button));
+      assert.equal(await page.locator('dialog[open]').count(), 0);
+      assert.equal(await field.inputValue(), 'Keep this draft');
+      await access(page).press('Enter');
+      await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      await expectCourseStart(page, false);
+      await page.context().close();
+    }
+    results.push('A fresh start focuses Panorama at the top. Back restores the starting page. Browsing missions preserves the lab draft, focus, history and guidance until Show me.');
+
     // "Just let me play": the workbench in free play, its track starting at the first workbench mission.
     // After block #1 a quiet line suggests that mission once; it opens the missions beside the simulator.
     for (const width of [1440, 390]) {
@@ -206,7 +249,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         await expectCollapsed(page);
       }
       await access(page).click();
-      if (width < 1024) await page.getByRole('button', { name: 'Close missions', exact: true }).click();
+      assert.equal(await stored(page, RAIL), '1', 'Looking at missions preserves free play');
+      await page.getByRole('button', { name: 'Show me', exact: true }).click();
       await page.locator('[data-coach-target="workbench.new-transaction"].is-active').waitFor();
       assert.match(page.url(), /#\/$/);
       await page.reload();
@@ -255,8 +299,9 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await choice(blocked, 'play').click();
     await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
     await access(blocked).click();
+    await blocked.getByText(/^Only for this visit/).waitFor();
     await blocked.getByRole('button', { name: 'Close missions', exact: true }).click();
-    await hide(blocked).click();
+    await expectCollapsed(blocked);
     await navigate(blocked, 'Hash lab');
     await blocked.getByRole('navigation', { name: 'Hash lab experiment' }).waitFor();
     await expectCollapsed(blocked);

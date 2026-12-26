@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { locale, t } from '../i18n.js';
 import { BLOCK_WORK, ROUND_LIMIT, createForkExperiment, inspectFork, mineForkRound } from '../lib/forkLab';
 import { CoachMark } from './workbench/CoachMark';
@@ -74,11 +74,15 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
   const capped = experiment.rounds >= ROUND_LIMIT;
   const shared = experiment.branches.original.slice(0, check.commonLength);
 
-  useEffect(() => () => {
+  useLayoutEffect(() => () => {
     const owner = active.current;
+    if (!owner) return;
     active.current = null;
-    owner?.controller.abort();
-    owner?.cancelDelay?.();
+    owner.controller.abort();
+    owner.cancelDelay?.();
+    // A hidden free-play experiment can be revisited with its completed rounds.
+    setRunning(false);
+    setFeedback({ type: 'stop' });
   }, []);
 
   function cancel() {

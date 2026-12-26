@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { CreateNameForm } from './CreateNameForm';
@@ -182,6 +182,16 @@ export function NextBlockCard({
   const [creating, setCreating] = useState(false);
   const createDisabled = running || isRepair || minersFull;
   if (creating && createDisabled) setCreating(false);
+  const createButton = useRef(null);
+  const mineButton = useRef(null);
+  const returnFocus = useRef(false);
+  useLayoutEffect(() => {
+    // Creating the last allowed miner disables the opener in this same render.
+    if (!creating && returnFocus.current) {
+      returnFocus.current = false;
+      (createDisabled ? mineButton : createButton).current?.focus();
+    }
+  }, [creating, createDisabled]);
   const startsDemo = isFresh;
   const repairNext = repair?.next ?? repair?.order?.[0];
   const shortcut = useMineKey(isRepair
@@ -191,7 +201,7 @@ export function NextBlockCard({
   const actionTarget = running || isRepair ? undefined : startsDemo ? 'workbench.start-demo' : 'workbench.mine';
   const action = (
     <CoachMark target={actionTarget} coach={actionTarget ? coach : null} className="next-block-coach-inline">
-      <button type="button" className={isRepair ? 'card-kit-btn is-lg' : 'btn-primary'}
+      <button ref={mineButton} type="button" className={isRepair ? 'card-kit-btn is-lg' : 'btn-primary'}
         disabled={isRepair} {...hint(isRepair ? 'next.mine-locked' : running ? 'next.pause' : startsDemo ? 'next.start-demo' : 'next.mine', shortcut)}
         aria-keyshortcuts={shortcut && !running && !startsDemo && !isRepair ? 'M' : undefined}
         onClick={event => running ? onPause?.() : startsDemo ? onStartDemo?.(event.currentTarget) : onMine?.()}>
@@ -212,7 +222,7 @@ export function NextBlockCard({
         {panorama && <TargetInspector nextBlock={nextBlock} />}
         {onCreateMiner && (
           <span className="hint-wrap next-block-create-wrap" {...hint('next.create-miner', minersFull)}>
-            <button type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
+            <button ref={createButton} type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
               aria-label={t('Create miner')} aria-expanded={creating} disabled={createDisabled}
               onClick={() => setCreating(open => !open)}><PlusIcon />{t('Miner')}</button>
           </span>
@@ -240,7 +250,7 @@ export function NextBlockCard({
         <div className="next-block-create">
           <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
             hint={t('Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits.')}
-            onCreate={onCreateMiner} onCancel={() => setCreating(false)} />
+            onCreate={onCreateMiner} onCancel={() => { returnFocus.current = true; setCreating(false); }} />
         </div>
       )}
       {suggestion && <div className="next-block-suggestion">

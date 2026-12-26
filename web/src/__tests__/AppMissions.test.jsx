@@ -135,10 +135,12 @@ describe('optional missions in App', () => {
     const progress = { ...initialProgress(), completed: BASICS };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     render(<App />);
-    fireEvent.click(rail().getByRole('button', { name: 'Expand mission rail' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
+    expect(localStorage.getItem(RAIL)).toBeNull();
+    expect(screen.getByTestId('workbench-coach').textContent).toBe('Free play');
+    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
     expect(localStorage.getItem(RAIL)).toBe('0');
-    // The active mission is a lab experiment: expanding alone leaves the workbench open.
-    expect(screen.getByTestId('workbench-coach').textContent).toBe('hash-lab.search');
+    expect(await screen.findByText('work', {}, LOAD)).toBeTruthy();
     reload();
     expect(collapsed()).toBe(false);
     expect(document.querySelector('.wb-rail .mission-rail-xp').textContent).toBe('100 XP1 badge6 of 20 done');
@@ -156,9 +158,10 @@ describe('optional missions in App', () => {
 
   it('starts missions voluntarily in the course and preserves newly earned progress when hidden', async () => {
     render(<App />);
-    fireEvent.click(rail().getByRole('button', { name: 'Expand mission rail' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(collapsed()).toBe(false);
-    // The first mission is a Basics scene, so opening the missions opens the course.
+    expect(location.hash).toBe('');
+    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
     await course();
     expect(location.hash).toBe('#/basics');
     expect(screen.getByText('basics.copy-photo')).toBeTruthy();
@@ -181,7 +184,7 @@ describe('optional missions in App', () => {
   it('enables lessons from mobile access, then hides tasks and coaches using Hide missions', async () => {
     render(<App />);
     fireEvent.click(mobile().getByRole('button', { name: 'Open missions' }));
-    expect(collapsed()).toBe(false);
+    expect(collapsed()).toBe(true);
     const sheet = screen.getByRole('dialog', { name: 'Missions' });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Show me' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -207,6 +210,49 @@ describe('optional missions in App', () => {
     expect(collapsed()).toBe(false);
     expect(startQuestion()).toBeNull();
     expect(screen.getByTestId('workbench-coach').textContent).toBe('basics.copy-photo');
+  });
+
+  it('lets both mission lists close over the same free lesson without changing guidance', async () => {
+    history.replaceState(null, '', '/#/chain-lab/keys');
+    render(<App />);
+    const lab = await screen.findByRole('region', { name: 'Stub experiment keys' }, LOAD);
+    const length = history.length;
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
+    expect(document.activeElement).toBe(rail().getByRole('button', { name: 'Collapse mission rail' }));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(document.activeElement).toBe(rail().getByRole('button', { name: 'Missions – expand' }));
+    fireEvent.click(mobile().getByRole('button', { name: 'Open missions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close missions' }));
+    expect(document.activeElement).toBe(mobile().getByRole('button', { name: 'Open missions' }));
+    expect(screen.getByRole('region', { name: 'Stub experiment keys' })).toBe(lab);
+    expect(within(lab).getByText('No coach')).toBeTruthy();
+    expect(location.hash).toBe('#/chain-lab/keys');
+    expect(history.length).toBe(length);
+    expect(localStorage.getItem(RAIL)).toBeNull();
+  });
+
+  it('reports failed mission writes separately from chain storage and recovers after a successful write', async () => {
+    const write = Storage.prototype.setItem;
+    let blocked = true;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+      if (key === STORAGE_KEY && blocked) throw new DOMException('Full', 'QuotaExceededError');
+      write.call(this, key, value);
+    });
+    render(<App />);
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
+    expect(rail().getByText(/^Only for this visit/)).toBeTruthy();
+    fireEvent.click(mobile().getByRole('button', { name: 'Open missions' }));
+    expect(mobile().getByText(/^Only for this visit/)).toBeTruthy();
+    fireEvent.click(mobile().getByRole('button', { name: 'Show me' }));
+    await course();
+    expect(localStorage.getItem(RAIL)).toBe('0');
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    blocked = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Complete the copy problem' }));
+    expect(rail().getByText(/Your progress stays in this browser/)).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).review).toBe('copy-problem');
+    fireEvent.click(mobile().getByRole('button', { name: /Open missions$/ }));
+    expect(mobile().getByText(/Your mission progress stays in this browser/)).toBeTruthy();
   });
 
   it('completes a workbench mission end to end: the real Workbench, session and evidence', async () => {
@@ -249,8 +295,10 @@ describe('optional missions in App', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Just let me play/ }));
     expect(startQuestion()).toBeNull();
     expect(collapsed()).toBe(true);
-    fireEvent.click(rail().getByRole('button', { name: 'Expand mission rail' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(collapsed()).toBe(false);
+    expect(rail().getByText(/Only for this visit/)).toBeTruthy();
+    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
     // A player's track starts at the first workbench mission, so the workbench stays open.
     expect(screen.getByTestId('workbench-coach').textContent).toBe('workbench.start-demo');
     fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));

@@ -52,15 +52,16 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
       for (const hash of LEARNING) {
         await page.goto(`${base}/${hash}`);
         await page.waitForFunction(value => location.hash === value, hash);
-        await page.locator('.stage-view .stage').waitFor();
-        const fit = await page.evaluate(() => {
+        // A visited experiment can still be mounted with its effects disconnected.
+        // Require exactly one visible stage and measure only its own result.
+        const fit = await page.locator('.stage-view .stage:visible').evaluate(stage => {
           scrollTo(0, 0);
-          const view = document.querySelector('.stage-view');
+          const view = stage.closest('.stage-view');
           const visible = element => element.getClientRects().length > 0;
           const action = [...view.querySelectorAll('.btn-emphasized')].find(visible);
           if (!action) return null;
-          const effect = view.querySelector('.stage-say') ?? view.querySelector('.stage-trace, .stage-body');
-          const [a, b, picture] = [action, effect, view.querySelector('.stage-body')].map(element => element.getBoundingClientRect());
+          const effect = stage.querySelector('.stage-say') ?? stage.querySelector('.stage-trace, .stage-body');
+          const [a, b, picture] = [action, effect, stage.querySelector('.stage-body')].map(element => element.getBoundingClientRect());
           return { action: a.bottom, span: Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top), whole: Math.max(a.bottom, picture.bottom) - picture.top };
         });
         if (!fit) continue;

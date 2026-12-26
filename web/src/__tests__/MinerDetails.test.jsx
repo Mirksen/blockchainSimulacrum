@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MinerDrawer, ZeroHistogram } from '../components/workbench/MinerDetails';
 import { duration } from '../components/workbench/minerDetailsModel';
@@ -48,6 +48,60 @@ describe('MinerDrawer', () => {
     fireEvent.change(field, { target: { value: 'Minas' } });
     fireEvent.blur(field);
     expect(onRename).toHaveBeenLastCalledWith('Hal', 'Minas');
+  });
+
+  it('keeps the draft, selection and frozen attempts when docking and undocking', () => {
+    const query = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal('matchMedia', () => query);
+    const prototype = HTMLDialogElement.prototype;
+    const original = Object.getOwnPropertyDescriptors(prototype);
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() {
+      this.opener = document.activeElement;
+      this.open = true;
+      this.querySelector('button').focus();
+    } });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() {
+      this.open = false;
+      this.opener.focus();
+    } });
+    const resize = matches => act(() => {
+      query.matches = matches;
+      query.dispatchEvent(new Event('change'));
+    });
+    const onRename = vi.fn(() => ({ ok: true }));
+    const props = { miner: miners[0], miners, difficulty: 3, bits: bitsOfZeros(3), isMining: false, onRename, onClose: vi.fn() };
+    const field = () => screen.getByRole('textbox', { name: 'Name' });
+    try {
+      const { rerender } = drawer(props);
+      fireEvent.click(screen.getByRole('button', { name: 'Freeze' }));
+      field().focus();
+      fireEvent.change(field(), { target: { value: 'Mira' } });
+      field().setSelectionRange(1, 3);
+      rerender(<MinerDrawer {...props} progress={{ ...progress, stream: [] }} />);
+      for (const narrow of [true, false]) {
+        resize(narrow);
+        expect(Boolean(screen.queryByRole('dialog', { name: 'Hal' }))).toBe(narrow);
+        expect(field().value).toBe('Mira');
+        expect(document.activeElement).toBe(field());
+        expect([field().selectionStart, field().selectionEnd]).toEqual([1, 3]);
+        expect(onRename).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'Resume' }).getAttribute('aria-pressed')).toBe('true');
+        expect(within(screen.getByRole('table')).getByText('4,242')).toBeTruthy();
+      }
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(onRename).toHaveBeenCalledExactlyOnceWith('Hal', 'Mira');
+      fireEvent.change(field(), { target: { value: 'Unconfirmed' } });
+      rerender(<MinerDrawer {...props} miner={{ ...miners[1], publicKey: 'synthetic-key-dorian' }} />);
+      expect(field().value).toBe('Dorian');
+      expect(screen.getByRole('button', { name: 'Freeze' }).getAttribute('aria-pressed')).toBe('false');
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close miner details' }));
+    } finally {
+      vi.unstubAllGlobals();
+      for (const method of ['showModal', 'close']) {
+        if (original[method]) Object.defineProperty(prototype, method, original[method]);
+        else delete prototype[method];
+      }
+    }
   });
 
   it('keeps a refused rename editable and describes its error', () => {

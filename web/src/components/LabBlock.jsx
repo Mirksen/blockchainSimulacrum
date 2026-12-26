@@ -1,7 +1,7 @@
 import { t } from '../i18n.js';
 import { shortHash } from '../lib/shortHash';
 import { recordText } from './recordText';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createHints } from '../lib/hints';
 import { BlockInspector } from './workbench/BlockInspector';
@@ -21,6 +21,10 @@ const { hint } = createHints({
 // the last block two drawn chains share, which has no number of its own.
 export function LabBlock({ context, block, position, start, children }) {
   const [origin, setOrigin] = useState(null);
+  // A visit remembers the experiment, never a dialog above a history entry.
+  useLayoutEffect(() => {
+    if (origin) return () => setOrigin(null);
+  }, [origin]);
   const number = block?.label ?? block?.number ?? position;
   const title = start ? context : `${context} · Block ${number}`;
   return <>
