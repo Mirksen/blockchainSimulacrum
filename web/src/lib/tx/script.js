@@ -53,7 +53,7 @@ export function parseScript(hex) {
   };
   while (at < hex.length) {
     const code = parseInt(take(1), 16);
-    let length = null;
+    let length;
     if (code >= 0x01 && code <= 0x4b) length = code;
     else if (code === OP.OP_PUSHDATA1) length = lengthIn(1);
     else if (code === OP.OP_PUSHDATA2) length = lengthIn(2);
