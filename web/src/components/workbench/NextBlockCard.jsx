@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
 import { canMove } from './motion';
+import { useCreation } from './creationMotion';
 import { CreateNameForm } from './CreateNameForm';
 import { RepeatToggle } from './RepeatToggle';
 import { TargetInspector } from './TargetInspector';
@@ -180,19 +181,11 @@ export function NextBlockCard({
   );
 
   const running = isMining || (repeating && !isRepair);
-  const [creating, setCreating] = useState(false);
   const createDisabled = running || isRepair || minersFull;
-  if (creating && createDisabled) setCreating(false);
   const createButton = useRef(null);
   const mineButton = useRef(null);
-  const returnFocus = useRef(false);
-  useLayoutEffect(() => {
-    // Creating the last allowed miner disables the opener in this same render.
-    if (!creating && returnFocus.current) {
-      returnFocus.current = false;
-      (createDisabled ? mineButton : createButton).current?.focus();
-    }
-  }, [creating, createDisabled]);
+  const [creating, setCreating, close] = useCreation(createDisabled ? mineButton : createButton);
+  if (creating && createDisabled) setCreating(false);
   const startsDemo = isFresh;
   const repairNext = repair?.next ?? repair?.order?.[0];
   const shortcut = useMineKey(isRepair
@@ -251,7 +244,7 @@ export function NextBlockCard({
         <div className="next-block-create">
           <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
             hint={t('Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits.')}
-            onCreate={onCreateMiner} onCancel={() => { returnFocus.current = true; setCreating(false); }} />
+            onCreate={onCreateMiner} onClose={close} />
         </div>
       )}
       {suggestion && <div className="next-block-suggestion">

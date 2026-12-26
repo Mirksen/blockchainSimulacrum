@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
+import { enterDialog } from './motion';
 import './SettingsDialog.css';
 import { hint, term } from '../../lib/hints';
 import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS, MIN_HALVING_INTERVAL, MAX_HALVING_INTERVAL } from '../../lib/blockchain';
@@ -111,6 +112,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
+    enterDialog(dialog, { transform: 'translateY(-15px) scale(.978)', opacity: 0 }, 240, .76, 160);
     // Close before React detaches the dialog so the browser restores opener focus.
     return () => dialog.close();
   }, []);

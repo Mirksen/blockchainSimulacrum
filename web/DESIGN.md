@@ -1498,6 +1498,13 @@ needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
 
+**Genesis.** Explore first carries the Genesis housing from Welcome to its
+visible place in the chain. A warm arc meets a blue ring, with a brief
+spark at the foot on contact (536 ms, gone by 860 ms). Measure after the
+usage notice moves. Keep the seal still. Skip the flight for a resumed
+chain, a hidden model, mining, dismissal or reduced motion. A new action
+interrupts it immediately (`Welcome.jsx`, `genesisLanding.js`, `genesisEnergy.js`).
+
 **Feedback on the desk.** Chain details expand to their contents, moving the
 cards below with them (`Workbench.jsx`, `ChainBand.css`). A successful manual
 payment folds the form and briefly highlights its own row in fee order
@@ -1509,6 +1516,19 @@ once for a new pick (`NextBlockCard.jsx`). Reduced motion uses the same final
 states immediately. Check these actions, keyboard focus and interrupted zooms
 in `scripts/panorama-motion.acceptance.mjs` in Chromium and WebKit. Review
 timing, color and the return to three columns visually.
+
+A pending payment carries its amount into the receipt, revealing the extra
+decimal places on arrival (`receiptMotion.js`). Changing the fee rate lights
+the fee before the change. Stopping tracking releases the marker and keeps
+the same row in sight as the hint replaces the banner (`paymentMotion.js`).
+Only successful creation sends an initial to the matching wallet or miner.
+Reveal the new lane and echo the color on its wallet if visible
+(`creationMotion.js`). Switching miners changes the header and body in place.
+Missions widen the rail or rise from the phone bar (`railMotion.js`,
+`MissionRail.jsx`). The menu unfolds from More. Settings enters separately
+(`TopBar.jsx`, `SettingsDialog.jsx`). Leave actions available throughout.
+Check these transitions with and without motion in
+`scripts/panorama-arrivals.acceptance.mjs` and review the landings in both themes.
 
 In free play the Target pill highlights the leading zeros. For an adjusted
 target it also shows the following digits up to position eight

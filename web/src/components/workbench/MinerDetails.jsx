@@ -10,7 +10,7 @@ import { CloseButton } from '../CloseButton';
 import { duration, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
 import { media } from '../../hooks/media';
 import { Modal } from '../Modal';
-import { drawerMotion } from './drawerMotion';
+import { changeMiner, drawerMotion } from './drawerMotion';
 import { Avatar, PencilIcon } from './blockParts';
 import { shortHash, zerosOf } from './blockView';
 import './cardKit.css';
@@ -252,6 +252,16 @@ export function MinerDrawer(props) {
   const [asOverlay, setAsOverlay] = useState(isOverlay);
   const panel = useRef(null);
   const moving = useRef(null);
+  const previous = useRef(null);
+  useLayoutEffect(() => {
+    const current = panel.current;
+    const old = previous.current;
+    previous.current = {
+      key: miner.publicKey, head: current.querySelector('.miner-drawer-head'),
+      color: current.style.getPropertyValue('--miner-color')
+    };
+    if (!asOverlay && old && old.key !== miner.publicKey) return changeMiner(current, old);
+  }, [asOverlay, miner.publicKey]);
   useLayoutEffect(() => drawerMotion(panel.current, asOverlay), [asOverlay]);
   useLayoutEffect(() => subscribeOverlay(() => {
     // Capture focus before the native dialog closes or takes focus. A blur

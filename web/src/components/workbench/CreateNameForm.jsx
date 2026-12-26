@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { prepareCreation } from './creationMotion';
 import { t } from '../../i18n.js';
 import './cardKit.css';
 import './CreateNameForm.css';
@@ -29,7 +30,7 @@ function nameError(error, noun) {
   return error;
 }
 
-export function CreateNameForm({ noun, label, placeholder, hint, onCreate, onCancel }) {
+export function CreateNameForm({ noun, label, placeholder, hint, onCreate, onClose }) {
   const id = useId();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -39,12 +40,12 @@ export function CreateNameForm({ noun, label, placeholder, hint, onCreate, onCan
     if (!trimmed) return setError('missing');
     if (!NAME_RULE.test(trimmed)) return setError('invalid');
     const result = onCreate?.(trimmed);
-    if (result?.ok) onCancel();
+    if (result?.ok) onClose(prepareCreation(event.currentTarget, trimmed, noun));
     else setError(result?.error || 'failed');
   };
   return (
     <form className="create-name-form" onSubmit={submit}
-      onKeyDown={event => { if (event.key === 'Escape') onCancel(); }} aria-label={noun === 'miner' ? t('Create miner') : t('Create wallet')} noValidate>
+      onKeyDown={event => { if (event.key === 'Escape') onClose(); }} aria-label={noun === 'miner' ? t('Create miner') : t('Create wallet')} noValidate>
       <div className="create-name-form-line">
         <label className="card-kit-sr" htmlFor={`${id}-name`}>{label}</label>
         <input id={`${id}-name`} className="card-kit-input" placeholder={placeholder} autoComplete="off"
@@ -52,7 +53,7 @@ export function CreateNameForm({ noun, label, placeholder, hint, onCreate, onCan
           aria-invalid={error ? 'true' : 'false'} aria-describedby={`${id}-${error ? 'error' : 'hint'}`}
           onChange={event => { setName(event.target.value); setError(''); }} />
         <button type="submit" className="card-kit-btn">{t('Create')}</button>
-        <button type="button" className="card-kit-btn is-ghost" onClick={onCancel}>{t('Cancel')}</button>
+        <button type="button" className="card-kit-btn is-ghost" onClick={() => onClose()}>{t('Cancel')}</button>
       </div>
       {error
         ? <p className="card-kit-error" role="alert" id={`${id}-error`}>{nameError(error, noun)}</p>
