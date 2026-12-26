@@ -27,6 +27,57 @@ beforeAll(() => {
 });
 
 describe('TransactionDetailsModal', () => {
+  it('moves focus from an unanswered prediction to the exact block when that control disappears', () => {
+    const transaction = chain.describer()(transfer);
+    const view = blockIndex => <TransactionDetailsModal transaction={transaction} height={3} blockIndex={blockIndex}
+      followed={{ transaction, txid: transaction.txid, blockIndex, nextIndex: blockIndex ? 4 : 3, valid: true }}
+      onPredict={vi.fn()} onShowBlock={vi.fn()} />;
+    const { rerender } = render(view(null));
+    screen.getByRole('button', { name: 'Still waiting' }).focus();
+    rerender(view(3));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Show in block #3' }));
+  });
+
+  it('distinguishes a selected package from a full block, an edit and an unexplained outcome', () => {
+    const transaction = chain.describer()(transfer);
+    const selection = { size: 226, rate: 1, count: 2, groupRate: 10.52, related: ['ddaaf00d1234'], free: 174 };
+    const payment = { transaction, txid: transaction.txid, blockIndex: null, nextIndex: 4, valid: true, selection,
+      group: [transaction, { txid: 'ddaaf00d1234', from: 'Bob', to: 'Alice' }],
+      lastWait: { height: 3, selection: { reason: 'full', size: 226, free: 174 } } };
+    const show = vi.fn();
+    const predict = vi.fn();
+    const view = record => <TransactionDetailsModal height={4} transaction={transaction} followed={record}
+      blockIndex={record.blockIndex} chainValid={record.valid} onShowBlock={show} onPredict={predict} />;
+    const { rerender } = render(view(payment));
+    const status = () => document.querySelector('.payment-status [role=status]').textContent;
+    expect(status()).toContain('Proposed for block #4');
+    expect(status()).toContain('2 linked payments');
+    screen.getByText('Which payments belong together?').click();
+    expect(screen.getByText('ddaaf00d…').parentElement.textContent).toContain('Bob → Alice');
+    expect(status()).toContain('10.52 sat/B');
+    expect(status()).toContain('Left out of #3. It needs 226 B. Only 174 B remain');
+    screen.getByRole('button', { name: 'Still waiting' }).click();
+    expect(predict).toHaveBeenCalledWith(transaction.txid, 4, false);
+    const waiting = { reason: 'parent', free: 320 };
+    rerender(view({ ...payment, group: [], selection: waiting }));
+    expect(status()).toContain('The group does not fit in the remaining 320 B');
+    rerender(view({ ...payment, lastWait: { height: 3, selection: waiting } }));
+    expect(status()).toContain('174 B remain');
+    expect(status()).toContain('Left out of #3. It needs coins from another waiting payment. The group does not fit in the remaining 320 B');
+    rerender(view({ ...payment, valid: false }));
+    expect(status()).toContain('Confirmations paused');
+    expect(status()).not.toContain('Proposed');
+    expect(screen.queryByRole('button', { name: 'Still waiting' })).toBeNull();
+    rerender(view({ ...payment, blockIndex: 4, nextIndex: 5, selection: null, group: [], lastWait: null,
+      prediction: { included: false, height: 4 } }));
+    expect(status()).toBe('Confirmed in block #4');
+    expect(screen.getByText('Not quite')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'In the block' })).toBeNull();
+    expect(predict).toHaveBeenCalledTimes(1);
+    screen.getByRole('button', { name: 'Show in block #4' }).click();
+    expect(show).toHaveBeenCalledWith(4, transaction.txid);
+  });
+
   const list = name => within(screen.getByRole('list', { name }));
 
   it('shows the coins going in, the outputs coming out and the fee between them', () => {

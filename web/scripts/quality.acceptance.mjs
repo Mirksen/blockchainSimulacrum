@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { verifyLessons } from './lessons.acceptance.mjs';
+import { verifyPaymentJourney } from './payment-journey.acceptance.mjs';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
@@ -30,6 +31,7 @@ try {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }
   })).violations.map(v => ({ id: v.id, targets: v.nodes.map(node => node.target) }))));
   await verifyLessons(browser, base, auditPage);
+  await verifyPaymentJourney(browser, base, auditPage);
   // A first visit: Panorama welcome, Starting point, then the first Basics scene after
   // "I know what a hash is" (the live site is never answered with "Bitcoin is new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {

@@ -32,6 +32,72 @@ const typesOf = outcome => outcome.events.map(event => event.type);
 beforeEach(() => { fixture.wallet = 0; vi.spyOn(Math, 'random').mockReturnValue(0.5); });
 afterEach(() => { for (const session of sessions.splice(0)) session.dispose(); vi.restoreAllMocks(); });
 
+describe('following a payment', () => {
+  it('pins exactly one payment, even across a rename, another send, a cancelled race and subsequent blocks', async () => {
+    const { actions, clock, now, store } = start();
+    const winner = (await finish(clock, actions.mine())).events[0].winner;
+    const id = actions.createTransaction(winner, 'Wallet Three', 0.1, 'first', 1).tx.createHash();
+    expect(now().followedPayment).toMatchObject({ txid: id, blockIndex: null, valid: true });
+    const save = vi.spyOn(store, 'save');
+    expect(actions.followPayment(id).ok).toBe(true);
+    expect(actions.followPayment('unknown').ok).toBe(false);
+    expect(actions.predictPayment(id, 2, true).ok).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+    const second = actions.createTransaction(winner, 'Wallet Three', 0.1, 'second', 20).tx;
+    expect(second.createHash()).not.toBe(id);
+    actions.renameMiner(winner, 'Ada');
+    expect(now().followedPayment.transaction).toMatchObject({ txid: id, from: 'Ada', to: 'Wallet Three' });
+    expect(now().followedPayment.group.map(tx => tx.txid)).toEqual([id, second.createHash()]);
+    const race = actions.mine();
+    actions.pause();
+    await finish(clock, race);
+    expect(now().followedPayment).toMatchObject({ blockIndex: null, lastWait: null });
+    await finish(clock, actions.mine());
+    expect(now().followedPayment).toMatchObject({ blockIndex: 2, txid: id, valid: true,
+      prediction: { height: 2, included: true }, selection: { reason: null, count: 2, related: [second.createHash()] } });
+    expect(actions.predictPayment(id, 2, false).ok).toBe(false);
+    expect(now().followedPayment.group.map(tx => tx.txid)).toEqual([id, second.createHash()]);
+    await finish(clock, actions.mine());
+    expect(now().followedPayment.blockIndex).toBe(2);
+    expect(now().blocks[2].transactions[1].createHash()).toBe(id);
+    expect(actions.tamper(3, 0, 1).ok).toBe(true);
+    expect(now().followedPayment.valid).toBe(true);
+    actions.undo(3);
+    expect(actions.tamper(1, 0, 1).ok).toBe(true);
+    expect(now().followedPayment.valid).toBe(false);
+    actions.undo(1);
+    expect(now().followedPayment.valid).toBe(true);
+    expect(actions.tamper(2, 1, 0.2).ok).toBe(true);
+    expect(now().followedPayment).toEqual({ txid: id, missing: true });
+    actions.undo(2);
+    expect(now().followedPayment.transaction.txid).toBe(id);
+    expect(start({ store }).now().followedPayment).toBeNull();
+    actions.reset();
+    expect(now().followedPayment).toBeNull();
+  });
+
+  it('keeps the previous wait separate from the next proposal and the actual confirmation', async () => {
+    const { actions, clock, now } = start();
+    const winner = (await finish(clock, actions.mine())).events[0].winner;
+    for (let i = 0; i < 6; i++) expect(actions.createTransaction(winner, 'Wallet Three', 0.05, '', 5).ok).toBe(true);
+    const { txid, selection } = now().followedPayment;
+    expect(selection.reason).toBe('full');
+    expect(selection.free).toBeLessThan(selection.size);
+    const race = actions.mine();
+    expect(actions.followPayment(txid).ok).toBe(true);
+    expect(actions.predictPayment(txid, 2, false).ok).toBe(true);
+    await finish(clock, race);
+    expect(now().followedPayment).toMatchObject({ txid, blockIndex: null, lastWait: { height: 2, selection },
+      selection: { reason: null }, prediction: { height: 2, included: false } });
+    expect(actions.predictPayment(txid, 2, true).ok).toBe(false);
+    expect(actions.predictPayment(txid, 3, true).ok).toBe(false);
+    await finish(clock, actions.mine());
+    expect(now().followedPayment).toMatchObject({ txid, blockIndex: 3, lastWait: { height: 2, selection } });
+    expect(actions.followPayment(null).ok).toBe(true);
+    expect(now().followedPayment).toBeNull();
+  });
+});
+
 it('changes miner shares without walking history, but refreshes names and edited blocks', async () => {
   const chain = createBlockchain(config);
   const { clock, actions, now } = start({ chain, store: null });

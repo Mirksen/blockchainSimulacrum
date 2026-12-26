@@ -424,6 +424,15 @@ decision, 2026-10-27):
   `ParticipantDetailsModal.jsx`, `TransactionDetailsModal.jsx` and
   `workbench/SelectedBlockCard.jsx`; checked by `TransactionDetailsModal.test.jsx` and
   `scripts/panorama.acceptance.mjs`.
+- **Follow a payment.** Opening a pending transfer selects its full transaction ID.
+  Keep the same dialog, focus, reading position and open sections through a block
+  find. Distinguish the current proposal from inclusion in an accepted block.
+  Keep the latest wait and its cause. A prediction refers to the displayed height.
+  Show in block opens that exact row in the inspector or the Step by step card.
+  Closing the dialog leaves a marker in Mempool until it is dismissed or replaced.
+  Sending also marks the latest manual payment unless another is pinned. An edit
+  that changes the ID ends the match. A restart or reload forgets the marker.
+  Checked by `AppMining.test.jsx` and `scripts/payment-journey.acceptance.mjs`.
 - **Fresh start in Step by step:** before the demo is set up, the chain band shows only
   Genesis and the candidate, and the single primary in the Next block card
   is "Start demo". Like every Play it mines one block (Mirko, 2026-11-03): #1,

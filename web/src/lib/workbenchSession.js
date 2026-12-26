@@ -18,6 +18,7 @@
 import { BLOCK_SPACE, createBlockchain, DEFAULT_FEE_RATE, FEE_RATES } from './blockchain';
 import { createSearchControl, runSearch } from './powSearch';
 import { meanSeconds } from './miningTarget';
+import { follow, paymentView, recordPayment } from './paymentJourney';
 import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { telemetry, failureCode } from './telemetry';
 import { deserializeChain, loadChain, saveChain, serializeChain, watchSaves } from './chainStore';
@@ -189,7 +190,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     running: false, autoMine: false, autoTransact: false, slow: false,
     backed: null, signer: null, progress: NO_PROGRESS, raceWinner: null, luck: NO_LUCK, lastRound: null, error: '',
     // Follow the most recently queued manual transfer through normal mining rounds.
-    manualTxid: null,
+    manualTxid: null, followed: null,
     // A refill that found no funded sender waits for the next block of this chain.
     dry: null
   };
@@ -197,6 +198,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   const listeners = new Set();
   let viewedLedger = state.chain.ledger();
   let chainView = chainViewOf(state.chain);
+  let followedPayment = null;
   let snapshot = build();
   const unwatch = store?.watch?.(saveState => {
     if (state.saveState === saveState) return;
@@ -206,7 +208,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
 
   function build() {
     return Object.freeze({
-      ...chainView,
+      ...chainView, followedPayment,
       restored: state.restored, saveState: state.saveState, run: state.run,
       settings: Object.freeze({ autoMine: state.autoMine, autoTransact: state.autoTransact, slowMotion: state.slow }),
       // A run started with Play continues with the next block.
@@ -220,6 +222,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   function chainChanged() {
     const ledger = state.chain.ledger();
     chainView = chainViewOf(state.chain, ledger === viewedLedger ? chainView : null);
+    followedPayment = paymentView(state.followed, chainView);
     viewedLedger = ledger;
     if (store) state.saveState = store.save(state.chain);
   }
@@ -435,6 +438,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     const result = await raceNewBlock(mode);
     if (result.success) {
       state.lastRound = roundOf(result.height, result, state.manualTxid);
+      state.followed = recordPayment(state.followed, chainView, result.block, result.height);
       if (state.manualTxid && result.block.transactions.some(tx => tx.createHash() === state.manualTxid)) state.manualTxid = null;
       chainChanged();
     }
@@ -613,6 +617,26 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       if (state.autoTransact) state.dry = null;
       return done({});
     },
+    // Selecting a pending payment pins it even if a later transfer has the
+    // same sender and recipient. A view change never writes the chain.
+    followPayment(txid) {
+      if (txid === null) state.followed = null;
+      else if (state.followed?.txid === txid) state.followed = { ...state.followed, pinned: true };
+      else if (chainView.memPool.some(tx => tx.createHash() === txid)) state.followed = follow(txid, true);
+      else return refused('unknown');
+      followedPayment = paymentView(state.followed, chainView);
+      return done({});
+    },
+    // A prediction belongs to the displayed round. A late click cannot answer
+    // the next one or change an answer once that block has arrived.
+    predictPayment(txid, height, included) {
+      if (!followedPayment?.valid || followedPayment.txid !== txid || followedPayment.blockIndex !== null ||
+          chainView.blocks.length !== height || typeof included !== 'boolean' ||
+          (state.followed.prediction && state.followed.prediction.height !== height)) return refused('stale');
+      state.followed = { ...state.followed, pinned: true, prediction: { height, included } };
+      followedPayment = paymentView(state.followed, chainView);
+      return done({});
+    },
     // A transfer at `feeRate` satoshis per byte; it waits in the mempool.
     createTransaction(sender, recipient, amount, reference, feeRate = DEFAULT_FEE_RATE) {
       if (busy()) {
@@ -622,6 +646,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       try {
         const tx = state.chain.createTransactionAtRate(sender, recipient, Number(amount), Number(feeRate), reference);
         state.manualTxid = tx.createHash();
+        if (!state.followed?.pinned) state.followed = follow(state.manualTxid);
         void telemetry.track('transaction_created', { source: 'manual', count: 1, pending_count: state.chain.memPool.length });
         return changed({ tx }, [{ type: 'transaction-created', source: 'manual', tx }]);
       } catch (error) {
@@ -769,6 +794,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       state.luck = NO_LUCK;
       state.lastRound = null;
       state.manualTxid = null;
+      state.followed = null;
       state.error = '';
       state.dry = null;
       return changed({}, [{ type: 'reset' }]);

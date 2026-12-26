@@ -1,0 +1,25 @@
+.fee-round .btn[aria-pressed=true] {
+  background: var(--blue-bg); border-color: var(--blue); color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.fee-round input { width: 20px; height: 20px; }
+.fee-board { display: grid; gap: var(--s-3); padding: var(--s-4); background: var(--bg-2); border-radius: var(--r-lg); }
+.fee-row { display: grid; gap: var(--s-2); }
+.fee-row ul { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin: 0; }
+#lesson .fee-row li {
+  display: grid; gap: var(--s-1); text-align: center; margin: 0; padding: var(--s-2);
+  width: 84px; border: 1px solid var(--line-3); border-radius: var(--r-md);
+  background: var(--panel-2); font: 600 16px/1.35 var(--mono);
+}
+#lesson .fee-row li[data-payment=X] { color: var(--blue); background: var(--blue-bg); border-color: var(--blue); }
+#lesson .fee-row li[data-payment=Y] { border-style: dashed; border-color: var(--text-2); }
+.fee-row span { font-size: 13px; font-weight: 500; }
+.fee-board p, .fee-math { font: 500 14px/1.45 var(--mono); }
+.fee-outcome > * + * { margin-top: var(--s-1); }
+@media (max-width: 550px) {
+  .fee-round .actions h3 { flex-basis: 100%; }
+  #lesson .fee-round .actions { gap: var(--s-2); }
+  #lesson .fee-round .actions .btn { flex: 1 1 auto; padding-inline: var(--s-2); }
+  .fee-board { padding: var(--s-3); }
+  #lesson .fee-row li { width: 76px; padding-inline: var(--s-1); }
+}
