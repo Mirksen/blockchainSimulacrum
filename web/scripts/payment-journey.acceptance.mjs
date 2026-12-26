@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { isolateNetwork } from './workbench.helpers.mjs';
+
+const require = createRequire(import.meta.url);
+
+// Control only the browser clock between races. The simulator still supplies
+// the payments, runs its workers and checks every block locally.
+export async function verifyPaymentJourney(browser, base, audit) {
+  if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) return;
+  for (const [width, height, waits] of [[1440, 900, false], [390, 844, true]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    try {
+      await isolateNetwork(context);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
+      await page.clock.install();
+      await page.goto(`${base}/?lang=en`);
+      const start = page.locator('.welcome-mine');
+      await start.waitFor();
+      await page.clock.pauseAt(new Date(Date.now() + 30000));
+      await start.press('Enter');
+      const block = index => page.locator(`.chain-band-item[data-index="${index}"]`).first().waitFor({ state: 'attached' });
+      await block(1);
+      await page.clock.fastForward(800);
+      const row = page.locator('.mempool-card-tx[data-txid]' + (waits ? '.is-waiting' : ':not(.is-waiting)')).first();
+      const id = await row.getAttribute('data-txid');
+      assert.equal(await page.locator('.mempool-card-tx[data-txid]').count(), 8);
+      await row.locator('.mempool-card-open').press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Transaction details' });
+      // The import uses real time. React may need another frame after it
+      // arrives. Leave 700 ms between the refill above and the next race.
+      // Advance at most 640 ms, waiting for the dialog between steps.
+      await page.clock.runFor(320);
+      for (let i = 0; i < 10; i++) {
+        try {
+          await dialog.waitFor({ timeout: 1000 });
+          break;
+        } catch (error) {
+          if (error.name !== 'TimeoutError') throw error;
+          await page.clock.runFor(32);
+        }
+      }
+      await dialog.getByText(waits ? 'Outside the proposal for #2' : 'Proposed for block #2', { exact: true }).waitFor();
+      const original = await dialog.elementHandle();
+      assert.equal(await page.locator('.mempool-card-tx:has([aria-current=true])').getAttribute('data-txid'), id);
+      await dialog.getByRole('button', { name: waits ? 'Still waiting' : 'In the block' }).press('Enter');
+      const scripts = dialog.locator('.details-modal-more > summary').first();
+      await scripts.press('Enter');
+      const before = await scripts.evaluate(el => el.getBoundingClientRect().top);
+      await page.clock.fastForward(800);
+      await block(2);
+      await dialog.getByText(waits ? 'Proposed for block #3' : 'Confirmed in block #2', { exact: true }).waitFor();
+      assert.equal(await dialog.getByText('Correct', { exact: true }).count(), 1);
+      assert.equal(await original.evaluate(el => el.open && el.isConnected), true);
+      assert.ok(await scripts.evaluate(el => el === document.activeElement && el.parentElement.open));
+      assert.ok(Math.abs(await scripts.evaluate(el => el.getBoundingClientRect().top) - before) < 3, 'Keep the focused line in place');
+      if (waits) await dialog.getByText(/Left out of #2/).waitFor();
+      await page.clock.fastForward(1550);
+      await block(3);
+      await dialog.getByText(waits ? '1 confirmation' : '2 confirmations', { exact: true }).waitFor();
+      assert.equal(await dialog.getByText(id, { exact: true }).count(), 1);
+      await page.clock.resume();
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      const marker = page.locator('.follow-payment-open');
+      await page.waitForFunction(() => document.activeElement.matches('.follow-payment-open'));
+      await page.getByRole('button', { name: 'Pause', exact: true }).press('Enter');
+      await marker.press('Enter');
+      const show = dialog.getByRole('button', { name: 'Show in block #' + (waits ? 3 : 2) });
+      await show.waitFor();
+      assert.equal(await dialog.locator('.payment-status a').getAttribute('href'), '/lessons/fee-boost/');
+      assert.deepEqual(await audit(page), [], 'Payment details ' + width);
+      await show.press('Enter');
+      const focused = page.locator('.pan-inspector .block-tx-item.is-open:has(.block-tx-row:focus)');
+      assert.equal(await focused.locator('.block-tx-id code').textContent(), id);
+      assert.ok(await focused.locator('.block-tx-row').evaluate(row => {
+        const box = row.getBoundingClientRect();
+        return box.top >= 0 && box.bottom + 50 <= innerHeight;
+      }), 'The expanded payment starts in view');
+      await page.keyboard.press('Escape');
+      await page.locator('.pan-inspector').waitFor({ state: 'hidden' });
+      assert.equal(await marker.evaluate(el => el === document.activeElement), true);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.getByRole('button', { name: 'Stop following this payment' }).press('Enter');
+      assert.equal(await marker.count(), 0);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+  console.log('Payment journey: proposal, wait, confirmation, identity, keyboard return and exact block row passed');
+}

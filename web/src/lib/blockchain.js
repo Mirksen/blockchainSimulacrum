@@ -5,6 +5,7 @@
  */
 
 import { meanSeconds, MIN_CHALLENGE, nextTarget, validBits } from './miningTarget';
+import { BLOCK_SPACE, DEFAULT_FEE_RATE, selectPayments } from './blockTemplate';
 import { keyPairOf } from './secp256k1';
 import { deriveWallet } from './wallet';
 import genesis from '../../../shared/genesis.json';
@@ -20,6 +21,7 @@ import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheck
 import { walletKey } from './walletColors';
 
 export { Transaction };
+export { BLOCK_SPACE, BLOCK_RESERVED_BYTES, MAX_BLOCK_BYTES, FEE_RATES, DEFAULT_FEE_RATE } from './blockTemplate';
 
 // Participant class - wallet owners with cryptographic key pairs
 export class Participant {
@@ -144,16 +146,6 @@ export const MIN_SHARE = 5;
 export const MAX_SHARE = 90;
 const clampHashpower = value => Math.max(1, Math.min(MAX_HASHPOWER, Math.round(Number(value) || 5)));
 export const DEFAULT_FEE = 0.00000001;
-// Block space, scaled down from Bitcoin's so that a few transfers already compete for it:
-// a block is at most MAX_BLOCK_BYTES, of which BLOCK_RESERVED_BYTES stay free for the
-// 80-byte header, the transaction count and the coinbase (Bitcoin Core reserves room the
-// same way). Payments share the rest.
-export const MAX_BLOCK_BYTES = 1600;
-export const BLOCK_RESERVED_BYTES = 300;
-export const BLOCK_SPACE = MAX_BLOCK_BYTES - BLOCK_RESERVED_BYTES;
-// Fee rates a sender can choose, in satoshis per byte.
-export const FEE_RATES = Object.freeze([1, 5, 20]);
-export const DEFAULT_FEE_RATE = 5;
 // Bytes of a legacy transaction with P2PKH inputs and outputs: version, counts and locktime,
 // each input with a signature of at most 72 bytes and a compressed key, each output. A memo
 // adds an OP_RETURN output. Used to price a transfer at a fee rate before it is signed.
@@ -507,54 +499,12 @@ export class Blockchain {
   blockTemplate(space = BLOCK_SPACE) {
     const ledger = this.ledger();
     const position = new Map(this.memPool.map((tx, index) => [tx.createHash(), index]));
-    const entries = this.memPool.map((tx, index) => {
+    const payments = this.memPool.map((tx, index) => {
       const { valid, fee } = ledger.memPool[index];
       const parents = [...new Set(tx.inputs.map(input => position.get(input.txid)).filter(parent => parent !== undefined))];
-      const size = tx.size;
-      return { index, size, fee: valid ? fee : null, rate: valid ? fee / size : null, valid, parents };
+      return { size: tx.size, fee, valid, parents };
     });
-    const included = [];
-    const taken = new Set();
-    let bytes = 0;
-    // The entry and every pending ancestor not yet in the block, in mempool order; the
-    // mempool only accepts a transaction after the ones it spends from, so parents come first.
-    const packageOf = entry => {
-      const members = new Set([entry.index]);
-      let size = entry.size;
-      // Set iteration visits newly added parents once. Every serialized transaction
-      // adds bytes, so an oversized package cannot fit by visiting more ancestors.
-      for (const index of members) {
-        if (bytes + size > space) return null;
-        for (const parent of entries[index].parents) {
-          if (taken.has(parent) || members.has(parent)) continue;
-          size += entries[parent].size;
-          if (bytes + size > space) return null;
-          members.add(parent);
-        }
-      }
-      return { members: [...members].sort((a, b) => a - b).map(index => entries[index]), size };
-    };
-    for (;;) {
-      let best = null;
-      for (const entry of entries) {
-        if (!entry.valid || taken.has(entry.index)) continue;
-        const candidate = packageOf(entry);
-        if (!candidate) continue;
-        const { members, size } = candidate;
-        const rate = members.reduce((sum, member) => sum + member.fee, 0) / size;
-        if (!best || rate > best.rate) best = { members, size, rate };
-      }
-      if (!best) break;
-      best.members.forEach(member => { taken.add(member.index); included.push(member.index); });
-      bytes += best.size;
-    }
-    const waiting = entries.filter(entry => entry.valid && !taken.has(entry.index))
-      .sort((a, b) => b.rate - a.rate || a.index - b.index).map(entry => entry.index)
-      .concat(entries.filter(entry => !entry.valid).map(entry => entry.index));
-    const reasons = Object.fromEntries(waiting.map(index => [index, !entries[index].valid ? 'invalid'
-      : entries[index].parents.every(parent => taken.has(parent)) ? 'full' : 'parent']));
-    const fees = included.reduce((sum, index) => sum + entries[index].fee, 0);
-    return { included, waiting, reasons, entries, bytes, space, fees };
+    return selectPayments(payments, space);
   }
 
   // Mempool policy: the transaction must spend existing unspent coins with valid scripts and

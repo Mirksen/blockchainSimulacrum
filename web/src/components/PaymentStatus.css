@@ -1,0 +1,25 @@
+.payment-status {
+  display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4);
+  border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--bg-2);
+  font-size: 14px; line-height: 1.45; overflow-wrap: anywhere;
+}
+.payment-status p { color: var(--text-2); margin: var(--s-1) 0 0; }
+.payment-prediction, .payment-choices, .payment-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.payment-prediction span { font-size: var(--type-meta); color: var(--text-2); }
+.payment-verdict { font-size: var(--type-meta); }
+.payment-group summary { color: var(--coach); font-size: 13px; cursor: pointer; }
+.payment-group ol { margin: var(--s-1) 0; padding-inline-start: var(--s-5); }
+.payment-group code { color: var(--text-2); font: 12px var(--mono); }
+.payment-group summary:focus-visible, .payment-verdict:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.payment-prediction .card-kit-btn[aria-pressed=true] {
+  border-color: var(--blue); background: var(--blue-bg); color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.payment-links .card-kit-link { display: inline-flex; align-items: center; min-height: 30px; font-size: 13px; }
+@media (max-width: 480px) {
+  .payment-choices { flex-basis: 100%; }
+  .payment-choices .card-kit-btn { flex: 1 1 auto; padding-inline: var(--s-2); }
+}
+@media (pointer: coarse) {
+  .payment-status :is(.card-kit-btn, .card-kit-link) { min-height: 44px; }
+}

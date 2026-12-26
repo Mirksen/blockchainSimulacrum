@@ -119,6 +119,7 @@
   "Open the payment recorded in this block to see the recipient, amount and transaction ID.": "Öffne die Zahlung in diesem Block, um Empfänger, Betrag und Transaktions-ID zu sehen.",
   "Pending payment": "Wartende Zahlung",
   "Click for its details: which coins it spends, the change back to the sender and the fee.": "Klicke, um zu sehen, welche Coins die Zahlung ausgibt, wie viel Wechselgeld der Absender bekommt und wie hoch die Gebühr ist.",
+  "Select this payment to follow it. See which coins it spends, what it pays in fees and whether the next block includes it.": "Wähle die Zahlung aus, um sie zu verfolgen. Du siehst, welche Münzen sie verwendet, wie hoch ihre Gebühr ist und ob sie in den nächsten Block kommt.",
   "Coinbase → winner": "Coinbase → Gewinner",
   "When the next block is found, its coinbase pays the winning miner the new block reward plus fees from included payments.": "Sobald der nächste Block gefunden ist, zahlt die Coinbase dem Gewinner die Blockbelohnung und die Gebühren der enthaltenen Zahlungen aus.",
   "Everyone in the simulation. A wallet holds a private key that signs payments. Its balance is the sum of its unspent coins in mined blocks; waiting payments do not count yet. Miners are wallets too.": "Hier siehst du alle, die mitmachen. Jede Wallet enthält einen privaten Schlüssel zum Signieren von Zahlungen. Ihr Guthaben ist die Summe ihrer Coins aus gefundenen Blöcken. Wartende Zahlungen zählen noch nicht. Auch Miner sind Wallets.",

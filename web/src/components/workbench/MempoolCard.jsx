@@ -1,5 +1,5 @@
 import { TxPath } from './TxPath';
-import { useId, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { DEFAULT_FEE_RATE, FEE_RATES, validPaymentAmount } from '../../lib/blockchain';
 import { MAX_MEMO_BYTES } from '../../lib/tx/script';
@@ -10,6 +10,8 @@ import { formatAmount } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './MempoolCard.css';
+
+const FollowedPayment = lazy(() => import('./FollowedPayment'));
 
 // Mempool card (web/DESIGN.md, "Card grid" and "Interaction patterns"). "New
 // transaction" sits in the header
@@ -229,7 +231,7 @@ function BlockSpace({ space, nextIndex }) {
   );
 }
 
-export function MempoolCard({ settled, replay, paused, onExplain,
+export function MempoolCard({ settled, replay, paused, onExplain, followed,
   people, traced,
   transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
@@ -240,6 +242,8 @@ export function MempoolCard({ settled, replay, paused, onExplain,
   const closeForm = () => { setOpen(false); trigger.current?.focus(); };
   const wallets = participants.map(p => typeof p === 'string' ? { id: p, name: p } : { id: p.publicKey ?? p.name, name: p.name });
   const pending = transactions.length;
+  const suggestFollowing = pending > 0 && onOpenTransaction && !settled && !paused && !open &&
+    !firstPaymentReady && coach?.target !== 'workbench.new-transaction';
   const beforeReward = nextIndex === 1 && pending === 0;
   const selecting = mining;
   const included = space?.included ?? transactions.filter(tx => !tx.waits).length;
@@ -272,6 +276,9 @@ export function MempoolCard({ settled, replay, paused, onExplain,
           <RepeatToggle name={t('Auto-transact')} pressed={autoTransact} onToggle={onAutoTransact} hint={hint('mempool.auto', autoTransact)} />
         </div>
       </div>
+      {followed ? <Suspense fallback={null}><FollowedPayment {...followed}
+        onStop={() => { followed.onStop(); trigger.current?.focus(); }} /></Suspense>
+        : suggestFollowing && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>}
       {firstPaymentReady && <p id={demoRecapId} className="mempool-card-demo-recap">
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
       </p>}
@@ -294,7 +301,11 @@ export function MempoolCard({ settled, replay, paused, onExplain,
           <li data-linked={traced === tx.to || undefined} data-txid={tx.id} key={tx.id ?? i} className={`mempool-card-tx${tx.reference === 'Demo distribution' ? ' is-demo' : ''}${selecting && !tx.waits ? ' is-mining' : ''}${tx.waits ? ' is-waiting' : ''}`}>
             <span className="mempool-card-what">
               {onOpenTransaction && tx.tx
-                ? <button type="button" className="mempool-card-open" aria-label={t('Details of {p0} to {p1}, {p2}', { p0: tx.from, p1: tx.to, p2: formatAmount(tx.amount) })} {...hint('mempool.tx')} onClick={() => onOpenTransaction(tx.tx)}><b><TxPath tx={tx} people={people} /></b></button>
+                ? <button type="button" className="mempool-card-open" aria-current={tx.id && tx.id === followed?.payment.txid ? 'true' : undefined}
+                    aria-label={t('Details of {p0} to {p1}, {p2}', { p0: tx.from, p1: tx.to, p2: formatAmount(tx.amount) })}
+                    {...hint(settled ? 'mempool.receipt' : 'mempool.tx')} onClick={() => onOpenTransaction(tx.tx)}>
+                    <b><TxPath tx={tx} people={people} /></b>
+                  </button>
                 : <b><TxPath tx={tx} people={people} /></b>}
               {tx.reference ? <small title={tx.reference} className="tx-reference">{tx.reference}</small> : null}
               {spendSummary(tx) && <small className="mempool-card-spend" title={spendSummary(tx)}>

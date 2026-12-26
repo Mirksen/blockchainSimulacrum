@@ -1,5 +1,5 @@
 import { TxPath } from './TxPath';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n.js';
 import { formatAmount, localDecimal } from './blockView';
 import './cardKit.css';
@@ -62,8 +62,25 @@ function Flow({ tx }) {
   );
 }
 
-export function BlockTransactions({ issue, headingRef, people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [] }) {
+export function BlockTransactions({ issue, headingRef, people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [],
+  focusPayment, onFocused }) {
   const [openId, setOpenId] = useState(null);
+  const target = useRef(null);
+  const requested = focusPayment ? transactions.findIndex(tx => tx.txid === focusPayment.txid) : -1;
+  // The dialog and this list can finish loading separately. Only the mounted
+  // row can take focus. Consume the request once, so a new block never steals it.
+  useEffect(() => {
+    if (!focusPayment) return;
+    const frame = requestAnimationFrame(() => {
+      if (target.current) {
+        setOpenId(requested);
+        target.current.focus({ preventScroll: true });
+        target.current.closest('li').scrollIntoView?.({ block: 'center', behavior: 'instant' });
+      }
+      onFocused(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusPayment, requested, onFocused]);
   const title = t('Transactions');
   return (
     <section className="block-tx" aria-label={title}>
@@ -73,11 +90,11 @@ export function BlockTransactions({ issue, headingRef, people, onInspect, transa
       </div>
       <ul className="block-tx-list" aria-label={title}>
         {transactions.map((tx, i) => {
-          const open = openId === i;
+          const open = (requested < 0 ? openId : requested) === i;
           const edited = editedTx.includes(i);
           return (
             <li key={i} className={`block-tx-item${open ? ' is-open' : ''}${edited ? ' is-edited' : ''}`}>
-              <button type="button" className="block-tx-row" aria-expanded={open} {...hint('block.tx-row', Boolean(tx.coinbase))} onClick={e => {
+              <button type="button" ref={requested === i ? target : null} className="block-tx-row" aria-expanded={open} {...hint('block.tx-row', Boolean(tx.coinbase))} onClick={e => {
                 if (!open && !edited) onInspect?.(tx, e.currentTarget);
                 setOpenId(open ? null : i);
               }}>

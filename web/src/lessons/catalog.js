@@ -1,7 +1,7 @@
 import { topics } from './models.js';
 
 export const languages = ['en', 'de'];
-export const pages = ['', ...topics, 'challenge', 'classroom'];
+export const pages = ['', ...topics, 'fee-boost', 'challenge', 'classroom'];
 export const url = (lang, page = '') => `${lang === 'de' ? '/de' : ''}/lessons/${page ? `${page}/` : ''}`;
 export const other = lang => lang === 'de' ? 'en' : 'de';
 
@@ -45,6 +45,13 @@ export const catalog = {
       why: 'The subsidy falls from 8 to 4. Fees stay at 2, so the total falls from 10 to 6. Bitcoin does this every 210,000 blocks, about every four years. The rule sets how many new coins appear, not their price. A price rise is not guaranteed.',
       transfer: 'Set fees to zero. When does the total reward also halve?'
     },
+    'fee-boost': {
+      title: 'Can a second payment get X into the block?',
+      intro: 'X sends coins to Alice at 1 satoshi per byte (sat/B). Six other payments bid 5 sat/B, so X has to wait. Alice can already send some of those coins to Bob in a new payment, Y.',
+      question: 'Which bid for Y gets both payments into the next block?',
+      hintLabel: 'Selection hint', hint: 'If Y spends coins from X, the miner compares their combined fee per byte with the other bids.',
+      options: ['5 sat/B', '20 sat/B']
+    },
     challenge: { title: 'Four predictions', intro: 'Everyone gets the same four situations. Pick one answer each. Compare your reasoning after the last choice. No timer or account.' },
     classroom: { title: 'Classroom', intro: 'A 20-minute lesson in pairs. Share the challenge link, not this page. Collect four letters per pair and compare the predictions here without names.' }
   },
@@ -84,6 +91,13 @@ export const catalog = {
       options: ['6 Münzen', '5 Münzen'],
       why: 'Statt 8 neuer Münzen gibt es nur noch 4. Mit 2 Münzen Gebühren sinkt der Ertrag von 10 auf 6. Bei Bitcoin passiert das alle 210.000 Blöcke, etwa alle vier Jahre. Die Regel bestimmt nur die Menge neuer Münzen, nicht ihren Preis. Ein Preisanstieg ist nicht garantiert.',
       transfer: 'Setze die Gebühren auf null. Wann halbiert sich auch der gesamte Ertrag?'
+    },
+    'fee-boost': {
+      title: 'Schafft es X mit einer zweiten Zahlung in den Block?',
+      intro: 'Alice erwartet eine Zahlung X mit einer Gebühr von 1 Satoshi pro Byte (sat/B). Sechs andere Zahlungen bieten 5 sat/B. X muss warten. Alice kann schon einen Teil der erwarteten Münzen an Bob weitergeben. Diese zweite Zahlung heißt Y.',
+      question: 'Mit welchem Gebot für Y kommen beide Zahlungen in den nächsten Block?',
+      hintLabel: 'Tipp zur Auswahl', hint: 'Wenn Y Münzen aus X ausgibt, vergleicht der Miner die gemeinsame Gebühr pro Byte mit den anderen Geboten.',
+      options: ['5 sat/B', '20 sat/B']
     },
     challenge: { title: 'Vier Vorhersagen', intro: 'Alle bekommen dieselben vier Situationen. Wähle jeweils eine Antwort. Vergleicht eure Begründungen nach der letzten Wahl. Ohne Zeitlimit und Konto.' },
     classroom: { title: 'Unterricht', intro: 'Eine Einheit für Zweiergruppen in 20 Minuten. Teile den Link zur Challenge, nicht diese Seite. Sammle pro Gruppe vier Buchstaben und vergleiche hier die Vorhersagen ohne Namen.' }

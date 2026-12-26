@@ -136,7 +136,7 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   // A manual lowering waits here until the learner confirms the new chain.
   const [lowerTo, setLowerTo] = useState(null);
-  const [pendingTx, setPendingTx] = useState(null);
+  const [openPayment, setOpenPayment] = useState(null);
   const [blockTx, setBlockTx] = useState(null);
   const [walletDetails, setWalletDetails] = useState(null);
   // The miner (by public key, so a rename keeps it) whose drawer is open beside the
@@ -195,6 +195,15 @@ function App() {
   const firstFailure = blockStatus.findIndex(check => check.status !== 'valid');
   const validHeight = firstFailure < 0 ? blocks.length - 1 : firstFailure - 1;
   const showFailure = useRef(null);
+  const showPayment = useRef(null);
+  const followed = snapshot.followedPayment;
+  const watching = openPayment !== null && followed?.txid === openPayment && !followed.missing;
+  const closePayment = (index, txid) => {
+    setOpenPayment(null);
+    // Let the native dialog restore its opener first. A mined row may have
+    // disappeared, in which case the persistent marker is its replacement.
+    requestAnimationFrame(() => showPayment.current?.(index, txid));
+  };
   const active = missions.activeStep(progress);
   const activeMission = active?.mission;
   const firstPayment = activeMission?.id === 'send-first-coin';
@@ -208,7 +217,7 @@ function App() {
   // The arrival tour opens by itself once, for a guided learner on the workbench with the
   // missions open and no dialog in the way; the menu starts it any time. It belongs to the
   // workbench: leaving the view ends it. Each run has its own number, so the menu restarts it.
-  const dialogOpen = showSettings || lowerTo !== null || Boolean(pendingTx) || Boolean(blockTx) || Boolean(walletDetails);
+  const dialogOpen = showSettings || lowerTo !== null || watching || Boolean(blockTx) || Boolean(walletDetails);
   if (tourView !== view) {
     setTourView(view);
     if (tourRun && view !== 'workbench') { setTourRun(0); setTourSeen(true); }
@@ -224,7 +233,7 @@ function App() {
       // A history entry represents a page, never the transient window above it.
       setShowSettings(false);
       setWalletDetails(null);
-      setPendingTx(null);
+      setOpenPayment(null);
       setBlockTx(null);
       setMinerKey(null);
       setLowerTo(null);
@@ -283,7 +292,7 @@ function App() {
         setWinner({ name: event.winner, id: event.block.hash });
         playMiningSuccessSound(soundEnabled.current);
       }
-      if (event.type === 'reset') setWinner(null);
+      if (event.type === 'reset') { setWinner(null); setOpenPayment(null); }
       // A manual lowering waits for the learner to confirm the new chain (ADR 0004).
       if (event.type === 'difficulty-needs-reset') setLowerTo(event);
       if (!railCollapsed || event.type === 'reset' || event.type === 'edit-undone') {
@@ -401,8 +410,10 @@ function App() {
       setChainExperiment('merkle');
       navigate('chain-lab');
     } else if (target.kind === 'transaction') {
-      if (target.blockIndex === null) setPendingTx(target.tx);
-      else setBlockTx({ transaction: target.view, blockIndex: target.blockIndex });
+      if (target.txid || target.blockIndex === null) {
+        const id = target.txid ?? target.tx.createHash();
+        if (actions.followPayment(id).ok) setOpenPayment(id);
+      } else setBlockTx({ transaction: target.view, blockIndex: target.blockIndex });
     } else if (target.kind === 'wallet') setWalletDetails(target.name);
     else if (target.kind === 'miner') openMiner(target.name);
   };
@@ -426,6 +437,7 @@ function App() {
   // or opening another miner ends it.
   const atDesk = view === 'workbench';
   const explainFailure = atDesk && firstFailure >= 0 ? () => {
+    setOpenPayment(null);
     setBlockTx(null);
     setWalletDetails(null);
     requestAnimationFrame(() => showFailure.current?.());
@@ -461,7 +473,7 @@ function App() {
           <h1 className="card-kit-sr">{[VIEW_LABELS[view], profile ?? pageName].filter(Boolean).join(' · ')}</h1>
           <div className="wb-mbar"><MissionRail progress={progress} saved={saved} report={report} guide={guide} tone={tone} variant="bar" touring={touring}
             collapsed={railCollapsed} onToggle={hideRail} onShowMe={showMe} /></div>
-          {atDesk && <Panorama showFailure={showFailure} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
+          {atDesk && <Panorama showFailure={showFailure} showPayment={showPayment} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
               welcome={showWelcome} onWelcomeClose={hide => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
@@ -514,8 +526,9 @@ function App() {
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} /></Suspense>}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
-        {pendingTx && memPool.includes(pendingTx) && <TransactionDetailsModal height={blocks.length - 1} transaction={describeTx(pendingTx)} blockIndex={null}
-          onClose={() => setPendingTx(null)} coinName={coinName} />}
+        {watching && <TransactionDetailsModal height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
+          followed={followed} chainValid={followed.valid} onPredict={actions.predictPayment} onShowBlock={closePayment}
+          onClose={() => closePayment()} onExplain={explainFailure} coinName={coinName} />}
         {blockTx && <TransactionDetailsModal expanded={atDesk} height={validHeight} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={blockTx.blockIndex <= validHeight} onExplain={explainFailure}
           onClose={() => setBlockTx(null)} coinName={coinName} />}
       </Suspense>
