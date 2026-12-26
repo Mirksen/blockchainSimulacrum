@@ -98,6 +98,9 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
       assert.ok(await title.evaluate(element => element.scrollWidth <= element.clientWidth), `${at}: the chain keeps its full name`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scrolling`);
       if (output) await page.screenshot({ path: join(output, `viewport-phone-landscape-${width}-${locale}.png`) });
+      const tops = await page.evaluate(() => ['.wb-band', '.wb-next', '.wb-mempool', '.wb-wallets']
+        .map(selector => Math.round(document.querySelector(selector).getBoundingClientRect().top)));
+      assert.ok(Math.abs(tops[0] - tops[1]) < 4 && Math.abs(tops[2] - tops[3]) < 4 && tops[2] > tops[1], `${at}: chain beside race, Mempool beside Wallets: ${tops}`);
       await page.locator('.top-bar-more').click();
       assert.equal(await page.locator('.top-bar-menu-nav a:visible').count(), 5, `${at}: the menu has the five views`);
       await page.keyboard.press('Escape');

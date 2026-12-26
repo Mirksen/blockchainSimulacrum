@@ -26,7 +26,8 @@
     & > .wb-grid { display: contents; }
     & > .wb-grid > .wb-next { grid-column: 2; grid-row: auto; }
     & > .wb-grid > .wb-mempool { grid-column: 1; grid-row: auto; }
-    & > .wb-grid > .wb-wallets { grid-column: 2; grid-row: auto; }
+    /* Wallets come before Mempool in the page; placed after it they share its row. */
+    & > .wb-grid > .wb-wallets { grid-column: 2; grid-row: auto; order: 3; }
     & .wb-grid .next-block { --type-title: 16px; padding-inline: 12px; }
     & .next-block-head { gap: 4px; padding-block: 5px !important; min-height: 44px !important; }
     & .next-block-head :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: 13px; letter-spacing: -.02em; }
