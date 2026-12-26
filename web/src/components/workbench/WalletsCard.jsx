@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useCreation } from './creationMotion';
 import { locale, t } from '../../i18n.js';
 import { CreateNameForm } from './CreateNameForm';
 import './cardKit.css';
@@ -27,8 +28,8 @@ function minerRole(blocks = 0) {
 }
 
 export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], coinName = 'powfyicoin', onOpenWallet, onCreateWallet }) {
-  const [creating, setCreating] = useState(false);
   const trigger = useRef(null);
+  const [creating, setCreating, close] = useCreation(trigger);
   return (
     <section className="card-kit wallets-card" aria-label={t('Wallets')}>
       <div className="card-kit-head">
@@ -66,7 +67,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
       {creating && <div className="wallets-card-create">
         <CreateNameForm noun="wallet" label={t('Wallet name')} placeholder={t('Wallet name, e.g. Dana')}
           hint={t('Starts with no coins. Use 2–16 letters or digits.')}
-          onCreate={onCreateWallet} onCancel={() => { setCreating(false); trigger.current?.focus(); }} />
+          onCreate={onCreateWallet} onClose={close} />
       </div>}
     </section>
   );

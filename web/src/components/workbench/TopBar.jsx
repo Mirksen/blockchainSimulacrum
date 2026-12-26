@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { locale, t } from '../../i18n.js';
 import { AnalyticsControl } from '../AnalyticsControl';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
+import { canMove } from './motion';
 import './TopBar.css';
 
 // Top bar of the rebuilt shell (web/DESIGN.md, "Information architecture"):
@@ -85,6 +86,19 @@ export function TopBar({
     setOpen(false);
     if (returnFocus) buttonRef.current?.focus();
   };
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!open || !canMove(menu)) return;
+    const trigger = buttonRef.current.getBoundingClientRect();
+    const x = trigger.left + trigger.width / 2 - menu.getBoundingClientRect().left;
+    menu.style.transformOrigin = `${x}px top`;
+    const animation = menu.animate([
+      { transform: 'translateY(-5px) scale(.972)', opacity: 0, clipPath: 'inset(0 0 38% 0 round 20px)' },
+      { transform: 'none', opacity: 1, clipPath: 'inset(0 0 0% 0 round 20px)' }
+    ], { duration: 165, easing: 'ease-out' });
+    return () => animation.cancel();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;

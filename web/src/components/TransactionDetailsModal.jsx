@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+import { enterReceipt } from './workbench/receiptMotion';
 import ValueFlow from './ValueFlow';
 import { PaymentStatus } from './PaymentStatus';
 import { Modal } from './Modal';
@@ -65,7 +67,9 @@ function ScriptRow({ label, kind, asm }) {
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
 export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin',
-    followed, onShowBlock, onPredict }) {
+    followed, onShowBlock, onPredict, origin }) {
+    const value = useRef(null);
+    useLayoutEffect(() => enterReceipt(value.current, origin), [origin]);
     if (!transaction) return null;
     const { coinbase, inputs, outputs, fee, signed } = transaction;
     const from = transaction.from === 'Unknown' && !inputs[0]?.owner ? t('Unknown') : transaction.from;
@@ -97,7 +101,7 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                         {t('Confirmations stop before #{n}. Why?', { n: height + 1 })}
                     </button>}
                     <div className="details-modal-amount">
-                        <div className="details-modal-amount-value">{coins(transaction.amount)}</div>
+                        <div ref={value} className="details-modal-amount-value">{coins(transaction.amount)}</div>
                         <div className="details-modal-amount-label">
                             {coinbase
                                 ? t('{coinName} to {to}', { coinName, to })

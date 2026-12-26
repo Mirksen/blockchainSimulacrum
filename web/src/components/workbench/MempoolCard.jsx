@@ -1,7 +1,7 @@
 import { TxPath } from './TxPath';
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canMove } from './motion';
-import { paymentMotion } from './paymentMotion';
+import { canMove, visibleBox } from './motion';
+import { paymentMotion, prepareStop, previewRate } from './paymentMotion';
 import { locale, t } from '../../i18n.js';
 import { DEFAULT_FEE_RATE, FEE_RATES, validPaymentAmount } from '../../lib/blockchain';
 import { MAX_MEMO_BYTES } from '../../lib/tx/script';
@@ -28,7 +28,7 @@ const FollowedPayment = lazy(() => import('./FollowedPayment'));
 // remining:      the index of the historical block being re-mined, or null
 // onCreateTransaction(from, to, amount, reference, feeRate) returns { ok, tx?, error? }
 // onPreviewTransaction(from, amount, feeRate, reference) returns the planned coins, change, size and fee, or null
-// onOpenTransaction(tx) opens the details of a pending transaction
+// onOpenTransaction(tx, origin) opens the details of a pending transaction
 
 const coinCount = count => count === 1 ? t('1 coin') : t('{count} coins', { count });
 const formatBytes = bytes => `${bytes.toLocaleString(locale())} B`;
@@ -52,13 +52,22 @@ function waitLabel(reason) {
 
 // What the form will spend, before anything is signed.
 function SpendPreview({ plan, to }) {
+  const previous = useRef(null);
+  const fee = useRef(null);
+  const change = useRef(null);
+  useLayoutEffect(() => {
+    previewRate(previous.current, plan, fee.current, change.current);
+    previous.current = plan;
+  }, [plan]);
   if (!plan) return null;
   const total = plan.coins.reduce((sum, coin) => sum + coin.value, 0);
   return (
     <p className="card-kit-t3 mempool-card-preview" role="status">
       {t('Spends {coins} ({total}) · {amount} to {recipient} · {change} change · {fee} fee', {
         coins: coinCount(plan.coins.length), total: amountText(total / 1e8), amount: amountText(plan.amount / 1e8),
-        recipient: to, change: amountText(plan.change / 1e8), fee: amountText(plan.fee / 1e8)
+        recipient: to,
+        change: <span ref={change}>{amountText(plan.change / 1e8)}</span>,
+        fee: <span ref={fee}>{amountText(plan.fee / 1e8)}</span>
       })}
       {plan.size ? t(' (about {size} at {rate})', { size: formatBytes(plan.size), rate: formatRate(plan.feeRate) }) : ''}
     </p>
@@ -241,6 +250,13 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   const [{ open, key, leaving }, setForm] = useState({ open: false, key: 0 });
   const trigger = useRef(null);
   const arrivalRow = useRef(null);
+  const stop = useRef(null);
+  const tracking = followed?.payment.txid;
+  useLayoutEffect(() => {
+    const play = stop.current;
+    stop.current = null;
+    if (!tracking) return play?.();
+  }, [tracking]);
   const demoRecapId = useId();
   const closeForm = (tx, plan) => {
     // Only a successful manual submission has an arrival. Keep its now inert
@@ -290,7 +306,11 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
         </div>
       </div>
       {followed ? <Suspense fallback={null}><FollowedPayment {...followed}
-        onStop={() => { followed.onStop(); trigger.current?.focus(); }} /></Suspense>
+        onStop={() => {
+          stop.current = prepareStop(trigger.current.closest('.mempool-card'));
+          followed.onStop();
+          trigger.current.focus({ preventScroll: !!stop.current });
+        }} /></Suspense>
         : suggestFollowing && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>}
       {firstPaymentReady && <p id={demoRecapId} className="mempool-card-demo-recap">
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
@@ -317,7 +337,10 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
               {onOpenTransaction && tx.tx
                 ? <button type="button" className="mempool-card-open" aria-current={tx.id && tx.id === followed?.payment.txid ? 'true' : undefined}
                     aria-label={t('Details of {p0} to {p1}, {p2}', { p0: tx.from, p1: tx.to, p2: formatAmount(tx.amount) })}
-                    {...hint(settled ? 'mempool.receipt' : 'mempool.tx')} onClick={() => onOpenTransaction(tx.tx)}>
+                    {...hint(settled ? 'mempool.receipt' : 'mempool.tx')} onClick={event => {
+                      const node = event.currentTarget.closest('li').querySelector('.mempool-card-amt');
+                      onOpenTransaction(tx.tx, { node, box: visibleBox(node) });
+                    }}>
                     <b><TxPath tx={tx} people={people} /></b>
                   </button>
                 : <b><TxPath tx={tx} people={people} /></b>}

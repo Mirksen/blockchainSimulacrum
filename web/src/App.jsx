@@ -197,7 +197,7 @@ function App() {
   const showFailure = useRef(null);
   const showPayment = useRef(null);
   const followed = snapshot.followedPayment;
-  const watching = openPayment !== null && followed?.txid === openPayment && !followed.missing;
+  const watching = openPayment !== null && followed?.txid === openPayment.id && !followed.missing;
   const closePayment = (index, txid) => {
     setOpenPayment(null);
     // Let the native dialog restore its opener first. A mined row may have
@@ -412,7 +412,7 @@ function App() {
     } else if (target.kind === 'transaction') {
       if (target.txid || target.blockIndex === null) {
         const id = target.txid ?? target.tx.createHash();
-        if (actions.followPayment(id).ok) setOpenPayment(id);
+        if (actions.followPayment(id).ok) setOpenPayment({ id, origin: target.origin });
       } else setBlockTx({ transaction: target.view, blockIndex: target.blockIndex });
     } else if (target.kind === 'wallet') setWalletDetails(target.name);
     else if (target.kind === 'miner') openMiner(target.name);
@@ -526,7 +526,7 @@ function App() {
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} /></Suspense>}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
-        {watching && <TransactionDetailsModal height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
+        {watching && <TransactionDetailsModal origin={openPayment.origin} height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
           followed={followed} chainValid={followed.valid} onPredict={actions.predictPayment} onShowBlock={closePayment}
           onClose={() => closePayment()} onExplain={explainFailure} coinName={coinName} />}
         {blockTx && <TransactionDetailsModal expanded={atDesk} height={validHeight} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={blockTx.blockIndex <= validHeight} onExplain={explainFailure}

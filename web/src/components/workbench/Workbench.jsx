@@ -477,7 +477,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
         <Pool paused={!!repair} onExplain={repair ? () => checks.open(repair.next) : null} {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} showSpace={!panorama || detailsOpen} nextIndex={nextIndex} mining={minesNew} remining={remining}
           participants={participants.map(({ publicKey, name }) => ({ publicKey, name }))}
           coinName={coinName} reward={nextReward} onCreateTransaction={actions.createTransaction}
-          onPreviewTransaction={previewTransaction} onOpenTransaction={tx => onOpen?.({ kind: 'transaction', tx, blockIndex: null })}
+          onPreviewTransaction={previewTransaction} onOpenTransaction={(tx, origin) => onOpen?.({ kind: 'transaction', tx, origin, blockIndex: null })}
           followed={followedPayment && { payment: followedPayment, openRef: paymentMarker,
             onOpen: openFollowed,
             onStop: () => actions.followPayment(null) }}
@@ -496,4 +496,3 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     </>
   );
 }
-

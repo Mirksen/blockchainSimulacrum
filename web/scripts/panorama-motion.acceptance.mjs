@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyArrivals, verifyGenesis, verifyRate } from './panorama-arrivals.acceptance.mjs';
 import { savedLongChain } from './long-chain.acceptance.mjs';
 import { isolateNetwork } from './workbench.helpers.mjs';
 
@@ -43,6 +44,7 @@ async function verifyPayment(page, reduced) {
     await form.locator('select').nth(0).selectOption({ label: owner });
     await form.locator('select').nth(1).selectOption({ label: recipient });
     await form.locator('input').first().fill('0.1');
+    if (recipient === 'Alice') await verifyRate(page, form, reduced);
     await form.locator('select').nth(2).selectOption(rate);
     await page.evaluate(() => { window.arrivals = []; });
     await submit.press('Enter');
@@ -62,6 +64,7 @@ export async function verifyPanoramaMotion(browser, base) {
       await isolateNetwork(page);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
+      await verifyGenesis(page, base, reduced);
       await page.addInitScript(chain => {
         localStorage.setItem('proofofwork-chain', chain);
         localStorage.setItem('proofofwork-start', 'play');
@@ -79,6 +82,11 @@ export async function verifyPanoramaMotion(browser, base) {
             window.arrivals.push(this.querySelector('.tx-to .tx-name').textContent);
           }
           if (this.matches('.miner-drawer, .details-modal-av') && frames[0]?.transform) window.effects.push(this.classList[0]);
+          if (window.motion && this.matches(window.motion.selector)) {
+            animation.pause();
+            animation.currentTime = 0;
+            window.motion.effects.push(animation);
+          }
           return animation;
         };
       }, seed);
@@ -135,6 +143,7 @@ export async function verifyPanoramaMotion(browser, base) {
       await page.locator('.participant-details-modal').waitFor({ state: 'detached' });
       assert.deepEqual(await page.evaluate(() => window.effects), reduced ? [] : ['miner-drawer', 'details-modal-av']);
       await verifyPayment(page, reduced);
+      await verifyArrivals(page, width, reduced);
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   }

@@ -1,4 +1,4 @@
-import { canMove } from './motion';
+import { canMove, highlightRow, inertCopy } from './motion';
 
 const exits = new WeakMap();
 
@@ -15,19 +15,11 @@ export function drawerMotion(panel, overlay) {
     const before = elements.map(node => node.getBoundingClientRect());
     const { transform, opacity } = getComputedStyle(panel);
     const scroll = panel.querySelector('.miner-drawer-body').scrollTop;
-    const image = panel.cloneNode(true);
+    const image = inertCopy(panel);
     // React also runs cleanup on a breakpoint change or a development remount.
     queueMicrotask(() => {
       if (panel.isConnected || !shell.isConnected || !shell.matches('.is-panorama:not(.has-miner-drawer)')) return;
-      image.inert = true;
-      image.setAttribute('aria-hidden', 'true');
-      for (const node of image.querySelectorAll('[id], [name], [for]')) {
-        node.removeAttribute('id');
-        node.removeAttribute('name');
-        node.removeAttribute('for');
-      }
       image.style.animation = 'none';
-      image.style.pointerEvents = 'none';
       shell.append(image);
       image.querySelector('.miner-drawer-body').scrollTop = scroll;
       const duration = overlay ? 235 : 302;
@@ -72,5 +64,35 @@ export function drawerMotion(panel, overlay) {
       window.addEventListener('resize', clear);
       exit.onfinish = exit.oncancel = clear;
     });
+  };
+}
+
+// MinerContents is keyed by public key. Keep the same drawer, including its
+// close button location, while the two identities cross at the header.
+export function changeMiner(panel, old) {
+  if (!canMove(panel)) return;
+  const head = panel.querySelector('.miner-drawer-head');
+  const body = panel.querySelector('.miner-drawer-body');
+  const image = inertCopy(old.head);
+  image.style.cssText += ';position:absolute;inset:0 0 auto;overflow:hidden;background:var(--panel)';
+  image.style.setProperty('--miner-color', old.color);
+  const input = image.querySelector('input');
+  if (input) input.replaceWith(input.value);
+  const close = image.querySelector('button');
+  if (close) close.disabled = true;
+  panel.append(image);
+  const exit = image.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }],
+    { duration: 93, easing: 'ease-out', fill: 'forwards' });
+  exit.onfinish = () => image.remove();
+  head.animate([{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 142, delay: 63, fill: 'backwards', easing: 'ease-out' });
+  head.querySelector('.miner-av').animate([{ scale: .82 }, { scale: 1.05, offset: .66 }, { scale: 1 }],
+    { duration: 211, delay: 62, fill: 'backwards' });
+  body.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 210, delay: 20, fill: 'backwards' });
+  const lane = panel.closest('.app-shell')?.querySelector('.next-block-lane.is-selected');
+  const flash = lane && highlightRow(lane, 'var(--miner-color)', 0, 323);
+  return () => {
+    image.remove();
+    flash?.cancel();
   };
 }

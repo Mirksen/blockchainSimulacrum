@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { t } from '../../i18n.js';
 import { ThemeButton } from '../ThemeButton';
 import { LanguageSwitch } from '../LanguageSwitch';
@@ -6,6 +7,7 @@ import { minerScript } from './blockView';
 import { MinerName } from './MinerName';
 import { PanelBlock } from './PanelBlock';
 import { shortHash } from '../../lib/shortHash';
+import { prepareLanding } from './genesisLanding';
 import './Welcome.css';
 
 export default function Welcome({ snapshot, identity, boardRows, onMine, onClose, theme, onTheme, skip, onSkip }) {
@@ -37,7 +39,14 @@ export default function Welcome({ snapshot, identity, boardRows, onMine, onClose
         {onMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => { onClose('mine'); onMine(); }}>
           <span aria-hidden="true">▶</span> {t('Mine block #{p0}', { p0: index + 1 })}
         </button>}
-        <button type="button" className="welcome-explore" onClick={onClose}>{t('Explore first')}</button>
+        <button type="button" className="welcome-explore" onClick={event => {
+          const launch = index === 0 && prepareLanding(event.currentTarget, theme === 'light');
+          if (!launch) return onClose();
+          // The usage notice may move from Welcome to above the chain.
+          // Commit that layout before measuring the actual landing site.
+          flushSync(() => onClose());
+          launch();
+        }}>{t('Explore first')}</button>
       </div>
       <div className="welcome-options">
         <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>

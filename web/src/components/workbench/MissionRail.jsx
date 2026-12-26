@@ -4,6 +4,8 @@ import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, to
 import { hint } from '../../lib/hints';
 import { CloseButton } from '../CloseButton';
 import { media } from '../../hooks/media';
+import { canMove, enterDialog } from './motion';
+import { resizeRail } from './railMotion';
 import './MissionRail.css';
 
 // Mission rail (web/DESIGN.md, "Mission rail").
@@ -235,6 +237,7 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
+    enterDialog(dialog, { transform: 'translateY(100%)' }, 336, .7, 178);
     return () => dialog.close();
   }, []);
   return (
@@ -331,14 +334,18 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
 export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission, variant = 'rail', touring = false }) {
   const info = summarize(progress, guide, report, saved);
   const button = useRef(null);
-  const restore = useRef(false);
+  const restore = useRef(null);
   const toggle = () => {
-    restore.current = true;
+    const rail = button.current?.closest('.wb-rail');
+    restore.current = { rail, width: canMove(rail) ? rail.getBoundingClientRect().width : 0 };
     onToggle?.();
   };
   useLayoutEffect(() => {
-    if (restore.current) button.current?.focus({ preventScroll: true });
-    restore.current = false;
+    const previous = restore.current;
+    restore.current = null;
+    if (!previous) return;
+    button.current?.focus({ preventScroll: true });
+    if (previous.width) return resizeRail(previous.rail, previous.width);
   }, [collapsed]);
   useLayoutEffect(() => {
     if (!preview) return;
