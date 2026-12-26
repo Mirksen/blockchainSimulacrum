@@ -30,6 +30,8 @@
 .stage-field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .stage-field > :is(legend, label), .stage-label { display: block; padding: 0; color: var(--text-2); font: 600 14px/1.4 var(--ui); }
 .stage-field > legend { margin-bottom: 6px; }
+/* Safari keeps a legend as wide as it was before the phone turned; not in a flex column. */
+.stage-field:has(> legend) { display: flex; flex-direction: column; }
 
 /* ---------- stage: the same light as the chain in Panorama ---------- */
 .stage {

@@ -77,6 +77,75 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
     }
   }
 
+  // A phone on its side: chain and action side by side, and the dialogs start with their content.
+  for (const [width, height] of [[734, 343], [667, 375], [838, 390]]) for (const locale of ['en-US', 'de-DE']) {
+    const at = `${width} × ${height} ${locale}`;
+    const [context, page] = await open(width, height, locale);
+    const inside = async (what, locator) => {
+      await locator.waitFor();
+      const { top, bottom, right } = await locator.evaluate(element => element.getBoundingClientRect().toJSON());
+      assert.ok(top >= 0 && bottom <= height && right <= width, `${at}: ${what} in view: ${JSON.stringify({ top, bottom, right })}`);
+    };
+    try {
+      await page.goto(`${base}/`);
+      if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
+      const notice = page.locator('.app-shell > .usage-consent');
+      if (await notice.count()) await notice.locator('.btn-primary').click();
+      await inside('Mine block', page.locator('.wb-next .btn-primary'));
+      // The age below the block may lie under the edge; the block itself may not.
+      await inside('the block', page.locator('.chain-band-tile .block-assembly').first());
+      const title = page.locator('.chain-band-header h2 span');
+      assert.ok(await title.evaluate(element => element.scrollWidth <= element.clientWidth), `${at}: the chain keeps its full name`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scrolling`);
+      if (output) await page.screenshot({ path: join(output, `viewport-phone-landscape-${width}-${locale}.png`) });
+      await page.locator('.top-bar-more').click();
+      assert.equal(await page.locator('.top-bar-menu-nav a:visible').count(), 5, `${at}: the menu has the five views`);
+      await page.keyboard.press('Escape');
+      await page.locator('.chain-band-tile').first().click();
+      await inside('the first figures of the block details', page.locator('.pan-inspector .selected-block-facts'));
+    } finally {
+      await context.close();
+    }
+  }
+  {
+    const context = await browser.newContext({ viewport: { width: 734, height: 343 }, reducedMotion: 'reduce', locale: 'de-DE' });
+    try {
+      await isolateNetwork(context, { pool });
+      const page = await context.newPage();
+      await page.goto(`${base}/`);
+      const start = page.locator('.pan-welcome .welcome-mine');
+      await start.waitFor();
+      const { bottom } = await start.evaluate(element => element.getBoundingClientRect().toJSON());
+      assert.ok(bottom <= 343, `Welcome on a phone on its side: the start button ends at ${bottom} px`);
+      if (output) await page.screenshot({ path: join(output, 'viewport-welcome-landscape.png') });
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Upright phones keep the card header on one line; an iPad on its side shows the whole race.
+  for (const [width, height] of [[360, 732], [390, 664], [1194, 834]]) for (const locale of ['en-US', 'de-DE']) {
+    const at = `${width} × ${height} ${locale}`;
+    const [context, page] = await open(width, height, locale);
+    try {
+      await page.goto(`${base}/`);
+      await page.locator('.wb-next .btn-primary').waitFor();
+      if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
+      const notice = page.locator('.app-shell > .usage-consent');
+      if (await notice.count()) await notice.locator('.btn-primary').click();
+      const { head, lanes } = await page.evaluate(() => {
+        const box = selector => [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect());
+        return { head: box('.wb-next .next-block-head :is(.pan-target-trigger, .btn-tinted)').map(({ top, bottom }) => (top + bottom) / 2),
+          lanes: box('.next-block-lane').map(({ bottom }) => bottom) };
+      });
+      assert.equal(head.length, 2);
+      assert.ok(Math.abs(head[0] - head[1]) < 4, `${at}: target and + Miner share a line: ${head}`);
+      if (width > 1024) assert.ok(lanes.length === 3 && lanes.every(bottom => bottom <= height), `${at}: every lane in view: ${lanes}`);
+    } finally {
+      await context.close();
+    }
+  }
+
   // The same block uses the height: small in a short window, larger on a tall screen.
   const [context, page] = await open(1366, 657, 'en-US');
   try {
@@ -94,7 +163,7 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
   } finally {
     await context.close();
   }
-  return ['Viewports: chain, main action and race share one screen at 1512 × 860 and 1366 × 657, chain and action at 390 × 664, in both languages; every learning view keeps its action beside the result; blocks follow the window height'];
+  return ['Viewports: chain, main action and race share one screen at 1512 × 860 and 1366 × 657, chain and action at 390 × 664 and on a phone on its side, the whole race at 1194 × 834, in both languages; every learning view keeps its action beside the result; blocks follow the window height'];
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
