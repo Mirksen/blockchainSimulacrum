@@ -212,8 +212,8 @@ export const MISSIONS = freeze([
       get technical() { return t('The form shows which coins it spends. What the payment does not use comes back as change, and a small fee goes to the miner.'); }
     },
     result: {
-      get plain() { return t('The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. powfyicoin is virtual.'); },
-      get technical() { return t('Your transaction spends whole coins, pays the recipient, returns the change to the sender and leaves a fee for the miner. It waits in the mempool until a mined block includes it. powfyicoin is virtual: no real money moves.'); }
+      get plain() { return t('The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. The coin is virtual.'); },
+      get technical() { return t('Your transaction spends whole coins, pays the recipient, returns the change to the sender and leaves a fee for the miner. It waits in the mempool until a mined block includes it. The coin is virtual: no real money moves.'); }
     },
     reward: { xp: 40 }
   },

@@ -4,6 +4,7 @@ import { captureBlockProof } from './lib/workbenchProof';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useWorkbenchSession } from './hooks/useWorkbenchSession';
 import { useMinerIdentity } from './hooks/useMinerIdentity';
+import { coinNameFor, DEFAULT_COIN_NAME } from './lib/coinName';
 import { useMissionProgress } from './hooks/useMissionProgress';
 import { useTrackedScreen } from './hooks/useTrackedScreen';
 import { playMiningSuccessSound, playRecordSound, unlockMiningAudio } from './lib/sound';
@@ -43,7 +44,7 @@ const BasicsCourse = lazy(() => import('./components/basics/BasicsCourse').then(
 const PageChallenge = lazy(() => import('./components/basics/PageChallenge').then(module => ({ default: module.PageChallenge })));
 
 const INITIAL_CONFIG = {
-  name: 'powfyicoin', miningDifficulty: 4, blockReward: 3.125, halvingEvent: 21,
+  name: DEFAULT_COIN_NAME, miningDifficulty: 4, blockReward: 3.125, halvingEvent: 21,
   participants: ['Alice', 'Bob', 'Chris', 'Hal', 'Dorian', 'Laszlo'], miners: ['Hal', 'Dorian', 'Laszlo']
 };
 const VIEWS = { panorama: 'workbench', '': 'workbench', start: 'start', basics: 'basics', 'page-challenge': 'page-challenge', 'hash-lab': 'hash-lab', 'chain-lab': 'chain-lab', pool: 'pool' };
@@ -131,7 +132,8 @@ function App() {
   const [view, setView] = useState(viewFromHash);
   const [profile, setProfile] = useState(profileFromHash);
   const [winner, setWinner] = useState(null);
-  const [coinName, setCoinName] = useState('powfyicoin');
+  // Null until the visitor names the coin in Settings; until then it follows the miner name.
+  const [ownCoinName, setOwnCoinName] = useState(null);
   const [restarting, setRestarting] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   // A manual lowering waits here until the learner confirms the new chain.
@@ -186,6 +188,8 @@ function App() {
     setBoardRows(rows);
   }, []);
   const identity = useMinerIdentity({ onAccepted: onBlockAccepted });
+  const minerCoinName = coinNameFor(identity);
+  const coinName = ownCoinName ?? minerCoinName;
   useEffect(() => { signingName.current = identity.signingName; }, [identity.signingName]);
   const { blocks, participants, balances, memPool, difficulty, halvingInterval, targetSeconds, run, progress: raceProgress,
     settings, luck, raceWinner, describeTx, saveState } = snapshot;
@@ -520,7 +524,7 @@ function App() {
         }
         setRestarting(false);
       }} />}
-      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={setCoinName}
+      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={name => setOwnCoinName(name === minerCoinName ? null : name)}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
