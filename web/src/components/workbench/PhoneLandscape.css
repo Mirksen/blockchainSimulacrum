@@ -1,5 +1,10 @@
 /* A phone on its side. lib/phoneLandscape.js loads this file on small screens only, after the
    start styles; other windows never request it (web/DESIGN.md, "Screen sizes"). */
+/* While the checks load, reserve the strip's 30 px row, 8 px padding and 6 px
+   gap (ChainChecks.css). Turning the phone then keeps the next card in place. */
+@media (max-width: 480px), (max-height: 480px) {
+  .chain-band.is-compact.is-checking .chain-band-row:only-child { margin-bottom: 44px; }
+}
 @media (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px) {
   .is-panorama .pan-inspector { display: grid; grid-template-columns: 30% minmax(0, 1fr); align-items: start; max-height: calc(100dvh - 16px); padding: 12px 12px 12px 8px; }
   .is-panorama .pan-inspector .pan-model { position: sticky; top: 24px; width: 100%; margin: 0; }

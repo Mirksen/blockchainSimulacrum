@@ -120,7 +120,12 @@ export async function verifyViewportDetails(browser, base) {
     await page.setViewportSize({ width: 568, height: 320 });
     const checks = page.locator('.chain-band-health-sum');
     await checks.click();
-    const link = page.locator('.chain-band.is-checking .chain-band-link').first();
+    const scroller = page.locator('.chain-band.is-checking .chain-band-scroll');
+    const height = await scroller.evaluate(element => element.clientHeight);
+    await scroller.locator('.chain-band-strip').waitFor();
+    assert.equal(await scroller.evaluate(element => element.clientHeight), height,
+      'The first row of checks has room before it loads');
+    const link = scroller.locator('.chain-band-link').first();
     assert.ok(await link.evaluate(element => element.getBoundingClientRect().width >= 32),
       'Open checks reserve room for the hash comparison button');
     await checks.click();
