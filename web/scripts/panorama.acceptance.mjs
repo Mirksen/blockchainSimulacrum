@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { isolateNetwork, menu } from './workbench.helpers.mjs';
+import { assertSealCentered, isolateNetwork, menu } from './workbench.helpers.mjs';
 
 async function verifyNetworkDesk(page) {
   const open = page.getByRole('button', { name: 'Network', exact: true });
@@ -212,6 +212,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await intro.getByRole('heading', { name: 'Who will mine the next block?' }).waitFor();
     const welcomeBlock = intro.locator('.block-assembly');
     await welcomeBlock.waitFor();
+    await assertSealCentered(welcomeBlock);
     await checkTools(intro, 3);
     await intro.locator('.theme-button').click();
     await checkTools(intro, 3);
@@ -488,6 +489,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await menu(page, 'Light theme');
     await theme('light');
     const light = await passes();
+    await assertSealCentered(sealed);
     assert.equal(await mine.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 90, 116)');
     for (const layer of [...Object.values(dark), ...Object.values(light)]) {
       assert.deepEqual([layer.width, layer.height], [1280, 1280], layer.url);
@@ -517,6 +519,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     const ratio = await sealRatio(sealed);
     assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
     assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
+    await assertSealCentered(inspector);
     const disc = inspector.locator('.pan-model .seal-disc');
     await disc.evaluate(async el => {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
@@ -593,6 +596,7 @@ export async function verifyPanorama(browser, baseURL, output) {
       await checkTools(page.locator('.top-bar'), 6);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
+      await assertSealCentered(sealed);
       assert.ok(await sealed.evaluate(tile => {
         const number = tile.querySelector('.chain-band-num, .chain-band-mini-num');
         const center = label => {
@@ -634,6 +638,7 @@ export async function verifyPanorama(browser, baseURL, output) {
           el.textContent === expected && getComputedStyle(el).fontSize === '15px' &&
           el.scrollWidth <= el.clientWidth && el.closest('.selected-block').scrollWidth <= el.closest('.selected-block').clientWidth, hash),
         `The full hash wraps inside the reading column at ${width}px`);
+        await assertSealCentered(inspector);
         assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01);
         await page.keyboard.press('Escape');
         await inspector.waitFor({ state: 'detached' });
