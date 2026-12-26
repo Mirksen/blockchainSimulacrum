@@ -1487,13 +1487,28 @@ On phones scroll the entire dialog. See `Panorama.css`, `InspectorDetails.css`
 and `SelectedBlockCard.jsx`; resize the open dialog in `scripts/panorama.acceptance.mjs`
 and check both languages and themes in `scripts/languages.acceptance.mjs`.
 
-Opening the inspector turns its copy half a turn with the zoom; closing reverses
-that motion without touching the block in the chain (`BlockInspector.jsx`).
+**Opening and closing a block.** Zoom a copy from its visible tile or list
+miniature once the panel has its contents. Turn the inspector seal half a turn.
+Closing early reverses from the current size, position and angle. Network blocks
+share the return path. Skip the flight if the source is out of view
+(`BlockInspector.jsx`, `Panorama.jsx`, `useBlockZoom.js`, `lessons/NetworkBlocks.jsx`).
 On phones the inspector gives the box up to 282 px and keeps the display text
 at least 11 px, even if the data below
 needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
+
+**Feedback on the desk.** Chain details expand to their contents, moving the
+cards below with them (`Workbench.jsx`, `ChainBand.css`). A successful manual
+payment folds the form and briefly highlights its own row in fee order
+(`MempoolCard.jsx`, `paymentMotion.js`). Confirmation is a separate event.
+Carry a visible wallet initial into the title (`WalletsCard.jsx`,
+`ParticipantDetailsModal.jsx`). Return focus when miner details close. Only an
+inert copy slides away (`MinerDetails.jsx`, `drawerMotion.js`). Draw the check
+once for a new pick (`NextBlockCard.jsx`). Reduced motion uses the same final
+states immediately. Check these actions, keyboard focus and interrupted zooms
+in `scripts/panorama-motion.acceptance.mjs` in Chromium and WebKit. Review
+timing, color and the return to three columns visually.
 
 In free play the Target pill highlights the leading zeros. For an adjusted
 target it also shows the following digits up to position eight

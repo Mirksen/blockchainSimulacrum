@@ -10,6 +10,7 @@ import { CloseButton } from '../CloseButton';
 import { duration, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
 import { media } from '../../hooks/media';
 import { Modal } from '../Modal';
+import { drawerMotion } from './drawerMotion';
 import { Avatar, PencilIcon } from './blockParts';
 import { shortHash, zerosOf } from './blockView';
 import './cardKit.css';
@@ -251,6 +252,7 @@ export function MinerDrawer(props) {
   const [asOverlay, setAsOverlay] = useState(isOverlay);
   const panel = useRef(null);
   const moving = useRef(null);
+  useLayoutEffect(() => drawerMotion(panel.current, asOverlay), [asOverlay]);
   useLayoutEffect(() => subscribeOverlay(() => {
     // Capture focus before the native dialog closes or takes focus. A blur
     // caused by this move must not commit an unfinished name.

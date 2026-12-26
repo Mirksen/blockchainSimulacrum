@@ -41,7 +41,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
         {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select + Wallet to add one.')}</small></li>}
         {wallets.map(wallet => (
           <li key={wallet.name}>
-            <button type="button" className="wallets-card-row"
+            <button type="button" className="wallets-card-row" data-wallet={wallet.name}
               data-incoming={incoming?.get(wallet.name)?.count} aria-description={incoming?.get(wallet.name)?.description}
               title={incoming?.get(wallet.name)?.description} data-won={wallet.won || undefined}
               onPointerEnter={e => { if (e.pointerType === 'mouse') trace?.(wallet.name); }}
