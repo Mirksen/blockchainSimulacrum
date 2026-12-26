@@ -36,10 +36,13 @@ export async function verifyLabMotion(browser, base, output) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     await open('merkle');
+    // A view change moves the focus in the next frame. Typing before that would lose it again.
+    await page.getByRole('button', { name: 'Reset example' }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'workbench');
     const sibling = page.getByLabel(/^Sibling at level 1 /);
     await sibling.fill('f'.repeat(64));
     const local = sibling.locator('..');
-    assert.match(await local.innerText(), /First mismatch at level 2/);
+    await local.getByText(/First mismatch at level 2/).first().waitFor();
     assert.ok(await sibling.evaluate(input => input === document.activeElement));
     await shot('mismatch');
     await local.getByRole('button').tap();
