@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { CoachMark } from './CoachMark';
+import { canMove } from './motion';
 import { CreateNameForm } from './CreateNameForm';
 import { RepeatToggle } from './RepeatToggle';
 import { TargetInspector } from './TargetInspector';
@@ -86,7 +87,7 @@ const UndoIcon = () => (
 const MinusIcon = () => <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5h7" stroke="currentColor" strokeWidth="1.5" /></svg>;
 const PlusIcon = () => <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5h7M5 1.5v7" stroke="currentColor" strokeWidth="1.5" /></svg>;
 const CheckIcon = () => (
-  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
 // A miner's initial: a miner always has a color, without its own the third text color.
@@ -262,6 +263,15 @@ export function NextBlockCard({
 }
 
 function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onOpenMiner, openMinerName }) {
+  // Draw only a fresh choice, never the existing check when a race ends.
+  const choice = useRef(null);
+  useLayoutEffect(() => {
+    const path = choice.current?.querySelector('path');
+    choice.current = null;
+    if (canMove(path)) path.animate([
+      { strokeDasharray: '1', strokeDashoffset: 1 }, { strokeDasharray: '1', strokeDashoffset: 0 }
+    ], { duration: 190, delay: 24, fill: 'backwards', easing: 'ease-out' });
+  }, [backedMiner]);
   const d = lastRound?.difficulty ?? difficulty;
   let summary;
   if (race) {
@@ -311,7 +321,10 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
                   label={result ? t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d }) : t('{p0} has not raced yet', { p0: miner.name })} />}
                 <div className="next-block-lane-end">
                   <button type="button" className="card-kit-btn"
-                    aria-pressed={backed ? 'true' : 'false'} {...hint('next.back', miner.name, backed)} onClick={() => onBack?.(backed ? null : miner.name)}>
+                    aria-pressed={backed ? 'true' : 'false'} {...hint('next.back', miner.name, backed)} onClick={event => {
+                      choice.current = event.currentTarget;
+                      onBack?.(backed ? null : miner.name);
+                    }}>
                     {backed && <CheckIcon />}{t('Back {name}', { name: miner.name })}
                   </button>
                 </div>

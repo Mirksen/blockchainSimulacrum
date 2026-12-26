@@ -59,8 +59,10 @@ async function mineDemoBlock() {
   fireEvent.click(screen.getByRole('button', { name: 'Start demo', exact: true }));
   await act(async () => { await controlled.runs[0].release(); await vi.advanceTimersByTimeAsync(0); });
 }
-function tamperFirstBlock(amount) {
+async function tamperFirstBlock(amount) {
   fireEvent.click(band().getAllByRole('button', { name: /^Block 1(,|$)/ })[0]);
+  // Selection is immediate, but the selected card and its sections load on demand.
+  await act(async () => { await vi.dynamicImportSettled(); await vi.advanceTimersByTimeAsync(0); });
   fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
   const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
   fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: amount } });
@@ -71,7 +73,7 @@ describe('tampering in App', () => {
   it('reports and opens the repair only for an edit the chain applied', async () => {
     render(<App />);
     await mineDemoBlock();
-    tamperFirstBlock('2');
+    await tamperFirstBlock('2');
     expect(reported('block_tampered')).toHaveLength(1);
     expect(band().getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
   });
@@ -80,7 +82,7 @@ describe('tampering in App', () => {
     localStorage.setItem('proofofwork-rail-collapsed', '1');
     render(<App />);
     await mineDemoBlock();
-    tamperFirstBlock('2');
+    await tamperFirstBlock('2');
     expect(reported('block_tampered')).toHaveLength(0);
     expect(band().getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
   });
@@ -89,7 +91,7 @@ describe('tampering in App', () => {
     controlled.refuse = true;
     render(<App />);
     await mineDemoBlock();
-    tamperFirstBlock('2');
+    await tamperFirstBlock('2');
     expect(reported('block_tampered')).toHaveLength(0);
     expect(band().queryByRole('button', { name: 'Chain invalid' })).toBeNull();
     expect(band().getByRole('button', { name: 'Chain valid' }).getAttribute('aria-expanded')).toBe('false');

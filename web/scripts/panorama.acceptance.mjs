@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { verifyPanoramaMotion } from './panorama-motion.acceptance.mjs';
 import { assertSealCentered, isolateNetwork, menu } from './workbench.helpers.mjs';
 
 async function verifyNetworkDesk(page) {
@@ -201,6 +202,7 @@ async function verifyPhoneControls(browser, baseURL) {
 }
 
 export async function verifyPanorama(browser, baseURL, output) {
+  await verifyPanoramaMotion(browser, baseURL);
   await verifyPhoneControls(browser, baseURL);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await isolateNetwork(page);

@@ -1,5 +1,6 @@
 import { Modal } from './Modal';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { canMove, fromBox } from './workbench/motion';
 import { TransactionDetailsModal } from './TransactionDetailsModal';
 import { Participant } from '../lib/blockchain';
 import { WALLET_DERIVATION_PATH } from '../lib/wallet';
@@ -25,6 +26,30 @@ const ChevronIcon = () => (
 const shortTxid = txid => `${txid.slice(0, 8)}…${txid.slice(-4)}`;
 const amountText = value => locale() === 'de' ? String(value).replace('.', ',') : String(value);
 
+// Only the wallet's initial travels. Links without a visible row use a short fade.
+function enterWallet(panel, name) {
+    if (!canMove(panel)) return;
+    const source = document.querySelector(`.wallets-card-row[data-wallet="${CSS.escape(name)}"] .card-kit-av`);
+    const avatar = panel.querySelector('.details-modal-av');
+    const start = fromBox(source, avatar);
+    const fade = (node, duration, delay = 0) => node.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration, delay, easing: 'ease-out', fill: 'backwards' });
+    fade(panel.closest('dialog'), start ? 138 : 155);
+    if (!start) return;
+    const duration = 340;
+    // The title normally clips at the panel's rounded corners.
+    panel.animate([{ overflow: 'visible' }, { overflow: 'visible' }], duration);
+    panel.animate([{ transform: 'translateY(9px)' }, { transform: 'none' }], { duration: 202, easing: 'ease-out' });
+    avatar.animate([{ transform: `translateY(-9px) ${start}`, zIndex: 1 }, { transform: 'none', zIndex: 1 }],
+        { duration, easing: 'cubic-bezier(.32,.08,.19,1)' });
+    fade(avatar.nextElementSibling, 145, 98);
+    fade(panel.querySelector('.details-modal-body'), 151, 106);
+    fade(panel.querySelector('.details-modal-stats'), 114, 183);
+    fade(panel.querySelector('.details-modal-balance'), 115, 206);
+    const hide = source.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, delay: 164, fill: 'backwards' });
+    return () => hide.cancel();
+}
+
 export function ParticipantDetailsModal({
     participant,
     balance,
@@ -41,6 +66,9 @@ export function ParticipantDetailsModal({
 }) {
     const [selectedTransaction, setSelectedTransaction] = useState(null);
     const [recoveryResult, setRecoveryResult] = useState(null);
+    const panel = useRef(null);
+    const name = participant?.name;
+    useLayoutEffect(() => enterWallet(panel.current, name), [name]);
     if (!participant) return null;
 
     const verifyRecovery = () => {
@@ -88,7 +116,7 @@ export function ParticipantDetailsModal({
 
     return (
         <Modal onClose={onClose} label={t('Participant details')}>
-            <div className="details-modal participant-details-modal" onClick={e => e.stopPropagation()}>
+            <div ref={panel} className="details-modal participant-details-modal" onClick={e => e.stopPropagation()}>
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
                         <Avatar name={participant.name} colorKey={participant.colorKey} className="details-modal-av" />

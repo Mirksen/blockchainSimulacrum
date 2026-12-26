@@ -20,7 +20,7 @@ const Welcome = lazy(() => import('./Welcome'));
 
 function Inspector({ block, onClose, children }) {
   return <BlockInspector label={`Block #${block.index}`} onClose={onClose}
-    origin={`.chain-band-item[data-index="${block.index}"] .block-assembly`}
+    origin={`:is(.chain-band-item,.chain-timeline-row)[data-index="${block.index}"] .block-assembly`}
     model={<PanelBlock index={block.index} hash={block.hash} miner={block.miner} count={block.transactions.length} />}>
     {children}
   </BlockInspector>;

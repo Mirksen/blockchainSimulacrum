@@ -393,11 +393,13 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const details = panorama && {
     open: detailsOpen,
     panel: (
-      <div id={detailsId} className="chain-details" hidden={!detailsOpen}>
-        {detailsOpen && <>
-          <KeyFigures keyFigures={keyFigures} />
-          {!repair && <span>{t('#{n} reward incl. fees', { n: nextIndex })} · <b>{formatAmount(nextReward)}</b></span>}
-        </>}
+      <div className="chain-fold" inert={!detailsOpen}>
+        <div>
+          <div id={detailsId} className="chain-details">
+            <KeyFigures keyFigures={keyFigures} />
+            {!repair && <span>{t('#{n} reward incl. fees', { n: nextIndex })} · <b>{formatAmount(nextReward)}</b></span>}
+          </div>
+        </div>
       </div>
     )
   };
@@ -424,7 +426,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const txHeading = useRef(null);
   const headerHeading = useRef(null);
   const selection = (
-    <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}><SelectedBlockCard checks={checks}
+    <SelectedBlockCard checks={checks}
       evidence={inInspector && evidence} block={selectedBlock} status={blockStatus[selected]} prevHash={blocks[selected - 1]?.hash ?? null}
       edit={edits.length ? edits : null} onOpenChainLab={openChainLab} txHeading={txHeading} headerHeading={headerHeading}
       onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
@@ -433,7 +435,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
         onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
         onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
       <BlockHeader headingRef={headerHeading} block={block} isGenesis={selected === 0} />
-    </SelectedBlockCard></Suspense>
+    </SelectedBlockCard>
   );
   return (
     <>
@@ -482,7 +484,9 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>
-      {!panorama && <div className="wb-selected" data-tour="block">{selection}</div>}
+      {!panorama && <div className="wb-selected" data-tour="block">
+        <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>{selection}</Suspense>
+      </div>}
       {!panorama && <div className="wb-activity">
         <Suspense fallback={null}><ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} /></Suspense>
       </div>}
