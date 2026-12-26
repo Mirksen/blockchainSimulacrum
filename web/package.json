@@ -22,7 +22,7 @@
     "test:webkit": "npm run build && node scripts/webkit-layout.mjs"
   },
   "dependencies": {
-    "@noble/curves": "2.5.0",
+    "@noble/curves": "2.5.2",
     "@scure/bip32": "2.5.0",
     "@scure/bip39": "2.5.0",
     "crypto-js": "^4.2.0",
