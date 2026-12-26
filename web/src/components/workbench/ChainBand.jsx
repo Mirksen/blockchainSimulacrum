@@ -364,14 +364,18 @@ export function ChainBand({
   useEffect(() => {
     const el = scrollRef.current;
     if (pinned || checking || !el || typeof ResizeObserver !== 'function') return undefined;
-    // The edge fade follows the scroll position: scroll after delivery, not inside WebKit's resize loop.
+    // A turn while styles load can report a zero-sized row in WebKit. Reading
+    // clientWidth during delivery forces layout again, so measure in the frame too.
     let width = el.clientWidth;
     let frame;
     const observer = new ResizeObserver(() => {
-      if (width === el.clientWidth) return; // the checks change height, not the end of the row
-      width = el.clientWidth;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { if (atEnd.current) toEnd(false); });
+      frame = requestAnimationFrame(() => {
+        const next = el.clientWidth;
+        if (!next || next === width) return; // opening checks changes only the height
+        width = next;
+        if (atEnd.current) toEnd(false);
+      });
     });
     observer.observe(el);
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };

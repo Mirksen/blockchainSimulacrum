@@ -113,6 +113,12 @@ export async function verifyTour(browser, baseURL, output) {
       // Restoring a funded chain goes straight to the payment, without replaying the demo.
       await page.reload();
       await payment.waitFor();
+      if (label === 'phone') {
+        // Both lazy sections sit above the form on a phone. Wait for them to
+        // land so the submit button cannot move between press and release.
+        await page.locator('.wb-mbar .mission-question').waitFor();
+        await page.locator('.wb-next .miner-name').waitFor();
+      }
       assert.equal(await page.locator(DEMO_COACH).count(), 0);
       assert.equal(await recap.count(), 0);
       await payment.click();
