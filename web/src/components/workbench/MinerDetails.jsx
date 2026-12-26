@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { headerFields, le, meetsTarget } from '../../../../shared/bitcoin-block.mjs';
 import { workOf } from '../../lib/miningTarget';
 import { MAX_SHARE, MIN_SHARE } from '../../lib/blockchain';
@@ -15,7 +15,8 @@ import { shortHash, zerosOf } from './blockView';
 import './cardKit.css';
 import './MinerDetails.css';
 
-const overlay = media('(max-width: 1279.98px)');
+const [subscribeOverlay, isOverlay] = media('(max-width: 1279.98px)');
+const drawerControls = 'button, input';
 const count = value => Math.round(Number(value) || 0).toLocaleString(locale());
 const zeroCount = n => String(n) === '1' ? t('1 zero') : t('{n} zeros', { n });
 
@@ -203,16 +204,15 @@ function renameError(message) {
 }
 
 // Edit the session name in place. Enter and Tab both save changes.
-function MinerNameField({ miner, onRename }) {
+function MinerNameField({ miner, onRename, edit, setEdit }) {
   const id = useId();
-  const [draft, setDraft] = useState(miner.name);
-  const [error, setError] = useState('');
+  const { draft = miner.name, error } = edit ?? {};
   function commit() {
     const next = draft.trim();
-    if (next === miner.name) { setDraft(next); return true; }
+    if (next === miner.name) { setEdit({ draft: next }); return true; }
     const result = onRename(miner.name, next);
-    if (result.ok) setDraft(next);
-    else setError(result.error || 'This name is not available.');
+    if (result.ok) setEdit({ draft: next });
+    else setEdit({ draft, error: result.error || 'This name is not available.' });
     return result.ok;
   }
   return (
@@ -220,7 +220,7 @@ function MinerNameField({ miner, onRename }) {
       <label className="miner-drawer-name">
         <input aria-label={t('Name')} value={draft} maxLength={16} autoComplete="off" spellCheck={false}
           aria-invalid={Boolean(error)} aria-describedby={error ? id : undefined}
-          onChange={event => { setDraft(event.target.value); setError(''); }} onBlur={commit}
+          onChange={event => setEdit({ draft: event.target.value })} onBlur={commit}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -236,21 +236,57 @@ function MinerNameField({ miner, onRename }) {
 
 export function MinerDrawer(props) {
   const { miner, onClose } = props;
-  const asOverlay = useSyncExternalStore(...overlay);
-  // Only the contents belong to one miner. Switching resets Freeze and the name
-  // draft without replaying the entrance of the drawer or reopening the dialog.
+  // The dialog wrapper can change while the same miner stays selected.
+  const [selected, setSelected] = useState(miner.publicKey);
+  const [frozen, setFrozen] = useState(null); // The attempts captured when Freeze was pressed.
+  const [edit, setEdit] = useState(null);
+  if (selected !== miner.publicKey) {
+    setSelected(miner.publicKey);
+    setFrozen(null);
+    setEdit(null);
+  } else if (edit && (props.isMining || !props.onRename)) {
+    setEdit(null);
+  }
+
+  const [asOverlay, setAsOverlay] = useState(isOverlay);
+  const panel = useRef(null);
+  const moving = useRef(null);
+  useLayoutEffect(() => subscribeOverlay(() => {
+    // Capture focus before the native dialog closes or takes focus. A blur
+    // caused by this move must not commit an unfinished name.
+    const active = document.activeElement;
+    const next = isOverlay();
+    if (next === asOverlay) return;
+    if (panel.current?.contains(active)) {
+      const index = [...panel.current.querySelectorAll(drawerControls)].indexOf(active);
+      moving.current = {
+        index, type: active.type, miner: miner.publicKey,
+        start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection
+      };
+    }
+    setAsOverlay(next);
+  }), [asOverlay, miner.publicKey]);
+  useLayoutEffect(() => {
+    const focus = moving.current;
+    if (!focus) return;
+    moving.current = null;
+    const target = panel.current.querySelectorAll(drawerControls)[focus.index];
+    if (!target || target.type !== focus.type || focus.miner !== miner.publicKey) return;
+    target.focus();
+    if (focus.start != null) target.setSelectionRange(focus.start, focus.end, focus.direction);
+  }, [asOverlay, miner.publicKey]);
+
   const drawer = (
-    <aside className="miner-drawer" aria-label={miner.name} style={{ '--miner-color': minerColor(miner) }}
+    <aside ref={panel} onBlurCapture={event => { if (moving.current) event.stopPropagation(); }}
+      className="miner-drawer" aria-label={miner.name} style={{ '--miner-color': minerColor(miner) }}
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
-      <MinerContents key={miner.publicKey} {...props} asOverlay={asOverlay} />
+      <MinerContents key={miner.publicKey} {...props} asOverlay={asOverlay} frozen={frozen} setFrozen={setFrozen} edit={edit} setEdit={setEdit} />
     </aside>
   );
   return asOverlay ? <Modal label={miner.name} onClose={onClose}>{drawer}</Modal> : drawer;
 }
 
-function MinerContents({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose, asOverlay }) {
-  // Freeze keeps the attempts of that moment on screen while the race goes on.
-  const [frozen, setFrozen] = useState(null);
+function MinerContents({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose, asOverlay, frozen, setFrozen, edit, setEdit }) {
   const closeRef = useRef(null);
   useLayoutEffect(() => {
     const opener = document.activeElement;
@@ -276,7 +312,7 @@ function MinerContents({ miner, miners, progress, difficulty, bits, isMining, wi
         <MinerAvatar miner={miner} size="lg" />
         <div className="miner-drawer-who">
           {!isMining && onRename
-            ? <MinerNameField miner={miner} onRename={onRename} />
+            ? <MinerNameField miner={miner} onRename={onRename} edit={edit} setEdit={setEdit} />
             : <h2>{miner.name}</h2>}
           {statusOf({ miner, isMining, winner })}
         </div>

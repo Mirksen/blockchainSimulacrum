@@ -54,7 +54,7 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
     await page.goto(`${baseURL}/#/pool`);
     await page.getByRole('region', { name: 'Finished rounds' }).waitFor();
     await page.getByRole('region', { name: 'Finished rounds' }).getByRole('link', { name }).click();
-    await page.getByRole('heading', { name }).waitFor();
+    await page.getByRole('heading', { name, exact: true, level: 2 }).waitFor();
     assert.match(await page.locator('.miner-profile-stats').innerText(), /9,876/);
     await page.getByRole('button', { name: 'Verify the block of round 900001' }).click();
     await page.getByText('Check failed. The hash is different, or the block is not tied to this name and round.').waitFor();
@@ -63,6 +63,11 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
       for (const width of [320, 390, 768, 1200, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await settle(page);
+        const labels = page.locator('.miner-profile-round .miner-profile-cell-label:visible');
+        const columns = await page.locator('.miner-profile-table thead').evaluate(head => head.offsetWidth > 1);
+        assert.equal(await labels.count(), columns ? 0 : 3, `Round labels at ${width}px`);
+        if (!columns) assert.deepEqual(await labels.evaluateAll(elements =>
+          elements.map(element => getComputedStyle(element, '::before').content.replaceAll('"', ''))), ['Zeros', 'Rarity', 'Blocks']);
         const size = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
         assert.ok(size.scroll <= size.width, JSON.stringify({ theme, ...size }));
         await page.screenshot({ path: join(output, `growth-profile-${theme}-${width}.png`), fullPage: true });

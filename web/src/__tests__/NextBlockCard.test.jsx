@@ -68,6 +68,25 @@ describe('NextBlockCard', () => {
     expect(document.querySelector('.next-block-lanes').classList.contains('is-long')).toBe(true);
   });
 
+  it('returns focus on Escape or Cancel and uses the mining action when creation reaches the limit', () => {
+    let rerender;
+    const add = () => { rerender(view(true)); return { ok: true }; };
+    const view = full => <NextBlockCard {...base} mode="idle" onCreateMiner={add} minersFull={full} />;
+    ({ rerender } = render(view(false)));
+    const trigger = screen.getByRole('button', { name: 'Create miner' });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByLabelText('New miner name'), { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    fireEvent.change(screen.getByLabelText('New miner name'), { target: { value: 'Miner6' } });
+    fireEvent.submit(screen.getByRole('form'));
+    expect(trigger.disabled).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mine block' }));
+  });
+
   it('Create miner opens a name form under the lanes and reports the name', () => {
     const onCreateMiner = vi.fn(() => ({ ok: true, error: null }));
     render(<NextBlockCard {...base} mode="idle" lastRound={lastRound} onCreateMiner={onCreateMiner} />);
@@ -81,6 +100,7 @@ describe('NextBlockCard', () => {
     fireEvent.change(screen.getByLabelText('New miner name'), { target: { value: ' Hal ' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Create' }));
     expect(onCreateMiner).toHaveBeenCalledWith('Hal');
+    expect(document.activeElement).toBe(create);
     expect(screen.queryByRole('form', { name: 'Create miner' })).toBeNull();
   });
 

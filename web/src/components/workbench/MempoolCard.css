@@ -11,7 +11,7 @@
 .mempool-card-form { flex: none; }
 .mempool-first { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--blue-bg); font: 500 14px/1.45 var(--ui); }
 .mempool-card-form button:disabled { opacity: .55; cursor: not-allowed; }
-.mempool-card-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; gap: var(--s-2); }
+.mempool-card-fields { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; gap: var(--s-2); }
 .mempool-card-ref { grid-column: span 2; }
 .mempool-card-form-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

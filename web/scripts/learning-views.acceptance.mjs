@@ -64,14 +64,15 @@ try {
       const rail = width < 1024 ? '.mission-rail-bar' : '.mission-rail-access';
       await page.locator(rail).press('Enter');
       await page.locator('.mission-rail-full:visible').waitFor();
-      await page.locator('.basics').waitFor();
+      await page.locator('.miner-profile').waitFor();
       await checkCurrent(page, 0);
       await check('missions', theme);
+      await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      await page.locator('.basics').waitFor();
       if (width >= 1024) {
         const photo = page.getByRole('button', { name: 'Send photo to Bob' });
         assert.ok(await photo.evaluate(button => button.getBoundingClientRect().bottom <= innerHeight), `First action clipped at ${width}`);
       }
-      if (width < 1024) await page.keyboard.press('Escape');
       await page.getByRole('button', { name: /Hide missions|Collapse mission rail/ }).click();
     }
     if (width === 390 || width === 1366) {

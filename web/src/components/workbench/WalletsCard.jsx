@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { CreateNameForm } from './CreateNameForm';
 import './cardKit.css';
@@ -28,13 +28,14 @@ function minerRole(blocks = 0) {
 
 export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], coinName = 'powfyicoin', onOpenWallet, onCreateWallet }) {
   const [creating, setCreating] = useState(false);
+  const trigger = useRef(null);
   return (
     <section className="card-kit wallets-card" aria-label={t('Wallets')}>
       <div className="card-kit-head">
         <h2 className="card-kit-title" {...term('wallets.title')}>{t('Wallets')}</h2>
         {onReplay && <button className="wallet-replay" type="button" aria-label={t('Replay last block')} title={t('Replay last block')} onClick={onReplay}><ReplayIcon /></button>}
         <span className="card-kit-aside wallets-card-aside">{wallets.length} {wallets.length === 1 ? t('wallet') : t('wallets')} · {coinName} {t('· virtual')}</span>
-        <button type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-label={t('Create wallet')} aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Wallet')}</button>
+        <button ref={trigger} type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-label={t('Create wallet')} aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Wallet')}</button>
       </div>
       <ul className="wallets-card-list" aria-label={t('Wallets')}>
         {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select + Wallet to add one.')}</small></li>}
@@ -65,7 +66,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
       {creating && <div className="wallets-card-create">
         <CreateNameForm noun="wallet" label={t('Wallet name')} placeholder={t('Wallet name, e.g. Dana')}
           hint={t('Starts with no coins. Use 2–16 letters or digits.')}
-          onCreate={onCreateWallet} onCancel={() => setCreating(false)} />
+          onCreate={onCreateWallet} onCancel={() => { setCreating(false); trigger.current?.focus(); }} />
       </div>}
     </section>
   );

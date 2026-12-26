@@ -38,9 +38,9 @@ The site opens Panorama. Close its welcome to explore without mining, or choose 
 me" and "I know what a hash is" open the Basics course with the missions; "Just let me
 play" opens the simulator with the missions hidden behind the Missions entry. The
 question stays available from the welcome and the menu. Collapse the desktop rail or use Hide missions
-on smaller screens to explore without coach marks. Closing the mobile task sheet
-keeps guidance enabled; Hide missions disables it. Existing explicit visibility
-choices are respected.
+on smaller screens to explore without coach marks. In free play, **Missions**
+opens a preview beside the current activity. **Show me** switches to the
+guided task. Closing the preview keeps your current experiment and preference.
 
 The browser stores the visibility choice (`proofofwork-rail-collapsed`), the starting
 point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`) and mission progress (`proofofwork-missions`) in
@@ -52,7 +52,10 @@ does not recover them. If storage is blocked, controls still work for the curren
 visit, but the choice and progress cannot survive a reload.
 
 The public miner name starts generated, can be changed from the welcome or the chain title and is
-remembered separately as `proofofwork-pool-name`. The leaderboard server stores each name's best block per round in SQLite.
+remembered separately as `proofofwork-pool-name`. On your own profile, editing that
+name creates a draft. **Start mining** uses it once the server accepts it.
+Cancel or Escape keeps your previous name. The leaderboard server stores
+each name's best block per round in SQLite.
 Names are not unique: people using the same name share a leaderboard entry.
 The name is not a login or a protected account, and it does not identify or sync
 mission progress. Simulated wallets are separate from both.

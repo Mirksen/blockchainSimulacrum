@@ -1,7 +1,8 @@
 import { TxPath } from './TxPath';
 import { useId, useRef, useState } from 'react';
 import { locale, t } from '../../i18n.js';
-import { DEFAULT_FEE_RATE, FEE_RATES } from '../../lib/blockchain';
+import { DEFAULT_FEE_RATE, FEE_RATES, validPaymentAmount } from '../../lib/blockchain';
+import { MAX_MEMO_BYTES } from '../../lib/tx/script';
 import { CoachMark } from './CoachMark';
 import { RepeatToggle } from './RepeatToggle';
 import { ReplayIcon } from './blockParts';
@@ -17,7 +18,7 @@ import './MempoolCard.css';
 //                already resolved, in the order the next block's miner takes them; `waits` says why one
 //                has no room in it: 'full', 'parent' (its parent waits) or 'invalid' (an edit orphaned it)
 // space:         optional { bytes, capacity, included, total }: the next block's room for payments
-// participants:  [{ name }] or names, the choices for From and To
+// participants:  [{ publicKey, name }] or fixed names, the choices for From and To
 // reward:        optional coinbase amount (reward plus fees) shown on the coinbase line
 // mining:        a new block is being mined; its candidate takes what fits
 // remining:      the index of the historical block being re-mined, or null
@@ -48,14 +49,12 @@ function waitLabel(reason) {
 // What the form will spend, before anything is signed.
 function SpendPreview({ plan, to }) {
   if (!plan) return null;
-  if (!plan.funded) return <p className="card-kit-t3 mempool-card-preview" role="status">{t('Not enough coins for amount plus fee: this wallet has {balance}.', { balance: amountText(plan.balance / 1e8) })}</p>;
   const total = plan.coins.reduce((sum, coin) => sum + coin.value, 0);
-  const recipient = to || t('recipient');
   return (
     <p className="card-kit-t3 mempool-card-preview" role="status">
       {t('Spends {coins} ({total}) · {amount} to {recipient} · {change} change · {fee} fee', {
         coins: coinCount(plan.coins.length), total: amountText(total / 1e8), amount: amountText(plan.amount / 1e8),
-        recipient, change: amountText(plan.change / 1e8), fee: amountText(plan.fee / 1e8)
+        recipient: to, change: amountText(plan.change / 1e8), fee: amountText(plan.fee / 1e8)
       })}
       {plan.size ? t(' (about {size} at {rate})', { size: formatBytes(plan.size), rate: formatRate(plan.feeRate) }) : ''}
     </p>
@@ -109,26 +108,72 @@ function transactionError(error) {
   return error;
 }
 
-function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose, beforeReward }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+function NewTransactionForm({ wallets, coinName, onCreate, onPreview, onClose, beforeReward }) {
+  // Names can be reused while the form is open. Resolve both choices from the current snapshot.
+  const [sender, setSender] = useState('');
+  const [recipient, setRecipient] = useState('');
+  const from = wallets.find(w => w.id === sender)?.name ?? '';
+  const to = wallets.find(w => w.id === recipient)?.name ?? '';
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [feeRate, setFeeRate] = useState(DEFAULT_FEE_RATE);
-  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [rejection, setRejection] = useState(null);
+  const id = useId();
   const value = Number(amount.trim());
+  const memo = reference.trim();
+  const amountError = !Number.isFinite(value) || value <= 0 ? 'amount'
+    : !/^\d*(?:\.\d{0,8})?$/.test(amount.trim()) || !validPaymentAmount(value)
+      ? 'Amount must be greater than zero with up to 8 decimal places.' : null;
+  const longMemo = memo && new TextEncoder().encode(memo).length > MAX_MEMO_BYTES;
+  const plan = !beforeReward && from && to && from !== to && !amountError && !longMemo
+    ? onPreview?.(from, value, feeRate, memo) : null;
+
+  function problem(showMissing) {
+    if (beforeReward) return null;
+    if (showMissing && (!from || !to)) return { field: !from ? 'from' : 'to', error: 'wallets' };
+    if (from && from === to) return { field: 'to', error: 'same' };
+    if (amountError && (showMissing || (amount.trim() && amountError !== 'amount'))) return { field: 'amount', error: amountError };
+    if (longMemo) return { field: 'reference', error: `Reference must fit in ${MAX_MEMO_BYTES} bytes` };
+    if (plan && !plan.funded) return { field: 'amount', balance: plan.balance };
+    return null;
+  }
+  const issue = problem(submitted) ?? rejection;
   const submit = event => {
     event.preventDefault();
     if (beforeReward) return;
-    if (!from || !to) return setError('wallets');
-    if (from === to) return setError('same');
-    if (!amount.trim() || !Number.isFinite(value) || value <= 0) return setError('amount');
-    const result = onCreate?.(from, to, value, reference.trim(), feeRate);
-    if (result?.ok) onClose();
-    else setError(result?.error || 'failed');
+    setSubmitted(true);
+    const field = problem(true)?.field;
+    if (field) return event.currentTarget.elements.namedItem(field).focus();
+    const result = onCreate?.(from, to, value, memo, feeRate);
+    if (result?.ok) return onClose();
+    const error = result?.error || 'failed';
+    const target = error.startsWith('Insufficient funds.') || error === 'Transaction rejected: too-large' ? 'amount' : null;
+    setRejection({ field: target, error });
+    if (target) event.currentTarget.elements.namedItem(target).focus();
   };
-  const edit = setter => event => { setter(event.target.value); setError(''); };
-  const plan = !beforeReward && from && value > 0 ? onPreview?.(from, value, feeRate, reference.trim()) ?? null : null;
+  const edit = setter => event => { setter(event.target.value); setRejection(null); };
+  const input = name => ({
+    name, id: `${id}-${name}`, 'aria-invalid': issue?.field === name,
+    'aria-describedby': issue?.field === name ? id : undefined
+  });
+  const feedback = name => issue?.field === name && (
+    <p id={id} className="card-kit-error" role="alert">{issue.balance != null
+      ? t('Not enough coins for amount plus fee: this wallet has {balance}.', { balance: amountText(issue.balance / 1e8) })
+      : transactionError(issue.error)}</p>
+  );
+  const choose = (name, label, value, setter) => (
+    <div className="card-kit-field">
+      <label className="card-kit-field"><span {...term(`mempool.${name}`)}>{label}</span>
+        <select {...input(name)} className="card-kit-select" value={value}
+          onChange={edit(selected => setter(wallets.find(w => w.name === selected)?.id ?? ''))}>
+          <option value="">{t('Choose…')}</option>
+          {wallets.map(w => <option key={w.id} value={w.name}>{w.name}</option>)}
+        </select>
+      </label>
+      {feedback(name)}
+    </div>
+  );
   return (
     <form id="mempool-card-form" className="card-kit-form mempool-card-form" onSubmit={submit} aria-label={t('New transaction')} noValidate
       onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
@@ -137,34 +182,27 @@ function NewTransactionForm({ names, coinName, onCreate, onPreview, onClose, bef
           onClick={() => document.querySelector('.next-block .btn-primary')?.focus()}>{t('Go to mining')}</button>
       </p>}
       <div className="mempool-card-fields">
-        <label className="card-kit-field"><span {...term('mempool.from')}>{t('From')}</span>
-          <select className="card-kit-select" value={from} onChange={edit(setFrom)}>
-            <option value="">{t('Choose…')}</option>
-            {names.map(name => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </label>
-        <label className="card-kit-field"><span {...term('mempool.to')}>{t('To')}</span>
-          <select className="card-kit-select" value={to} onChange={edit(setTo)}>
-            <option value="">{t('Choose…')}</option>
-            {names.map(name => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </label>
-        <label className="card-kit-field"><span {...term('mempool.amount')}>{t('Amount ({coinName})', { coinName })}</span>
-          <input className="card-kit-input is-mono" inputMode="decimal" placeholder={t('0.25')} value={decimal(amount)}
-            onChange={edit(text => setAmount(locale() === 'de' ? text.replace(',', '.') : text))}
-            aria-invalid={error === 'amount' ? 'true' : 'false'} />
-        </label>
-        <label className="card-kit-field mempool-card-ref"><span {...term('mempool.reference')}>{t('Reference')}</span>
-          <input className="card-kit-input" placeholder={t('Coffee (optional)')} value={reference} maxLength={64} onChange={edit(setReference)} />
-        </label>
+        {choose('from', t('From'), from, setSender)}
+        {choose('to', t('To'), to, setRecipient)}
+        <div className="card-kit-field">
+          <label htmlFor={`${id}-amount`} {...term('mempool.amount')}>{t('Amount ({coinName})', { coinName })}</label>
+          <input {...input('amount')} className="card-kit-input is-mono" inputMode="decimal" placeholder={t('0.25')} value={decimal(amount)}
+            onChange={edit(text => setAmount(locale() === 'de' ? text.replace(',', '.') : text))} />
+          {feedback('amount')}
+        </div>
+        <div className="card-kit-field mempool-card-ref">
+          <label htmlFor={`${id}-reference`} {...term('mempool.reference')}>{t('Reference')}</label>
+          <input {...input('reference')} className="card-kit-input" placeholder={t('Coffee (optional)')} value={reference} maxLength={64} onChange={edit(setReference)} />
+          {feedback('reference')}
+        </div>
         <label className="card-kit-field mempool-card-rate"><span {...term('mempool.fee-rate')}>{t('Fee rate')}</span>
-          <select className="card-kit-select" value={feeRate} onChange={event => { setFeeRate(Number(event.target.value)); setError(''); }}>
+          <select className="card-kit-select" value={feeRate} onChange={edit(rate => setFeeRate(Number(rate)))}>
             {FEE_RATES.map(rate => <option key={rate} value={rate}>{rate} sat/B · {rateLabel(rate)}</option>)}
           </select>
         </label>
       </div>
-      <SpendPreview plan={plan} to={to} />
-      {error && <p className="card-kit-error" role="alert">{transactionError(error)}</p>}
+      {!issue && <SpendPreview plan={plan} to={to} />}
+      {feedback(null)}
       <div className="card-kit-form-actions">
         <button type="submit" disabled={beforeReward} className="card-kit-btn" {...hint('mempool.add')}>{t('Add to mempool')}</button>
         <button type="button" className="card-kit-btn is-ghost" onClick={onClose}>{t('Cancel')}</button>
@@ -200,7 +238,7 @@ export function MempoolCard({ settled, replay, paused, onExplain,
   const trigger = useRef(null);
   const demoRecapId = useId();
   const closeForm = () => { setOpen(false); trigger.current?.focus(); };
-  const names = participants.map(p => (typeof p === 'string' ? p : p.name)).filter(Boolean);
+  const wallets = participants.map(p => typeof p === 'string' ? { id: p, name: p } : { id: p.publicKey ?? p.name, name: p.name });
   const pending = transactions.length;
   const beforeReward = nextIndex === 1 && pending === 0;
   const selecting = mining;
@@ -237,7 +275,7 @@ export function MempoolCard({ settled, replay, paused, onExplain,
       {firstPaymentReady && <p id={demoRecapId} className="mempool-card-demo-recap">
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
       </p>}
-      {open && <NewTransactionForm beforeReward={beforeReward} names={names} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
+      {open && <NewTransactionForm beforeReward={beforeReward} wallets={wallets} coinName={coinName} onCreate={onCreateTransaction} onPreview={onPreviewTransaction} onClose={closeForm} />}
       {paused && !settled && <p className="mempool-card-demo-recap">
         {t('New payments cannot be confirmed until the chain is valid.')} <button type="button" className="card-kit-link" onClick={onExplain}>{t('Why?')}</button>
       </p>}

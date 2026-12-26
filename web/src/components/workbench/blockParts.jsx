@@ -167,7 +167,7 @@ export function HealthLine({ summary, healthOpen, onToggleHealth, stripId, check
     <span className="chain-band-health-line">
       <span role="status" className="chain-band-health-status">
         {onToggleHealth ? (
-          <button type="button" className="chain-band-health-sum" aria-expanded={Boolean(healthOpen)} aria-controls={stripId}
+          <button type="button" className="chain-band-health-sum" aria-expanded={Boolean(healthOpen)} aria-controls={healthOpen ? stripId : undefined}
             {...hint('chain.health', valid, healthOpen)} onClick={onToggleHealth}>{pill}</button>
         ) : <span className="chain-band-health-sum" {...hint('chain.health', valid, true)}>{pill}</span>}
       </span>

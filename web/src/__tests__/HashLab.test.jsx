@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BlockHeaderLab as HashLab } from '../components/HashLab';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
-const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['One zero', 'Two zeros', 'Three zeros'][zeros - 1] }));
+const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['0 · One zero', '00 · Two zeros', '000 · Three zeros'][zeros - 1] }));
 const fingerprint = () => screen.getByRole('img', { name: /^Double SHA-256 hash:/ }).getAttribute('aria-label');
 
 describe('HashLab independent interaction', () => {

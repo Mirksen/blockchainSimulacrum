@@ -49,6 +49,7 @@ describe('PageChallenge', () => {
   it('reveals a wrong prediction, keeps the optional reason, and resets both', () => {
     render(<PageChallenge />);
 
+    expect(document.activeElement).toBe(document.body);
     const summary = screen.getByText('Explain your prediction (optional)');
     expect(summary.parentElement.open).toBe(false);
     fireEvent.click(summary);
@@ -56,7 +57,12 @@ describe('PageChallenge', () => {
     fireEvent.change(reason, { target: { value: 'The seals might still fit.' } });
     expect(reveal().disabled).toBe(true);
     fireEvent.click(choice('No pages'));
+    reveal().focus();
     fireEvent.click(reveal());
+
+    expect(document.activeElement).toBe(screen.getByRole('region', {
+      name: 'Compare your prediction', description: /Not quite:.*Start by sealing/,
+    }));
 
     expect(screen.getByText('Pack four boxes')).toBeTruthy();
     expect(screen.getByText('Not quite: pages 2 and 3 need new seals, page 1 does not.')).toBeTruthy();
@@ -67,7 +73,9 @@ describe('PageChallenge', () => {
       ['experiment_action', { view: 'page-challenge', action: 'prediction_revealed', correct: false }],
     ]);
 
+    button('Try again').focus();
     fireEvent.click(button('Try again'));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Which seals need replacing?' }));
     expect(screen.getByText('Pack three boxes')).toBeTruthy();
     expect(screen.getAllByRole('checkbox').every(input => !input.checked)).toBe(true);
     expect(screen.getByRole('group', { name: 'Choose every page that needs a new seal' }).disabled).toBe(false);
@@ -146,6 +154,7 @@ describe('PageChallenge', () => {
 
     fireEvent.click(button('Reseal page 2'));
     fireEvent.click(button('Relink and reseal page 3'));
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Compare your prediction' }));
     expect(screen.getByText('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.')).toBeTruthy();
     expect(screen.getByText('Your prediction matches the checks.')).toBeTruthy();
   });

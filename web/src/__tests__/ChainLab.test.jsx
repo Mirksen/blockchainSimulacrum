@@ -32,6 +32,64 @@ function checksOf(number) {
 const trace = () => within(screen.getByRole('list', { name: 'Stored seals and links' })).getAllByRole('listitem');
 
 describe('ChainLab interaction', () => {
+  it('retains the six free experiments for one visit and resets only the chosen experiment', () => {
+    const change = name => fireEvent.click(screen.getByRole('button', { name, exact: true }));
+    const write = (name, value) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    const { unmount } = render(<ChainLab freePlay />);
+    write('Block 1 data', 'edited');
+    change('Competing branches');
+    write('Alternative hash power', '75');
+    change('Prove a payment');
+    write(/^Payment text of transaction/, 'my proof');
+    change('Two nodes');
+    const prediction = screen.getAllByRole('radio')[0];
+    fireEvent.click(prediction);
+    change('Double spend');
+    change('Run one attempt');
+    const result = screen.getByRole('status').textContent;
+    change('Sign a payment');
+    write('Payment', 'my payment');
+    change('Sign as Alice');
+    const signature = screen.getByLabelText('Signature').value;
+    expect(signature).not.toBe('');
+    change('Change the past');
+    expect(screen.getByLabelText('Block 1 data').value).toBe('edited');
+    change('Reset chain lab');
+    expect(screen.getByLabelText('Block 1 data').value).not.toBe('edited');
+    change('Competing branches');
+    expect(screen.getByRole('slider').value).toBe('75');
+    change('Prove a payment');
+    expect(screen.getByLabelText(/^Payment text of transaction/).value).toBe('my proof');
+    change('Reset example');
+    expect(screen.getByLabelText(/^Payment text of transaction/).value).not.toBe('my proof');
+    change('Two nodes');
+    expect(screen.getAllByRole('radio')[0].checked).toBe(true);
+    change('Double spend');
+    expect(screen.getByRole('status').textContent).toBe(result);
+    expect(screen.getByRole('button', { name: 'Clear results' })).toBeTruthy();
+    change('Sign a payment');
+    expect(screen.getByLabelText('Payment').value).toBe('my payment');
+    expect(screen.getByLabelText('Signature').value).toBe(signature);
+    expect(screen.queryByRole('slider')).toBeNull();
+    unmount();
+    render(<ChainLab experiment="keys" freePlay />);
+    expect(screen.getByLabelText('Payment').value).not.toBe('my payment');
+    expect(screen.getByLabelText('Signature').value).toBe('');
+  });
+
+  it('keeps the experiment but dismisses its inspector across history navigation', () => {
+    const { rerender } = render(<ChainLab freePlay experiment="nodes" />);
+    const choice = screen.getAllByRole('radio')[0];
+    fireEvent.click(choice);
+    fireEvent.click(document.querySelector('.node-views .lab-block'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    rerender(<ChainLab freePlay experiment="fork" />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<ChainLab freePlay experiment="nodes" />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('radio')[0].checked).toBe(true);
+  });
+
   it('keeps the stored prints on the housings and only lifts a mismatched seal', async () => {
     render(<ChainLab onClose={() => {}} />);
     const [first, second, third] = trace();

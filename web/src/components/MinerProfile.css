@@ -20,7 +20,7 @@
   .miner-profile .miner-profile-table .miner-profile-round > td { min-width: 0; padding: 0; border: 0; text-align: left; }
   .miner-profile-check { grid-area: 1 / 2 / 2 / -1; }
   .miner-profile-found { grid-column: 1 / -1; }
-  .miner-profile-cell-label { display: block; }
+  .miner-profile-round .miner-profile-cell-label { display: block; }
   .miner-profile-cell-label::before { content: attr(data-hint-title); }
 }
 @container stage-view (max-width: 860px) {

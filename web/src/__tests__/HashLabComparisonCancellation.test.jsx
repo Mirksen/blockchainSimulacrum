@@ -7,7 +7,7 @@ import { createTrial, findNonce } from '../lib/hashLab';
 vi.mock('../lib/hashLab', async importOriginal => ({ ...await importOriginal(), findNonce: vi.fn() }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['One zero', 'Two zeros', 'Three zeros'][zeros - 1] }));
+const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['0 · One zero', '00 · Two zeros', '000 · Three zeros'][zeros - 1] }));
 const success = (difficulty = 1) => ({ status: 'found', attempts: difficulty === 1 ? 4 : 72,
   trial: createTrial('Hello, block.', difficulty === 1 ? 3 : 71, difficulty) });
 const start = () => fireEvent.click(screen.getByRole('button', { name: 'Find a nonce' }));

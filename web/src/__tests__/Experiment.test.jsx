@@ -16,14 +16,16 @@ it('requires a prediction, explains the tie and supports manual reordering indep
   fireEvent.click(button('Next step'));
   fireEvent.click(button('Try free play'));
   fireEvent.click(button('Mine at A'));
-  fireEvent.click(button(/^Node B,/));
+  fireEvent.click(button(/^Node B /));
   fireEvent.click(button('Mine at B'));
   const toggle = screen.getByText(/^Deliver messages manually/);
   fireEvent.click(toggle);
   const queue = within(toggle.parentElement);
   fireEvent.click(queue.getByRole('button', { name: /^A → C · A1/ }));
   fireEvent.click(queue.getByRole('button', { name: /^B → C · B2/ }));
-  fireEvent.click(button(/^Node C, tip A1/));
+  const node = button(/^Node C A1 Waiting/);
+  expect(node.getAttribute('aria-description')).toBe('Tip A1');
+  fireEvent.click(node);
   expect(screen.getByRole('group', { name: 'Local chain' }).textContent).toBe('GA1X');
   expect(screen.getByText(/Equal work. C keeps A1/, { selector: '[role=status]' })).toBeTruthy();
   fireEvent.click(button('Back to steps'));
@@ -35,6 +37,7 @@ it('requires a prediction, explains the tie and supports manual reordering indep
 for (const lang of ['en', 'de']) {
   it.each([['fees', 0], ['fork', 1], ['power', 1], ['halving', 0]])(`${lang} %s: an independent new case, explanation, retry and reset`, (topic, answer) => {
     render(<Experiment lang={lang} topic={topic} />);
+    expect(document.activeElement).toBe(document.body);
     const de = lang === 'de';
     fireEvent.click(screen.getAllByRole('radio')[0]);
     fireEvent.click(button(de ? 'Vorhersage abgeben' : 'Submit prediction'));
@@ -44,21 +47,31 @@ for (const lang of ['en', 'de']) {
     expect(followUp.getByRole('status').textContent).toMatch(/Check again|Prüfe noch einmal/);
     fireEvent.click(choices[answer]);
     expect(followUp.getByRole('status').textContent).toMatch(/Exactly|Genau/);
-    fireEvent.click(button(de ? 'Erneut vorhersagen' : 'Predict again'));
+    const retry = button(de ? 'Erneut vorhersagen' : 'Predict again');
+    retry.focus();
+    fireEvent.click(retry);
+    expect(document.activeElement).toBe(screen.getAllByRole('radio')[0]);
+    expect(screen.getAllByRole('radio').every(input => !input.checked)).toBe(true);
     expect(screen.queryByText(de ? 'Ein neuer Fall' : 'A new case')).toBeNull();
   });
 }
 
 it('waits for all four answers and starts a clean round', () => {
   render(<Challenge lang="de" />);
+  expect(document.activeElement).toBe(document.body);
   for (const index of [1, 0, 1, 0]) {
     expect(screen.queryByText(/richtig/)).toBeNull();
     fireEvent.click(screen.getAllByRole('radio')[index]);
     fireEvent.click(button('Vorhersage abgeben'));
+    expect(document.activeElement).toBe(screen.queryAllByRole('radio')[0] ?? screen.getByRole('heading', { level: 2 }));
   }
   expect(screen.getByText('BABA')).toBeTruthy();
   expect(screen.getByText('4 / 4 richtig')).toBeTruthy();
+  button('Neue Runde').focus();
   fireEvent.click(button('Neue Runde'));
+  expect(screen.getByRole('heading', { name: '1 / 4 · Gebühren' })).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getAllByRole('radio')[0]);
+  expect(screen.getAllByRole('radio').every(input => !input.checked)).toBe(true);
   expect(screen.queryByText('BABA')).toBeNull();
   expect(button('Vorhersage abgeben').disabled).toBe(true);
 });

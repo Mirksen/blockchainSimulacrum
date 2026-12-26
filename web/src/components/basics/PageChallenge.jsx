@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createHints } from '../../lib/hints';
 import { telemetry } from '../../lib/telemetry';
 import { t } from '../../i18n.js';
@@ -90,6 +90,19 @@ export function PageChallenge() {
   const ready = prediction !== null;
   const matched = ready && predictionChecks.every(({ status }, i) => prediction.includes(i) === (status !== 'fits'));
 
+  const heading = useRef(null);
+  const comparison = useRef(null);
+  const wasRevealed = useRef(false);
+  useLayoutEffect(() => {
+    // Reveal and the last repair each remove the button that was pressed.
+    if (revealed || wasRevealed.current) {
+      const target = revealed ? comparison.current : heading.current;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+    }
+    wasRevealed.current = revealed;
+  }, [revealed, checks.valid]);
+
   function repairNext() {
     const end = nextBroken + 1;
     const prefix = repairPages(pages.slice(0, end), 2).pages;
@@ -115,16 +128,17 @@ export function PageChallenge() {
   const replay = { shown: pages, count: 0, repair: { hashes: pages.map((page, i) => Number(page.seal !== original[i].seal)) } };
   return <section className="basics stage-view page-challenge" aria-labelledby="challenge-heading">
     <div className="stage">
-      <StageHead id="challenge-heading" title={t('Which seals need replacing?')}
+      <StageHead id="challenge-heading" headingRef={heading} title={t('Which seals need replacing?')}
         pill={revealed && <StagePill tone={checks.valid ? 'ok' : 'bad'}>{checks.valid ? t('Notebook valid') : t('Notebook broken')}</StagePill>}
         lead={revealed
           ? t('Page 2 changed from “{before}” to {after}.', { before: pageText(texts[1]), after })
           : t('Page 2 will change from “{before}” to {after}. Predict which pages need new seals to make the chain valid again.',
             { before: pageText(texts[1]), after })} />
       <div className="stage-body"><SealChain replay={replay} checks={checks.pages} /></div>
-      {revealed && <section className="challenge-comparison" aria-label={t('Compare your prediction')}>
-        <p className={`stage-say${matched ? ' is-positive' : ' is-dependent'}`} role="status">{matched ? t('Your prediction matches the checks.') : t('Not quite: pages 2 and 3 need new seals, page 1 does not.')}</p>
-        <p role="status">{checks.valid ? t('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.') :
+      {revealed && <section className="challenge-comparison" ref={comparison} tabIndex={-1}
+        aria-label={t('Compare your prediction')} aria-describedby="challenge-verdict challenge-next">
+        <p id="challenge-verdict" className={`stage-say${matched ? ' is-positive' : ' is-dependent'}`} role="status">{matched ? t('Your prediction matches the checks.') : t('Not quite: pages 2 and 3 need new seals, page 1 does not.')}</p>
+        <p id="challenge-next" role="status">{checks.valid ? t('All three pages fit again. Page 3 contains the seal of page 2, so it needed a new one too. Page 1 comes before the edit and kept its seal.') :
           nextBroken === 1 ? t('Start by sealing the changed text on page 2.') :
           t('Page 2 now fits. Update the link on page 3 and seal it again.')}</p>
       </section>}

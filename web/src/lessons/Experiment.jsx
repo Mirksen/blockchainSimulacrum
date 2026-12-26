@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { answer, intervalMinutes, payouts } from './models.js';
 import { NetworkLab } from './NetworkLab.jsx';
 import { catalog } from './catalog.js';
 import { Transfer } from './Transfer.jsx';
 
-export function Prediction({ lesson, de, submit, letters }) {
+export function Prediction({ lesson, de, submit, letters, firstChoice }) {
   const [picked, setPicked] = useState(null);
   return <form className="prediction" onSubmit={event => {
     event.preventDefault();
@@ -12,7 +12,7 @@ export function Prediction({ lesson, de, submit, letters }) {
   }}>
     <fieldset aria-label={lesson.question}>
       {lesson.options.map((option, i) => <label key={i}>
-        <input type="radio" name="choice" checked={picked === i} onChange={() => setPicked(i)} />
+        <input type="radio" ref={i === 0 ? firstChoice : undefined} name="choice" checked={picked === i} onChange={() => setPicked(i)} />
         {letters && <b>{letters[i]}</b>}{option}
       </label>)}
     </fieldset>
@@ -61,10 +61,20 @@ export function Experiment({ lang, topic }) {
   const de = lang === 'de';
   const lesson = catalog[lang][topic];
   const [guess, setGuess] = useState(null);
-  if (guess === null) return <Prediction lesson={lesson} de={de} submit={setGuess} />;
+  const step = useRef(null);
+  const previousGuess = useRef(guess);
+  useLayoutEffect(() => {
+    if (previousGuess.current === guess) return;
+    previousGuess.current = guess;
+    // Focus a real choice without selecting it. Some browsers skip radio groups on Tab.
+    step.current.focus({ preventScroll: guess === null });
+    if (guess === null) step.current.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+  }, [guess]);
+
+  if (guess === null) return <Prediction lesson={lesson} de={de} submit={setGuess} firstChoice={step} />;
   const correct = answer(topic);
   return <>
-    <div className="verdict" role="status" tabIndex={-1} ref={node => { node?.focus(); }}>
+    <div className="verdict" role="status" tabIndex={-1} ref={step}>
       <strong>{guess === correct ? (de ? 'Richtig' : 'Correct') : (de ? 'Nicht ganz' : 'Not quite')} · {lesson.options[correct]}</strong>
       <p>{lesson.why}</p>
     </div>

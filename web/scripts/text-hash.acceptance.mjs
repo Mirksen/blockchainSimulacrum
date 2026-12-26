@@ -40,7 +40,7 @@ export async function verifyTextHashLab(page, output) {
   assert.equal(await proofPanel.getByText(/lucky roll/).count(), 0, 'Only a find within three tries is called lucky');
   assert.equal(await lab.getByRole('button', { name: 'Continue to block mining', exact: true }).count(), 1, 'The free experiment leads on to block mining');
   const firstHash = await readHash();
-  await lab.getByRole('button', { name: 'Two zeros', exact: true }).click();
+  await lab.getByRole('button', { name: '00 · Two zeros', exact: true }).click();
   assert.equal(await readHash(), firstHash, 'Target change does not change the hash');
   await lab.getByRole('button', { name: 'Try automatically', exact: true }).click();
   await lab.getByRole('status').filter({ hasText: 'The computer found a match' }).waitFor();
@@ -52,7 +52,7 @@ export async function verifyTextHashLab(page, output) {
   for (let n = 1; n < foundNumber; n++) assert.ok(!sha(`Learner A ${n}`).startsWith('00'));
   // This fixture's first five-zero match is beyond the old 50,000-attempt limit.
   await input.fill('Example1');
-  await lab.getByRole('button', { name: 'Five zeros', exact: true }).press('Enter');
+  await lab.getByRole('button', { name: '00000 · Five zeros', exact: true }).press('Enter');
   await lab.getByRole('button', { name: 'Try automatically', exact: true }).click();
   await lab.getByRole('status').filter({ hasText: 'The computer found a match' }).waitFor();
   assert.equal(await input.inputValue(), 'Example1 150473');

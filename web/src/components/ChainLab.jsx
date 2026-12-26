@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Activity, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTrackedScreen } from '../hooks/useTrackedScreen';
 import { telemetry } from '../lib/telemetry';
@@ -93,9 +93,16 @@ function RepairInspector({ block, check, lifted, origin, index, onEdit, onClose 
   </BlockInspector>, document.body);
 }
 
-export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onExperimentChange, proofSource = null, onUseExample }) {
+const PANELS = { nodes: NodeViews, confirmations: DoubleSpendExperiment, keys: SignatureExperiment, fork: ForkExperiment };
+
+export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onLessonEvent, experiment, onExperimentChange, proofSource = null, onUseExample }) {
   const [localExperiment, setLocalExperiment] = useState(() => experimentOf(coach?.mission));
   const shownExperiment = experiment ?? localExperiment;
+  // Mount on first visit. Hiding an Activity disconnects its effects, including
+  // searches and replays. Guided experiments still unmount to withdraw evidence.
+  const [visited, setVisited] = useState([shownExperiment]);
+  if (freePlay && !visited.includes(shownExperiment)) setVisited([...visited, shownExperiment]);
+  const panels = freePlay ? visited : [shownExperiment];
   useTrackedScreen('chain-lab', shownExperiment);
   // Evidence reaches the mission only from the experiment the active mission runs in (missions.js
   // names it); every other experiment is free play. Experiment changes (fork_reset) always pass.
@@ -110,14 +117,18 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
   }, [shownExperiment, onLessonEvent, lessonEvent]);
   const [blocks, setBlocks] = useState(sampleChain);
   const [searching, setSearching] = useState(null);
-  if (shownExperiment !== 'repair' && searching !== null) setSearching(null);
   const initialData = useRef(blocks[0].data);
   const original = useRef(blocks);
   const [feedback, setFeedback] = useState({ type: 'initial' });
   const [opened, setOpened] = useState(null); // { index, origin } of the block in the inspector.
+  if (shownExperiment !== 'repair' && opened) setOpened(null);
+  if (shownExperiment !== 'repair' && searching !== null) {
+    setSearching(null);
+    setFeedback({ type: 'stopped', attempts: feedback.attempts });
+  }
   const active = useRef(null);
   // History navigation can also switch the experiment during a repair.
-  useEffect(() => () => { active.current?.abort(); active.current = null; }, [shownExperiment]);
+  useLayoutEffect(() => () => { active.current?.abort(); active.current = null; }, [shownExperiment]);
   const checks = inspectChain(blocks);
   const consistent = checks.every(check => check.valid);
   const firstBroken = checks.findIndex(check => !check.valid);
@@ -176,14 +187,13 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
 
   function switchExperiment(next) {
     if (next === shownExperiment) return;
-    cancel();
     onLessonEvent?.({ type: 'fork_reset' });
     setLocalExperiment(next);
     onExperimentChange?.(next);
   }
 
   const link = { view: 'chain-lab', id: shownExperiment };
-  return <section className="chain-lab stage-view" aria-labelledby="chain-lab-title">
+  return <section className="chain-lab stage-view" aria-labelledby={shownExperiment === 'repair' ? 'chain-lab-title' : undefined}>
     <label className="chain-lab-picker">
       <span aria-hidden="true">{EXPERIMENTS.find(item => item.id === shownExperiment)?.name}</span>
       <b aria-hidden="true">{t('All {count}', { count: EXPERIMENTS.length })} ▾</b>
@@ -195,13 +205,18 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, experiment, onE
       {EXPERIMENTS.map(({ id, name }) => <button key={id} type="button" aria-pressed={shownExperiment === id} {...hint(`lab.chain.${id}`)}
         ref={shownExperiment === id ? showTab : undefined} onClick={() => switchExperiment(id)}>{name}</button>)}
     </nav>
-    {shownExperiment === 'nodes' ? <NodeViews link={link} onLessonEvent={observe} coach={coach} />
-      : shownExperiment === 'confirmations' ? <DoubleSpendExperiment link={link} onLessonEvent={observe} coach={coach} />
-      : shownExperiment === 'keys' ? <SignatureExperiment link={link} onLessonEvent={lessonEvent} coach={coach} />
-      : shownExperiment === 'fork' ? <ForkExperiment link={link} onLessonEvent={observe} coach={coach} />
-      : shownExperiment === 'merkle' ? <MerkleProof key={proofSource ? `${proofSource.hash}:${proofSource.initialIndex}:${proofSource.txids.join(':')}` : 'example'}
-        link={proofSource ? undefined : link} source={proofSource} onUseExample={onUseExample} onBack={onClose}
-        onLessonEvent={proofSource ? undefined : lessonEvent} coach={proofSource ? null : coach} /> : <>
+    {panels.map(id => {
+      if (id === 'repair') return null;
+      const Panel = PANELS[id];
+      const panelLink = { view: 'chain-lab', id };
+      return <Activity key={id} mode={id === shownExperiment ? 'visible' : 'hidden'}>
+        {id === 'merkle' ? <MerkleProof key={proofSource ? `${proofSource.hash}:${proofSource.initialIndex}:${proofSource.txids.join(':')}` : 'example'}
+          link={proofSource ? undefined : panelLink} source={proofSource} onUseExample={onUseExample} onBack={onClose}
+          onLessonEvent={proofSource ? undefined : lessonEvent} coach={proofSource ? null : coach} />
+          : <Panel link={panelLink} onLessonEvent={id === 'keys' ? lessonEvent : observe} coach={coach} />}
+      </Activity>;
+    })}
+    {shownExperiment === 'repair' && <>
     <div className="stage">
       <StageHead id="chain-lab-title" title={t('Can you change the past unnoticed?')} link={link}
         lead={t('Each block stores the previous block’s hash. Press a block to look inside.')}
