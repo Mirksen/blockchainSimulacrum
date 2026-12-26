@@ -77,6 +77,101 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
     }
   }
 
+  // A phone on its side: chain and action side by side, and the dialogs start with their content.
+  for (const [width, height] of [[734, 343], [667, 375], [838, 390]]) for (const locale of ['en-US', 'de-DE']) {
+    const at = `${width} × ${height} ${locale}`;
+    const [context, page] = await open(width, height, locale);
+    const inside = async (what, locator) => {
+      await locator.waitFor();
+      const { top, bottom, right } = await locator.evaluate(element => element.getBoundingClientRect().toJSON());
+      assert.ok(top >= 0 && bottom <= height && right <= width, `${at}: ${what} in view: ${JSON.stringify({ top, bottom, right })}`);
+    };
+    try {
+      await page.goto(`${base}/`);
+      if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
+      const notice = page.locator('.app-shell > .usage-consent');
+      if (await notice.count()) await notice.locator('.btn-primary').click();
+      await inside('Mine block', page.locator('.wb-next .btn-primary'));
+      // The age below the block may lie under the edge; the block itself may not.
+      await inside('the block', page.locator('.chain-band-tile .block-assembly').first());
+      const title = page.locator('.chain-band-header h2 span');
+      assert.ok(await title.evaluate(element => element.scrollWidth <= element.clientWidth), `${at}: the chain keeps its full name`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scrolling`);
+      if (output) await page.screenshot({ path: join(output, `viewport-phone-landscape-${width}-${locale}.png`) });
+      const tops = await page.evaluate(() => ['.wb-band', '.wb-next', '.wb-mempool', '.wb-wallets']
+        .map(selector => Math.round(document.querySelector(selector).getBoundingClientRect().top)));
+      assert.ok(Math.abs(tops[0] - tops[1]) < 4 && Math.abs(tops[2] - tops[3]) < 4 && tops[2] > tops[1], `${at}: chain beside race, Mempool beside Wallets: ${tops}`);
+      // Open checks and a long name take a second line; the controls stay inside the chain's card.
+      const controlsInside = async what => {
+        const spots = await page.evaluate(() => {
+          const card = document.querySelector('.chain-band').getBoundingClientRect();
+          const name = document.querySelector('.pan-name span');
+          return { name: name.scrollWidth <= name.clientWidth + 1 && name.clientWidth > 40, card: Math.round(card.right),
+            controls: [...document.querySelectorAll('.chain-band-header button')].map(button => Math.round(button.getBoundingClientRect().right)) };
+        });
+        assert.ok(spots.name && spots.controls.length >= 5 && spots.controls.every(right => right <= spots.card), `${at}, ${what}: ${JSON.stringify(spots)}`);
+      };
+      await controlsInside('at rest');
+      await page.locator('.chain-band-health-sum').click();
+      await page.locator('.chain-band.is-checking .chain-band-strip').waitFor();
+      await controlsInside('checks open');
+      await page.locator('.chain-band-health-sum').click();
+      const plain = await title.textContent();
+      await title.evaluate(element => { element.textContent = 'Kette von Maximilian-Mining-20'; });
+      await controlsInside('long name');
+      await title.evaluate((element, text) => { element.textContent = text; }, plain);
+      await page.locator('.top-bar-more').click();
+      assert.equal(await page.locator('.top-bar-menu-nav a:visible').count(), 5, `${at}: the menu has the five views`);
+      await page.keyboard.press('Escape');
+      await page.locator('.chain-band-tile').first().click();
+      await inside('the first figures of the block details', page.locator('.pan-inspector .selected-block-facts'));
+    } finally {
+      await context.close();
+    }
+  }
+  for (const [width, height] of [[734, 343], [838, 390], [932, 430]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', locale: 'de-DE' });
+    try {
+      await isolateNetwork(context, { pool });
+      const page = await context.newPage();
+      await page.goto(`${base}/`);
+      const start = page.locator('.pan-welcome .welcome-mine');
+      await start.waitFor();
+      // A configured build asks about usage sharing here; both answers belong in the first picture.
+      const ends = await page.locator('.pan-welcome :is(.welcome-mine, .usage-consent button)').evaluateAll(buttons => buttons.map(button => {
+        const card = button.closest('.pan-welcome').getBoundingClientRect(), { right, bottom } = button.getBoundingClientRect();
+        return [Math.round(card.right - right), Math.round(card.bottom - bottom)];
+      }));
+      assert.ok(ends.flat().every(distance => distance > 0), `${width} × ${height}: start and usage answers inside the welcome: ${JSON.stringify(ends)}`);
+      if (output) await page.screenshot({ path: join(output, `viewport-welcome-landscape-${width}.png`) });
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Upright phones keep the card header on one line; an iPad on its side shows the whole race.
+  for (const [width, height] of [[360, 732], [390, 664], [1194, 834]]) for (const locale of ['en-US', 'de-DE']) {
+    const at = `${width} × ${height} ${locale}`;
+    const [context, page] = await open(width, height, locale);
+    try {
+      await page.goto(`${base}/`);
+      await page.locator('.wb-next .btn-primary').waitFor();
+      if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
+      const notice = page.locator('.app-shell > .usage-consent');
+      if (await notice.count()) await notice.locator('.btn-primary').click();
+      const { head, lanes } = await page.evaluate(() => {
+        const box = selector => [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect());
+        return { head: box('.wb-next .next-block-head :is(.pan-target-trigger, .btn-tinted)').map(({ top, bottom }) => (top + bottom) / 2),
+          lanes: box('.next-block-lane').map(({ bottom }) => bottom) };
+      });
+      assert.equal(head.length, 2);
+      assert.ok(Math.abs(head[0] - head[1]) < 4, `${at}: target and + Miner share a line: ${head}`);
+      if (width > 1024) assert.ok(lanes.length === 3 && lanes.every(bottom => bottom <= height), `${at}: every lane in view: ${lanes}`);
+    } finally {
+      await context.close();
+    }
+  }
+
   // The same block uses the height: small in a short window, larger on a tall screen.
   const [context, page] = await open(1366, 657, 'en-US');
   try {
@@ -94,7 +189,7 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
   } finally {
     await context.close();
   }
-  return ['Viewports: chain, main action and race share one screen at 1512 × 860 and 1366 × 657, chain and action at 390 × 664, in both languages; every learning view keeps its action beside the result; blocks follow the window height'];
+  return ['Viewports: chain, main action and race share one screen at 1512 × 860 and 1366 × 657, chain and action at 390 × 664 and on a phone on its side, the whole race at 1194 × 834, in both languages; every learning view keeps its action beside the result; blocks follow the window height'];
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {

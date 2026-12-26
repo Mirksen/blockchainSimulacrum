@@ -9,6 +9,7 @@ import { telemetry, installErrorTracking } from './lib/telemetry'
 import { prepareChain } from './lib/chainStore'
 import { learningLink } from './lib/learningLinks'
 import { watchLostParts } from './lib/staleTab'
+import { preparePhoneLandscape } from './lib/phoneLandscape'
 
 watchLostParts()
 telemetry.start()
@@ -27,4 +28,4 @@ function render() {
 
 // A long saved chain is read from IndexedDB first; without one this does nothing.
 const storage = () => { try { return globalThis.localStorage } catch { return null } }
-Promise.allSettled([setLanguage(preferredLanguage(), false), prepareChain(storage())]).then(render)
+Promise.allSettled([setLanguage(preferredLanguage(), false), prepareChain(storage()), preparePhoneLandscape()]).then(render)

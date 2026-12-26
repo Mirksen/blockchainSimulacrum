@@ -35,8 +35,15 @@ export async function verifyLabMotion(browser, base, output) {
     assert.ok((await timings()).every(([, delay]) => delay === null));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+    // A view change fires popstate and then hashchange, and each moves the focus in its next
+    // frame. Typing before the second one would lose the focus again.
+    await page.evaluate(() => {
+      window.viewChanged = new Promise(done => {
+        addEventListener('hashchange', () => requestAnimationFrame(() => requestAnimationFrame(done)), { once: true });
+      });
+    });
     await open('merkle');
-    // A view change moves the focus in the next frame. Typing before that would lose it again.
+    await page.evaluate(() => window.viewChanged);
     await page.getByRole('button', { name: 'Reset example' }).waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'workbench');
     const sibling = page.getByLabel(/^Sibling at level 1 /);

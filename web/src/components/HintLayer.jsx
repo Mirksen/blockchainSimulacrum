@@ -56,7 +56,7 @@ export function HintLayer() {
   const [shown, setShown] = useState(null);
   const [missing, setMissing] = useState(false);
   const bubbleRef = useRef(null);
-  const state = useRef({ target: null, timer: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null });
+  const state = useRef({ target: null, timer: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null, touched: false });
   const explaining = useHelpMode();
 
   const hide = useCallback(() => {
@@ -126,13 +126,15 @@ export function HintLayer() {
     };
     const onFocusIn = event => {
       const target = targetOf(event.target);
-      if (target && target !== s.target && focusVisible(event.target)) show(target);
+      // Safari marks the button a closing or opening dialog focuses as focus-visible after a tap.
+      if (target && target !== s.target && !s.touched && focusVisible(event.target)) show(target);
     };
     const onFocusOut = event => {
       const from = targetOf(event.target);
       if (from && from === s.target && !from.contains(event.relatedTarget)) hide();
     };
     const onPointerDown = event => {
+      s.touched = event.pointerType === 'touch';
       clickPoint = event.pointerType === 'mouse' ? { x: event.clientX, y: event.clientY } : null;
       const target = targetOf(event.target);
       if (target) s.suppressed = target;
@@ -147,6 +149,7 @@ export function HintLayer() {
       if (term && term.contains(event.target) && term !== s.downShown) show(term);
     };
     const onKeyDown = event => {
+      s.touched = false;
       if (event.key !== 'Escape' || explaining) return;
       if (s.target || s.timer) hide();
       else setHelpMode(false);

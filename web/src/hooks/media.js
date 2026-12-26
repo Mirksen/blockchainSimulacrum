@@ -5,4 +5,5 @@ export const media = text => [notify => {
   query?.addEventListener?.('change', notify);
   return () => query?.removeEventListener?.('change', notify);
 }, () => Boolean(globalThis.matchMedia?.(text).matches), () => false];
-export const PHONE = media('(max-width: 767.98px)');
+// Upright or on its side: a large phone is over 800 px wide then, but too low for the tabs.
+export const PHONE = media('(max-width: 767.98px), (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px)');

@@ -172,6 +172,17 @@ describe('HintLayer on touch screens', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('stays closed when a tap moves the focus, and opens again for the keyboard', () => {
+    render(<Page />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Plain' }), { pointerType: 'touch' });
+    act(() => backHal().focus());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => backHal().blur());
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => backHal().focus());
+    expect(screen.getByRole('tooltip').textContent).toContain('nothing is at stake');
+  });
+
   it('a tap on a term inside a control stays a plain click', () => {
     const onClick = vi.fn();
     render(<><HintLayer /><button type="button" onClick={onClick}><span {...term('block.nonce')}>Nonce</span></button></>);

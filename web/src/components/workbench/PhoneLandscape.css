@@ -1,0 +1,54 @@
+/* A phone on its side. lib/phoneLandscape.js loads this file on small screens only, after the
+   start styles; other windows never request it (web/DESIGN.md, "Screen sizes"). */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px) {
+  .is-panorama .pan-inspector { display: grid; grid-template-columns: 30% minmax(0, 1fr); align-items: start; max-height: calc(100dvh - 16px); padding: 12px 12px 12px 8px; }
+  .is-panorama .pan-inspector .pan-model { position: sticky; top: 24px; width: 100%; margin: 0; }
+  .mission-rail-sheet { width: min(620px, 100% - 24px); height: calc(100dvh - 12px); max-height: none; }
+}
+/* From 600 px: the closed covers of folding phones are lower but too narrow for two columns. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) and (max-width: 1023.98px) {
+  /* The bars take one row. The views are in the menu there (PHONE in hooks/media.js). */
+  .is-panorama .top-bar, .is-panorama .top-bar.is-compact { display: flex; flex-wrap: nowrap; height: 44px; padding: 0 12px; }
+  .is-panorama .top-bar-brand { margin-right: auto; }
+  .is-panorama #pan-controls { margin-left: 0; }
+  .is-panorama .pan-identity { max-width: 22ch; margin-right: 6px; }
+  .app-shell .mission-rail-bar { height: 34px; }
+  .top-bar .top-bar-menu { width: min(600px, 100vw - 24px); max-height: calc(100dvh - 60px); display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
+  .top-bar-menu-section + .top-bar-menu-section:nth-child(2) { border-top: 0; }
+
+  /* Chain and race side by side, Mempool and Wallets below them. */
+  .app-shell.is-panorama { --row: 44px; }
+  .is-panorama .wb-main:has(> .wb-grid:not(.is-stepped)) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 0 var(--page-x) 12px; align-items: start; align-content: start;
+    & > * { grid-column: 1 / -1; }
+    & > .wb-mbar { margin-inline: calc(-1 * var(--page-x)); }
+    & > .wb-band { grid-column: 1; margin: 0; }
+    & > .wb-grid { display: contents; }
+    & > .wb-grid > .wb-next { grid-column: 2; grid-row: auto; }
+    & > .wb-grid > .wb-mempool { grid-column: 1; grid-row: auto; }
+    /* Wallets come before Mempool in the page; placed after it they share its row. */
+    & > .wb-grid > .wb-wallets { grid-column: 2; grid-row: auto; order: 3; }
+    & .wb-grid .next-block { --type-title: 16px; padding-inline: 12px; }
+    & .next-block-head { gap: 4px; padding-block: 5px !important; min-height: 44px !important; }
+    & .next-block-head :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: 13px; letter-spacing: -.02em; }
+    & .next-block-head .pan-target b { letter-spacing: 0; }
+    & .wb-next .next-block-actions, & .wb-next .next-block-body { margin-top: 4px; }
+    & .chain-band-inner { padding-block: 6px 0; }
+    & .chain-band { --chain-band-page-x: 10px; }
+    /* One line for the default name; a long name or the open checks push the controls below. */
+    & .chain-band-header { flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 0; }
+    & .chain-band-health-sum { padding-inline: 8px; font-size: 12px; }
+    & .chain-band.is-checking .chain-band-health-line { flex: 1 1 100%; }
+    & .chain-band-header h2 { max-width: 100%; flex: 1 1 auto; }
+    & :is(.chain-view-switch, .chain-details-toggle, .wb-network) { width: 32px; padding: 0; justify-content: center; gap: 0; font-size: 0; margin: 0; }
+  }
+}
+/* The smallest iPhone: the default name of the chain keeps its line. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) and (max-width: 720px) {
+  .is-panorama .wb-main:has(> .wb-grid:not(.is-stepped)) {
+    & .chain-band { --chain-band-page-x: 6px; }
+    & .chain-band-header { gap: 3px; }
+    & .chain-band-health-sum { padding-inline: 6px; font-size: 11px; }
+    & :is(.chain-view-switch, .chain-details-toggle, .wb-network) { width: 30px; }
+  }
+}

@@ -122,6 +122,38 @@ const firstVisit = async (context, label) => {
   await context.close();
 };
 
+// Three things only Safari on iPhone does: it keeps a legend as wide as before the phone
+// turned, it shows the focus ring after a tap, and it zooms into fields under 16 px.
+const iPhone = async context => {
+  const page = await context.newPage();
+  page.setDefaultTimeout(60000);
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize({ width: 734, height: 343 });
+  await page.goto(new URL('/?lang=de#/chain-lab/nodes', baseURL).href);
+  await page.locator('.stage-view .stage').waitFor();
+  await page.setViewportSize({ width, height });
+  await page.waitForFunction(value => document.documentElement.clientWidth === value, width);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'Two nodes fits after the phone turns upright');
+  const large = page.locator('.stage-input').first();
+  await page.goto(new URL('/?lang=de#/hash-lab', baseURL).href);
+  await large.waitFor();
+  assert.ok(await large.evaluate(field => parseFloat(getComputedStyle(field).fontSize)) >= 20, 'The large field of the Hash lab keeps its size');
+
+  await page.goto(new URL('/?lang=de', baseURL).href);
+  await page.locator('.mempool-card-action button').first().tap();
+  const fields = page.locator('.mempool-card :is(input:not([type=checkbox], [type=radio]), select)');
+  await fields.first().waitFor();
+  const sizes = await fields.evaluateAll(all => all.map(field => parseFloat(getComputedStyle(field).fontSize)));
+  assert.ok(sizes.length >= 4 && sizes.every(size => size >= 16), `Payment fields on touch: ${sizes}`);
+  await page.locator('.wallets-card-row').first().tap();
+  const close = page.getByRole('dialog').getByRole('button', { name: 'Details schließen', exact: true });
+  await close.waitFor();
+  await page.waitForFunction(() => document.activeElement?.closest('[role=dialog], dialog'));
+  await page.waitForTimeout(500);
+  assert.equal(await page.getByRole('tooltip').count(), 0, 'Opening a wallet by tap covers nothing with a hint');
+  await context.close();
+};
+
 // Each tile face starts one link width after the previous face ends (the 3D side is
 // drawn into that link, so the visible gap is the link minus --block-depth).
 const assertApart = (label, edges, minGap) => {
@@ -152,6 +184,10 @@ try {
     await isolateNetwork(context);
     await firstVisit(context, label);
   }
+  const turned = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
+  await isolateNetwork(turned);
+  await asReturningVisitor(turned);
+  await iPhone(turned);
   const phone = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
   await isolateNetwork(phone);
   await asReturningVisitor(phone);

@@ -428,7 +428,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
   font: 500 11px/1 var(--ui); cursor: pointer; white-space: nowrap;
 }
 .wb-network { margin-left: 0; }
-.chain-details-toggle, .wb-network { height: 28px; border-radius: 16px; font-size: 12px; border-color: var(--line-3); }
+.is-panorama .chain-view-switch, .chain-details-toggle, .wb-network { height: 28px; border-radius: 16px; font-size: 12px; border-color: var(--line-3); }
 .chain-view-switch + .chain-details-toggle { margin-left: 0; }
 .chain-details-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
 .chain-details-toggle[aria-expanded=true] { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-line); }
@@ -440,7 +440,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-details > span > b { font-family: var(--mono); color: var(--text); }
 @media (max-width: 1023.98px) {
   .chain-details:not([hidden]), .chain-details .kf { display: grid; justify-content: stretch; }
-  .chain-details-toggle, .wb-network { height: 32px; }
+  .is-panorama .chain-view-switch, .chain-details-toggle, .wb-network { height: 32px; }
 }
 .chain-details-toggle:hover, .wb-network:hover, .chain-view-switch:hover { border-color: var(--line-3); background: var(--panel-3); color: var(--text); }
 .chain-details-toggle:focus-visible, .wb-network:focus-visible, .chain-view-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

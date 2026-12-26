@@ -1144,26 +1144,36 @@ changes fit on one screen together, in English and German: at 1512 × 860 and
 1366 × 657 Panorama shows the chain, Mine block and every lane of the race without
 scrolling, at 390 × 664 the chain and the action. In a learning view the action and
 the status line fit into one window height. These are sizes of real browser windows,
-with the leaderboard ticker in place. `scripts/viewports.acceptance.mjs` checks all
-three; add a new view or a taller block to that check, not another height range for
-one device.
+with the leaderboard ticker in place. On a phone on its side (667 × 375, 734 × 343, 838 × 390) the
+block and Mine block fit side by side, and on an iPad on its side (1194 × 834) the whole
+race. `scripts/viewports.acceptance.mjs` checks all of
+them; add a new view or a taller block to that check, not another height range for one
+device.
 
 | Viewport | Behavior |
 |---|---|
-| ≥ 1180 wide | Three cards across. Scroll the page for extra rows and rule explanations, not a nested grid. |
+| ≥ 1260 wide | Three cards across. Scroll the page for extra rows and rule explanations, not a nested grid. |
 | ≥ 1100 tall | In Step by step the Activity card appears after the selected block. |
 | ≥ 2200 wide | Content capped at ~2160 px and centered; the background continues. |
 | ≥ 860 tall and ≥ 1512 wide | The blocks grow with the window, up to 1.5 times: housing, display and labels share one unit, `--u` (`ChainBand.css`, `Panorama.css`). |
 | < 800 tall (e.g. 1366 × 657) | The chain uses the small blocks of the compact band at every width (`Workbench.jsx`). A row of the three cards takes 50 instead of 58 px, and their headers and Mine block follow (`--row` in `Panorama.css`). Type keeps its size. Wallets, payments and the last round continue below. |
-| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1180 it spans Mempool and Wallets. |
+| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1260 it spans Mempool and Wallets, so an iPad on its side shows every lane. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
 | 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
-| < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. |
+| < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. From 350 to 420 px the title, target and + Miner share one line; a long block number may still wrap. |
+| ≤ 480 tall and 600–1023 wide | Phone on its side, free play (and any window that small): chain and race stand side by side, Mempool and Wallets below. The top bar is one row and the views are in the menu, as on every phone (`hooks/media.js`); the chain controls show icons only and move below a long chain name or the open checks. Block details put the block beside the figures, the welcome its story beside the name and start button, the menu uses two columns, the mission sheet the full height. In Basics the step bar scrolls with the scene until there is something to do. Rules in `PhoneLandscape.css`, outside the start styles: `lib/phoneLandscape.js` loads them on small screens only (`phoneLandscape.test.js`, `scripts/viewports.acceptance.mjs`). |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
 The **page** never scrolls sideways. The chain strip, long fork histories and
 other explicitly scrollable data regions may pan within their own bounds.
 A clipped button or label is still a failure even if the page fits.
+Turning the phone gives the same layout as opening the page that way
+(`scripts/webkit-layout.mjs` turns the widest case, Two nodes).
+
+**Touch.** Fields have at least 16 px, because Safari on iPhone zooms the page into
+smaller ones; one rule in `src/index.css` covers every field. After a tap, focus
+opens no hint, so opening a dialog covers nothing; the keyboard brings hints back
+(`HintLayer.test.jsx`, `scripts/webkit-layout.mjs`).
 
 ## Foundation
 
