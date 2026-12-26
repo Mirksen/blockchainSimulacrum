@@ -1,11 +1,18 @@
+import { lazy, Suspense } from 'react';
 import { Experiment } from './Experiment.jsx';
 import { Challenge, Classroom, CopyLink } from './Classroom.jsx';
 import { catalog, other, pages, url } from './catalog.js';
+
+const PackageChallenge = lazy(() => import('./PackageChallenge.jsx').then(module => ({ default: module.PackageChallenge })));
 
 function Exercise({ lang, page }) {
   const de = lang === 'de';
   if (page === 'challenge') return <Challenge lang={lang} />;
   if (page === 'classroom') return <Classroom lang={lang} />;
+  if (page === 'fee-boost') return <Suspense fallback={<p role="status">{de ? 'Aufgabe wird geladen…' : 'Loading exercise…'}</p>}>
+    <PackageChallenge lang={lang} lesson={catalog[lang][page]} />
+    <CopyLink key={lang} path={url(lang, page)} de={de} />
+  </Suspense>;
   if (!page) return <a className="btn btn-emphasized" href={url(lang, 'challenge')}>
     {catalog[lang][''].challenge} →
   </a>;

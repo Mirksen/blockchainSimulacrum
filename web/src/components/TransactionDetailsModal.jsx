@@ -1,4 +1,5 @@
 import ValueFlow from './ValueFlow';
+import { PaymentStatus } from './PaymentStatus';
 import { Modal } from './Modal';
 import { hint, term } from '../lib/hints/details';
 import { t, locale } from '../i18n.js';
@@ -63,7 +64,8 @@ function ScriptRow({ label, kind, asm }) {
 }
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin' }) {
+export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin',
+    followed, onShowBlock, onPredict }) {
     if (!transaction) return null;
     const { coinbase, inputs, outputs, fee, signed } = transaction;
     const from = transaction.from === 'Unknown' && !inputs[0]?.owner ? t('Unknown') : transaction.from;
@@ -103,6 +105,7 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
                         </div>
                     </div>
 
+                    {followed && <PaymentStatus payment={followed} onShowBlock={onShowBlock} onPredict={onPredict} />}
                     {!coinbase && <ValueFlow transaction={transaction} />}
                     <div className="details-modal-flow">
                         <div className="details-modal-flow-side">

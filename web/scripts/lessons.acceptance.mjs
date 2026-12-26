@@ -107,6 +107,20 @@ export async function verifyLessons(browser, base, audit) {
         }
         await check(`${lang}:${id}:result`);
         await retry(lang === 'de' ? 'Erneut vorhersagen' : 'Predict again');
+      } else if (id === 'fee-boost') {
+        const proposed = page.locator('.fee-row').first();
+        const waiting = page.locator('.fee-row').last();
+        await submit(1);
+        assert.equal(await proposed.locator('[data-payment=X]').count(), 1);
+        await check(`${lang}:fee-boost:linked`);
+        await page.getByRole('checkbox').press('Space');
+        assert.equal(await proposed.locator('[data-payment=Y]').count(), 1);
+        assert.equal(await waiting.locator('[data-payment=X]').count(), 1);
+        await page.getByRole('checkbox').press('Space');
+        await page.getByRole('button', { name: '5 sat/B', exact: true }).press('Enter');
+        assert.equal(await waiting.locator('[data-payment=Y]').count(), 1);
+        await check(`${lang}:fee-boost:low`);
+        await retry(lang === 'de' ? 'Erneut vorhersagen' : 'Predict again');
       } else if (id === 'challenge') {
         for (const i of [1, 0, 1, 0]) {
           assert.deepEqual(await page.locator('.prediction label b').allTextContents(), ['A', 'B']);

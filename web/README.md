@@ -16,6 +16,10 @@ The simulator uses English source messages and a separate, on-demand German chun
 
 ## Decision labs
 
+Open a pending payment in Panorama to follow it into a block. You can predict whether the next block will include it. The marker and prediction last for this visit. A matching accepted block keeps the original selection reasons. When the proposal differs, only the observed outcome is shown.
+
+The fee exercise at `/lessons/fee-boost/` and `/de/lessons/fee-boost/` uses the same block selection function with a fixed set of payments. Compare the bids for Y and try using different coins. Copy exercise link shares a fresh round in the current language. It is separate from the four scored predictions in the classroom.
+
 Run `npm run dev`, then open `/lessons/` or `/de/lessons/`. Static HTML and live exercises share `src/lessons/catalog.js`. `scripts/lesson-pages.mjs` handles both dev paths and production HTML, including reciprocal language links and a sitemap. The second Vite build (`vite.lessons.js`) adds these documents to the simulator build without changing its four-file release manifest. Run `npm run build` rather than `vite build` alone. `node scripts/quality.acceptance.mjs` checks both builds, all lesson routes, keyboard predictions, scoring, video metadata, responsive layouts, accessibility and isolation.
 
 Choose **Network** in Panorama's chain header to try a split and reunion. Press **Play** or start from Genesis with **Free play**. Open a block in a node's local chain or its side blocks to see which nodes know it and where its payment ended up. The lid marks the miner's position, not a proof of work. Opening Network pauses mining without changing your ledger. Close the dialog to return; reopening it on the same desk retains the model and its clock, paused. The model never reads or writes your wallets or chain.

@@ -80,6 +80,56 @@ async function startAutomatic() {
 }
 
 describe('mining controls and sound in App', () => {
+  it('keeps the same transaction dialog, focus and open disclosure as a proposal becomes a confirmed payment', async () => {
+    render(<App />);
+    await startAutomatic();
+    const row = pending()[0];
+    const id = row.dataset.txid;
+    fireEvent.click(row.querySelector('.mempool-card-open'));
+    await act(async () => {
+      await import('../components/TransactionDetailsModal.jsx');
+      await import('../components/workbench/FollowedPayment.jsx');
+    });
+    await wait(400);
+    const dialog = screen.getByRole('dialog', { name: 'Transaction details' });
+    const details = within(dialog);
+    expect(details.getByText('Proposed for block #2')).toBeTruthy();
+    fireEvent.click(details.getByRole('button', { name: 'In the block' }));
+    const summary = dialog.querySelector('.details-modal-more > summary');
+    fireEvent.click(summary);
+    summary.focus();
+    await release(1);
+    expect(details.getByText('Confirmed in block #2')).toBeTruthy();
+    expect(details.getByText('1 confirmation')).toBeTruthy();
+    expect(details.getByText('Correct')).toBeTruthy();
+    expect(details.getByText(id)).toBeTruthy();
+    expect(summary.parentElement.open).toBe(true);
+    expect(document.activeElement).toBe(summary);
+    await wait(1500);
+    await release(2);
+    expect(screen.getByRole('dialog', { name: 'Transaction details' })).toBe(dialog);
+    expect(details.getByText('2 confirmations')).toBeTruthy();
+    expect(details.getByRole('link', { name: /fee exercise/ }).getAttribute('href')).toBe('/lessons/fee-boost/');
+    try {
+      await act(async () => { await setLanguage('de'); });
+      expect(details.getByText(id)).toBeTruthy();
+      expect(details.getByText('In Block #2 bestätigt')).toBeTruthy();
+      expect(details.getByRole('link', { name: /Gebühren ausprobieren/ }).getAttribute('href')).toBe('/de/lessons/fee-boost/');
+    } finally { await act(async () => { await setLanguage('en'); }); }
+    fireEvent.click(details.getByRole('button', { name: 'Show in block #2' }));
+    await act(async () => { await import('../components/workbench/BlockTransactions.jsx'); });
+    await wait(400);
+    // The inspector mounts at the end of the preceding React update. Its
+    // list takes focus on the next frame, after the dialog has opened.
+    await act(async () => { vi.advanceTimersToNextFrame(); });
+    expect(dialog.isConnected).toBe(false);
+    expect(document.querySelector('.block-tx-item.is-open .block-tx-id code').textContent).toBe(id);
+    expect(document.activeElement).toBe(document.querySelector('.block-tx-item.is-open button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop following this payment' }));
+    expect(document.querySelector('.follow-payment')).toBeNull();
+    expect(document.activeElement.getAttribute('aria-label')).toBe('New transaction');
+  });
+
   it('changes language during a search without replacing the session, wallets or waiting payments', async () => {
     render(<App />);
     const switchTo = lang => act(async () => { await setLanguage(lang); });

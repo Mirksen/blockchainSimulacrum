@@ -436,6 +436,9 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'mempool.tx'() { return {
     title: t('Pending payment'),
+    text: t('Select this payment to follow it. See which coins it spends, what it pays in fees and whether the next block includes it.')
+  }; },
+  get 'mempool.receipt'() { return {
     text: t('Click for its details: which coins it spends, the change back to the sender and the fee.')
   }; },
   get 'mempool.coinbase'() { return {

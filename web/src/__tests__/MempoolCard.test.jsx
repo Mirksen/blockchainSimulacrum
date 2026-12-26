@@ -11,6 +11,25 @@ const card = () => screen.getByRole('region', { name: 'Mempool' });
 const newTx = () => screen.getByRole('button', { name: 'New transaction' });
 
 describe('MempoolCard', () => {
+  it('suggests following a payment only when the learner has no competing instruction', () => {
+    const hint = 'Select a payment to follow it into a block.';
+    const view = props => <MempoolCard nextIndex={2} transactions={transactions} onOpenTransaction={vi.fn()} {...props} />;
+    const { rerender } = render(view({}));
+    expect(screen.getByText(hint)).toBeTruthy();
+    rerender(view({ firstPaymentReady: true }));
+    expect(screen.queryByText(hint)).toBeNull();
+    // On reload the recap is gone but the mission still points to the form.
+    rerender(view({ coach: { target: 'workbench.new-transaction', label: 'Send a payment' } }));
+    expect(screen.getByText('Send a payment')).toBeTruthy();
+    expect(screen.queryByText(hint)).toBeNull();
+    rerender(view({ paused: true }));
+    expect(screen.queryByText(hint)).toBeNull();
+    rerender(view({}));
+    expect(screen.getByText(hint)).toBeTruthy();
+    fireEvent.click(newTx());
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
   it('returns keyboard focus to New transaction after cancelling its inline form', () => {
     render(<MempoolCard participants={participants} nextIndex={1} />);
     expect(card().textContent).toContain('Mine block #1 first.');

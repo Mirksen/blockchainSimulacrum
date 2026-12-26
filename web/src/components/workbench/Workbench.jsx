@@ -91,16 +91,18 @@ function WorkbenchNotes({ events, blocks, ...props }) {
   return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} blocks={blocks} {...props} /></Suspense>;
 }
 
-export function Workbench({ title, panorama, showFailure, openMinerName, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
+export function Workbench({ title, panorama, showFailure, showPayment, openMinerName, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
     halvingInterval, targetSeconds, nextBlock, loweringStartsNewChain, canAddMiner, chainValid, run, progress, raceWinner, backedMiner, settings, repeating,
-    lastRound, error } = useSessionSnapshot(session);
+    lastRound, followedPayment, error } = useSessionSnapshot(session);
   const busy = run.kind !== 'idle';
   // A new block is being mined (Play, Auto-mine or the demo), not a historical one re-mined.
   const minesNew = run.kind === 'mining' || run.kind === 'setup';
   const remining = run.kind === 'remining' ? run.index : null;
   const [selectedIndex, setSelectedIndex] = useViewState(session, 'selected', null);
+  const [paymentFocus, setPaymentFocus] = useState(null);
+  const paymentMarker = useRef(null);
   // The block a repair is about: shown while the chain is invalid, never held.
   const [repairFocus, setRepairFocus] = useViewState(session, 'repair', null);
   const [healthOpen, setHealthOpen] = useViewState(session, 'health', false);
@@ -142,6 +144,7 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
         setInspection(null);
         setHealthOpen(false);
         setSelectedIndex(null);
+        setPaymentFocus(null);
         setDetailsOpen(false);
         setRepairFocus(null);
         setBlockMoment(null);
@@ -285,13 +288,15 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
   const replay = !busy && chainValid && !blockMoment && lastFind && lastFind.hash === blocks.at(-1)?.hash
     ? () => setBlockMoment({ ...lastFind, changes: [], replay: !!panorama }) : null;
   const space = { bytes: template.bytes, capacity: template.space, included: template.included.length, total: memPool.length };
+  const openFollowed = () => onOpen?.({ kind: 'transaction', txid: followedPayment.txid });
   let payment = null;
   if (lastRound?.manualTxid) {
     const blockIndex = lastRound.index;
     const included = blocks[blockIndex]?.transactions.find(tx => tx.createHash() === lastRound.manualTxid);
     if (included) {
       const view = describeTx(included);
-      payment = { to: view.to, blockIndex, open: () => onOpen?.({ kind: 'transaction', view, blockIndex }) };
+      payment = { to: view.to, blockIndex, open: followedPayment?.txid === view.txid
+        ? openFollowed : () => onOpen?.({ kind: 'transaction', view, blockIndex }) };
     } else {
       const waiting = pending.find(row => row.id === lastRound.manualTxid);
       if (waiting) payment = { to: waiting.to, blockIndex: null };
@@ -369,6 +374,16 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
     }
   };
   useImperativeHandle(showFailure, () => () => checks.open(blockStatus.findIndex(check => check.status !== 'valid')));
+  useImperativeHandle(showPayment, () => (index, txid) => {
+    if (document.querySelector('dialog[open]')) return;
+    const temporary = followedPayment?.blockIndex != null && document.activeElement?.closest('.mempool-card-list, .next-block-payment');
+    if (index != null || temporary || document.activeElement === document.body) paymentMarker.current?.focus({ preventScroll: index != null });
+    if (index == null || followedPayment?.txid !== txid || followedPayment.blockIndex !== index) return;
+    setRepairFocus(null);
+    if (panorama) panorama.inspect(index);
+    else setSelectedIndex(index);
+    setPaymentFocus({ index, txid });
+  });
   const evidence = healthOpen && checked && !checked.isGenesis && <Suspense fallback={null}>
     <ChainEvidence key={checked.index} views={views} checks={checks} focus={inspection.focus} />
   </Suspense>;
@@ -414,6 +429,7 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
       edit={edits.length ? edits : null} onOpenChainLab={openChainLab} txHeading={txHeading} headerHeading={headerHeading}
       onTamper={actions.tamper} onUndo={actions.undo} coach={workbenchCoach}>
       <BlockTransactions headingRef={txHeading} people={wallets} onInspect={inspectPayment} key={`transactions-${selected}`} transactions={selectedTransactions} issue={selectedView.issue} editedTx={edits.map(edit => edit.txIndex)}
+        focusPayment={paymentFocus?.index === selected ? paymentFocus : null} onFocused={setPaymentFocus}
         onProve={transactionIndex => onOpen?.({ kind: 'proof', blockIndex: selected, transactionIndex })}
         onOpenDetails={view => onOpen?.({ kind: 'transaction', view, blockIndex: selected })} />
       <BlockHeader headingRef={headerHeading} block={block} isGenesis={selected === 0} />
@@ -460,6 +476,9 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
           participants={participants.map(({ publicKey, name }) => ({ publicKey, name }))}
           coinName={coinName} reward={nextReward} onCreateTransaction={actions.createTransaction}
           onPreviewTransaction={previewTransaction} onOpenTransaction={tx => onOpen?.({ kind: 'transaction', tx, blockIndex: null })}
+          followed={followedPayment && { payment: followedPayment, openRef: paymentMarker,
+            onOpen: openFollowed,
+            onStop: () => actions.followPayment(null) }}
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BlockTransactions } from '../components/workbench/BlockTransactions';
 
@@ -16,6 +16,20 @@ const payment = { txid: TXID, from: 'Chris', to: 'Minas', amount: 0.25, change: 
   ] };
 
 describe('BlockTransactions', () => {
+  it('opens and focuses only the exact payment, then leaves further inspection to the learner', async () => {
+    const transactions = [coinbase, { ...payment, txid: 'same amounts, different payment' }, payment];
+    const onFocused = vi.fn();
+    const { rerender } = render(<BlockTransactions transactions={transactions} focusPayment={{ txid: TXID }} onFocused={onFocused} />);
+    await waitFor(() => expect(onFocused).toHaveBeenCalledWith(null));
+    const rows = document.querySelectorAll('.block-tx-row');
+    expect(document.activeElement).toBe(rows[2]);
+    expect(rows[1].getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText(TXID)).toBeTruthy();
+    rerender(<BlockTransactions transactions={transactions} />);
+    fireEvent.click(rows[2]);
+    expect(screen.queryByText(TXID)).toBeNull();
+  });
+
   it('lists every transaction on one line with its count', () => {
     render(<BlockTransactions transactions={[coinbase, payment]} />);
     const region = screen.getByRole('region', { name: 'Transactions' });

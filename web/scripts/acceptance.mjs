@@ -348,6 +348,8 @@ try {
  await form.getByRole('button',{name:'Add to mempool'}).click();
  const pendingList = page.getByRole('list',{name:'Pending transactions'});
  await pendingList.getByText('Synthetic acceptance transfer').waitFor();
+ const paymentMarker = page.locator('.follow-payment-open');
+ await paymentMarker.getByText('Proposed for block #3').waitFor();
  // The real size follows the signature: 266 B with the longest one (the estimate above), a byte less for
  // each shorter DER integer. 265 and 266 are the usual cases; about one run in a hundred sees 264.
  assert.match(await pendingList.innerText(), /1 coin · 0\.4999867 change · 0\.0000133 fee · 26[3-6] B · 5 sat\/B/);
@@ -363,6 +365,7 @@ try {
  await wb.mine(3).click();
  await wb.mine(4).waitFor({timeout:30000});
  assert.equal(await page.getByText('Synthetic acceptance transfer').count(), 0, 'The mined transfer left the mempool');
+ await paymentMarker.getByText('Confirmed in block #3').waitFor();
  results.push('Transfer enters the mempool and confirms in a valid block');
  // The chain lives in this browser: a reload continues with the same blocks, hashes and balances.
  const savedHashes = await page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-chain')).blocks.map(block => block.hash));
@@ -370,6 +373,7 @@ try {
  await page.reload();
  await wb.mine(4).waitFor();
  assert.equal(await wb.tiles().count(), savedHashes.length + 1, 'Genesis and every saved block are back');
+ assert.equal(await paymentMarker.count(), 0, 'Following is limited to this visit');
  assert.equal(await page.getByRole('list',{name:'Wallets'}).innerText(), balancesBefore, 'Balances survive a reload');
  assert.equal(await page.getByRole('button',{name:'Start demo',exact:true}).count(), 0);
  await page.getByRole('button',{name:/^(More|Menu)$/}).click();

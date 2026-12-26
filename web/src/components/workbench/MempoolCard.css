@@ -4,7 +4,7 @@
 .mempool-card .card-kit-head:has(.coach-caption) { height: auto; padding-block: var(--s-3); flex-wrap: wrap; }
 .coach-mark.is-active.mempool-card-coach { display: inline-flex; }
 
-.mempool-card-demo-recap {
+.mempool-card-demo-recap, .mempool-card-follow-hint {
   flex: none; margin: 0; padding: var(--s-2) var(--s-4); border-bottom: 1px solid var(--line-2);
   color: var(--text-2); font-size: var(--type-meta); line-height: 1.45;
 }

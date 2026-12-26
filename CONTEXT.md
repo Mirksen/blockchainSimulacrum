@@ -63,7 +63,12 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   child with a high fee so pulls its cheap parent along (**child pays for parent**). Every other
   entry **waits** with a reason: `full`, `parent` (its parent has no room) or `invalid` (an edit of
   history orphaned it). `prepareCandidate` builds the block from it, so the coinbase claims only the
-  fees of the included transactions.
+  fees of the included transactions. The simulator and the standalone fee exercise both use
+  `selectPayments` in `web/src/lib/blockTemplate.js`. It records the packages chosen in order.
+- **Followed payment** — a single transaction ID selected for this visit. A manual payment is
+  selected automatically unless the learner has pinned another by opening it. The proposal can
+  change before mining. Only the transactions in the accepted block decide inclusion. A prediction
+  belongs to a particular height and stays local. A restart or reload clears the selection.
 - **Coinbase** — transaction 0 of a block. It spends nothing and may claim at most the block's
   **subsidy** plus its fees. The genesis coinbase cannot be spent.
 - **Subsidy** — the new coins a coinbase may create (`block.subsidy`, in satoshis). It follows from

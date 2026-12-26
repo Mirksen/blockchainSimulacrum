@@ -1,0 +1,22 @@
+.mempool-card-tx:has(.mempool-card-open[aria-current=true]) { box-shadow: inset 3px 0 var(--blue); }
+.mempool-card-open[aria-current=true] b { text-decoration: underline; text-underline-offset: 3px; }
+.follow-payment {
+  display: flex; gap: var(--s-2); align-items: center; flex: none; padding: 2px var(--s-3) 2px var(--s-4);
+  background: var(--bg-2); border-bottom: 1px solid var(--line-2);
+  color: var(--text-2); font: 500 var(--type-meta)/1.4 var(--ui);
+}
+.follow-payment-open {
+  display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--s-2);
+  min-height: 36px; min-width: 0; background: none; border: 0; padding: 0;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.follow-payment-open span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.follow-payment-open b { color: var(--coach); font-weight: 500; flex: none; }
+.follow-payment-open:hover b { text-decoration: underline; }
+.follow-payment-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@container mempool-card (max-width: 440px) {
+  .follow-payment-open { display: grid; gap: 0; padding-block: var(--s-1); grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .follow-payment-open { min-height: 44px; }
+}
