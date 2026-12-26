@@ -74,13 +74,18 @@
   .leaderboard-ticker-button:focus-visible .leaderboard-ticker-track { animation-play-state: paused; }
 }
 
-/* In a static strip keep the rank and result, truncating only the name. */
+/* A stationary ticker has one line. Wrap whole entries onto hidden lines
+   so the last visible one never ends halfway through a result or hash. */
 .is-static .leaderboard-ticker-viewport { mask-image: none; }
+.is-static .leaderboard-ticker-track { display: block; width: auto; }
+.is-static .leaderboard-ticker-list { display: flex; flex-wrap: wrap; height: 18px; overflow: hidden; }
+.is-static .leaderboard-ticker-row { height: 18px; max-width: 100%; align-items: center; }
+.is-static .leaderboard-ticker-name { overflow: hidden; text-overflow: ellipsis; }
+.is-static :is(.leaderboard-ticker-hash, .leaderboard-ticker-points) { flex: none; }
+@container leaderboard-ticker (max-width: 760px) {
+  .is-static :is(.leaderboard-ticker-hash, .leaderboard-ticker-points span) { display: none; }
+}
 @container leaderboard-ticker (max-width: 599.98px) {
-  .is-static :is(.leaderboard-ticker-track, .leaderboard-ticker-list, .leaderboard-ticker-row) {
-    display: flex; padding: 0; min-width: 0; width: 100%;
-  }
-  .is-static :is(.leaderboard-ticker-row ~ *, .leaderboard-ticker-hash, .leaderboard-ticker-points span, .leaderboard-ticker-you) { display: none; }
-  .is-static .leaderboard-ticker-name { overflow: hidden; text-overflow: ellipsis; }
-  .is-static .leaderboard-ticker-points { flex: none; }
+  .is-static :is(.leaderboard-ticker-list, .leaderboard-ticker-row) { padding: 0; }
+  .is-static :is(.leaderboard-ticker-row ~ *, .leaderboard-ticker-you) { display: none; }
 }
