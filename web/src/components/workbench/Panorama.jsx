@@ -1,6 +1,6 @@
 import { t } from '../../i18n.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { hint } from '../../lib/hints';
 import { telemetry } from '../../lib/telemetry';
@@ -80,6 +80,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
   const [index, inspect] = useState(null);
   const [proof, setProof] = useState(null);
   const [skip, setSkip] = useState(false);
+  const prepareExit = useRef(null);
   const last = useRef(blocks.length);
   const owner = identity.generated || !identity.valid ? t('Your chain') : t('{p0}’s chain', { p0: identity.signingName });
   useEffect(() => {
@@ -125,8 +126,18 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     setEditingName(true);
   }
   const dismiss = choice => {
-    void telemetry.track('welcome_closed', { choice: choice === 'mine' ? 'mine' : 'close' });
-    onWelcomeClose(skip);
+    const mine = choice === 'mine';
+    void telemetry.track('welcome_closed', { choice: mine ? 'mine' : 'close' });
+    const launch = prepareExit.current?.();
+    const enter = () => {
+      onWelcomeClose(skip);
+      if (mine) actions.mine();
+    };
+    if (!launch) return enter();
+    // Closing can move the usage notice above the chain. Start the race
+    // in the same click and measure the desk after both changes.
+    flushSync(enter);
+    launch();
   };
   const title = <h2><button className="pan-name" onClick={name} {...hint('chain.edit-name')}
     aria-label={`${owner}: ${t('Edit your miner name')}`}>
@@ -162,7 +173,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
       <div className="pan-welcome">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />
         <Suspense fallback={<p role="status">{t('Loading Panorama…')}</p>}>
-          <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} onMine={chainValid && !busy ? actions.mine : null}
+          <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
             onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
         </Suspense>
       </div>

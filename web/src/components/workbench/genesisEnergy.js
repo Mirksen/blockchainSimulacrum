@@ -15,7 +15,7 @@ const pulse = (start, peak, end, t) => smooth(start, peak, t) * (1 - smooth(peak
 
 // Anticipation, acceleration through the ring, a short brake, then contact.
 // The trails sample this very same path at earlier times.
-export function flightPath(source, goal) {
+export function flightPath(source, goal, exit) {
   const x = source.left + source.width / 2, y = source.top + source.height / 2;
   const dx = goal.left + goal.width / 2 - x, dy = goal.top + goal.height / 2 - y;
   const ratio = goal.width / source.width;
@@ -24,12 +24,13 @@ export function flightPath(source, goal) {
     const travel = .35 * smooth(128, LAND, t) + .65 * smooth(217, LAND - 55, t);
     const tension = pulse(0, 173, 386, t);
     const speed = pulse(166, 329, LAND, t);
-    const impact = pulse(LAND - 50, LAND + 16, LAND + 120, t);
+    const impact = exit ? 0 : pulse(LAND - 50, LAND + 16, LAND + 120, t);
+    const shrink = exit ? 1 - .97 * smooth(302, LAND - 12, t) : 1;
     const lift = (narrow ? .32 : .47) * (speed * .58 + tension * .27);
     return {
       x: x + dx * travel + tension * (narrow ? 12 : 26),
       y: y + dy * travel + goal.width * (.016 * impact - lift),
-      scale: (1 + (ratio - 1) * travel) * (1 + .042 * tension - .15 * speed - .022 * impact),
+      scale: (1 + (ratio - 1) * travel) * (1 + .042 * tension - .15 * speed - .022 * impact) * shrink,
       angle: tension * 4 - speed * 7
     };
   };
@@ -102,20 +103,24 @@ function flare(c, x, y, size, p, { tint, white }) {
 function bolt(c, ink, x, y, endX, endY, p, seed, ms, width, branch = true) {
   if (p < .02) return;
   const dx = endX - x, dy = endY - y;
-  if (Math.hypot(dx, dy) < 5) return;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 5) return;
+  // On wide desks the conductor can span a dozen controls. Keep the
+  // forks near the path even when the ring is at the far edge.
+  const spread = Math.min(1, 320 / distance);
   const count = branch ? 30 : 14;
   const path = new Path2D();
   path.moveTo(x, y);
   for (let i = 1; i <= count; i++) {
-    const t = i / count, envelope = Math.sin(Math.PI * t), k = seed + i / 3;
+    const t = i / count, envelope = spread * Math.sin(Math.PI * t), k = seed + i / 3;
     const bend = envelope * (wave(seed + Math.floor(i / 4)) * .039 + wave(k) * .048 +
       Math.sin(ms * .026 + 4 * k) * .043 + Math.cos(ms * .012 + seed + 8 * t) * .103);
     const along = t + envelope * wave(i * 3 + seed) * .023;
     const a = x + dx * along - dy * bend, b = y + dy * along + dx * bend;
     path.lineTo(a, b);
     if (branch && i >= 6 && i <= 21 && i % 5 === 1) {
-      const side = (i % 2 ? 1 : -1) * (.11 + .12 * Math.abs(wave(seed + i - 1)));
-      bolt(c, ink, a, b, a + dx * .13 - side * dy, b + dy * .13 + side * dx,
+      const side = spread * (i % 2 ? 1 : -1) * (.11 + .12 * Math.abs(wave(seed + i - 1)));
+      bolt(c, ink, a, b, a + dx * .13 * spread - side * dy, b + dy * .13 * spread + side * dx,
         p * (.57 + .24 * Math.sin(ms * .016 + i - 1)), i - 1 + seed, ms, width * .51, false);
     }
   }
@@ -155,7 +160,8 @@ function warp(c, front, frame, flight, colors, t) {
   const tunnel = pulse(44, 211, LAND + 148, t);
   if (!tunnel) return;
   const speed = pulse(211, 385, LAND + 10, t);
-  const r = d * (.38 + .31 * smooth(38, 255, t) + .12 * smooth(LAND - 50, END, t));
+  const close = frame.exit ? smooth(406, LAND + 90, t) : 0;
+  const r = d * (.38 + .31 * smooth(38, 255, t) + .12 * smooth(LAND - 50, END, t)) * (1 - .97 * close);
   const x = tx + .04 * d, y = ty - .03 * d;
   halo(c, x, y, r * 1.35, r * 1.25, colors.well, tunnel * .78, .8);
   const through = smooth(LAND - 130, LAND + 15, t);
@@ -210,6 +216,27 @@ function impact(back, front, { tx, ty, d, k }, t, ink, strength) {
   filament(front, sparks, strength * .82, k * 1.45, ink);
 }
 
+// A short trail carries the last light through the edge of the band.
+// The list puts older blocks below the current one.
+function departure(c, { tx, ty, d, k, exit }, t, colors) {
+  const p = pulse(LAND - 96, LAND, END, t);
+  if (!p) return;
+  const travel = smooth(LAND - 54, END, t);
+  c.save();
+  c.translate(tx, ty);
+  if (exit === 'down') c.rotate(-Math.PI / 2);
+  flare(c, d * .1, 0, d * .48, p, colors.spark);
+  for (let i = 0; i < 9; i++) {
+    const y = d * wave(i) * .17;
+    const x = d * (.36 - travel * (1.3 + .46 * wave(i + 3)));
+    const ray = new Path2D();
+    ray.moveTo(x, y * travel);
+    ray.lineTo(Math.min(d * .36, x + d * .45), y * travel * .6);
+    filament(c, ray, p * .68, 1.4 * k, i % 3 ? colors.blue : colors.amber);
+  }
+  c.restore();
+}
+
 export function paintEnergy(back, front, frame, flight, colors, t) {
   const { tx, ty, d, k, width } = frame;
   const { x, y, scale } = flight(t);
@@ -241,5 +268,6 @@ export function paintEnergy(back, front, frame, flight, colors, t) {
     arc.ellipse(rx, ry, size * .178, size * .092, .135, t * .004, t * .004 + 4.4);
     filament(front, arc, charge * .76, 1.6 * k, colors.amber);
   }
-  impact(back, front, frame, t, colors.spark, discharge);
+  if (frame.exit) departure(front, frame, t, colors);
+  else impact(back, front, frame, t, colors.spark, discharge);
 }

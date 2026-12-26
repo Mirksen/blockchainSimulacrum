@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 
-// Only the unmined welcome screen has the real Genesis housing. Interrupt
-// the flight immediately so even a slow browser checks the same frame.
-export async function verifyGenesis(page, base, reduced) {
+// Freeze the real housing at contact, independent of browser speed.
+export async function verifyGenesis(page, base, reduced, mine = false) {
   await page.addInitScript(() => localStorage.setItem('proofofwork-start', 'play'));
   await page.goto(new URL('/?lang=en', base).href);
   await page.locator('.welcome-art .block-assembly').waitFor();
   await page.locator('.chain-band-tile-face .block-assembly').first().waitFor();
-  const result = await page.locator('.welcome-explore').evaluate(button => {
+  const result = await page.locator(mine ? '.welcome-mine' : '.welcome-explore').evaluate(async button => {
     const source = document.querySelector('.welcome-art .pan-model').getBoundingClientRect();
     button.click();
     const layer = document.querySelector('.genesis-landing');
@@ -17,9 +16,14 @@ export async function verifyGenesis(page, base, reduced) {
     const [flight] = model.getAnimations();
     flight.pause();
     flight.currentTime = 536;
+    // A fast find can re-centre the row during flight. Move its actual
+    // layout by a known amount while the clock is pinned at contact.
+    const row = document.querySelector('.chain-band-row');
+    row.style.translate = '-36px 12px';
+    await new Promise(requestAnimationFrame);
     const at = model.getBoundingClientRect();
-    // Closing Welcome can move the usage notice above the chain.
     const goal = document.querySelector('.chain-band-item[data-index="0"] .block-assembly').getBoundingClientRect();
+    row.style.translate = '';
     const offset = Math.hypot(at.x - goal.x + (at.width - goal.width) / 2, at.y - goal.y + (at.height - goal.height) / 2);
     const ids = [...document.querySelectorAll('[id]')].map(node => node.id);
     const ok = layer.inert && layer.querySelectorAll('canvas').length === 2 &&
@@ -31,7 +35,84 @@ export async function verifyGenesis(page, base, reduced) {
   });
   assert.equal(result, reduced ? null : true, 'Genesis lifts from the welcome model and releases the desk on resize');
   await page.locator('dialog[open]').waitFor({ state: 'detached' });
-  assert.equal(await page.locator('.genesis-landing, .next-block-lane.is-live').count(), 0);
+  assert.equal(await page.locator('.genesis-landing').count(), 0);
+  if (!mine) assert.equal(await page.locator('.next-block-lane.is-live').count(), 0);
+}
+
+// A restored chain follows the latest block. Genesis can be entirely
+// absent from the DOM. Follow the actual model out of Welcome without
+// scrolling the band, hiding a recent block or delaying the race.
+export async function verifyResume(page, chain, reduced, mine) {
+  await page.addInitScript(saved => {
+    if (sessionStorage.getItem('restored')) return;
+    sessionStorage.setItem('restored', '1');
+    localStorage.setItem('proofofwork-chain', saved);
+  }, chain);
+  await page.reload();
+  await page.locator('.welcome-art .block-assembly').waitFor();
+  await page.locator('.chain-band-item[data-index="60"] .block-assembly').waitFor();
+  const result = await page.locator(mine ? '.welcome-mine' : '.welcome-explore').evaluate(async button => {
+    const row = document.querySelector('.chain-band-scroll');
+    const left = row.scrollLeft;
+    const source = document.querySelector('.welcome-art .pan-model');
+    const at = source.getBoundingClientRect();
+    const label = source.querySelector('.pan-screen b').textContent;
+    const genesis = () => row.querySelector('[data-index="0"]');
+    const hidden = left > 0 && !genesis();
+    button.click();
+    await Promise.resolve();
+    const live = !!document.querySelector('.next-block-lane.is-live');
+    const model = document.querySelector('.genesis-landing > .pan-model');
+    const stayed = left === row.scrollLeft && !genesis();
+    if (!model) return { hidden, stayed, live, flight: false };
+    const [flight] = model.getAnimations();
+    flight.pause();
+    flight.currentTime = 0;
+    const start = model.getBoundingClientRect();
+    const same = label.startsWith('#60') && label === model.querySelector('.pan-screen b').textContent &&
+      Math.abs(start.left - at.left) < 1 && Math.abs(start.width - at.width) < 1;
+    // The automatic follow on a fast find must not cancel the departure.
+    row.dispatchEvent(new Event('scroll'));
+    flight.currentTime = 460;
+    const end = model.getBoundingClientRect();
+    const edge = end.x + end.width / 2 < row.getBoundingClientRect().left + row.clientWidth * .1;
+    const tile = row.querySelector('[data-index="60"] .chain-band-tile-face');
+    const departs = model.isConnected && edge && end.width < start.width * .6 && getComputedStyle(tile).opacity === '1';
+    window.dispatchEvent(new WheelEvent('wheel'));
+    return { hidden, stayed, live, flight: same && departs && !model.isConnected };
+  });
+  assert.deepEqual(result, { hidden: true, stayed: true, live: mine, flight: !reduced },
+    'The opening block warps toward hidden Genesis without taking over the chain');
+  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+}
+
+// A short phone hides the illustration. Dismissing Welcome must still
+// release the block toward the older rows below the fold.
+export async function verifyListExit(page) {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: viewport.width, height: 660 });
+  await page.evaluate(() => localStorage.setItem('proofofwork-chain-view', 'list'));
+  await page.reload();
+  await page.locator('.welcome-art .block-assembly').waitFor({ state: 'attached' });
+  await page.locator('.chain-timeline-row[data-index="60"]').waitFor();
+  const result = await page.locator('.pan-welcome .pan-x').evaluate(button => {
+    const compact = !document.querySelector('.welcome-art').getBoundingClientRect().width;
+    button.click();
+    const model = document.querySelector('.genesis-landing > .pan-model');
+    if (!model) return false;
+    const [flight] = model.getAnimations();
+    flight.pause();
+    flight.currentTime = 175;
+    const start = model.getBoundingClientRect();
+    flight.currentTime = 460;
+    const end = model.getBoundingClientRect();
+    window.dispatchEvent(new Event('resize'));
+    return compact && start.width > end.width && end.y > innerHeight * .85 && !model.isConnected;
+  });
+  assert.ok(result, 'Close sends the compact model down the list');
+  assert.equal(await page.locator('.next-block-lane.is-live').count(), 0);
+  await page.evaluate(() => localStorage.removeItem('proofofwork-chain-view'));
+  await page.setViewportSize(viewport);
 }
 
 // Limit the frame lock to the action under test. Other controls, loading,
