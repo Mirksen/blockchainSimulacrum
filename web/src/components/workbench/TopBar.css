@@ -85,6 +85,15 @@
 .top-bar-usage .analytics-control label { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; margin-top: var(--s-2); color: var(--text); font: 600 14px/1.3 var(--ui); cursor: pointer; }
 
 
+/* With two rows of controls the menu opens 96px from the top. */
+@media (max-width: 1079.98px) {
+  :where(.is-panorama) .top-bar-menu { max-height: calc(100dvh - 106px); }
+}
+@media (max-width: 415px) {
+  .is-panorama .top-bar-end { position: static; }
+  .is-panorama .top-bar-menu { inset: calc(100% + 3px) 0 auto; margin-inline: auto; }
+}
+
 /* Leave room for keyboard hints below the folded navigation. */
 @media (max-width: 700px) {
   .top-bar-menu { max-height: max(45dvh, 100dvh - 200px); }

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { mockLeaderboard } from './leaderboard-growth.acceptance.mjs';
+import { verifyViewportDetails } from './viewport-details.acceptance.mjs';
 import { isolateNetwork } from './workbench.helpers.mjs';
 
 // A fitting page can still hide a letter, an icon or a focus indicator inside a control.
 export async function verifyDesign(browser, baseURL) {
+  await verifyViewportDetails(browser, baseURL);
   const page = await browser.newPage({ viewport: { width: 320, height: 700 }, reducedMotion: 'reduce', locale: 'de' });
   try {
     await isolateNetwork(page);
@@ -78,6 +80,9 @@ export async function verifyDesign(browser, baseURL) {
         assert.deepEqual(lines, width === 320 ? [16, 16, 16, 16] : [32, 32], `${path} at ${width}px`);
       }
     }
-    return ['Narrow German controls, keyboard focus in both themes and whole record hash rows'];
+    return [
+      'Narrow German controls, keyboard focus in both themes and whole record hash rows',
+      'Phone layouts keep the block, welcome choices, menu, next action and static ticker entries in view',
+    ];
   } finally { await page.close(); }
 }

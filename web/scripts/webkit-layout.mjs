@@ -1,5 +1,6 @@
 import { verifyLabMotion } from './lab-motion.acceptance.mjs';
 import { verifyMerkleMission } from './new-missions.acceptance.mjs';
+import { verifyViewportDetails } from './viewport-details.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 // Layout checks in WebKit, the engine of Safari on iPhone: the Chrome acceptance
@@ -217,6 +218,7 @@ try {
     ? join(process.env.SCREENSHOT_DIR, 'webkit')
     : await mkdtemp(join(tmpdir(), 'proofofwork-webkit-'));
   await mkdir(screenshots, { recursive: true });
+  await verifyViewportDetails(browser, baseURL);
   await verifyLabMotion(browser, baseURL, screenshots);
   for (const result of await verifyLongChain(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);
   for (const result of await verifyTour(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);

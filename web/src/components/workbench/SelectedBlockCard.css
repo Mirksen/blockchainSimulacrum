@@ -11,6 +11,8 @@
   white-space: normal; overflow-wrap: anywhere;
 }
 .selected-block .card-kit-kv.is-wrap > dd { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+/* A wide card can still have a long mining time, attempt count and reward. */
+.selected-block-rows .card-kit-av ~ .card-kit-t3 { flex: 1 1 190px; white-space: normal; overflow-wrap: anywhere; }
 .selected-block-edit b { font-weight: 600; }
 
 .selected-block-note {

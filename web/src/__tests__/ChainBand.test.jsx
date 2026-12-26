@@ -408,6 +408,46 @@ describe('ChainBand scrolling row', () => {
     });
     afterEach(() => { delete HTMLElement.prototype.scrollTo; });
 
+    it('measures a turned phone after resize delivery and follows only a new width', () => {
+      const notify = [];
+      const frames = new Map();
+      let id = 0;
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback) { notify.push(callback); }
+        observe() {}
+        disconnect() {}
+      });
+      vi.stubGlobal('requestAnimationFrame', callback => { frames.set(++id, callback); return id; });
+      vi.stubGlobal('cancelAnimationFrame', key => frames.delete(key));
+      const { container, unmount } = renderBand({ pinned: false, compact: true });
+      const scroller = container.querySelector('.chain-band-scroll');
+      const width = vi.fn(() => 300);
+      Object.defineProperty(scroller, 'clientWidth', { configurable: true, get: width });
+      Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 1200 });
+      const resize = () => notify.forEach(callback => callback([{ target: scroller, contentRect: { width: 0 } }]));
+      const flush = () => { frames.forEach(callback => callback()); frames.clear(); };
+      scrollTo.mockClear();
+      resize();
+      resize();
+      expect(width).not.toHaveBeenCalled();
+      flush();
+      expect(width).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 1200, behavior: 'auto' });
+      scrollTo.mockClear();
+      resize();
+      flush();
+      expect(scrollTo).not.toHaveBeenCalled(); // opening checks changes only the height
+      width.mockReturnValue(480);
+      resize();
+      fireEvent.wheel(scroller, { deltaX: -180 });
+      fireEvent.scroll(scroller);
+      flush();
+      expect(scrollTo).not.toHaveBeenCalled(); // the reader moved before the next frame
+      resize();
+      unmount();
+      expect(frames.size).toBe(0);
+    });
+
     it('holds a pinned block when the chain grows and returns to the newest when it is let go', () => {
       const { rerender } = render(<ChainBand views={makeViews(12)} selectedIndex={3} pinned />);
       rerender(<ChainBand views={makeViews(13)} selectedIndex={3} pinned />);

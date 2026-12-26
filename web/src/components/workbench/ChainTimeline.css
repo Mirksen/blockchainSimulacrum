@@ -107,17 +107,16 @@
 }
 .chain-timeline-det-head { display: flex; align-items: center; gap: var(--s-2); height: 30px; font-size: 12px; color: var(--text-3); white-space: nowrap; }
 .chain-timeline-det-head .chain-band-copy { margin-left: auto; }
-.chain-timeline-full { display: block; margin-top: 2px; font: 12px/18px var(--mono); color: var(--text); white-space: nowrap; }
+.chain-timeline-full { display: block; margin-top: 2px; font: 12px/18px var(--mono); color: var(--text); overflow-wrap: anywhere; }
 .chain-timeline-full > span { display: block; }
-.chain-timeline-det-row { display: grid; grid-template-columns: 62px auto; gap: var(--s-2); align-items: start; font-size: 12px; line-height: 18px; color: var(--text-3); }
+.chain-timeline-det-row { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: var(--s-2); align-items: start; font-size: 12px; line-height: 18px; color: var(--text-3); }
 .chain-timeline-det-row + .chain-timeline-det-row { margin-top: 6px; }
 .chain-timeline-det-row s .chain-timeline-full, .chain-timeline-det-row s .chain-band-zero { color: var(--text-3); }
 .chain-timeline-det-edit { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--text-2); }
 .chain-timeline-det-foot {
-  display: flex; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-2);
-  font-size: 12px; line-height: 16px; color: var(--text-3); white-space: nowrap;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-2);
+  font-size: 12px; line-height: 16px; color: var(--text-3);
 }
-.chain-timeline-det-check { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chain-timeline-det-foot b { color: var(--text-2); font-weight: 600; }
 .chain-timeline-det-foot b.chain-band-bad { color: var(--red); }
 .chain-timeline-det-foot b.is-dep { color: var(--amber); }
@@ -173,6 +172,14 @@
 .chain-timeline-figs > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
 .chain-timeline-figs > span > span { white-space: nowrap; }
 .chain-timeline-figs b { color: var(--text-2); font-weight: 600; }
+
+/* Keep the two 32-character halves aligned, even with both versions of a hash. */
+@container chain-timeline (max-width: 370px) {
+  .chain-timeline-det-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@container chain-timeline (max-width: 290px) {
+  .chain-timeline-det { margin-inline-start: -12px; padding-inline: var(--s-2); }
+}
 
 /* smallest phones (< 340 px of row): drop the time column, let the name shrink */
 @container chain-timeline (max-width: 339.98px) {

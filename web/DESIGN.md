@@ -340,9 +340,11 @@ decision, 2026-10-27):
   runs the all-time leaderboard of all visitors from right to left (rank,
   name, zeros, difficulty, best hash), then the special finds: best today,
   most blocks, latest find. It pauses on hover and focus. With reduced motion
-  the strip stays still. Below 600 px of ticker width, the static strip shows
-  only the leader. Shorten the name first so rank and zero count stay visible.
-  Review with a long name at 320 and 390 px (`LeaderboardTicker.css`).
+  the strip stays still and shows only complete entries. At 760 px of ticker
+  width or less, omit the difficulty and hash. Below 600 px keep only the
+  leader. Shorten the name first so rank and zero count stay visible.
+  See `LeaderboardTicker.css` and `scripts/viewport-details.acceptance.mjs`.
+  Review long names at 320 and 390 px.
   An empty board invites the first block. The band disappears during an outage.
   When shown, the short hash keeps every leading zero so it agrees with
   the count beside it. While a find of this browser is announced, the rows fade
@@ -1214,13 +1216,28 @@ device.
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1260 it spans Mempool and Wallets, so an iPad on its side shows every lane. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
 | 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
-| < 768 wide | Phone: compact top bar, mission bar, compact band, then Next block, Mempool and Wallets. The race sits directly under the chain. From 350 to 420 px the title, target and + Miner share one line; a long block number may still wrap. |
-| ≤ 480 tall and 600–1023 wide | Phone on its side, free play (and any window that small): chain and race stand side by side, Mempool and Wallets below. The top bar is one row and the views are in the menu, as on every phone (`hooks/media.js`); the chain controls show icons only and move below a long chain name or the open checks. Block details put the block beside the figures, the welcome its story beside the name and start button, the menu uses two columns, the mission sheet the full height. In Basics the step bar scrolls with the scene until there is something to do. Rules in `PhoneLandscape.css`, outside the start styles: `lib/phoneLandscape.js` loads them on small screens only (`phoneLandscape.test.js`, `scripts/viewports.acceptance.mjs`). |
+| < 768 wide | On phones, stack the compact top bar, mission bar, compact band, Next block, Mempool and Wallets. In short landscape windows use the layout below. At 350–445 px, keep the default target and + Miner on the same row. Long block numbers and targets may wrap (`Panorama.css`). |
+| ≤ 480 tall and 560–1023 wide | In free play, show the chain beside the race, with Mempool and Wallets below. In windows up to 666 px wide or 340 px tall, put the Missions bar above the race so the block stays in view. The top bar is one row and the views are in the menu, as on every phone (`hooks/media.js`). The chain controls show icons only and move below a long chain name or the open checks. Block details put the block beside the figures. The menu uses two columns. The mission sheet uses the full height. In Basics the step bar scrolls with the scene until there is something to do. `lib/phoneLandscape.js` loads `PhoneLandscape.css` on small screens only (`phoneLandscape.test.js`, `scripts/viewports.acceptance.mjs`, `scripts/viewport-details.acceptance.mjs`). |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
 The **page** never scrolls sideways. The chain strip, long fork histories and
 other explicitly scrollable data regions may pan within their own bounds.
 A clipped button or label is still a failure even if the page fits.
+
+Check the phone header and the following layouts in `scripts/viewport-details.acceptance.mjs`.
+
+- Keep both 64-character hashes inside the expanded list card (`ChainTimeline.css`).
+  Wrap miner details so the reward stays visible (`SelectedBlockCard.css`).
+- At widths or heights up to 480 px, reserve room for the row of chain checks
+  while it loads (`PhoneLandscape.css`, `ChainChecks.css`).
+- Let the menu scroll inside the window, even under a two-row header (`TopBar.css`).
+- In landscape windows at least 560 px wide and at most 600 px tall, place the
+  welcome story beside the name and start button. Keep both usage choices in
+  view at 568 × 320 and 768 × 540. Let shorter dialogs scroll (`Welcome.css`).
+
+On rotation, measure the chain width in the next frame and follow the newest
+block only if the reader was already at the end (`ChainBand.jsx`,
+`src/__tests__/ChainBand.test.jsx`).
 Turning the phone gives the same layout as opening the page that way
 (`scripts/webkit-layout.mjs` turns the widest case, Two nodes).
 
