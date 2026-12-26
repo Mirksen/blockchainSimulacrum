@@ -1,12 +1,12 @@
 /* A phone on its side. lib/phoneLandscape.js loads this file on small screens only, after the
    start styles; other windows never request it (web/DESIGN.md, "Screen sizes"). */
-@media (orientation: landscape) and (max-height: 480px) {
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px) {
   .is-panorama .pan-inspector { display: grid; grid-template-columns: 30% minmax(0, 1fr); align-items: start; max-height: calc(100dvh - 16px); padding: 12px 12px 12px 8px; }
   .is-panorama .pan-inspector .pan-model { position: sticky; top: 24px; width: 100%; margin: 0; }
   .mission-rail-sheet { width: min(620px, 100% - 24px); height: calc(100dvh - 12px); max-height: none; }
 }
 /* From 600 px: the closed covers of folding phones are lower but too narrow for two columns. */
-@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) {
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) and (max-width: 1023.98px) {
   /* The bars take one row. The views are in the menu there (PHONE in hooks/media.js). */
   .is-panorama .top-bar, .is-panorama .top-bar.is-compact { display: flex; flex-wrap: nowrap; height: 44px; padding: 0 12px; }
   .is-panorama .top-bar-brand { margin-right: auto; }
@@ -35,13 +35,15 @@
     & .wb-next .next-block-actions, & .wb-next .next-block-body { margin-top: 4px; }
     & .chain-band-inner { padding-block: 6px 0; }
     & .chain-band { --chain-band-page-x: 10px; }
-    & .chain-band-header { flex-wrap: nowrap; gap: 4px; margin-bottom: 0; }
+    /* One line for the default name; a long name or the open checks push the controls below. */
+    & .chain-band-header { flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 0; }
     & .chain-band-health-sum { padding-inline: 8px; font-size: 12px; }
-    & .chain-band-header h2 { max-width: none; flex: 1 1 auto; }
+    & .chain-band.is-checking .chain-band-health-line { flex: 1 1 100%; }
+    & .chain-band-header h2 { max-width: 100%; flex: 1 1 auto; }
     & :is(.chain-view-switch, .chain-details-toggle, .wb-network) { width: 32px; padding: 0; justify-content: center; gap: 0; font-size: 0; margin: 0; }
   }
 }
-/* The smallest iPhone: the name of the chain keeps its full length. */
+/* The smallest iPhone: the default name of the chain keeps its line. */
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) and (max-width: 720px) {
   .is-panorama .wb-main:has(> .wb-grid:not(.is-stepped)) {
     & .chain-band { --chain-band-page-x: 6px; }

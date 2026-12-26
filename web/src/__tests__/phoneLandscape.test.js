@@ -39,6 +39,18 @@ describe('styles for a phone on its side', () => {
     await expect(preparePhoneLandscape(windowOf(734, 343).match, load)).resolves.toBeUndefined();
   });
 
+  it('the start goes on when they do not answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const done = vi.fn();
+      preparePhoneLandscape(windowOf(734, 343).match, () => new Promise(() => {})).then(done);
+      await vi.advanceTimersByTimeAsync(1900);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(done).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('does nothing without matchMedia', () => {
     expect(preparePhoneLandscape(() => undefined, vi.fn())).toBeNull();
   });

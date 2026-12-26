@@ -101,6 +101,25 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
       const tops = await page.evaluate(() => ['.wb-band', '.wb-next', '.wb-mempool', '.wb-wallets']
         .map(selector => Math.round(document.querySelector(selector).getBoundingClientRect().top)));
       assert.ok(Math.abs(tops[0] - tops[1]) < 4 && Math.abs(tops[2] - tops[3]) < 4 && tops[2] > tops[1], `${at}: chain beside race, Mempool beside Wallets: ${tops}`);
+      // Open checks and a long name take a second line; the controls stay inside the chain's card.
+      const controlsInside = async what => {
+        const spots = await page.evaluate(() => {
+          const card = document.querySelector('.chain-band').getBoundingClientRect();
+          const name = document.querySelector('.pan-name span');
+          return { name: name.scrollWidth <= name.clientWidth + 1 && name.clientWidth > 40, card: Math.round(card.right),
+            controls: [...document.querySelectorAll('.chain-band-header button')].map(button => Math.round(button.getBoundingClientRect().right)) };
+        });
+        assert.ok(spots.name && spots.controls.length >= 5 && spots.controls.every(right => right <= spots.card), `${at}, ${what}: ${JSON.stringify(spots)}`);
+      };
+      await controlsInside('at rest');
+      await page.locator('.chain-band-health-sum').click();
+      await page.locator('.chain-band.is-checking .chain-band-strip').waitFor();
+      await controlsInside('checks open');
+      await page.locator('.chain-band-health-sum').click();
+      const plain = await title.textContent();
+      await title.evaluate(element => { element.textContent = 'Kette von Maximilian-Mining-20'; });
+      await controlsInside('long name');
+      await title.evaluate((element, text) => { element.textContent = text; }, plain);
       await page.locator('.top-bar-more').click();
       assert.equal(await page.locator('.top-bar-menu-nav a:visible').count(), 5, `${at}: the menu has the five views`);
       await page.keyboard.press('Escape');
@@ -110,17 +129,21 @@ export async function verifyViewports(browser, base, output, { pool } = {}) {
       await context.close();
     }
   }
-  {
-    const context = await browser.newContext({ viewport: { width: 734, height: 343 }, reducedMotion: 'reduce', locale: 'de-DE' });
+  for (const [width, height] of [[734, 343], [838, 390], [932, 430]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', locale: 'de-DE' });
     try {
       await isolateNetwork(context, { pool });
       const page = await context.newPage();
       await page.goto(`${base}/`);
       const start = page.locator('.pan-welcome .welcome-mine');
       await start.waitFor();
-      const { bottom } = await start.evaluate(element => element.getBoundingClientRect().toJSON());
-      assert.ok(bottom <= 343, `Welcome on a phone on its side: the start button ends at ${bottom} px`);
-      if (output) await page.screenshot({ path: join(output, 'viewport-welcome-landscape.png') });
+      // A configured build asks about usage sharing here; both answers belong in the first picture.
+      const ends = await page.locator('.pan-welcome :is(.welcome-mine, .usage-consent button)').evaluateAll(buttons => buttons.map(button => {
+        const card = button.closest('.pan-welcome').getBoundingClientRect(), { right, bottom } = button.getBoundingClientRect();
+        return [Math.round(card.right - right), Math.round(card.bottom - bottom)];
+      }));
+      assert.ok(ends.flat().every(distance => distance > 0), `${width} × ${height}: start and usage answers inside the welcome: ${JSON.stringify(ends)}`);
+      if (output) await page.screenshot({ path: join(output, `viewport-welcome-landscape-${width}.png`) });
     } finally {
       await context.close();
     }

@@ -57,7 +57,7 @@ h5 {
   font-size: 16px;
 }
 
-/* Safari on iPhone zooms the page when a field under 16 px gets focus. The two larger fields keep their size. */
+/* Safari on iPhone zooms the page when a field under 16 px gets focus. The fields on the stage and the class code are larger and stay so. */
 @media (pointer: coarse) {
   :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(.stage-input, [name=code]) { font-size: 16px !important; }
 }
