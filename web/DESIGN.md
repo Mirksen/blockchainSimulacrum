@@ -1498,12 +1498,20 @@ needs more scrolling (`src/components/workbench/Panorama.css`; check 320 and
 390 px in `scripts/panorama.acceptance.mjs`). Reduced motion keeps the same
 information without moving the housing, sparks or seal.
 
-**Genesis.** Explore first carries the Genesis housing from Welcome to its
-visible place in the chain. A warm arc meets a blue ring, with a brief
-spark at the foot on contact (536 ms, gone by 860 ms). Measure after the
-usage notice moves. Keep the seal still. Skip the flight for a resumed
-chain, a hidden model, mining, dismissal or reduced motion. A new action
-interrupts it immediately (`Welcome.jsx`, `genesisLanding.js`, `genesisEnergy.js`).
+**Entering Panorama.** Mining, Explore first and dismissing Welcome all
+release the block shown in the dialog. Start mining only on Mine, in the
+same click. On a short screen the housing emerges as the panel fades.
+Measure after the usage notice moves. Keep the seal still. A warm arc
+pulls Genesis into its visible tile through a blue ring, with a brief
+spark on contact (536 ms, gone by 860 ms). When resuming, shrink the
+last sealed block through the ring toward the start of the chain, left
+in the band or down the phone list. Never jump back to Genesis, hide a
+recent tile or mark a new find. A fast find can advance the band during
+the flight. Interrupt on user input and skip motion entirely for reduced
+motion (`Panorama.jsx`, `Welcome.jsx`, `genesisLanding.js`,
+`genesisEnergy.js`). Check both starts and a saved chain in
+`scripts/panorama-arrivals.acceptance.mjs`. Review the direction in both
+layouts and themes, including when Genesis is outside the rendered window.
 
 **Feedback on the desk.** Chain details expand to their contents, moving the
 cards below with them (`Workbench.jsx`, `ChainBand.css`). A successful manual

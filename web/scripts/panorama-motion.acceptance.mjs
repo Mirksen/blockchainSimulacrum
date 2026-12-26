@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { verifyArrivals, verifyGenesis, verifyRate } from './panorama-arrivals.acceptance.mjs';
+import { verifyArrivals, verifyGenesis, verifyListExit, verifyRate, verifyResume } from './panorama-arrivals.acceptance.mjs';
 import { savedLongChain } from './long-chain.acceptance.mjs';
 import { isolateNetwork } from './workbench.helpers.mjs';
 
@@ -58,13 +58,19 @@ async function verifyPayment(page, reduced) {
 export async function verifyPanoramaMotion(browser, base) {
   if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) return;
   const seed = await savedLongChain(1);
+  const resumed = await savedLongChain(60);
   for (const [width, height, reduced] of [[1440, 900, false], [390, 844, false], [390, 844, true]]) {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
     try {
       await isolateNetwork(page);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await verifyGenesis(page, base, reduced);
+      // Exercise both start buttons on each device. On the phone,
+      // explore the restored chain once in each layout.
+      const mineFirst = width < 1024 && !reduced;
+      await verifyGenesis(page, base, reduced, mineFirst);
+      await verifyResume(page, resumed, reduced, !mineFirst);
+      if (mineFirst) await verifyListExit(page);
       await page.addInitScript(chain => {
         localStorage.setItem('proofofwork-chain', chain);
         localStorage.setItem('proofofwork-start', 'play');
