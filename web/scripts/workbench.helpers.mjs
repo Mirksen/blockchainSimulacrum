@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { MISSIONS, PROGRESS_VERSION } from '../src/lib/missions.js';
@@ -5,6 +6,20 @@ import { START_KEY } from '../src/lib/startChoice.js';
 // Locators shared by the browser acceptance scripts.
 
 const TILE = /^(Genesis block 0|Block \d+)(,|$)/;
+
+// The centre of the metal ring in the rendered lid artwork is fixed. Measure
+// the visible seal, since a production build can lose its centring transform.
+export async function assertSealCentered(root) {
+  const { dx, dy } = await root.locator('.block-stamp .seal-disc').evaluate(disc => {
+    const lid = disc.closest('.block-assembly').querySelector('.block-lid').getBoundingClientRect();
+    const seal = disc.getBoundingClientRect();
+    return {
+      dx: seal.x + seal.width / 2 - (lid.x + lid.width / 2),
+      dy: seal.y + seal.height / 2 - (lid.y + lid.height * .26642)
+    };
+  });
+  assert.ok(Math.abs(dx) < 1 && Math.abs(dy) < 1, `Seal offset from lid centre in ${root}: ${dx}, ${dy} px`);
+}
 
 // A returning player who pinned the block details for single-step exercises.
 // Seed only missing preferences. The default automatic path, including the

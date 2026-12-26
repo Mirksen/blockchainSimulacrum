@@ -6,7 +6,7 @@ import { verifyLongChain } from './long-chain.acceptance.mjs';
 // (scripts/acceptance.mjs) does not see engine-specific layout. Today: the blocks of the
 // chain band stand apart, with the link between them, on a phone and on a desktop.
 // Pool and telemetry requests are refused, so no live data changes.
-import { asReturningVisitor, isolateNetwork, menu, workbench } from './workbench.helpers.mjs';
+import { asReturningVisitor, assertSealCentered, isolateNetwork, menu, workbench } from './workbench.helpers.mjs';
 import { webkit, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp } from 'node:fs/promises';
@@ -32,6 +32,7 @@ const tileEdges = async (context, band) => {
   await page.getByRole('button', { name: 'Start demo', exact: true }).click();
   await wb.mine(2).waitFor();
   for (const next of [2, 3]) { await wb.mine(next).click(); await wb.mine(next + 1).waitFor(); }
+  await assertSealCentered(wb.tile(2));
   const edges = await page.evaluate(selector => {
     const scroll = document.querySelector(`${selector} .chain-band-scroll`);
     scroll.scrollLeft = 0;

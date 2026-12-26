@@ -26,8 +26,11 @@ html[data-theme="light"] .block-base { background-image: url('./base-slate.webp'
 html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp'); }
 .block-stamp {
   position: absolute; width: 37.88%; left: 50%; top: var(--ring); aspect-ratio: 1;
-  translate: -50% -50%; scale: 1 .936; transform: scaleY(.55); display: grid;
+  translate: -50% -50%; scale: 1 .936; display: grid;
 }
+/* Keep the projection in a distinct rule. Lightning CSS drops translate and
+   scale when transform follows them in the same rule. */
+:where(.block-stamp) { transform: scaleY(.55); }
 .block-stamp .seal-disc {
   --seal-face: var(--polar-seal); --seal-ink: var(--polar-print);
   box-shadow: var(--polar-inset);
