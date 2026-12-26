@@ -334,7 +334,7 @@
   .pan-name::after { content: ''; position: absolute; inset: -4px -6px; }
 }
 /* Name, target and + Miner share one line on a phone, so the main action moves up. */
-@media (min-width: 350px) and (max-width: 420px) {
+@media (min-width: 350px) and (max-width: 445px) {
   .is-panorama .wb-grid:not(.is-stepped) .wb-next { --type-title: min(19px, 4.75vw); }
   .is-panorama .wb-grid:not(.is-stepped) .next-block { padding-inline: 12px; }
   .is-panorama .wb-grid:not(.is-stepped) .wb-next .next-block-head {
@@ -352,8 +352,10 @@
   .is-panorama .wb-grid:not(.is-stepped) .next-block-title {
     flex: 1 1 80px; white-space: normal; font-size: 15px; line-height: 1.15;
   }
+  .is-panorama .wb-main .chain-band-header { margin-bottom: 5px; }
+}
+@media (max-width: 740px) and (max-height: 650px), (min-width: 350px) and (max-width: 365px) {
   .is-panorama .next-block-head .pan-target-trigger {
     display: grid; padding: 0 8px; line-height: 16px; justify-items: center;
   }
-  .is-panorama .wb-main .chain-band-header { margin-bottom: 5px; }
 }
