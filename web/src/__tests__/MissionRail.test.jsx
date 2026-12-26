@@ -264,6 +264,33 @@ describe('mission bar', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it.each(['load', 'error', 'focus', 'navigation', 'reopen'])('recovers focus lost to pending styles, respecting %s', outcome => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    document.head.append(link);
+    try {
+      render(<><input aria-label="Draft" /><MissionRail progress={MISSION_1} variant="bar" collapsed /></>);
+      const bar = screen.getByRole('button', { name: 'Open missions' });
+      fireEvent.click(bar);
+      screen.getByRole('button', { name: 'Close missions' }).focus();
+      // Until CSS is ready WebKit may silently drop the first focus call.
+      const focus = vi.spyOn(bar, 'focus').mockImplementationOnce(() => {});
+      fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+      expect(document.activeElement).toBe(document.body);
+      if (outcome === 'focus') {
+        const input = screen.getByRole('textbox');
+        input.focus();
+        input.blur(); // Even if focus returns to body, the learner has already moved on.
+      }
+      if (outcome === 'navigation') fireEvent(window, new Event('hashchange'));
+      if (outcome === 'reopen') fireEvent.click(bar);
+      fireEvent(link, new Event(outcome === 'error' ? 'error' : 'load'));
+      const retry = outcome === 'load' || outcome === 'error';
+      expect(focus).toHaveBeenCalledTimes(retry ? 2 : 1);
+      expect(document.activeElement === bar).toBe(retry);
+    } finally { link.remove(); }
+  });
+
   it('says when the whole track is done', () => {
     render(<MissionRail progress={ALL_DONE} variant="bar" />);
     expect(screen.getByRole('button', { name: 'All 20 missions done. Open missions' }).textContent).toContain('1040 XP');

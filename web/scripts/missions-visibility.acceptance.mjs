@@ -184,10 +184,25 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       const field = page.getByRole('textbox', { name: 'Payment', exact: true });
       await field.fill('Keep this draft');
       const before = await page.evaluate(() => history.length);
-      await access(page).press('Enter');
-      await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
-      await page.keyboard.press('Escape');
+      // A quick Escape on a cold phone can beat the question stylesheet. In
+      // WebKit the sheet closed but the keyboard was left on the document.
+      let resume;
+      const ready = new Promise(resolve => { resume = resolve; });
+      const css = '**/assets/MissionQuestion-*.css';
+      if (width === 390) await page.route(css, async route => {
+        await ready;
+        await route.continue();
+      }, { times: 1 });
+      try {
+        const requested = width === 390 ? page.waitForRequest(css) : null;
+        await access(page).press('Enter');
+        await requested;
+        await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('.mission-rail-sheet').waitFor({ state: 'detached' });
+      } finally { resume(); }
       await expectCollapsed(page);
+      await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));
       assert.ok(await access(page).evaluate(button => document.activeElement === button));
       assert.equal(await field.inputValue(), 'Keep this draft');
       assert.equal(await stored(page, RAIL), null);

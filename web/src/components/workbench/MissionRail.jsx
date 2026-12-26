@@ -256,6 +256,27 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
   );
 }
 
+// WebKit can ignore focus after dialog.close() while the first mission
+// question's stylesheet loads. Stop waiting on navigation or a new focus.
+function restoreSheetFocus(button) {
+  if (!button) return;
+  const focus = () => button.focus({ preventScroll: true });
+  focus();
+  if (document.activeElement !== document.body) return;
+  const pending = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(link => !link.sheet);
+  if (!pending.length) return;
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const options = { once: true, signal: controller.signal };
+  document.addEventListener('focusin', stop, options);
+  window.addEventListener('hashchange', stop, options);
+  for (const link of pending) {
+    link.addEventListener('load', focus, options);
+    link.addEventListener('error', focus, options);
+  }
+  return stop;
+}
+
 function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onToggle, touring }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
@@ -263,9 +284,9 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   useLayoutEffect(() => {
     if (!open) {
       // Restore focus after the dialog is removed and the new layout is committed.
-      returnTo.current?.focus({ preventScroll: true });
+      const button = returnTo.current;
       returnTo.current = null;
-      return;
+      return restoreSheetFocus(button);
     }
     returnTo.current = trigger.current;
     // A native dialog in the hidden mobile bar would leave the desktop inert.
