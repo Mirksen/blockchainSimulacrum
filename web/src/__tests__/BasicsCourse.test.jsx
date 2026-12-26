@@ -42,8 +42,8 @@ describe('BasicsCourse host', () => {
     const steps = within(nav).getAllByRole('button', { name: /^Scene / });
     expect(steps).toHaveLength(6);
     expect(steps.map(step => step.textContent)).toEqual([
-      '✓The copy problem', '2Take a fingerprint', '3One letter, everything changes',
-      '4Guess a fingerprint', '5Why would anyone guess?', '6Sealed pages'
+      '✓ The copy problem', '2 Take a fingerprint', '3 One letter, everything changes',
+      '4 Guess a fingerprint', '5 Why would anyone guess?', '6 Sealed pages'
     ]);
     const names = ['Scene 1: The copy problem, done', 'Scene 2: Take a fingerprint, now', 'Scene 3: One letter, everything changes, later',
       'Scene 4: Guess a fingerprint, later', 'Scene 5: Why would anyone guess?, later', 'Scene 6: Sealed pages, later'];
