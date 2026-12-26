@@ -100,7 +100,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     const form = page.getByRole('form', { name: 'New transaction', exact: true });
     await form.getByRole('combobox', { name: 'From', exact: true }).selectOption('Alice');
     await form.getByRole('combobox', { name: 'To', exact: true }).selectOption('Bob');
-    await form.getByLabel('Amount (powfyicoin)', { exact: true }).fill('0.1');
+    await form.getByLabel('Amount (proof-fixturescoin)', { exact: true }).fill('0.1');
     await form.getByLabel(/^Reference/).fill('Synthetic inclusion transfer');
     await form.getByRole('button', { name: 'Add to mempool', exact: true }).click();
     await form.waitFor({ state: 'hidden' });

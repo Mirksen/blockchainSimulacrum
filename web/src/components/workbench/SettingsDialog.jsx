@@ -8,6 +8,7 @@ import { hint, term } from '../../lib/hints';
 import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS, MIN_HALVING_INTERVAL, MAX_HALVING_INTERVAL } from '../../lib/blockchain';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import { MIN_CHALLENGE } from '../../lib/miningTarget';
+import { MAX_COIN_NAME } from '../../lib/coinName';
 import { setMiningShortcut, useMiningShortcut } from '../../lib/miningShortcut';
 
 // "Settings" dialog of the overflow menu (web/DESIGN.md, "Existing features in the
@@ -141,7 +142,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
           <label className="settings-dialog-field">
             <span className="settings-dialog-label" {...term('settings.coin')}>{coinLabel}</span>
             <span className="settings-dialog-control">
-              <input aria-label={coinLabel} value={blankName ?? coinName} maxLength={16}
+              <input aria-label={coinLabel} value={blankName ?? coinName} maxLength={MAX_COIN_NAME}
                 aria-invalid={blankName !== null} aria-describedby={blankName !== null ? coinError : undefined}
                 onChange={event => {
                   const name = event.target.value;

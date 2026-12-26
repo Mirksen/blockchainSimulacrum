@@ -101,7 +101,7 @@ coinbase, difficulty).
 | A plus sign replaces the verb in the header of the card that holds the object; the accessible name keeps the verb | "+ Create miner" | "+ Miner", announced as "Create miner" |
 | Status says what holds, with its basis on request | "OK" | "Chain valid", a click adds "5/5 Hashes match · 5/5 Targets met · 5/5 Links intact · 5/5 Transactions valid" |
 | Invalid states name the cause and never overclaim | "Chain broken from #2 on" | #2 "Hash mismatch"; #3 "Built on a broken block" (its own link is intact) |
-| The coin is virtual, not "not real" | "no real coins" | "powfyicoin · virtual" |
+| The coin is virtual, not "not real" | "no real coins" | "RogerThatscoin · virtual" |
 | A hint says what happens next | "Mempool" | "goes into #5", "added when #5 is mined" |
 | Running work names itself | spinner only | "Mining block #5…" |
 
@@ -388,7 +388,10 @@ decision, 2026-10-27):
   challenge is active. The halving interval accepts whole numbers from
   2 to 100 and affects future rewards only.
   Apply valid time and interval edits on Enter or blur. Apply nonblank
-  coin names as typed. Keep invalid drafts visible. **Done** focuses the first enabled
+  coin names as typed. Until the visitor sets one, the coin follows the chosen
+  miner name like the chain title (RogerThat has RogerThatscoin); a generated
+  name keeps powfyicoin (`coinName.js`, `AppCoinName.test.jsx`). Keep invalid
+  drafts visible. **Done** focuses the first enabled
   field with an error and keeps the dialog open. Escape in a field with a draft
   discards that draft (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`,
   `scripts/panorama.acceptance.mjs`).

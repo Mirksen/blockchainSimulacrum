@@ -97,7 +97,7 @@ describe('mission track', () => {
     expect(textOf(byId('change-the-past').result, 'plain')).toContain('This toy chain shows links and work, not signatures or a network.');
     expect(textOf(byId('forge-a-block').result, 'technical')).toMatch(/redid the work.*real network.*no network/);
     for (const tone of ['plain', 'technical']) {
-      expect(textOf(byId('send-first-coin').result, tone)).toContain('powfyicoin is virtual');
+      expect(textOf(byId('send-first-coin').result, tone)).toContain('The coin is virtual');
     }
   });
 
@@ -123,7 +123,7 @@ describe('mission track', () => {
     'send-first-coin': {
       steps: { 'new-transaction': 'Use + Transaction to send coins from one wallet to another.' },
       hint: 'Think of paying with a banknote. You spend it whole and get change. The wallet keeps the keys to spend; the list records the coins.',
-      result: 'The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. powfyicoin is virtual.'
+      result: 'The mempool is a waiting room. Your payment can wait through several blocks. Its first confirmation comes when a block on the chosen chain includes it. The coin is virtual.'
     },
     'win-mining-race': {
       steps: {
