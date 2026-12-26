@@ -17,3 +17,9 @@ const reverseHex = (hex) => hex.match(/../g).reverse().join('');
 
 // Display-order hash of the 80-byte header, as every block explorer shows it.
 export const blockHash = (header) => reverseHex(sha256d(header));
+
+export function leadingHexZeros(hex) {
+  let count = 0;
+  while (count < hex.length && hex[count] === '0') count += 1;
+  return count;
+}
