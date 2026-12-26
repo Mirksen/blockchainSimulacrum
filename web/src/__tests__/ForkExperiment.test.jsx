@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ForkExperiment } from '../components/ForkExperiment';
+import { ChainLab } from '../components/ChainLab';
 import { inspectFork, mineForkRound, ROUND_LIMIT } from '../lib/forkLab';
 import { blockTrial } from '../lib/chainLab';
 
@@ -204,6 +205,22 @@ describe('ForkExperiment', () => {
       expect(screen.queryByText(/999 observed/)).toBeNull();
       expect(screen.getByRole('button', { name: 'Run experiment' }).disabled).toBe(false);
     }
+  });
+
+  it('stops a hidden free-play run and returns to a usable result without restarting it', async () => {
+    vi.useFakeTimers();
+    mineForkRound.mockImplementation(state => Promise.resolve(found(state)));
+    const view = render(<ChainLab freePlay experiment="fork" />);
+    await act(async () => click('Run experiment'));
+    expect(screen.getByText('1 / 12 new blocks')).toBeTruthy();
+    view.rerender(<ChainLab freePlay experiment="repair" />);
+    expect(mineForkRound.mock.calls[0][2].signal.aborted).toBe(true);
+    await act(async () => { await vi.runAllTimersAsync(); });
+    view.rerender(<ChainLab freePlay experiment="fork" />);
+    expect(mineForkRound).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('1 / 12 new blocks')).toBeTruthy();
+    expect(screen.getByText(/^Experiment stopped/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Run experiment' }).disabled).toBe(false);
   });
 
   it.each(['stop', 'reset', 'scenario', 'power', 'unmount'])('cancels the pacing delay before another search on %s', async action => {

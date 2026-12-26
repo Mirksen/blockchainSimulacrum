@@ -35,7 +35,7 @@ export async function verifyHashLab(page, output, before) {
   // This deterministic message has no three-zero match in its first 25,000 candidates.
   await lab.getByLabel('Message', { exact: true }).fill('Stop experiment 264');
   await lab.getByLabel(nonceLabel, { exact: true }).fill('0');
-  await lab.getByRole('button', { name: 'Three zeros', exact: true }).click();
+  await lab.getByRole('button', { name: '000 · Three zeros', exact: true }).click();
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).press('Enter');
   await lab.getByRole('button', { name: 'Stop search', exact: true }).press('Enter');
   await lab.getByRole('status').filter({ hasText: 'Stopped after' }).waitFor();

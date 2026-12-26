@@ -174,10 +174,19 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
     heading.scrollIntoView({ block: 'start' });
   }
   const run = useRef(null);
-  const nameValid = isValidPoolName(name);
-  const showNameError = !nameValid && (triedJoin || name !== '');
-  const nameRefused = nameValid && refusedName !== '' && name === refusedName;
   const joined = phase === 'connecting' || phase === 'searching' || phase === 'submitting';
+  // The profile URL and the active identity stay put while a new name is being typed.
+  const [draft, setDraft] = useState(null);
+  const nameField = useRef(null);
+  if (draft !== null && !joined && profile !== name) setDraft(null);
+  const runName = draft ?? name;
+  const nameValid = isValidPoolName(runName);
+  const showNameError = !nameValid && (triedJoin || runName !== '');
+  const nameRefused = nameValid && runName === refusedName;
+  function cancelEdit() {
+    setDraft(null);
+    nameField.current.focus();
+  }
 
   function markUnavailable() {
     run.current?.abort();
@@ -216,6 +225,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
   async function mine(minerName, controller) {
     const { signal } = controller;
     const current = () => run.current === controller && !signal.aborted;
+    let pendingChange = minerName !== name;
     let active = null;
     let nonce = 0;
     let extraNonce = 0;
@@ -226,6 +236,12 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
       setPhase('connecting');
       const offer = await getChallenge(minerName, { signal });
       if (!current()) return;
+      // Only a confirmed start with an accepted name replaces the previous identity.
+      if (pendingChange) {
+        pendingChange = false;
+        onNameChange(minerName);
+        setDraft(null);
+      }
       // A round stays minable while its Bitcoin block is in the window (the last ROUND_WINDOW
       // blocks, about a day); then the newest block starts a new round with fresh nonces.
       if (!active || active.round.height < offer.windowStart) {
@@ -311,12 +327,12 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
     const controller = new AbortController();
     run.current = controller;
     setMiningError(null);
-    mine(name, controller).catch(error => {
+    mine(runName, controller).catch(error => {
       if (run.current !== controller || isAbort(error)) return;
       if (error?.code === 'name-unavailable') {
         // The server decides; show its answer next to the name and stop without retrying.
         run.current = null;
-        setRefusedName(name);
+        setRefusedName(runName);
         setPhase('idle');
         return;
       }
@@ -353,8 +369,13 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
       <div className="pool-panel-join">
         <div className="pool-panel-name" {...hint('pool.name')}>
           <label className="stage-label" htmlFor="pool-panel-name">{t('Name on the leaderboard')}</label>
-          <input id="pool-panel-name" value={name} maxLength={20} autoComplete="nickname" spellCheck={false} disabled={joined}
-            onChange={event => onNameChange(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') join(); }}
+          <input id="pool-panel-name" ref={nameField} value={runName} maxLength={20} autoComplete="nickname" spellCheck={false} disabled={joined}
+            onChange={event => profile === null ? onNameChange(event.target.value) : setDraft(event.target.value === name ? null : event.target.value)}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Enter') join();
+              if (event.key === 'Escape' && draft !== null) cancelEdit();
+            }}
             aria-invalid={showNameError || nameRefused}
             aria-describedby={showNameError || nameRefused ? 'pool-panel-name-error' : 'pool-panel-name-help'} />
         </div>
@@ -366,7 +387,10 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
       </div>
       {showNameError || nameRefused
         ? <p id="pool-panel-name-error" className="pool-panel-error" role="alert">{nameRefused ? t('This name is not available. Please choose another.') : nameHint}</p>
-        : <p id="pool-panel-name-help" className="pool-panel-help">{nameHint} {t('Your name appears on every block you submit. Anyone using the same name shares your ranking.')}</p>}
+        : <p id="pool-panel-name-help" className="pool-panel-help">{draft !== null && nameValid
+          ? t('Start mining to use {name} for your next blocks. This profile stays with {profile}.', { name: runName, profile: name })
+          : nameHint} {t('Your name appears on every block you submit. Anyone using the same name shares your ranking.')}</p>}
+      {draft !== null && !joined && <div><button type="button" className="btn btn-transparent" onClick={cancelEdit}>{t('Cancel')}</button></div>}
     </div>
     <div className="pool-panel-mine-run">
       <p className={`pool-panel-status${phase === 'unavailable' || phase === 'error' ? ' pool-panel-status-problem' : ''}`} role="status">{status}</p>

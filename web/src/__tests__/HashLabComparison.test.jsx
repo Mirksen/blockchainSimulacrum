@@ -15,7 +15,7 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['One zero', 'Two zeros', 'Three zeros'][zeros - 1] }));
+const target = zeros => fireEvent.click(screen.getByRole('button', { name: ['0 · One zero', '00 · Two zeros', '000 · Three zeros'][zeros - 1] }));
 const comparison = () => screen.getByRole('region', { name: 'Proof-of-work search comparison' });
 const row = target => within(comparison()).getByRole('row', { name: new RegExp(`^${target} `) });
 async function find(zeros) {

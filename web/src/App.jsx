@@ -93,6 +93,12 @@ function coachOf(active, step) {
 function StepFocus({ request }) {
   useEffect(() => {
     if (!request || document.querySelector('[data-tour-stop]')) return;
+    if (request.start) {
+      // Only a new start resets the viewport. Back and Forward restore their own positions.
+      if (!document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
+      if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
     const element = document.querySelector('[data-coach-target="' + request.target + '"].is-active');
     element?.scrollIntoView?.({ block: 'center' });
     element?.querySelector(STEP_CONTROL)?.focus({ preventScroll: true });
@@ -109,9 +115,13 @@ function App() {
   });
   const [muted, setMuted] = useState(false);
   const soundEnabled = useRef(true);
-  const { progress, report, choose, seen } = useMissionProgress(browserStorage());
+  const { progress, saved, report, choose, seen } = useMissionProgress(browserStorage());
   const [choice, setChoice] = useState(() => startChoice.load(browserStorage()));
   const [railCollapsed, setRailCollapsed] = useState(() => readFlag(RAIL_KEY, true));
+  // Browsing missions must not change guidance, restart a lab or write a preference.
+  const [previewRail, setPreviewRail] = useState(false);
+  const desktopCollapsed = railCollapsed && !previewRail;
+  const togglePreview = useCallback(() => setPreviewRail(open => !open), []);
   const resume = !railCollapsed && progress.completed.length > 0 && missions.activeMission(progress)?.view === 'basics';
   const [scene, setScene] = useState(() => {
     const link = learningLink(pathOfHash());
@@ -133,7 +143,7 @@ function App() {
   // workbench (web/DESIGN.md, "Miner details").
   const [minerKey, setMinerKey] = useState(null);
   const [workComparison, setWorkComparison] = useState(null);
-  // Whether the learner ever opened or hid the missions (the rail flag is stored).
+  // Whether the learner explicitly started or hid guidance (the rail flag is stored).
   const [railChosen, setRailChosen] = useState(() => hasFlag(RAIL_KEY));
   const [proofSource, setProofSource] = useState(null);
   const [chainExperiment, setChainExperiment] = useState(() => {
@@ -210,6 +220,7 @@ function App() {
   useEffect(() => { actions.setSigner(identity.signer); }, [identity.signer, actions]);
   useEffect(() => {
     const onHash = () => {
+      setPreviewRail(false);
       // A history entry represents a page, never the transient window above it.
       setShowSettings(false);
       setWalletDetails(null);
@@ -223,9 +234,9 @@ function App() {
       const link = learningLink(pathOfHash());
       setScene(link?.view === 'basics' ? link.id : null);
       setFocusRequest(null);
+      if (link?.view !== 'chain-lab' || !railCollapsed) setProofSource(null);
       if (link?.view === 'chain-lab') {
-        setProofSource(null);
-        const next = link.id ?? missions.experimentOf(activeMission?.id);
+        const next = link.id ?? (proofSource && railCollapsed ? 'merkle' : missions.experimentOf(activeMission?.id));
         if (!railCollapsed && chainExperiment !== next) report({ type: 'fork_reset' });
         setChainExperiment(next);
       }
@@ -238,7 +249,7 @@ function App() {
       globalThis.removeEventListener('hashchange', onHash);
       globalThis.removeEventListener('popstate', onHash);
     };
-  }, [activeMission, chainExperiment, railCollapsed, report]);
+  }, [activeMission, chainExperiment, proofSource, railCollapsed, report]);
   useTrackedScreen(profile ? 'miner-profile' : view);
   const matchingExperiment = view !== 'chain-lab' ||
     (!proofSource && chainExperiment === missions.experimentOf(active?.mission.id));
@@ -281,17 +292,18 @@ function App() {
     }
   }), [session, report, railCollapsed]);
   const navigate = useCallback((next, lesson = null) => {
+    setPreviewRail(false);
     setFocusRequest(null);
     setScene(next === 'basics' ? lesson : null);
-    if (next === 'chain-lab' && lesson) {
-      setProofSource(null);
-      setChainExperiment(lesson);
-    }
+    // A copied block belongs to this free lab visit. Switching experiments
+    // preserves it until the learner leaves, starts guidance or chooses the example.
+    if (next !== 'chain-lab' || (lesson && !railCollapsed)) setProofSource(null);
+    if (next === 'chain-lab' && lesson) setChainExperiment(lesson);
     const hash = next === 'workbench' ? '#/' : lessonHash(next, lesson);
     if (globalThis.location.hash !== hash) globalThis.history.pushState(null, '', hash);
     setView(next);
     setProfile(null);
-  }, []);
+  }, [railCollapsed]);
   const openView = next => navigate(next, next === 'chain-lab' ? chainExperiment : null);
   const openProfile = useCallback(name => {
     const hash = minerProfileHash(name);
@@ -314,6 +326,7 @@ function App() {
   };
   const showMe = () => {
     if (!guide) return;
+    if (railCollapsed) expandRail();
     const lesson = guide.view === 'chain-lab' ? missions.experimentOf(guide.mission.id)
       : guide.view === 'basics' && view === 'basics' ? guide.mission.id : null;
     navigate(guide.view, lesson);
@@ -338,20 +351,16 @@ function App() {
     });
   };
   const expandRail = () => {
+    setPreviewRail(false);
+    setProofSource(null);
     writeFlag(RAIL_KEY, false);
     setRailCollapsed(false);
     setRailChosen(true);
   };
-  const toggleRail = () => {
-    if (!railCollapsed) {
-      writeFlag(RAIL_KEY, true);
-      setRailCollapsed(true);
-      setRailChosen(true);
-      return;
-    }
-    expandRail();
-    // A Basics scene lives only in the course: opening the missions goes there.
-    if (guide?.view === 'basics') showMe();
+  const hideRail = () => {
+    writeFlag(RAIL_KEY, true);
+    setRailCollapsed(true);
+    setRailChosen(true);
   };
   // The answer to the start question: remembered, its skips replace those of an earlier
   // answer, and the learner lands on the first scene of the course or on the workbench.
@@ -361,13 +370,14 @@ function App() {
     void telemetry.track('start_chosen', { choice: next });
     choose(next);
     if (next === 'play') {
-      if (!railCollapsed) toggleRail();
+      if (!railCollapsed) hideRail();
       navigate('workbench');
-      return;
+    } else {
+      expandRail();
+      // The course opens its active scene, or its first one for a learner who is past it.
+      navigate('basics');
     }
-    expandRail();
-    // The course opens its active scene, or its first one for a learner who is past it.
-    navigate('basics');
+    setFocusRequest({ start: true });
   };
   // Continue in the course: on to the step that is active now, or back to free play.
   const continueFromBasics = () => {
@@ -404,7 +414,7 @@ function App() {
   // Free play suggests the next workbench mission once, after block #1, to a learner who never
   // opened or hid the missions; opening them shows its coach mark.
   const suggestion = railCollapsed && !railChosen && blocks.length > 1 && activeMission?.view === 'workbench'
-    ? { title: missions.textOf(activeMission.title, tone), onOpen: toggleRail } : null;
+    ? { title: missions.textOf(activeMission.title, tone), onOpen: expandRail } : null;
   // missions.js names the active mission's screen and lesson. A collapsed rail means free play:
   // the labs open without the mission lesson.
   const activeScreen = missions.screenOf(activeMission?.id);
@@ -430,7 +440,7 @@ function App() {
   useEffect(() => () => { actions.setSlowMotion(false); }, [actions, lookingAt]);
 
   return (
-    <div className={`app-shell${atDesk ? ' is-panorama' : ' is-learning'}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${railCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
+    <div className={`app-shell${atDesk ? ' is-panorama' : ' is-learning'}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${desktopCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
       onClickCapture={prepareSound} onKeyDownCapture={prepareSound}>
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>{t('Skip to content')}</a>
       <HintLayer />
@@ -444,11 +454,13 @@ function App() {
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
-          <MissionRail progress={progress} report={report} guide={guide} tone={tone} collapsed={railCollapsed} onToggle={toggleRail} onShowMe={showMe} />
+          <MissionRail progress={progress} saved={saved} report={report} guide={guide} tone={tone}
+            collapsed={desktopCollapsed} preview={previewRail} onToggle={railCollapsed ? togglePreview : hideRail} onShowMe={showMe} />
         </div>
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
-          <div className="wb-mbar"><MissionRail progress={progress} report={report} guide={guide} tone={tone} variant="bar" touring={touring} collapsed={railCollapsed}
-            onToggle={toggleRail} onShowMe={showMe} /></div>
+          <h1 className="card-kit-sr">{[VIEW_LABELS[view], profile ?? pageName].filter(Boolean).join(' · ')}</h1>
+          <div className="wb-mbar"><MissionRail progress={progress} saved={saved} report={report} guide={guide} tone={tone} variant="bar" touring={touring}
+            collapsed={railCollapsed} onToggle={hideRail} onShowMe={showMe} /></div>
           {atDesk && <Panorama showFailure={showFailure} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
               welcome={showWelcome} onWelcomeClose={hide => {
@@ -474,8 +486,8 @@ function App() {
               workComparison={workComparison} onWorkComparison={setWorkComparison} />
           </div>}
           {view === 'chain-lab' && <div className="wb-view">
-            <ChainLab key={railCollapsed ? 'free' : 'guided'} experiment={chainExperiment} onExperimentChange={id => navigate('chain-lab', id)} onLessonEvent={chainLesson ? report : undefined}
-              coach={chainLesson ? coach : null} proofSource={proofSource} onUseExample={() => navigate('chain-lab', 'merkle')}
+            <ChainLab key={railCollapsed ? 'free' : 'guided'} freePlay={railCollapsed} experiment={chainExperiment} onExperimentChange={id => navigate('chain-lab', id)} onLessonEvent={chainLesson ? report : undefined}
+              coach={chainLesson ? coach : null} proofSource={proofSource} onUseExample={() => { setProofSource(null); navigate('chain-lab', 'merkle'); }}
               onClose={() => navigate('workbench')} />
           </div>}
           {view === 'pool' && <div className="wb-view"><PoolPanel name={identity.name} onNameChange={identity.setName} refreshKey={boardKey}

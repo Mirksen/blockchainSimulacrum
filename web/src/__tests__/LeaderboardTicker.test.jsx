@@ -20,7 +20,7 @@ const ROUND_ROW = { ...ROWS[1], name: 'round-only-miner', round: ROUND };
 // The ticker shows the all-time board; this round's rows are for the pool panel.
 const board = (allTime, roundRows = [ROUND_ROW]) => ({ recent: { from: ROUND.height - 143, to: ROUND.height, rows: roundRows }, allTime });
 const flush = () => act(async () => {});
-const openButton = () => screen.getByRole('button', { name: /^Leaderboard,/ });
+const openButton = description => screen.getByRole('button', { name: 'All-time best · Open the leaderboard', description });
 const ticker = () => screen.queryByTestId('leaderboard-ticker');
 const stubMotion = reduce => vi.stubGlobal('matchMedia', query => ({
   matches: reduce && query === '(prefers-reduced-motion: reduce)', media: query,
@@ -53,7 +53,7 @@ describe('LeaderboardTicker', () => {
     // The second copy only makes the loop seamless; assistive tech hears one list.
     expect(band.querySelectorAll('.leaderboard-ticker-list[aria-hidden="true"]')).toHaveLength(1);
 
-    const button = screen.getByRole('button', { name: 'Leaderboard, 2 miners, leader test-miner-a with 4 zeros. Open the leaderboard' });
+    const button = openButton('2 miners, leader test-miner-a with 4 zeros.');
     expect(button.getAttribute('data-hint')).toBe(HINTS['pool.ticker'].text);
     fireEvent.click(button);
     expect(onOpenPool).toHaveBeenCalledTimes(1);
@@ -89,7 +89,7 @@ describe('LeaderboardTicker', () => {
     await flush();
     expect(ticker().textContent).toContain('No blocks yet. Mine the first one.');
     expect(onBoard).toHaveBeenCalledWith([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Leaderboard, no blocks yet. Open the leaderboard' }));
+    fireEvent.click(openButton('No blocks yet. Mine the first one.'));
     expect(onOpenPool).toHaveBeenCalledTimes(1);
   });
 
@@ -202,6 +202,7 @@ describe('LeaderboardTicker', () => {
       vi.mocked(getLeaderboard).mockResolvedValue(board(ROWS));
       render(<LeaderboardTicker />);
       await flush();
+      expect(screen.getByRole('button', { name: 'Gesamtwertung · Bestenliste öffnen', description: /Platz 1: test-miner-a/ })).toBeTruthy();
       const toggle = screen.getByRole('button', { name: 'Ticker ausblenden' });
       expect(toggle.getAttribute('data-hint')).toContain('Deine eigenen Funde');
       fireEvent.click(toggle);
@@ -228,13 +229,13 @@ describe('LeaderboardTicker', () => {
     render(<LeaderboardTicker onOpenPool={() => {}} />);
     await flush();
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
-    expect(openButton().getAttribute('aria-label')).toMatch(/2 miners/);
+    const button = openButton(/2 miners/);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS - 1); });
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(getLeaderboard).toHaveBeenCalledTimes(2);
-    expect(openButton().getAttribute('aria-label')).toBe('Leaderboard, 1 miner, leader test-miner-b with 3 zeros. Open the leaderboard');
+    expect(openButton('1 miner, leader test-miner-b with 3 zeros.')).toBe(button);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS); });
     expect(getLeaderboard).toHaveBeenCalledTimes(3);

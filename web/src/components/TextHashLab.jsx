@@ -29,7 +29,7 @@ export function TargetChoice({ value, options, hintProps, onChange }) {
   return <fieldset className="stage-field"><legend>{t('The hash must start with')}</legend>
     <div className="stage-seg">
       {options.map(zeros => <button key={zeros} type="button" aria-pressed={value === zeros} {...hintProps}
-        aria-label={labels[zeros - 1]}
+        aria-label={`${'0'.repeat(zeros)} · ${labels[zeros - 1]}`}
         onClick={() => { if (zeros !== value) onChange(zeros); }}><span className="is-zeros">{'0'.repeat(zeros)}</span></button>)}
     </div>
   </fieldset>;

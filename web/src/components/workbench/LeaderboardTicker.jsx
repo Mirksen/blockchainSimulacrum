@@ -125,18 +125,21 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
   const rows = board.allTime;
   const finds = hidden ? [] : findsOf(board).map(findText);
   const leader = rows[0];
-  const label = hidden ? t('Open the leaderboard') : leader
-    ? t('Leaderboard, {miners}, leader {name} with {zeros}. Open the leaderboard', {
+  const label = hidden ? t('Open the leaderboard') : `${t('All-time best')} · ${t('Open the leaderboard')}`;
+  const summary = leader
+    ? t('{miners}, leader {name} with {zeros}.', {
         miners: rows.length === 1 ? t('1 miner') : t('{n} miners', { n: rows.length }),
         name: leader.name, zeros: zerosText(leader.bestZeros),
       })
-    : t('Leaderboard, no blocks yet. Open the leaderboard');
+    : t('No blocks yet. Mine the first one.');
   const duration = `${Math.max(24, (rows.length + finds.length) * 6)}s`;
   const classes = ['leaderboard-ticker', paused && 'is-paused', reduced && 'is-static'].filter(Boolean).join(' ');
 
   return (
     <div className={classes} data-testid="leaderboard-ticker">
-      <button type="button" className="leaderboard-ticker-button" aria-label={label} {...hint('pool.ticker')} onClick={() => onOpenPool?.()}
+      {!hidden && <span id="ticker-summary" hidden>{summary}</span>}
+      <button type="button" className="leaderboard-ticker-button" aria-label={label}
+        aria-describedby={hidden ? undefined : 'ticker-summary'} {...hint('pool.ticker')} onClick={() => onOpenPool?.()}
         onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
         <span className="leaderboard-ticker-title">

@@ -456,7 +456,8 @@ export function Workbench({ title, panorama, showFailure, openMinerName, session
           wallets={wallets} coinName={coinName} onOpenWallet={name => onOpen?.({ kind: 'wallet', name })} onCreateWallet={actions.createWallet} />
       </div>
       <div className="wb-mempool" data-tour="mempool">
-        <Pool paused={!!repair} onExplain={repair ? () => checks.open(repair.next) : null} {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} showSpace={!panorama || detailsOpen} nextIndex={nextIndex} mining={minesNew} remining={remining} participants={participants.map(p => p.name)}
+        <Pool paused={!!repair} onExplain={repair ? () => checks.open(repair.next) : null} {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} showSpace={!panorama || detailsOpen} nextIndex={nextIndex} mining={minesNew} remining={remining}
+          participants={participants.map(({ publicKey, name }) => ({ publicKey, name }))}
           coinName={coinName} reward={nextReward} onCreateTransaction={actions.createTransaction}
           onPreviewTransaction={previewTransaction} onOpenTransaction={tx => onOpen?.({ kind: 'transaction', tx, blockIndex: null })}
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}

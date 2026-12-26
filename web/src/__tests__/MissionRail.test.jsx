@@ -200,7 +200,7 @@ describe('collapsed rail', () => {
   it('hides the mission list, tasks and XP behind one clearly named entry', () => {
     const onToggle = vi.fn();
     render(<MissionRail progress={MISSION_10} collapsed onToggle={onToggle} />);
-    const access = screen.getByRole('button', { name: 'Expand mission rail' });
+    const access = screen.getByRole('button', { name: 'Missions – expand' });
     expect(access.textContent).toBe('Missions');
     expect(access.getAttribute('aria-expanded')).toBe('false');
     expect(access.className).not.toContain('invitation');
@@ -216,7 +216,7 @@ describe('collapsed rail', () => {
   it('keeps the same entry when the track is complete', () => {
     render(<MissionRail progress={ALL_DONE} collapsed onToggle={() => {}} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Expand mission rail' }).textContent).toBe('Missions');
+    expect(screen.getByRole('button', { name: 'Missions – expand' }).textContent).toBe('Missions');
     expect(screen.queryByRole('list')).toBeNull();
   });
 });
@@ -229,13 +229,13 @@ describe('mission bar', () => {
     expect(access.textContent).toBe('Missions');
     expect(document.querySelector('.mission-rail-bar-prog')).toBeNull();
     fireEvent.click(access);
-    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Missions' })).toBeTruthy();
     rerender(<MissionRail progress={MISSION_11} variant="bar" collapsed={false} onToggle={onToggle} />);
     fireEvent.click(screen.getByRole('button', { name: 'Close missions' }));
-    expect(onToggle).toHaveBeenCalledTimes(1); // Sheet close preserves guidance.
+    expect(onToggle).not.toHaveBeenCalled(); // Sheet close preserves guidance.
     fireEvent.click(screen.getByRole('button', { name: 'Hide missions' }));
-    expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
   it('reads "Mission N · k of m steps" and opens the full list as a dialog', () => {

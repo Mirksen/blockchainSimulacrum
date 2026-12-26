@@ -159,7 +159,7 @@ export async function verifyMissions(page, output) {
   const row = target => comparison.getByRole('row', { name: new RegExp(`^${target} `) });
   const first = await row('One zero').innerText();
   assert.equal(await row('One zero').getByRole('cell').first().innerText(), '12');
-  await lab.getByRole('button', { name: 'Two zeros', exact: true }).click();
+  await lab.getByRole('button', { name: '00 · Two zeros', exact: true }).click();
   assert.equal(await row('One zero').innerText(), first, 'Changing target retains the real first result');
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).click();
   await applyIdea(page, 'earn-proof-of-work');
@@ -324,11 +324,11 @@ export async function verifyMissionReload(browser, baseURL, output) {
           const health = page.locator('button.chain-band-health-sum');
           await health.hover();
           await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).waitFor();
-          const rail = await page.getByRole('button', { name: 'Expand mission rail' }).boundingBox();
+          const rail = await page.getByRole('button', { name: 'Missions – expand' }).boundingBox();
           const bubble = await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).boundingBox();
           assert.ok(bubble.x >= rail.x + rail.width, 'Chain health leaves the mission control clear');
         }
-        await page.getByRole('button', { name: width < 1024 ? 'Open missions' : 'Expand mission rail', exact: true }).click();
+        await page.getByRole('button', { name: width < 1024 ? 'Open missions' : 'Missions – expand', exact: true }).click();
         if (width < 1024) await page.getByRole('button', { name: 'Close missions', exact: true }).click();
         assert.deepEqual(await readProgress(), advanced, 'Reopening preserves this run’s active progress');
         await page.screenshot({ path: join(output, `mission-reload-${id}-${width}.png`), fullPage: true });

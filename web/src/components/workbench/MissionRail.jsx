@@ -3,6 +3,7 @@ import { t } from '../../i18n.js';
 import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, totalXp } from '../../lib/missions';
 import { hint } from '../../lib/hints';
 import { CloseButton } from '../CloseButton';
+import { media } from '../../hooks/media';
 import './MissionRail.css';
 
 // Mission rail (web/DESIGN.md, "Mission rail").
@@ -14,6 +15,7 @@ import './MissionRail.css';
 // ('plain' | 'technical') picks the variant of every mission text (textOf).
 
 const TOTAL = MISSIONS.length;
+const [onWideChange] = media('(min-width: 1024px)');
 const MissionQuestion = lazy(() => import('./MissionQuestion'));
 
 function Thinking({ info }) {
@@ -48,13 +50,13 @@ function rewardText({ xp, badge }, tone) {
 
 
 // Everything the open form, the icon form and the bar need, derived once from progress.
-function summarize(progress, current, report) {
+function summarize(progress, current, report, saved) {
   const index = current ? MISSIONS.indexOf(current.mission) : -1;
   const stepsDone = current ? progress.step : 0;
   const stepCount = current ? current.mission.steps.length : 0;
   const badges = earnedBadges(progress).length;
   return {
-    current, index, stepsDone, stepCount, badges, progress, report,
+    current, index, stepsDone, stepCount, badges, progress, report, saved,
     xp: totalXp(progress), done: progress.completed.length, skipped: (progress.skipped ?? []).length,
     fraction: stepCount ? stepsDone / stepCount : 0,
   };
@@ -208,15 +210,23 @@ function Complete({ info }) {
   );
 }
 
-function CollapsedAccess({ onToggle }) {
+function CollapsedAccess({ onToggle, button }) {
   return (
     <div className="mission-rail-mini">
-      <button type="button" className="mission-rail-icon-btn mission-rail-access"
-        aria-label={t('Expand mission rail')} aria-expanded="false" {...hint('mission.open')} onClick={() => onToggle?.()}>
+      <button ref={button} type="button" className="mission-rail-icon-btn mission-rail-access"
+        aria-label={t('Missions – expand')} aria-expanded="false" {...hint('mission.open')} onClick={onToggle}>
         {Icon.flag}<span>{t('Missions')}</span>
       </button>
     </div>
   );
+}
+
+function Footer({ saved, sheet }) {
+  return <div className="mission-rail-foot" aria-live="polite">
+    {!saved ? t('Only for this visit. Your browser couldn’t save mission progress.')
+      : sheet ? t('You can explore freely at any time. Your mission progress stays in this browser.')
+        : t('Hide missions to make more room. Your progress stays in this browser.')}
+  </div>;
 }
 
 function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission }) {
@@ -240,7 +250,7 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
         <Stats info={info} />
         <MissionList progress={progress} info={info} tone={tone} onSelectMission={onSelectMission}
           onShowMe={step => { onClose(); onShowMe?.(step); }} />
-        <div className="mission-rail-foot">{t('You can explore freely at any time. Your mission progress stays in this browser.')}</div>
+        <Footer saved={info.saved} sheet />
       </div>
     </dialog>
   );
@@ -248,6 +258,23 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
 
 function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onToggle, touring }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const returnTo = useRef(null);
+  useLayoutEffect(() => {
+    if (!open) {
+      // Restore focus after the dialog is removed and the new layout is committed.
+      returnTo.current?.focus({ preventScroll: true });
+      returnTo.current = null;
+      return;
+    }
+    returnTo.current = trigger.current;
+    // A native dialog in the hidden mobile bar would leave the desktop inert.
+    return onWideChange(({ matches }) => {
+      if (!matches) return;
+      returnTo.current = document.querySelector('.wb-rail .mission-rail-icon-btn');
+      setOpen(false);
+    });
+  }, [open]);
   const { current, index, stepsDone, stepCount } = info;
   const title = current ? textOf(current.mission.title, tone) : '';
   const label = collapsed ? t('Open missions') : progress.review ? t('Mission {p0}, {p1}, Apply the idea. Open missions', { p0: index + 1, p1: title }) : current
@@ -255,8 +282,8 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
     : t('{p0}. Open missions', { p0: finishedText(info) });
   return (<>
     <div className={`mission-rail is-bar${collapsed ? ' is-free-play' : ''}`}>
-      <button type="button" className="mission-rail-bar" {...hint('mission.open')} aria-haspopup="dialog" aria-expanded={open} aria-label={label}
-        onClick={() => { if (collapsed) onToggle?.(); setOpen(true); }}>
+      <button ref={trigger} type="button" className="mission-rail-bar" {...hint('mission.open')} aria-haspopup="dialog" aria-expanded={open} aria-label={label}
+        onClick={() => setOpen(true)}>
         <span className={`mission-rail-bar-n${!collapsed && !current ? ' is-done' : ''}`}>{collapsed ? Icon.flag : current ? index + 1 : Icon.check(12)}</span>
         {collapsed ? <span className="mission-rail-bar-txt"><b>{t('Missions')}</b></span> : current ? (
           <span className="mission-rail-bar-txt">
@@ -280,25 +307,46 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   </>);
 }
 
-export function MissionRail({ progress, report, guide = activeStep(progress), tone = 'technical', collapsed = false, onToggle, onShowMe, onSelectMission, variant = 'rail', touring = false }) {
-  const info = summarize(progress, guide, report);
+export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission, variant = 'rail', touring = false }) {
+  const info = summarize(progress, guide, report, saved);
+  const button = useRef(null);
+  const restore = useRef(false);
+  const toggle = () => {
+    restore.current = true;
+    onToggle?.();
+  };
+  useLayoutEffect(() => {
+    if (restore.current) button.current?.focus({ preventScroll: true });
+    restore.current = false;
+  }, [collapsed]);
+  useLayoutEffect(() => {
+    if (!preview) return;
+    return onWideChange(({ matches }) => {
+      if (matches) return;
+      onToggle?.();
+      if (document.activeElement === document.body || document.activeElement.closest('.wb-rail')) {
+        document.querySelector('.mission-rail-bar')?.focus({ preventScroll: true });
+      }
+    });
+  }, [preview, onToggle]);
   if (variant === 'bar') return <Bar touring={touring} progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission}
     collapsed={collapsed} onToggle={onToggle} />;
   return (
-    <aside className={`mission-rail${collapsed ? ' is-collapsed' : ''}`} aria-label={t('Missions')}>
+    <aside className={`mission-rail${collapsed ? ' is-collapsed' : ''}`} aria-label={t('Missions')}
+      onKeyDown={event => { if (preview && event.key === 'Escape') toggle(); }}>
       {collapsed ? (
-        <CollapsedAccess onToggle={onToggle} />
+        <CollapsedAccess onToggle={toggle} button={button} />
       ) : (
         <div className="mission-rail-full">
           <div className="mission-rail-head">
             <span className="mission-rail-flag">{Icon.flag}</span>
             <h2>{t('Missions')}</h2>
-            <button type="button" className="mission-rail-icon-btn" aria-label={t('Collapse mission rail')} aria-expanded="true"
-              {...hint('mission.collapse')} onClick={() => onToggle?.()}>{Icon.collapse}</button>
+            <button ref={button} type="button" className="mission-rail-icon-btn" aria-label={t('Collapse mission rail')} aria-expanded="true"
+              {...hint('mission.collapse')} onClick={toggle}>{Icon.collapse}</button>
           </div>
           <Stats info={info} />
           <MissionList progress={progress} info={info} tone={tone} onShowMe={onShowMe} onSelectMission={onSelectMission} />
-          <div className="mission-rail-foot">{t('Hide missions to make more room. Your progress stays in this browser.')}</div>
+          <Footer saved={info.saved} />
         </div>
       )}
     </aside>

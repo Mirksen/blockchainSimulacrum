@@ -74,20 +74,20 @@ describe('plain text hashing and manual mining', () => {
     render(<HashLab />);
     const proof = manualMatch();
     edit('Test 123');
-    click('Five zeros');
+    click('00000 · Five zeros');
     click('Block header');
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'My message' } });
     fireEvent.change(screen.getByLabelText('Nonce'), { target: { value: '42' } });
-    click('Three zeros');
+    click('000 · Three zeros');
     click('Text');
     expect(screen.getByLabelText('Your text').value).toBe('Test 123');
     expect(screen.getByText(proof)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Five zeros', pressed: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '00000 · Five zeros', pressed: true })).toBeTruthy();
     click('Reset text experiment');
     click('Block header');
     expect(screen.getByLabelText('Message').value).toBe('My message');
     expect(screen.getByLabelText('Nonce').value).toBe('42');
-    expect(screen.getByRole('button', { name: 'Three zeros', pressed: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '000 · Three zeros', pressed: true })).toBeTruthy();
     click('Text');
     expect(screen.getByLabelText('Your text').value).toBe('');
     expect(screen.queryByRole('region', { name: 'Your first proof of work' })).toBeNull();
@@ -167,7 +167,7 @@ describe('plain text hashing and manual mining', () => {
     render(<HashLab />);
     const text = manualMatch();
     const before = fingerprint();
-    fireEvent.click(screen.getByRole('button', { name: 'Two zeros' }));
+    fireEvent.click(screen.getByRole('button', { name: '00 · Two zeros' }));
     expect(fingerprint()).toBe(before);
     expect(screen.getByLabelText('Your text').value).toBe(text);
     fireEvent.click(screen.getByRole('button', { name: 'Try automatically' }));
@@ -185,7 +185,7 @@ describe('plain text hashing and manual mining', () => {
   it('shows the cost and required digits for each text target without changing the proof', () => {
     render(<HashLab />);
     const first = manualMatch();
-    const names = ['One zero', 'Two zeros', 'Three zeros', 'Four zeros', 'Five zeros'];
+    const names = ['0 · One zero', '00 · Two zeros', '000 · Three zeros', '0000 · Four zeros', '00000 · Five zeros'];
     for (const [index, name] of names.entries()) {
       const button = screen.getByRole('button', { name });
       fireEvent.click(button);
@@ -202,9 +202,9 @@ describe('plain text hashing and manual mining', () => {
     vi.useFakeTimers();
     const view = render(<HashLab />);
     const first = manualMatch();
-    fireEvent.click(screen.getByRole('button', { name: 'Two zeros' }));
+    fireEvent.click(screen.getByRole('button', { name: '00 · Two zeros' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try automatically' }));
-    if (action === 'target') fireEvent.click(screen.getByRole('button', { name: 'Five zeros' }));
+    if (action === 'target') fireEvent.click(screen.getByRole('button', { name: '00000 · Five zeros' }));
     if (action === 'edit') edit('replacement');
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset text experiment' }));
     if (action === 'stop') fireEvent.click(screen.getByRole('button', { name: 'Stop trying' }));

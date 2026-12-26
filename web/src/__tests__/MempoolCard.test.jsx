@@ -115,6 +115,90 @@ describe('MempoolCard', () => {
     expect(onCreateTransaction).not.toHaveBeenCalled();
   });
 
+  it('keeps both wallet identities through renames and reuse of the old names', () => {
+    const create = vi.fn(() => ({ ok: true }));
+    const preview = vi.fn((_, amount) => ({ funded: true, amount: amount * 1e8, coins: [], fee: 0, change: 0 }));
+    const view = people => <MempoolCard nextIndex={2} participants={people} onCreateTransaction={create} onPreviewTransaction={preview} />;
+    const original = [{ name: 'From1', publicKey: 'key-1' }, { name: 'To1', publicKey: 'key-2' }];
+    const { rerender } = render(view(original));
+    fireEvent.click(newTx());
+    const from = screen.getByLabelText('From');
+    const to = screen.getByLabelText('To');
+    fireEvent.change(from, { target: { value: 'From1' } });
+    fireEvent.change(to, { target: { value: 'To1' } });
+    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '0.01' } });
+    const renamed = [{ name: 'From2', publicKey: 'key-1' }, { name: 'To2', publicKey: 'key-2' }];
+    rerender(view(renamed));
+    expect([from.value, to.value]).toEqual(['From2', 'To2']);
+    rerender(view([...renamed, { name: 'From1', publicKey: 'key-3' }, { name: 'To1', publicKey: 'key-4' }]));
+    expect(screen.getByRole('status').textContent).toContain('to To2');
+    expect(preview).toHaveBeenLastCalledWith('From2', 0.01, 5, '');
+    fireEvent.submit(screen.getByRole('form'));
+    expect(create).toHaveBeenCalledWith('From2', 'To2', 0.01, '', 5);
+  });
+
+  it('never remaps a draft to the same names on a replacement chain', () => {
+    const create = vi.fn();
+    const view = key => <MempoolCard nextIndex={2} onCreateTransaction={create}
+      participants={[{ name: 'Sender', publicKey: key + '1' }, { name: 'Receiver', publicKey: key + '2' }]} />;
+    const { rerender } = render(view('old'));
+    fireEvent.click(newTx());
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: 'Sender' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: 'Receiver' } });
+    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '0.01' } });
+    rerender(view('new'));
+    expect(screen.getByLabelText('From').value).toBe('');
+    expect(screen.getByLabelText('To').value).toBe('');
+    fireEvent.submit(screen.getByRole('form'));
+    expect(create).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByLabelText('From'));
+  });
+
+  it('explains only the first error at its field and never previews a rejected draft', () => {
+    const create = vi.fn();
+    const preview = vi.fn((_, amount) => amount > 1 ? { funded: false, balance: 100000000 }
+      : { funded: true, amount: amount * 1e8, coins: [], fee: 0, change: 0 });
+    render(<MempoolCard nextIndex={2} participants={participants} onCreateTransaction={create} onPreviewTransaction={preview} />);
+    fireEvent.click(newTx());
+    const form = screen.getByRole('form');
+    const from = within(form).getByLabelText('From');
+    const to = within(form).getByLabelText('To');
+    const amount = within(form).getByLabelText(/^Amount/);
+    const ref = within(form).getByLabelText('Reference');
+    const invalid = (field, text) => {
+      fireEvent.submit(form);
+      const note = within(form).getByRole('alert');
+      expect(note.textContent).toMatch(text);
+      expect(document.activeElement).toBe(field);
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(field.getAttribute('aria-describedby')).toBe(note.id);
+      expect(within(form).queryByRole('status')).toBeNull();
+      expect(create).not.toHaveBeenCalled();
+    };
+    invalid(from, /Choose/);
+    fireEvent.change(from, { target: { value: 'Alice' } });
+    invalid(to, /Choose/);
+    fireEvent.change(to, { target: { value: 'Alice' } });
+    fireEvent.change(amount, { target: { value: '0.2' } });
+    invalid(to, /different wallets/);
+    fireEvent.change(amount, { target: { value: '0.000000001' } });
+    fireEvent.change(to, { target: { value: 'Bob' } });
+    invalid(amount, /8 decimal/);
+    for (const value of ['0.000000010', '0.999999999999999999', '1e-4', '0x1']) {
+      fireEvent.change(amount, { target: { value } });
+      invalid(amount, /8 decimal/);
+    }
+    expect(preview).not.toHaveBeenCalled();
+    fireEvent.change(amount, { target: { value: '9' } });
+    invalid(amount, /Not enough/);
+    fireEvent.change(amount, { target: { value: '0.00000001' } });
+    expect(within(form).getByRole('status').textContent).toContain('0.00000001');
+    expect(within(form).queryByRole('alert')).toBeNull();
+    fireEvent.change(ref, { target: { value: 'ü'.repeat(41) } });
+    invalid(ref, /80 bytes/);
+    expect(amount.value).toBe('0.00000001');
+  });
+
   it('creates a transaction, keeps inputs on error and closes on success', () => {
     const onCreateTransaction = vi.fn()
       .mockReturnValueOnce({ ok: false, error: 'Insufficient funds. Balance: 0.6, Required: 0.90000001' })

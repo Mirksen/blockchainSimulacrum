@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MinerProfile } from '../components/MinerProfile';
 import App from '../App';
 import { setLanguage } from '../i18n.js';
-import { getLeaderboard, getMiner, getRounds } from '../lib/poolApi';
+import { getChallenge, getLeaderboard, getMiner, getRounds, submitProof } from '../lib/poolApi';
 import { le, meetsTarget } from '../../../shared/bitcoin-block.mjs';
 import { hashAtNonce } from '../lib/blockHeader';
 import { GENESIS, leadingZeros, poolCandidate, proofPrefix, proofScore, signatureOf } from '../lib/poolProof';
@@ -38,7 +38,8 @@ const NAME = 'test-miner';
 const FOUND_AT = 1_800_000_000_000;
 // Synthetic Bitcoin rounds: the hash is the height in hex.
 const roundOf = height => ({ height, hash: height.toString(16).padStart(64, '0') });
-const UNAVAILABLE = 'The leaderboard server is unavailable right now. The simulator keeps working.';
+const metricLabels = () => Array.from(document.querySelectorAll('.miner-profile-round:first-child .miner-profile-cell-label'),
+  label => label.dataset.hintTitle);
 
 // A real block signed by `name` in `round`: the first nonce from `start` with at least one zero.
 function blockOf(name, round, { start = 0, proofs = 1, inWindow = true } = {}) {
@@ -94,6 +95,7 @@ describe('MinerProfile', () => {
     try {
       await setLanguage('de', false);
       rerender(<MinerProfile name={NAME} />);
+      expect(metricLabels()).toEqual(['Nullen', 'Seltenheit', 'Blöcke']);
       expect(stat('Eingereichte Blöcke')).toBe('1.237');
       expect(stat('Platz · Gesamtwertung')).toBe('#12');
       expect(document.querySelector('.miner-profile-hash').textContent).toBe(BEST);
@@ -106,6 +108,7 @@ describe('MinerProfile', () => {
     render(<MinerProfile name={NAME} />);
     await screen.findByRole('region', { name: 'Rounds' });
     const [first, second] = rows();
+    expect(metricLabels()).toEqual(['Zeros', 'Rarity', 'Blocks']);
     const link = within(first).getByRole('link', { name: '#900200' });
     expect(link.getAttribute('href')).toBe('https://mempool.space/block/900200');
     expect(link.getAttribute('target')).toBe('_blank');
@@ -173,6 +176,7 @@ describe('MinerProfile', () => {
     render(<MinerProfile name="nobody-here" onBack={onBack} />);
     await screen.findByText('No blocks for this name yet.');
     expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reload profile' })).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
     const back = screen.getByRole('link', { name: 'Leaderboard' });
     expect(back.getAttribute('href')).toBe('#/pool');
@@ -185,10 +189,48 @@ describe('MinerProfile', () => {
     expect(getMiner).not.toHaveBeenCalled();
   });
 
-  it('shows the unavailable message when the server cannot answer', async () => {
-    vi.mocked(getMiner).mockRejectedValue(Object.assign(new Error('down'), { status: 0, code: 'network' }));
-    render(<MinerProfile name={NAME} />);
-    expect((await screen.findByText(UNAVAILABLE)).className).toBe('miner-profile-note');
+  it('retries just this profile once and keeps focus through a second failure and recovery', async () => {
+    vi.mocked(getMiner).mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(PROFILE);
+    const { rerender } = render(<MinerProfile name={NAME} />);
+    await screen.findByText('This profile could not be loaded.');
+    const reload = screen.getByRole('button', { name: 'Reload profile' });
+    reload.focus();
+    fireEvent.click(reload);
+    fireEvent.click(reload);
+    expect(screen.getByText('Loading the profile…')).toBeTruthy();
+    expect(reload.getAttribute('aria-disabled')).toBe('true');
+    await screen.findByText('This profile could not be loaded.');
+    expect(document.activeElement).toBe(reload);
+    try {
+      await setLanguage('de', false);
+      rerender(<MinerProfile name={NAME} refreshKey={1} />);
+      expect(screen.getByText('Dieses Profil konnte nicht geladen werden.')).toBeTruthy();
+      expect(getMiner).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByRole('button', { name: 'Profil erneut laden' }));
+      await screen.findByRole('region', { name: 'Runden' });
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: NAME }));
+      expect(screen.queryByRole('button', { name: 'Profil erneut laden' })).toBeNull();
+      expect(vi.mocked(getMiner).mock.calls.map(([name]) => name)).toEqual([NAME, NAME, NAME]);
+      expect(getChallenge).not.toHaveBeenCalled();
+      expect(submitProof).not.toHaveBeenCalled();
+    } finally { await setLanguage('en', false); }
+  });
+
+  it('ignores a late retry after switching profiles', async () => {
+    let finish;
+    vi.mocked(getMiner).mockRejectedValueOnce(new Error('offline'))
+      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockRejectedValueOnce(unknown());
+    const { rerender } = render(<MinerProfile name={NAME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reload profile' }));
+    const { signal } = vi.mocked(getMiner).mock.calls[1][1];
+    rerender(<MinerProfile name="another-miner" />);
+    await screen.findByText('No blocks for this name yet.');
+    expect(signal.aborted).toBe(true);
+    await act(async () => { finish(PROFILE); });
+    expect(screen.getByText('No blocks for this name yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reload profile' })).toBeNull();
   });
 });
 

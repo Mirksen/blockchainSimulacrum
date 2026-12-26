@@ -29,6 +29,15 @@ async function check(page, view, lang, theme, width) {
   const issues = await page.evaluate(lang => {
     const issues = [];
     if (document.documentElement.scrollWidth > innerWidth + 1) issues.push('horizontal page scroll');
+    const headings = document.querySelectorAll('h1');
+    if (headings.length !== 1 || !headings[0].textContent.trim()) issues.push('expected one primary heading');
+    for (const element of document.querySelectorAll('[aria-labelledby], [aria-describedby], [aria-controls]')) {
+      for (const attribute of ['aria-labelledby', 'aria-describedby', 'aria-controls']) {
+        for (const ref of (element.getAttribute(attribute) || '').split(/\s+/)) {
+          if (ref && !document.getElementById(ref)) issues.push(`${attribute} refers to missing #${ref}`);
+        }
+      }
+    }
     const opposite = lang === 'de'
       ? /\b(the|you|your|yourself|this|that|each|will be|does|waiting for|learn|click|try again|failed|not yet|empty|choose|reward only|leading zeros|settings|leaderboard|transactions|switches|attempts|public key)\b/i
       : /\b(der|das|deine?|wähle|diese[rs]?|wird|jetzt|nächste|Grundlagen|Bestenliste|Kette|Zahlungen|Blöcke|Schwierigkeit|Einstellungen)\b/i;
@@ -38,6 +47,9 @@ async function check(page, view, lang, theme, width) {
     for (const element of document.querySelectorAll('body *')) {
       if (element.closest('[lang]:not(html), [aria-hidden=true], script, style, code, textarea, video')) continue;
       if (!element.getClientRects().length) continue;
+      if (element.matches('.repeat-toggle') && !/\bAuto\b/i.test(element.getAttribute('aria-label') || '')) {
+        issues.push('Keep the visible word Auto in the toggle name');
+      }
       for (const attr of ['aria-label', 'aria-description', 'aria-valuetext', 'title', 'placeholder', 'data-hint', 'data-hint-title', 'alt']) inspect(element.getAttribute(attr));
       for (const node of element.childNodes) if (node.nodeType === Node.TEXT_NODE) inspect(node.textContent);
       if (element.matches('.mission-rail-bar-txt') && innerWidth < 500 && (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > 44)) issues.push(`clipped mission progress: ${element.innerText}`);
@@ -194,7 +206,8 @@ async function run(width, theme) {
       await page.goto(`${base}#/chain-lab/${experiment}`);
       for (const lang of ['en', 'de']) {
         if (lang === 'de') await toggle('de');
-        await page.locator('.lab-block').first().click();
+        const panel = experiment === 'fork' ? '.fork-experiment' : '.node-views';
+        await page.locator(`${panel} .lab-block:visible`).first().click();
         await page.locator('.lab-block-facts').waitFor();
         await audit(`${experiment}-block`, lang);
         await page.locator('.pan-inspector .pan-x').click();

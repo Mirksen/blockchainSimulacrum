@@ -43,14 +43,14 @@ export function CreateNameForm({ noun, label, placeholder, hint, onCreate, onCan
     else setError(result?.error || 'failed');
   };
   return (
-    <form className="create-name-form" onSubmit={submit} aria-label={noun === 'miner' ? t('Create miner') : t('Create wallet')} noValidate>
+    <form className="create-name-form" onSubmit={submit}
+      onKeyDown={event => { if (event.key === 'Escape') onCancel(); }} aria-label={noun === 'miner' ? t('Create miner') : t('Create wallet')} noValidate>
       <div className="create-name-form-line">
         <label className="card-kit-sr" htmlFor={`${id}-name`}>{label}</label>
         <input id={`${id}-name`} className="card-kit-input" placeholder={placeholder} autoComplete="off"
           autoFocus value={name} maxLength={32}
           aria-invalid={error ? 'true' : 'false'} aria-describedby={`${id}-${error ? 'error' : 'hint'}`}
-          onChange={event => { setName(event.target.value); setError(''); }}
-          onKeyDown={event => { if (event.key === 'Escape') onCancel(); }} />
+          onChange={event => { setName(event.target.value); setError(''); }} />
         <button type="submit" className="card-kit-btn">{t('Create')}</button>
         <button type="button" className="card-kit-btn is-ghost" onClick={onCancel}>{t('Cancel')}</button>
       </div>

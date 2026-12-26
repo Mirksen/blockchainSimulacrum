@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { answer, mark, topics } from './models.js';
 import { catalog, url } from './catalog.js';
 import { Prediction } from './Experiment.jsx';
@@ -23,13 +23,25 @@ export function Challenge({ lang }) {
   const topic = topics[code.length];
   const lesson = catalog[lang][topic];
   const result = mark(code);
+  const heading = useRef(null);
+  const firstChoice = useRef(null);
+  const previousCode = useRef(code);
+  useLayoutEffect(() => {
+    if (previousCode.current === code) return;
+    previousCode.current = code;
+    const target = firstChoice.current ?? heading.current;
+    target.focus({ preventScroll: true });
+    heading.current.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    target.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+  }, [code]);
+
   return <>
     {lesson ? <section key={topic}>
-      <h2 tabIndex={-1} ref={node => { if (code) node?.focus(); }}>{code.length + 1} / {topics.length} · {lesson.name}</h2>
+      <h2 ref={heading}>{code.length + 1} / {topics.length} · {lesson.name}</h2>
       <p>{lesson.intro}{lesson.hint && ` ${lesson.hint}`}</p><h3>{lesson.question}</h3>
-      <Prediction lesson={lesson} de={de} letters="AB" submit={i => setCode(code + 'AB'[i])} />
+      <Prediction lesson={lesson} de={de} letters="AB" firstChoice={firstChoice} submit={i => setCode(code + 'AB'[i])} />
     </section> : <section>
-      <h2 tabIndex={-1} ref={node => { node?.focus(); }}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
+      <h2 tabIndex={-1} ref={heading}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
       <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" aria-label={code.split('').join(' ')}>{code}</code></p>
       <p>{de ? 'Ein Buchstabe pro Frage: A ist die erste Antwort, B die zweite. Lies den Code vor oder zeige ihn der Lehrkraft. Er ist kein geprüfter Punktestand.' : 'One letter per question: A is the first choice, B the second. Read the code aloud or show your teacher. This is not a verified score.'}</p>
       {topics.map((id, i) => <details key={id}><summary>{catalog[lang][id].name} · {result[i] ? (de ? 'richtig' : 'correct') : (de ? 'noch einmal ansehen' : 'review')}</summary>

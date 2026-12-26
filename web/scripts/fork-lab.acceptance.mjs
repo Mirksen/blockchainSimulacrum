@@ -153,7 +153,8 @@ export async function verifyForkMission(browser, baseURL, output) {
       'Hidden guidance cannot receive a late mission completion');
     await lab.getByText('0 / 12 new blocks', { exact: true }).waitFor();
     await page.clock.resume();
-    await rail.getByRole('button', { name: 'Expand mission rail' }).click();
+    await rail.getByRole('button', { name: 'Missions – expand' }).click();
+    await rail.getByRole('button', { name: 'Show me', exact: true }).click();
     await lab.getByRole('radio', { name: 'Rewrite history' }).check();
     await power.focus(); await power.press('End');
     for (let i = 1; i <= 3; i++) {

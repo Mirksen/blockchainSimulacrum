@@ -161,6 +161,10 @@ const INPUT_BYTES = 148;
 const estimateSize = ({ inputs, change, memoBytes }) => 10 + INPUT_BYTES * inputs + 34 * (change ? 2 : 1) +
   (memoBytes ? 10 + (memoBytes > 75 ? 2 : 1) + memoBytes : 0);
 const satoshis = coins => Math.round(coins * 1e8);
+
+// Price the same amounts we can actually send. A fraction of a satoshi must never round to zero.
+export const validPaymentAmount = amount =>
+  Number.isFinite(amount) && amount > 0 && Number(amount.toFixed(8)) === amount;
 const walletScript = publicKey => p2pkhScript(hash160(publicKey));
 const sumValues = coins => coins.reduce((sum, coin) => sum + coin.value, 0);
 // Integer satoshis of a block reward in coins, the coinbase subsidy.
@@ -457,7 +461,7 @@ export class Blockchain {
   // What the transaction form shows before anything is signed.
   previewTransaction(senderName, amount, transactionFee = DEFAULT_FEE) {
     const sender = this.getParticipantByName(senderName);
-    if (!sender || !Number.isFinite(amount) || amount <= 0) return null;
+    if (!sender || !validPaymentAmount(amount)) return null;
     return this.planSpend(sender, satoshis(amount), satoshis(transactionFee));
   }
 
@@ -466,9 +470,10 @@ export class Blockchain {
   // estimate the fee was priced on; a signature one byte shorter leaves the rate a little higher.
   planAtRate(senderName, amount, feeRate = DEFAULT_FEE_RATE, reference = '') {
     const sender = this.getParticipantByName(senderName);
-    if (!sender || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(feeRate) || feeRate < 0) return null;
+    if (!sender || !validPaymentAmount(amount) || !Number.isFinite(feeRate) || feeRate < 0) return null;
     const value = satoshis(amount);
     const memoBytes = reference ? utf8Hex(reference).length / 2 : 0;
+    if (memoBytes > MAX_MEMO_BYTES) return null;
     let inputs = 1;
     let plan = null;
     for (let round = 0; round < 8; round++) {
@@ -565,7 +570,7 @@ export class Blockchain {
   }
 
   createTransaction(senderName, recipientName, amount, transactionFee, reference) {
-    if (!Number.isFinite(amount) || amount <= 0 || Number(amount.toFixed(8)) !== amount) {
+    if (!validPaymentAmount(amount)) {
       throw new Error('Amount must be greater than zero with up to 8 decimal places.');
     }
     if (!Number.isFinite(transactionFee) || transactionFee < 0 || Number(transactionFee.toFixed(8)) !== transactionFee) {

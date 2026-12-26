@@ -31,6 +31,7 @@ function Path({ link, message, cut, time }) {
 
 export function NetworkMap({ state, time, selected, select, de }) {
   const { queue, isolated, peers } = state;
+  const waiting = de ? 'Wartet' : 'Waiting';
   const active = queue.filter(m => m.start !== null && m.start <= time);
   const held = queue.filter(m => m.due === null).length;
   return <div className="net-figure">
@@ -44,10 +45,11 @@ export function NetworkMap({ state, time, selected, select, de }) {
         const head = tip(peers[id]);
         return <button className={`net-node net-node-${id}`} key={id} onClick={() => select(id)}
           aria-pressed={selected === id} data-offline={id === isolated}
-          aria-label={`${de ? 'Rechner' : 'Node'} ${id}, ${de ? 'Spitze' : 'tip'} ${head}, Mempool ${pool}`}>
-          <span className="net-address">{id}</span>
-          <span className="net-housing" key={head}><NetworkModel id={head} /><b>{head}</b></span>
-          <small key={pool}>{de ? 'Wartet' : 'Waiting'} · {pool}</small>
+          aria-label={`${de ? 'Rechner' : 'Node'} ${id} ${head} ${waiting} · ${pool}`}
+          aria-description={`${de ? 'Spitze' : 'Tip'} ${head}`}>
+          <span className="net-address">{id} </span>
+          <span className="net-housing" key={head}><NetworkModel id={head} /><b>{head} </b></span>
+          <small key={pool}>{waiting} · {pool}</small>
         </button>;
       })}
     </div>

@@ -35,7 +35,8 @@ export async function verifyStaleTab(browser, base) {
   };
   const [stale, broken] = await Promise.all([open(true), open(false)]);
   try {
-    await stale.page.getByRole('heading', { name: 'Leaderboard', exact: true }).first().waitFor();
+    // The shell already names the route while its separate panel bundle is loading.
+    await stale.page.getByRole('heading', { name: 'Leaderboard', exact: true, level: 2 }).waitFor();
     assert.equal(stale.documents(), 2, 'A tab older than the release did not reload exactly once');
     assert.equal(new URL(stale.page.url()).hash, '#/pool');
     await stale.page.evaluate(() => { location.hash = '#/'; });

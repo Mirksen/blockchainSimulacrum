@@ -170,6 +170,16 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await verdict('Inclusion not proven').waitFor();
     assert.notEqual(await computedRoot(), block.txRoot);
     assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash], 'A sibling edit cannot rewrite the held header');
+    await page.getByRole('button', { name: 'Two nodes', exact: true }).click();
+    await page.locator('.node-views').waitFor();
+    await page.goBack();
+    await source.waitFor();
+    assert.equal(await sibling.inputValue(), changeHash(originalSibling), 'Back restores edits to the copy');
+    await page.getByRole('button', { name: 'Two nodes', exact: true }).click();
+    await page.getByRole('button', { name: 'Prove a payment', exact: true }).click();
+    await source.waitFor();
+    assert.equal(await sibling.inputValue(), changeHash(originalSibling), 'Tabs retain the imported exercise');
+    await verdict('Inclusion not proven').waitFor();
     assert.deepEqual(await savedState(page), before, 'A failed proof cannot change chain or mission progress');
     await lab.getByRole('button', { name: 'Reset proof', exact: true }).click();
     await verdict('Inclusion proven').waitFor();

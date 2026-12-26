@@ -188,7 +188,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
                 <button type="button" className={`basics-step is-${STATUS_CLASS[status]}`} aria-current={scene.id === shown ? 'step' : undefined}
                   aria-label={t('Scene {n}: {title}, {word}', { n: at + 1, title, word })}
                   {...hint('basics.scene', at + 1, title, word)} onClick={() => open(scene.id)}>
-                  <span className="basics-step-number" aria-hidden="true">{status === 'done' ? '✓' : at + 1}</span>
+                  <span className="basics-step-number" aria-hidden="true">{status === 'done' ? '✓' : at + 1}</span>{' '}
                   <span className="basics-step-title">{title}</span>
                 </button>
               </li>

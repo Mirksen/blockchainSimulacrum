@@ -21,6 +21,17 @@ export async function verifyLessons(browser, base, audit) {
       await page.getByRole('radio').nth(index).press('Space');
       await page.locator('.prediction button').press('Enter');
     };
+    const retry = async name => {
+      await page.getByRole('button', { name, exact: true }).press('Enter');
+      const first = page.getByRole('radio').first();
+      assert.equal(await first.evaluate(el => el === document.activeElement && !el.checked), true);
+      assert.equal(await first.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= innerHeight;
+      }), true);
+      await page.keyboard.press('Space');
+      assert.ok(await first.isChecked());
+    };
     const check = async label => {
       for (const [width, height] of [[320, 680], [390, 844], [1366, 657], [1512, 860], [2560, 1310]]) {
         await page.setViewportSize({ width, height });
@@ -95,6 +106,7 @@ export async function verifyLessons(browser, base, audit) {
           assert.equal(await page.locator('meter').last().getAttribute('value'), '4');
         }
         await check(`${lang}:${id}:result`);
+        await retry(lang === 'de' ? 'Erneut vorhersagen' : 'Predict again');
       } else if (id === 'challenge') {
         for (const i of [1, 0, 1, 0]) {
           assert.deepEqual(await page.locator('.prediction label b').allTextContents(), ['A', 'B']);
@@ -103,6 +115,7 @@ export async function verifyLessons(browser, base, audit) {
         assert.equal(await page.locator('code').innerText(), 'BABA');
         assert.match(await page.locator('h2').innerText(), /4 \/ 4/);
         await check(`${lang}:score`);
+        await retry(lang === 'de' ? 'Neue Runde' : 'Play again');
       } else if (id === 'classroom') {
         const input = page.getByRole('textbox');
         for (const invalid of ['XXXX', 'BABAB', 'BA-BA', 'A B A']) {

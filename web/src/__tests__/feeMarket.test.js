@@ -91,6 +91,15 @@ describe('fee rate pricing', () => {
       expect(rateOf(chain, tx)).toBeGreaterThanOrEqual(rate);
     }
   });
+  it('does not round an invalid amount or price an overlong reference', () => {
+    const chain = fundedWallets();
+    expect(chain.planAtRate('A', 1e-9)).toBeNull();
+    expect(chain.previewTransaction('A', 1e-9)).toBeNull();
+    expect(chain.planAtRate('A', 1e-8)).toMatchObject({ funded: true, amount: 1 });
+    expect(chain.planAtRate('A', 0.01, 5, 'ü'.repeat(41))).toBeNull();
+    expect(() => chain.createTransactionAtRate('A', 'B', 1e-9)).toThrow(/8 decimal/);
+    expect(chain.memPool).toHaveLength(0);
+  });
   it('defaults to the normal rate and previews nothing it cannot fund', () => {
     const chain = fundedWallets();
     expect(chain.planAtRate('A', 0.01).feeRate).toBe(DEFAULT_FEE_RATE);

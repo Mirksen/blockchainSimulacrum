@@ -418,6 +418,60 @@ describe('PoolPanel', () => {
     expect(onCloseProfile).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps edits on the current profile local until a start with an accepted name', async () => {
+    vi.mocked(getMiner).mockResolvedValue({ name: NAME, blocks: [] });
+    vi.mocked(getChallenge).mockRejectedValueOnce(Object.assign(new Error(), { code: 'name-unavailable' }))
+      .mockResolvedValueOnce(makeChallenge(roundOf(900810), 1, 'test-miner-new'));
+    vi.mocked(runSearch).mockImplementation(() => new Promise(() => {}));
+    const change = vi.fn();
+    render(<PoolPanel name={NAME} profile={NAME} onNameChange={change} />);
+    const field = screen.getByLabelText('Name on the leaderboard');
+    for (const suffix of ['-n', '-ne', '-new']) {
+      fireEvent.change(field, { target: { value: NAME + suffix } });
+      expect(screen.getByLabelText('Name on the leaderboard')).toBe(field);
+    }
+    expect(screen.getByText(/Start mining to use test-miner-new/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(field.value).toBe(NAME);
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: 'another-name' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(field.value).toBe(NAME);
+    expect(getChallenge).not.toHaveBeenCalled();
+    join('unavailable-name');
+    await screen.findByText('This name is not available. Please choose another.');
+    expect(change).not.toHaveBeenCalled();
+    expect(field.value).toBe('unavailable-name');
+    join('test-miner-new');
+    await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('test-miner-new'));
+    expect(vi.mocked(getChallenge).mock.calls.map(([n]) => n)).toEqual(['unavailable-name', 'test-miner-new']);
+  });
+
+  it('commits an accepted profile edit only once when the first round expires', async () => {
+    const next = 'test-miner-new';
+    vi.mocked(getMiner).mockResolvedValue({ name: NAME, blocks: [] });
+    vi.mocked(getChallenge).mockResolvedValueOnce(makeChallenge(roundOf(900810), 1, next))
+      .mockResolvedValueOnce(makeChallenge(roundOf(900811), 1, next)).mockImplementation(parked);
+    vi.mocked(submitProof).mockRejectedValueOnce(httpError(410)).mockImplementation(accept);
+    const change = vi.fn();
+    render(<PoolPanel name={NAME} profile={NAME} onNameChange={change} firstGoalZeros={1} />);
+    join(next);
+    await waitFor(() => expect(getChallenge).toHaveBeenCalledTimes(3));
+    expect(change).toHaveBeenCalledExactlyOnceWith(next);
+  });
+
+  it('discards an unsaved name when leaving the profile and never edits a foreign profile', async () => {
+    vi.mocked(getMiner).mockResolvedValue({ name: NAME, blocks: [] });
+    const { rerender } = render(<Panel initial={NAME} profile={NAME} />);
+    fireEvent.change(screen.getByLabelText('Name on the leaderboard'), { target: { value: 'new-draft' } });
+    rerender(<Panel initial={NAME} profile="another-miner" />);
+    expect(screen.queryByLabelText('Name on the leaderboard')).toBeNull();
+    rerender(<Panel initial={NAME} />);
+    expect(screen.getByLabelText('Name on the leaderboard').value).toBe(NAME);
+    await screen.findByText('No entries yet');
+    expect(getChallenge).not.toHaveBeenCalled();
+  });
+
   it('opens each board with ten rows, marks your own row and shows your rank', async () => {
     const round = roundOf(900820);
     const [proof] = proofsFrom(makeChallenge(round, 1, 'miner-a'), 1);

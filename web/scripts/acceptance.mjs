@@ -181,8 +181,9 @@ try {
  const controls = page.getByRole('group',{name:'Mining controls'});
  assert.equal(await controls.getByRole('button',{name:'Auto-mine',exact:true}).getAttribute('aria-pressed'), 'false', 'Step by step starts with manual mining');
  assert.equal(await controls.getByRole('button',{name:'Start demo',exact:true}).count(), 1, 'Play and Repeat share one control group');
- const ticker = page.getByRole('button',{name:/^Leaderboard, 2 miners, leader fixture-alpha/});
+ const ticker = page.getByRole('button',{name:'All-time best · Open the leaderboard',exact:true});
  await ticker.waitFor();
+ assert.match(await page.locator('#ticker-summary').textContent(), /^2 miners, leader fixture-alpha/);
  await ticker.click();
  await page.locator('section.pool-panel').waitFor();
  assert.match(page.url(), /#\/pool$/);
@@ -802,10 +803,11 @@ try {
  results.push(...await verifyForkLab(page, output, before));
  results.push(...await verifyPool(page, output, before));
  // A player who answered before the play track started at the workbench kept fresh progress:
- // opening the missions then starts the guided track on the first Basics scene.
+ // Show me then starts the guided track on the first Basics scene.
  await page.evaluate(() => localStorage.setItem('proofofwork-missions', JSON.stringify({ version: 2, completed: [], skipped: [], step: 0, data: {} })));
  await page.reload();
- await page.getByRole('button',{name:'Expand mission rail'}).click();
+ await page.getByRole('button',{name:'Missions – expand'}).click();
+ await page.getByRole('button',{name:'Show me',exact:true}).click();
  const beforeMissionTelemetry=telemetryRequests.length;
  results.push(...await verifyMissions(page, output));
  assert.equal(telemetryRequests.length,beforeMissionTelemetry,'Missions add no telemetry while sharing is off');
