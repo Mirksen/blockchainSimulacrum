@@ -43,6 +43,19 @@
   // The modal in front, if any: what lies behind it is out of reach on purpose.
   const front = () => [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')].filter(seen).at(-1) ?? document.body;
 
+  // Menus and popovers that are open now, with the control that opened them.
+  const openLayers = () => [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')]
+    .map(trigger => ({ trigger, layer: document.getElementById(trigger.getAttribute('aria-controls')) }))
+    .filter(({ layer }) => layer && ['absolute', 'fixed'].includes(getComputedStyle(layer).position));
+  // Artwork may be tilted; the boxes of tilted text say little about where its letters are.
+  const tilted = element => {
+    for (let node = element; node && node !== document.body; node = node.parentElement) {
+      const { transform, rotate } = getComputedStyle(node);
+      if (rotate !== 'none' || transform.startsWith('matrix3d') || (transform !== 'none' && transform.slice(7).split(',').slice(1, 3).some(value => Math.abs(Number(value)) > .01))) return true;
+    }
+    return false;
+  };
+
   // Every text a sighted visitor can read, with a range around it.
   function* texts(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -77,7 +90,7 @@
           const x = Math.max(frame.left - box.left, box.right - frame.right);
           const y = Math.max(frame.top - box.top, box.bottom - frame.bottom);
           // What lies outside as a whole is hidden, not cut: a closed drawer, the next entry of a strip.
-          const inside = Math.min(box.right, frame.right) - Math.max(box.left, frame.left) > 1 && Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top) > 1;
+          const inside = Math.min(box.right, frame.right) - Math.max(box.left, frame.left) > 1 && Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top) > slack;
           if (inside && ((clips(style.overflowX) && x > 2) || (clips(style.overflowY) && y > slack))) {
             report(element, `${content} is cut by ${name(parent)}: ${Math.round(Math.max(x, y))} px`);
             return;
@@ -122,6 +135,8 @@
         // other entries of the same menu or dialog.
         const bubble = hit?.closest('[role="tooltip"], .hint-layer');
         const group = 'dialog, [role="dialog"], [role="menu"], [role="group"], nav';
+        // An open menu lies over the page on purpose, but never over the button that closes it.
+        if (openLayers().some(({ layer, trigger }) => layer.contains(hit) && !layer.contains(control) && trigger !== control)) continue;
         if (bubble && !(document.activeElement?.closest(group) && document.activeElement.closest(group) === control.closest(group))) continue;
         report(control, `"${say(control)}" is covered by ${hit ? where(hit) : 'nothing'}`);
       }
@@ -174,10 +189,36 @@
         }
       }
     },
+    // A round button stays round, however long the words beside it get, and fits a finger.
+    'squeezed-button': (root, report) => {
+      for (const button of root.querySelectorAll('button, a[href]')) {
+        if (!seen(button) || hiddenFromAll(button) || !button.querySelector('svg') || [...texts(button)].length) continue;
+        const { width, height } = button.getBoundingClientRect();
+        if (parseFloat(getComputedStyle(button).borderTopLeftRadius) < Math.min(width, height) / 2 - 1 || tilted(button)) continue;
+        if (height > width * 1.08) report(button, `${Math.round(width)} × ${Math.round(height)} px: "${say(button)}"`);
+      }
+    },
+    // Cards that stand side by side start their titles on one line.
+    'uneven-row': (root, report) => {
+      const cards = new Map();
+      for (const heading of root.querySelectorAll('h2, h3')) {
+        if (!seen(heading) || hiddenFromAll(heading) || heading.closest('dialog') !== root.closest('dialog')) continue;
+        const card = heading.closest('section, article, li');
+        if (card && !cards.has(card) && paints(getComputedStyle(card))) cards.set(card, heading);
+      }
+      for (const [card, heading] of cards) for (const [other, title] of cards) {
+        if (card.parentElement !== other.parentElement || !(card.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        const [a, b] = [card, other].map(box => box.getBoundingClientRect());
+        if (Math.abs(a.top - b.top) > 1 || a.right > b.left + 1) continue;
+        const [x, y] = [heading, title].map(text => text.getBoundingClientRect()).map(box => box.top + box.height / 2);
+        if (Math.abs(x - y) > 3) report(heading, `"${say(heading)}" and "${say(title)}" stand ${Math.round(Math.abs(x - y))} px apart in one row`);
+      }
+    },
     // Two texts never print over each other.
     overlap: (root, report) => {
       const boxes = [];
       for (const { element, range } of texts(root)) {
+        if (tilted(element)) continue;
         // Only what its scroll or clip containers let through counts.
         let frame = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }, layer = null;
         for (let parent = element; parent && parent !== document.body; parent = parent.parentElement) {
@@ -209,6 +250,15 @@
         if (!seen(group) || group.querySelectorAll('button, a, input, [role="tab"]').length < 2) continue;
         for (const box of [group, ...group.querySelectorAll('ul, ol, div')]) {
           if (scrolls(getComputedStyle(box).overflowX) && box.scrollWidth > box.clientWidth + 2 && seen(box)) report(box, `${box.scrollWidth} px of choices in ${box.clientWidth} px`);
+        }
+      }
+      // Nobody looks for a button behind the edge of a table.
+      for (const control of root.querySelectorAll(':is(table, [role="table"]) :is(a, button, input, select)')) {
+        if (!seen(control) || hiddenFromAll(control)) continue;
+        for (let parent = control.parentElement; parent && parent !== root; parent = parent.parentElement) {
+          if (!scrolls(getComputedStyle(parent).overflowX) || parent.scrollLeft) continue;
+          const out = control.getBoundingClientRect().right - parent.getBoundingClientRect().right;
+          if (out > 2) report(control, `"${say(control)}" starts ${Math.round(out)} px behind the edge of ${name(parent)}`);
         }
       }
     },
@@ -304,10 +354,10 @@
     },
     // The buttons of one group stand in one row, or in even rows.
     'broken-group': (root, report) => {
-      for (const group of root.querySelectorAll('[role="group"], [role="radiogroup"], [role="tablist"], [role="toolbar"], fieldset')) {
+      for (const group of root.querySelectorAll(':is([role="group"], [role="radiogroup"], [role="tablist"], [role="toolbar"], fieldset), :is([role="group"], [role="radiogroup"], fieldset) > :is(div, span)')) {
         if (!seen(group) || hiddenFromAll(group)) continue;
-        const items = [...group.children].flatMap(child => child.matches('button, label') ? [child] : child.matches('div, span') ? [...child.children].filter(item => item.matches('button, label')) : []).filter(seen);
-        if (items.length < 2 || getComputedStyle(items[0].parentElement).display.includes('grid')) continue;
+        const items = [...group.children].filter(child => child.matches('button, label') && seen(child));
+        if (items.length < 2 || getComputedStyle(group).display.includes('grid')) continue;
         const rows = new Map();
         for (const item of items) { const middle = Math.round((item.getBoundingClientRect().top + item.getBoundingClientRect().bottom) / 16); rows.set(middle, (rows.get(middle) ?? 0) + 1); }
         const counts = [...rows.values()];
@@ -318,6 +368,8 @@
     'missing-id': (_, report) => {
       for (const attribute of ['aria-labelledby', 'aria-describedby', 'aria-controls', 'for']) {
         for (const element of document.querySelectorAll(`[${attribute}]`)) {
+          // What is closed need not exist yet.
+          if (attribute === 'aria-controls' && element.getAttribute('aria-expanded') === 'false') continue;
           const missing = element.getAttribute(attribute).split(/\s+/).filter(id => id && !document.getElementById(id));
           if (missing.length) report(element, `${attribute} names ${missing.join(', ').replace(/[«»:].*?[«»:]/g, '#')}, which is not on the page`);
         }
@@ -334,7 +386,7 @@
       for (const control of root.querySelectorAll(CONTROL)) {
         const label = control.getAttribute('aria-label') ?? control.getAttribute('aria-labelledby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent ?? '').join(' ');
         if (!label || control.matches('input, select, textarea') || !seen(control) || hiddenFromAll(control)) continue;
-        const shown = plain([...texts(control)].map(({ node }) => node.data).join(' '));
+        const shown = plain([...texts(control)].filter(({ element }) => !element.closest('[aria-hidden="true"]')).map(({ node }) => node.data).join(' '));
         // Names and short labels only; pieces of a hash are not spoken.
         const words = shown.split(' ').filter(word => !(/\d/.test(word) && /^[\da-f]{3,}$/.test(word)));
         if (shown && words.length <= 3 && !words.every(word => plain(label).split(' ').includes(word))) report(control, `shows "${shown}", is called "${label.slice(0, 60)}"`);
