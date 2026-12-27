@@ -59,7 +59,7 @@ config.blockCounter = 0;
 
 // adds a detailed breakdown for every transaction and checks if the transaction is valid for every block. Additionally there is condensed result list at the end of the program
 config.audit = false;
-// changes the transacted amount of the first transaction in the first block to be "2" instead
+// Change the first signed payment to 2 coins (3 if already 2). Requires at least one payment.
 config.tamperTry = false;
 
 module.exports = config;
