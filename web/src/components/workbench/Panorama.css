@@ -84,7 +84,7 @@
   border-radius: 20px; background: linear-gradient(155deg,var(--panel),var(--bg-2)); border: 1px solid var(--line);
   height: 100%; min-height: 0;
 }
-.is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 620 var(--type-title)/1.3 var(--ui); letter-spacing: -.035em; }
+.is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 620 var(--type-title)/calc(94px - var(--row)) var(--ui); letter-spacing: -.035em; }
 .is-panorama .wb-grid .next-block { padding: clamp(12px,1.3vw,22px); padding-top: 0; overflow: visible; }
 .is-panorama :is(.wallets-card-aside,.mempool-card-aside,.kf-bar-anchor),
 .wb-grid:not(.is-stepped) :is(.next-block-meta,.next-block-head > .card-kit-pill) { display: none; }
@@ -122,7 +122,6 @@
 }
 @container mempool-card (max-width: 450px) {
   .is-panorama .mempool-card .card-kit-head { flex-wrap: wrap; row-gap: 8px; }
-  .is-panorama .wb-grid .mempool-card .card-kit-title { line-height: 34px; }
   .is-panorama .mempool-card-action { flex: 1 0 100%; justify-content: flex-end; }
   .mempool-card-action .repeat-toggle span { display: inline; }
 }

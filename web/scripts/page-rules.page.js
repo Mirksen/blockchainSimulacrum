@@ -211,7 +211,7 @@
         if (card && !cards.has(card) && paints(getComputedStyle(card))) cards.set(card, heading);
       }
       for (const [card, heading] of cards) for (const [other, title] of cards) {
-        if (card.parentElement !== other.parentElement || !(card.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (!(card.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) || card.contains(other)) continue;
         const [a, b] = [card, other].map(box => box.getBoundingClientRect());
         if (Math.abs(a.top - b.top) > 1 || a.right > b.left + 1) continue;
         // One of them may take two lines: then their first lines or their middles are level.
@@ -485,14 +485,16 @@
     observer.observe(document.querySelector('main') ?? document.body, { characterData: true, subtree: true });
     await new Promise(resolve => setTimeout(resolve, 1000));
     observer.disconnect();
-    const cards = new Map();
+    const cards = new Map(), partly = new Set();
     for (const element of changed) {
       if (!element?.isConnected || !seen(element) || hiddenFromAll(element)) continue;
       const { top, bottom } = element.getBoundingClientRect();
       const card = element.closest('section, article, [role="region"]') ?? document.body;
-      cards.set(card, cards.get(card) || (top + scrollY >= 0 && bottom + scrollY <= innerHeight));
+      const visible = top + scrollY >= 0 && bottom + scrollY <= innerHeight;
+      cards.set(card, cards.get(card) || visible);
+      if (!visible) partly.add(card);
     }
-    return { cards: cards.size, hidden: [...cards].filter(([, visible]) => !visible).map(([card]) => where(card)) };
+    return { cards: cards.size, hidden: [...cards].filter(([, visible]) => !visible).map(([card]) => where(card)), partly: [...partly].map(where) };
   };
 
   // The largest number among the texts that changed since the last call.
@@ -507,8 +509,8 @@
     return most;
   };
 
-  // The window widths on both sides of every breakpoint that styles something on this page.
-  const widths = () => {
+  // The window widths (or heights) on both sides of every breakpoint that styles something on this page.
+  const sizes = side => {
     const found = new Set();
     const used = selector => { try { return Boolean(document.querySelector(selector.replace(/::?[\w-]+(\([^)]*\))?/g, '') || '*')); } catch { return true; } };
     const walk = (rules, edges) => {
@@ -517,12 +519,12 @@
         else if ('cssRules' in rule) walk(/** @type {CSSGroupingRule} */ (rule).cssRules, rule instanceof CSSMediaRule ? [...edges, ...edgesOf(rule.conditionText)] : edges);
       }
     };
-    const edgesOf = query => [...query.matchAll(/(max-width:|min-width:|width\s*[<>]=?)\s*([\d.]+)px/g)].flatMap(([, edge, value]) => {
+    const edgesOf = query => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].flatMap(([, edge, value]) => {
       const below = edge.startsWith('min') || edge.includes('>') ? Math.ceil(Number(value)) - 1 : Math.floor(Number(value));
       return [below, below + 1];
     });
     for (const sheet of document.styleSheets) walk(sheet.cssRules, []);
-    return [...found].filter(width => width >= 320 && width <= 2560).sort((a, b) => a - b);
+    return [...found].filter(size => size >= 320 && size <= 2560).sort((a, b) => a - b);
   };
 
   const invariants = (only = Object.keys(rules)) => {
@@ -533,5 +535,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, widths, choices, choose, moving, count });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, sizes, choices, choose, moving, count });
 })();

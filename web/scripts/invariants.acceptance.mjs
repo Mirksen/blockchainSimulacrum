@@ -28,6 +28,7 @@ const EXCEPTIONS = [
   { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
   { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
+  { rule: 'hidden-result', at: /^1512 × 860/, why: 'The lane of the third miner ends 44 px below this window. Smaller blocks from 860 px on would show it; that is a decision about the look.' },
   { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
   { rule: 'first-screen', where: 'pool-panel-join', why: 'The leaderboard comes first; mining starts in Panorama.' },
   { rule: 'first-screen', at: /\/lessons\/classroom\//, why: 'Step 2 of a lesson plan: the class predicts first.' },
@@ -114,7 +115,7 @@ function breakpoints(browser, base) {
       const page = await openPage(browser, { locale, visitor, size: [390, 664], before });
       try {
         await visit(page, base + path);
-        const widths = await page.evaluate(() => globalThis.invariants.widths());
+        const widths = await page.evaluate(() => globalThis.invariants.sizes('width'));
         if (path === '/#/' && widths.length < 20) found.add([{ rule: 'runner', where: path, detail: `only ${widths.length} widths come from the breakpoints` }], 'breakpoints');
         for (const width of path === '/#/' ? widths.filter((_, index) => index % 3 === share) : widths) {
           const height = width < 600 ? 664 : width < 1024 ? 1024 : 657; // phone, tablet, laptop
@@ -125,6 +126,21 @@ function breakpoints(browser, base) {
       } finally { await page.context().close(); }
     } });
   }
+  // Low windows: a phone on its side and a small notebook.
+  for (const { path, visitor } of LOOKS.filter(({ path }) => path === '/#/')) for (const locale of LANGUAGES) jobs.push({ name: `heights ${locale} ${visitor}`, run: async () => {
+    const page = await openPage(browser, { locale, visitor, size: [1180, 657], before });
+    try {
+      await visit(page, base + path);
+      const heights = await page.evaluate(() => globalThis.invariants.sizes('height'));
+      if (heights.length < 2) found.add([{ rule: 'runner', where: path, detail: `only ${heights.length} heights come from the breakpoints` }], 'breakpoints');
+      for (const height of heights.filter(height => height <= 1100)) {
+        const width = height < 480 ? 844 : 1180;
+        await page.setViewportSize({ width, height });
+        await settled(page);
+        await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);
+      }
+    } finally { await page.context().close(); }
+  } });
   return jobs;
 }
 
@@ -147,11 +163,13 @@ function mining(browser, base) {
           // With the missions open the task comes first, and the visitor has scrolled to the button.
           await scan(page, `${width} × ${height} ${locale} ${visitor} while mining`, visitor === 'guided' ? await layoutRules(page) : undefined);
           if (visitor === 'guided') continue;
-          const { cards, hidden } = await page.evaluate(() => globalThis.invariants.moving());
+          const { cards, hidden, partly } = await page.evaluate(() => globalThis.invariants.moving());
           const at = `${width} × ${height} ${locale} ${visitor} while mining`;
           if (!cards) found.add([{ rule: 'runner', where: 'mining', detail: 'nothing moves while a search runs' }], at);
           // On a phone one card is enough, on larger windows each one that runs shows a part of it.
           else if (hidden.length === cards || width >= 1024) found.add(hidden.map(where => ({ rule: 'hidden-result', where, detail: 'numbers run here, but all of them are outside the window' })), at);
+          // A window of this size has room for all of them.
+          if (width >= 1024 && height >= 800) found.add(partly.map(where => ({ rule: 'hidden-result', where, detail: 'some of the numbers that run here are outside the window' })), at);
         }
       } finally { await page.context().close(); }
     } });
