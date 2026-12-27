@@ -6,6 +6,7 @@
 // The localStorage key always names the save that counts, and it changes only after the new
 // save is complete, so growing past the limit never leaves the learner without one.
 import { Blockchain } from './blockchain';
+import { telemetry } from './telemetry';
 
 export const CHAIN_KEY = 'proofofwork-chain';
 export const CHAIN_VERSION = 1;
@@ -16,7 +17,9 @@ export const LONG_MARKER = '{"version":2}';
 
 let long = null;      // The loaded lib/longChainStore.js.
 let growing = null;   // The chain that waits for it.
-let unread = null;    // { chain } after a long save could not be read: keep it, do not save over it.
+// { chain } after a save could not be read or was refused: keep it, do not save over it. This
+// version may be the one at fault (a bad release, a rollback), and the next one reads it again.
+let unread = null;
 let onSaved = () => {};
 
 /** Calls `listener(saveState)` when a save in the background ends; returns the unsubscriber. */
@@ -85,19 +88,28 @@ export async function prepareChain(storage) {
   try { if (!await (await longStore()).read()) storage.removeItem(CHAIN_KEY); } catch { unread = {}; }
 }
 
-/** The saved chain, or null when there is none or it cannot be used (then it is removed). */
+/**
+ * The saved chain, or null when there is none or it cannot be used. A refused save is reported
+ * and stays until the learner restarts the chain; only text no version can read is removed.
+ */
 export function loadChain(storage) {
   const text = savedText(storage);
   if (!text || unread) return null;
+  let parsed;
+  try { parsed = JSON.parse(text); } catch {
+    try { storage.removeItem(CHAIN_KEY); } catch { /* Storage blocked: nothing to clean up. */ }
+    return null;
+  }
   try {
-    if (text !== LONG_MARKER) return deserializeChain(JSON.parse(text));
+    if (text !== LONG_MARKER) return deserializeChain(parsed);
     const saved = long?.saved();
     if (!saved) { unread = {}; return null; }
     const chain = deserializeChain(saved);
     long.hold(chain, storage, state => onSaved(state));
     return chain;
-  } catch {
-    try { storage.removeItem(CHAIN_KEY); } catch { /* Storage blocked: nothing to clean up. */ }
+  } catch (error) {
+    unread = {};
+    void telemetry.reportError(error, 'saved-chain', true);
     return null;
   }
 }

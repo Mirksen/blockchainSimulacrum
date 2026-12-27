@@ -79,7 +79,7 @@ const SCHEMAS = {
     leaderboard_proof_accepted: {}
 };
 const ERROR_TYPES = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError'];
-const ERROR_SOURCES = ['window', 'promise', 'react', 'mining', 'demo'];
+const ERROR_SOURCES = ['window', 'promise', 'react', 'mining', 'demo', 'saved-chain'];
 const BUILD_ASSET = /^\/assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.js$/;
 
 function loadedAssets(origin) {
