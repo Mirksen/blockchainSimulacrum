@@ -20,6 +20,14 @@
 const { Blockchain } = require("./blockchain");
 const config = require("./config");
 
+// Spreading a single name would treat each letter as a separate participant or miner.
+if (!Array.isArray(config.participants)) {
+  throw new Error("config.participants must be an array of names.");
+}
+if (!Array.isArray(config.miners)) {
+  throw new Error("config.miners must be an array of names.");
+}
+
 // Check the whole timeline before mining. The ledger validates each payment's values.
 if (!Array.isArray(config.transactions)) {
   throw new Error("config.transactions must be an array of blocks.");
@@ -49,8 +57,7 @@ const kryptoCurrency = new Blockchain(
 kryptoCurrency.addParticipants(...config.participants);
 
 // declaring which participants are mining
-const miners = config.miners;
-kryptoCurrency.setMiner(...miners);
+kryptoCurrency.setMiner(...config.miners);
 
 // iterate through the blockchain to get the balance for the participants
 kryptoCurrency.calculateBalanceAll();

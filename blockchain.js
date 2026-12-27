@@ -204,6 +204,7 @@ class Block {
 class Blockchain {
   #startingBalanceUnits;
   #initialRewardUnits;
+  #defaultMiner;
 
   constructor(name, miningDifficulty, blockreward, halvingEvent) {
     checkDifficulty(miningDifficulty);
@@ -264,6 +265,8 @@ class Blockchain {
 
   setMiner = (...names) => {
     const miners = names.map((name) => this.participant(name));
+    // The first name selects the default. Previously enabled miners can still mine explicitly.
+    if (miners.length) this.#defaultMiner = miners[0];
     for (const miner of miners) {
       miner.activeMiner = true;
       console.log(`        Miner enabled: ${miner.name}`);
@@ -474,7 +477,7 @@ class Blockchain {
 
   // function to trigger the mining process which grabs all transactions, finds the correct hash and appends it to the blockchain
   mineNextBlock = () => {
-    const miner = this.participants.find((participant) => participant.activeMiner);
+    const miner = this.#defaultMiner;
     if (!miner) throw new Error("A declared miner participant is required.");
     console.log(`MINING\n${miner.name} is mining a block ...`);
     this.miningProcess(miner.publicKey);

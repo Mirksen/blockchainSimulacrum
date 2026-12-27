@@ -2,10 +2,21 @@ var config = {};
 
 // name your new blockchain currency
 config.name = "powfyicoin";
-// set the mining difficulty by the necessary number of leading Zeros of the block Hash CAUTION difficulty increases exponentially!
-config.miningDifficulty = process.argv[2] == null ? 3 : Number(process.argv[2]);
-if (process.argv[2]?.trim() === "" || !Number.isInteger(config.miningDifficulty) ||
-    config.miningDifficulty < 0 || config.miningDifficulty > 64) {
+// Number can round a fraction to an integer, even to zero (1e-500).
+// Check the digits after the decimal point shifted by the exponent.
+function hasFraction(text) {
+  const decimal = /^[+-]?(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(text);
+  if (!decimal) return false; // Other valid Number formats (hex, octal, binary) are integers.
+  const [, whole, fraction = "", exponent = "0"] = decimal;
+  const point = whole.length + Number(exponent);
+  return /[1-9]/.test((whole + fraction).slice(Math.max(0, point)));
+}
+
+// Each additional leading zero increases the expected work exponentially.
+const difficulty = (process.argv[2] ?? "3").trim();
+config.miningDifficulty = Number(difficulty);
+if (!difficulty || !Number.isInteger(config.miningDifficulty) ||
+    config.miningDifficulty < 0 || config.miningDifficulty > 64 || hasFraction(difficulty)) {
   throw new Error("Mining difficulty must be an integer between 0 and 64.");
 }
 // set the mining reward per block
