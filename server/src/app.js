@@ -127,10 +127,11 @@ function readBody(req, limit) {
       done = true;
       resolve(Buffer.concat(chunks).toString('utf8'));
     });
-    req.on('error', (err) => {
+    // The client hung up in the middle of the body: its request, not an internal error.
+    req.on('error', () => {
       if (done) return;
       done = true;
-      reject(err);
+      reject(new HttpError(400, 'body incomplete'));
     });
   });
 }

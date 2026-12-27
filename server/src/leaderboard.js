@@ -143,18 +143,23 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
     ...bestBlock(row, row.total),
   }));
 
-  // Ranking a full table takes over 100 ms and blocks every other request, so the answer is
+  // Ranking a full table takes over 100 ms and blocks every other request, so an answer is
   // kept until the round or a row changes. total_changes() counts this connection's writes,
   // data_version those of others (admin.js hides names from its own process).
   const selectOwnWrites = db.prepare('SELECT total_changes() AS n');
   const selectOtherWrites = db.prepare('PRAGMA data_version');
+  const stateKey = () => [tip.round()?.height, tip.round()?.hash, tip.windowStart(),
+    selectOwnWrites.get().n, selectOtherWrites.get().data_version].join(' ');
   let board = { key: null, answer: null };
+  // The last few profiles: each can hold 200 blocks, so not all of them.
+  const KEPT_PROFILES = 20;
+  let profiles = { key: null, answers: new Map() };
 
   // The result is cached across requests. Treat it as read-only.
   function standings() {
     const round = tip.round();
     const from = tip.windowStart();
-    const key = [round?.height, round?.hash, from, selectOwnWrites.get().n, selectOtherWrites.get().data_version].join(' ');
+    const key = stateKey();
     if (board.key !== key) {
       const answer = transaction(() => ({
         genesisHash,
@@ -205,7 +210,19 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
       proofs: row.proofs ?? 0, rounds: row.rounds };
   };
 
+  // Kept like the board, and read-only for the same reason.
   function minerProfile(name) {
+    const key = stateKey();
+    if (profiles.key !== key) profiles = { key, answers: new Map() };
+    const kept = profiles.answers.get(name);
+    if (kept) return kept;
+    const profile = readProfile(name);
+    if (profiles.answers.size >= KEPT_PROFILES) profiles.answers.clear();
+    if (profile) profiles.answers.set(name, profile);
+    return profile;
+  }
+
+  function readProfile(name) {
     return transaction(() => {
       if (hiddenNames.isHidden(name)) return null;
       const rows = selectMinerBlocks.all(genesisHash, name);
