@@ -251,6 +251,10 @@ function contrast(browser, base) {
   } })));
 }
 
+// The hash of this text starts with a zero: written into the text experiment it is a first proof of work,
+// and what comes after that is pressed too.
+const ANSWER = 'because 7', WRITING = 'textarea, input[type="text"]';
+
 // Every control a visitor can reach, pressed with the keyboard on a fresh page; then what it opened
 // is closed again. Nothing may be lost on the way: the focus, the way back, the layout.
 /** @type {[number, number][]} */
@@ -287,9 +291,9 @@ function presses(browser, base) {
       const crash = error => found.add([{ rule: 'page-error', where: path, detail: error.message.slice(0, 200) }], at);
       let page = await fresh();
       try {
-        const keys = await page.evaluate(() => globalThis.invariants.controls().map(({ key }) => key));
+        const keys = await page.evaluate(() => globalThis.invariants.presses());
         if (keys.length < 5 && path.startsWith('/#/')) found.add([{ rule: 'runner', where: path, detail: `only ${keys.length} controls` }], at);
-        const exercise = share === 0 && await page.locator('main :is(button, fieldset):disabled').count() > 0;
+        const exercise = share === 0 && await page.locator(`main :is(button:disabled, fieldset:disabled, ${WRITING})`).count() > 0;
         let clean = await page.evaluate(() => globalThis.invariants.look());
         for (const key of keys.filter((_, index) => index % shares === share)) {
           if (!isNew(size, visitor, key)) continue;
@@ -304,16 +308,16 @@ function presses(browser, base) {
           }
         }
         if (!exercise) return;
-        // An exercise unlocks one step after the other: every question gets an answer, then each
-        // control that was not there before is pressed, until nothing new comes.
+        // An exercise unlocks one step after the other: every question gets an answer and every field
+        // another text, then each control that was not there before is pressed, until nothing new comes.
         await page.context().close();
         page = await fresh();
         await page.evaluate(() => globalThis.invariants.answer());
-        for (const field of await page.locator('main :is(textarea, input[type="text"]):visible').all()) if (!await field.inputValue()) await field.fill('because');
+        for (const field of await page.locator(`main :is(${WRITING}):visible`).all()) if (await field.isEditable()) await field.fill(ANSWER);
         await settled(page);
         const known = new Set(keys), url = page.url();
         for (let step = 0; step < 20 && page.url() === url; step++) {
-          const next = (await page.evaluate(() => globalThis.invariants.controls().map(({ key }) => key))).find(key => !known.has(key));
+          const next = (await page.evaluate(() => globalThis.invariants.presses())).find(key => !known.has(key));
           if (!next) break;
           known.add(next);
           counts.unlocked++;
@@ -328,16 +332,16 @@ function presses(browser, base) {
 /** Presses one control with Enter, looks at the result and closes what it opened. */
 async function press(page, key, at) {
   const control = await page.evaluate(key => globalThis.invariants.reach(key), key);
-  // Fields are typed into, not pressed; a link that leaves the app is somebody else's page.
-  if (!control || control.field || control.leaves) return;
   const report = (rule, detail) => found.add([{ rule, where: key.split(' | ')[0], detail }], at);
   const label = `"${key.split(' | ')[1]}"`;
+  // A press on another control must not take it away: then the page is loaded anew.
+  if (!control) return report('runner', `${label} was there before, and nobody could press it`);
   counts.presses++;
   await page.evaluate(() => { globalThis.invariants.measure(); });
   await page.keyboard.press('Enter');
   await settled(page);
   for (const { where, text, from, to } of await page.evaluate(() => globalThis.invariants.resized())) {
-    found.add([{ rule: 'control-grows', where, detail: `the frame of "${text}" takes ${to} px instead of ${from} px after a press on ${label}` }], at);
+    found.add([{ rule: 'control-grows', where, detail: `"${text}" is ${to} px high instead of ${from} px after a press on ${label}, with the same words in it` }], at);
   }
   // A view that loads on demand takes the focus when it is there: give it a second.
   await page.waitForFunction(() => { const { focus } = globalThis.invariants.state(''); return !focus.lost && focus.visible; }, null, { timeout: 1000 }).catch(() => {});

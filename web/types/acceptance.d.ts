@@ -25,7 +25,7 @@ declare var seedChance: (text: string) => void;
 declare var invariants: {
   (only?: string[]): { rule: string, where: string, detail: string }[];
   rules: string[];
-  controls(): { key: string, element: Element }[];
+  presses(): string[];
   look(): string;
   state(key: string): { url: string, size: string, scroll: number, heading: boolean, look: string, scene: string, modal: boolean, expanded: string | null,
     focus: { lost: boolean, where: string, visible?: boolean, modal?: boolean, destructive?: boolean } };
@@ -42,7 +42,7 @@ declare var invariants: {
   moving(): Promise<{ cards: number, hidden: string[], partly: string[] }>;
   count(): number;
   rows(): Record<string, { rows: number, width: number }>;
-  reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
+  reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean } | null;
 };
 
 /** moves.page.js: what the part `moves` of the invariant checks asks about controls, bubbles, the focus and what moved. */
@@ -55,7 +55,6 @@ declare var moves: {
   explainer(): MovesControl | null;
   shortcuts(): (MovesControl & { shortcut: string })[];
   links(): { pathname: string, hash: string }[];
-  look(): string;
   frames(count: number): Promise<void>;
   /** Resolves with false when the page never stands still. */
   quiet(frames?: number, most?: number): Promise<boolean>;

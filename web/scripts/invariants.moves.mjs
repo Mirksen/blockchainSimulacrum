@@ -193,7 +193,7 @@ function parts(browser, base, { add, counts, before, only }) {
       if (!aim) continue;
       count('explained');
       if (aim.covered) { report('touch-unexplained', place(key), `no finger reaches "${hint.label}" in explain mode: it stays behind ${aim.covered}`); continue; }
-      const look = () => page.evaluate(() => globalThis.moves.look());
+      const look = () => page.evaluate(() => globalThis.invariants.look());
       const before = await look();
       await touch(page, aim);
       let bubbles = await page.evaluate(() => globalThis.moves.explained());
@@ -682,10 +682,10 @@ function parts(browser, base, { add, counts, before, only }) {
             // Twice in a row: what opened may still be drawing when the key comes.
             let acts = true;
             for (let turn = 0; acts && turn < 2; turn++) {
-              const before = await page.evaluate(() => globalThis.moves.look());
+              const before = await page.evaluate(() => globalThis.invariants.look());
               await page.keyboard.press(control.shortcut);
               await drawn(page, 4);
-              acts = await page.evaluate(() => globalThis.moves.look()) !== before;
+              acts = await page.evaluate(() => globalThis.invariants.look()) !== before;
             }
             count('shortcuts');
             if (acts) report('shortcut-behind', place(control.key), `${control.shortcut} acts behind what "${opener.label}" opened`);

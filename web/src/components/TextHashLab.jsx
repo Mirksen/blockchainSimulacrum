@@ -149,7 +149,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
           input={<div className="stage-field">
             <label htmlFor="text-hash-input">{t('Your text')}</label>
             <textarea id="text-hash-input" className="stage-input" value={text} maxLength={1000} rows={1} placeholder={t('Type your name')}
-              aria-describedby="text-hash-help" {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
+              aria-describedby={proof ? undefined : 'text-hash-help'} {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
           </div>}>
           <span className="stage-label" {...term('lab.text.hash')}>{t('SHA-256 hash')}</span>
           <span className="text-hash-target">{t('Target: start with {target}', { target })}</span>

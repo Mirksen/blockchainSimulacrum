@@ -530,6 +530,9 @@
       return { key: n ? `${base} (${n})` : base, element };
     });
   };
+  // Fields are typed into, not pressed; a link that leaves the app is somebody else's page.
+  const pressable = element => !element.matches('input, select, textarea') && element.matches('a, button, summary, [role]') && (element.getAttribute('href') ?? '#').startsWith('#');
+  const presses = () => controls().filter(({ element }) => pressable(element)).map(({ key }) => key);
   // Where the keyboard is, and whether the visitor can see it.
   const focus = () => {
     const element = document.activeElement;
@@ -540,7 +543,7 @@
     return { lost: false, where: where(element), visible: Boolean(box && seen(shown)), modal: Boolean(element.closest('dialog[open], [role="dialog"]')), destructive: deletes(element) };
   };
   // A rough picture of the page: what is there and open, without texts that change by themselves.
-  const look = () => `${location.href} ${document.querySelectorAll('dialog[open], [role="dialog"]').length} ${[...document.querySelectorAll('[aria-expanded], [aria-pressed], [aria-checked], [aria-current]')].filter(seen).map(node => ['expanded', 'pressed', 'checked', 'current'].map(name => node.getAttribute(`aria-${name}`) ?? '').join('')).join('|')} ${document.querySelectorAll('main *').length}`;
+  const look = () => `${location.href} ${document.documentElement.lang} ${document.documentElement.dataset.theme} ${document.querySelectorAll('dialog[open], [role="dialog"]').length} ${[...document.querySelectorAll('[aria-expanded], [aria-pressed], [aria-checked], [aria-current]')].filter(seen).map(node => ['expanded', 'pressed', 'checked', 'current'].map(name => node.getAttribute(`aria-${name}`) ?? '').join('')).join('|')} ${document.querySelectorAll('main *').length}`;
   // The same with what lies in front: two dialogs are two scenes, although the page behind them is one.
   const scene = () => {
     const box = front();
@@ -559,8 +562,7 @@
     if (!control) return null;
     control.scrollIntoView({ block: 'center', behavior: 'instant' });
     /** @type {HTMLElement} */ (control).focus();
-    const href = control.getAttribute('href');
-    return { ...state(key), destructive: deletes(control), field: control.matches('input, select, textarea') || !control.matches('a, button, summary, [role]'), leaves: href !== null && !href.startsWith('#') };
+    return { ...state(key), destructive: deletes(control) };
   };
 
   // Every option of a group that is not the chosen one now; choose() picks it.
@@ -668,14 +670,14 @@
 
   // The controls that a press leaves as they are keep their height: a button that only becomes the
   // main one is no reason for the rows around it to move. A tile may stretch and a text may wrap or get longer:
-  // only a new frame counts, and only when the control really is taller or lower.
-  /** @type {Map<Element, { text: string, frame: number, height: number }>} */
+  // only a new frame or least height counts, and only when the control really is taller or lower.
+  /** @type {Map<Element, { text: string, frame: number[], height: number }>} */
   let frames = new Map();
-  const frameOf = element => { const style = getComputedStyle(element); return [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth].reduce((sum, value) => sum + parseFloat(value), 0); };
+  const frameOf = element => { const style = getComputedStyle(element); return [[style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth], [style.minHeight]].map(values => values.reduce((sum, value) => sum + (parseFloat(value) || 0), 0)); };
   const measure = () => { frames = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: element.textContent, frame: frameOf(element), height: element.getBoundingClientRect().height }])); };
   const resized = () => [...frames].filter(([element, { text, frame, height }]) => element.isConnected && seen(element) && element.textContent === text
-    && Math.abs(frameOf(element) - frame) > 1 && Math.abs(element.getBoundingClientRect().height - height) > 1)
-    .map(([element, { frame }]) => ({ where: where(element), text: say(element).slice(0, 60), from: Math.round(frame), to: Math.round(frameOf(element)) }));
+    && frameOf(element).some((value, index) => Math.abs(value - frame[index]) > 1) && Math.abs(element.getBoundingClientRect().height - height) > 1)
+    .map(([element, { height }]) => ({ where: where(element), text: say(element).slice(0, 60), from: Math.round(height), to: Math.round(element.getBoundingClientRect().height) }));
 
   // The last size inside a media query and the first one outside, for each limit it sets.
   const sidesOf = (query, side) => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].map(([, edge, value]) =>
@@ -719,5 +721,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows, menus, drawn, enlarge });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), presses, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows, menus, drawn, enlarge });
 })();
