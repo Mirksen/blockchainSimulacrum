@@ -88,7 +88,9 @@
 .is-panorama .wb-grid .next-block { padding: clamp(12px,1.3vw,22px); padding-top: 0; overflow: visible; }
 .is-panorama :is(.wallets-card-aside,.mempool-card-aside,.kf-bar-anchor),
 .wb-grid:not(.is-stepped) :is(.next-block-meta,.next-block-head > .card-kit-pill) { display: none; }
-.is-stepped .next-block-head { flex-wrap: wrap; }
+/* Step by step a second row tells the state. It is always there: a search that starts must not move + Miner. */
+.is-stepped .next-block-head::before { content: ""; order: 1; flex: 0 0 100%; margin-bottom: -8px; }
+.is-stepped .next-block-head > :not(h2, .pan-target, .next-block-end) { order: 2; line-height: 24px; }
 .is-panorama .wb-grid :is(.next-block-head,.card-kit-head) {
   gap: 8px; height: auto; min-height: calc(var(--row) + 6px); padding-block: calc(var(--row) - 44px); align-items: center; flex-wrap: wrap; border: 0;
 }

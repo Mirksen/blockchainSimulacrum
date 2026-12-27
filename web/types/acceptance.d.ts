@@ -28,7 +28,6 @@ declare var invariants: {
     focus: { lost: boolean, where: string, visible?: boolean, modal?: boolean, destructive?: boolean } };
   sizes(side: 'width' | 'height'): number[];
   corners(): [number, number][];
-  shifted(): { where: string, distance: number }[];
   measure(): void;
   resized(): { where: string, text: string, from: number, to: number }[];
   choices(): { group: string, option: string, name: string }[];
@@ -83,7 +82,7 @@ declare var moves: {
   write(id: number): Promise<void>;
   draft(select?: boolean): { field: string, value: string, selection: string };
   inWay(): string[];
-  snapshot(): void;
+  snapshot(pressed?: boolean): void;
   displaced(): { where: string, detail: string } | null;
   guides(): string[];
   guided(): Promise<[rule: string, where: string, detail: string][]>;

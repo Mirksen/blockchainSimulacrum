@@ -470,7 +470,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     <>
     {error && <div role="alert" className="wb-error">{miningFailure(error)}</div>}
     {network && <Activity mode={network}>
-      <Suspense fallback={<p role="status">{t('Loading network…')}</p>}>
+      <Suspense fallback={<p role="status" className="card-kit-sr">{t('Loading network…')}</p>}>
         <NetworkReplay panorama demo de={locale() === 'de'} languageSwitch={<LanguageSwitch />} close={() => setNetwork('hidden')} />
       </Suspense>
     </Activity>}

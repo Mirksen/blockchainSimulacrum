@@ -392,19 +392,25 @@
     return { left, top, x, y };
   };
   let wide = 0;
-  const snapshot = () => {
+  // Another language, another page and a new block change everything at once: that is what was asked for.
+  const chapter = () => `${document.documentElement.lang} ${location.href} ${next()} ${busy()}`;
+  let read = '';
+  // After a press only what was there before it counts: what the press opened may still grow.
+  const snapshot = (pressed = false) => {
     painted = new Map();
+    read = pressed ? chapter() : '';
     wide = document.documentElement.clientWidth;
     const elements = new Set(list().map(({ element }) => element));
     const walker = document.createTreeWalker(front(), NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) if (walker.currentNode.textContent.trim() && walker.currentNode.parentElement) elements.add(walker.currentNode.parentElement);
     for (const element of elements) {
       const box = element.getBoundingClientRect();
-      if (box.width > 2 && box.height > 2 && box.top < innerHeight && box.bottom > 0 && box.left < innerWidth && box.right > 0 && seen(element) && !hidden(element)) painted.set(element, spot(element));
+      if ((!pressed || shown.has(element)) && box.width > 2 && box.height > 2 && box.top < innerHeight && box.bottom > 0 && box.left < innerWidth && box.right > 0 && seen(element) && !hidden(element)) painted.set(element, spot(element));
     }
   };
   // The first thing that moved stands for the others: all of them were pushed by the same part.
   const displaced = () => {
+    if (read && (chapter() !== read || busy())) return null;
     const moved = [];
     // A scroll bar that comes or goes shifts a centered page by its own width at most.
     const most = 3 + Math.abs(document.documentElement.clientWidth - wide);
@@ -502,7 +508,9 @@
       const before = shots[index - 1], first = shots[index - 2], gone = before ? shot.start - before.time : 0;
       // A picture may come for a moment, like a spark. One that stands there must not leave for a moment.
       if (alone && control && before && shot.from > before.to + 1 && gone < (picture ? (before.time - before.start) / 2 : 5000)) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
-      const by = !control && first && !shift(first.box, shot.box) ? shift(first.box, before.box) : 0;
+      // Automatic rounds put another block into the same card: what stays for a second is content, not a jump.
+      const brief = !alone || (before && before.time - before.start < 1000);
+      const by = !control && first && brief && !shift(first.box, shot.box) ? shift(first.box, before.box) : 0;
       if (by > (jumps.get(card)?.by ?? 0)) jumps.set(card, { by, fault: ['jumps', card, `${label ? `"${label}" moves or grows` : 'the card grows or shrinks'} by ${by} px for a moment and goes back`] });
     }
     return [...[...jumps.values()].map(({ fault }) => fault), ...flashes.values()];

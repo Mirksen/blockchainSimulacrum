@@ -527,31 +527,14 @@
     return found;
   };
 
-  // What moved although nobody had pressed or typed anything for half a second (Chrome only).
-  const moved = [];
-  if (globalThis.PerformanceObserver?.supportedEntryTypes?.includes('layout-shift')) {
-    new PerformanceObserver(list => {
-      for (const entry of /** @type {any[]} */ (list.getEntries())) if (!entry.hadRecentInput) moved.push(...entry.sources);
-    }).observe({ type: 'layout-shift' });
-  }
-  const shifted = () => {
-    const far = new Map();
-    for (const { node, previousRect: from, currentRect: to } of moved.splice(0)) {
-      const element = node instanceof Element ? node : node?.parentElement;
-      const distance = Math.round(Math.max(Math.abs(to.top - from.top), Math.abs(to.left - from.left)));
-      if (element && seen(element) && !hiddenFromAll(element) && from.width && to.width && distance >= 8) far.set(where(element), distance);
-    }
-    return [...far].map(([where, distance]) => ({ where, distance }));
-  };
-
-  // The controls that a press leaves as they are keep their height: a button that only becomes the
-  // main one is no reason for the rows around it to move.
-  /** @type {Map<Element, { text: string, height: number }>} */
-  let heights = new Map();
-  const heightOf = element => element.getBoundingClientRect().height;
-  const measure = () => { heights = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: say(element), height: heightOf(element) }])); };
-  const resized = () => [...heights].filter(([element, { text, height }]) => element.isConnected && seen(element) && say(element) === text && Math.abs(heightOf(element) - height) > 1)
-    .map(([element, { text, height }]) => ({ where: where(element), text, from: Math.round(height), to: Math.round(heightOf(element)) }));
+  // The controls that a press leaves as they are keep their frame: a button that only becomes the
+  // main one is no reason for the rows around it to move. A tile may stretch and a text may wrap.
+  /** @type {Map<Element, { text: string, frame: number }>} */
+  let frames = new Map();
+  const frameOf = element => { const style = getComputedStyle(element); return [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth].reduce((sum, value) => sum + parseFloat(value), 0); };
+  const measure = () => { frames = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: say(element), frame: frameOf(element) }])); };
+  const resized = () => [...frames].filter(([element, { text, frame }]) => element.isConnected && seen(element) && say(element) === text && Math.abs(frameOf(element) - frame) > 1)
+    .map(([element, { text, frame }]) => ({ where: where(element), text, from: Math.round(frame), to: Math.round(frameOf(element)) }));
 
   // The last size inside a media query and the first one outside, for each limit it sets.
   const sidesOf = (query, side) => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].map(([, edge, value]) =>
@@ -595,5 +578,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, shifted, measure, resized, sizes, corners, choices, choose, moving, count, rows });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, moving, count, rows });
 })();

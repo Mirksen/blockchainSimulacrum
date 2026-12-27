@@ -13,6 +13,7 @@ import { DEFAULT_COIN_NAME } from '../lib/coinName';
 import { sumOf } from '../lib/money';
 import { percentText } from '../lib/percentText';
 import { shortHash } from '../lib/shortHash';
+import './DetailsModal.css';
 
 // Mined block: a small cube.
 const RewardIcon = () => (

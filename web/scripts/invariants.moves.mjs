@@ -85,17 +85,17 @@ function parts(browser, base, { add, counts, before }) {
       state.quiet = await page.evaluate(frames => globalThis.moves.quiet(frames), frames);
     } while (state.loading > state.held.length && Date.now() < until);
   }
-  // Lets the late parts arrive, wave by wave. On a page that opens, what somebody already sees
-  // stays where it is; a press may open something that takes room.
-  async function rest(page, frames = 2, opens = false) {
+  // Lets the late parts arrive, wave by wave. What somebody already sees stays where it is then: a press
+  // that opens something in the page makes room for it at once, not when its code is there.
+  async function rest(page, frames = 2, does = '') {
     const { held, report } = states.get(page);
     await drawn(page, frames);
     while (held.length) {
       count('late', held.length);
-      if (opens) await page.evaluate(() => globalThis.moves.snapshot());
+      if (does) await page.evaluate(pressed => globalThis.moves.snapshot(pressed), does === 'presses');
       for (const { go } of held.splice(0)) go();
       await drawn(page, frames);
-      const moved = opens && await page.evaluate(() => globalThis.moves.displaced());
+      const moved = does && await page.evaluate(() => globalThis.moves.displaced());
       if (moved) report('late-moves', moved.where, moved.detail);
     }
   }
@@ -103,9 +103,9 @@ function parts(browser, base, { add, counts, before }) {
   async function arrive(page, url = '') {
     // Another hash of the same page is no new visit.
     if (url && !await page.goto(url, { waitUntil: 'domcontentloaded' })) await page.reload({ waitUntil: 'domcontentloaded' });
-    await rest(page, 2, true);
+    await rest(page, 2, 'opens');
     await page.waitForFunction(() => [...document.querySelectorAll('h1, h2')].some(heading => heading.textContent) && !document.querySelector('[aria-busy="true"]'));
-    await rest(page, 3, true);
+    await rest(page, 3, 'opens');
   }
   // Opens a view with another one before it, so that Back has a place to go.
   async function begin(at, path, look) {
@@ -306,7 +306,7 @@ function parts(browser, base, { add, counts, before }) {
     count('presses');
     await page.evaluate(() => globalThis.moves.remember());
     await touch(page, aim, mouse);
-    await rest(page);
+    await rest(page, 2, 'presses');
     return aim;
   }
 
@@ -320,7 +320,9 @@ function parts(browser, base, { add, counts, before }) {
     };
     count('opened');
     await start(control, entries);
-    const behind = await page.evaluate(() => globalThis.moves.focusBehind());
+    // A dialog that is still opening may take the focus a moment later.
+    let behind = await page.evaluate(() => globalThis.moves.focusBehind());
+    for (let turn = 0; behind && turn < 5; turn++) { await rest(page, 6); behind = await page.evaluate(() => globalThis.moves.focusBehind()); }
     if (behind) report('focus-behind', place(control.key), `"${control.label}" opens a dialog, but the focus stays on ${behind}`);
     await arrows(page, entries);
     await walk(page, kinds, new Set(entries.map(({ id }) => id)));
@@ -507,6 +509,8 @@ function parts(browser, base, { add, counts, before }) {
     };
     const card = page => page.locator('[data-tour-stop]');
     const place = page => page.evaluate(() => globalThis.moves.tour());
+    // The next region, or the end of the tour.
+    const turned = (page, stop) => page.waitForFunction(stop => document.querySelector('[data-tour-stop]')?.getAttribute('data-tour-stop') !== stop, stop);
     return { name: at, run: async () => {
       const planned = [];
       const page = await start();
@@ -516,6 +520,7 @@ function parts(browser, base, { add, counts, before }) {
         for (let now = await place(page); now && !planned.some(({ stop }) => stop === now.stop); now = await place(page)) {
           planned.push(now);
           await card(page).getByRole('button').last().click();
+          await turned(page, now.stop);
           await rest(page, 3);
         }
       } finally { await page.context().close(); }
@@ -525,12 +530,17 @@ function parts(browser, base, { add, counts, before }) {
           const { held, report } = states.get(page);
           await drawn(page);
           // Only the texts and the tour itself are there.
-          for (let turn = 0; turn < 6 && !await card(page).count(); turn++) {
+          for (const until = Date.now() + 10_000; Date.now() < until && !await card(page).count();) {
             const blank = !await page.getByRole('button').count();
             for (const part of held.filter(({ name }) => blank || /tour/i.test(name))) { held.splice(held.indexOf(part), 1); part.go(); }
             await drawn(page);
           }
-          for (let turn = 0; turn < index && await card(page).count() && (await place(page))?.stop !== stop; turn++) { await card(page).getByRole('button').last().click(); await drawn(page, 3); }
+          for (const { stop } of planned.slice(0, index)) {
+            if (await card(page).getAttribute('data-tour-stop') !== stop) break;
+            await card(page).getByRole('button').last().click();
+            await turned(page, stop);
+            await drawn(page, 3);
+          }
           // The other parts arrive one after the other, and the ring follows its region each time.
           let beside = 0;
           while (held.length) {
@@ -642,11 +652,16 @@ function parts(browser, base, { add, counts, before }) {
           for (const opener of over ?? []) {
             if (!await press(page, opener, true)) continue;
             if (!await page.evaluate(() => globalThis.moves.over())) continue;
-            const before = await page.evaluate(() => globalThis.moves.look());
-            await page.keyboard.press(control.shortcut);
-            await drawn(page, 4);
+            // Twice in a row: what opened may still be drawing when the key comes.
+            let acts = true;
+            for (let turn = 0; acts && turn < 2; turn++) {
+              const before = await page.evaluate(() => globalThis.moves.look());
+              await page.keyboard.press(control.shortcut);
+              await drawn(page, 4);
+              acts = await page.evaluate(() => globalThis.moves.look()) !== before;
+            }
             count('shortcuts');
-            if (await page.evaluate(() => globalThis.moves.look()) !== before) report('shortcut-behind', place(control.key), `${control.shortcut} acts behind what "${opener.label}" opened`);
+            if (acts) report('shortcut-behind', place(control.key), `${control.shortcut} acts behind what "${opener.label}" opened`);
             await page.keyboard.press('Escape');
             await rest(page);
           }

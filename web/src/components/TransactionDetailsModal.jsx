@@ -9,6 +9,7 @@ import { CloseButton } from './CloseButton';
 import { DEFAULT_COIN_NAME } from '../lib/coinName';
 import { sumOf } from '../lib/money';
 import { shortHash } from '../lib/shortHash';
+import './DetailsModal.css';
 
 const OUTPUT_KINDS = {
     payment: () => t('Payment'),

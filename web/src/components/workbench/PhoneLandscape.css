@@ -40,6 +40,8 @@
     & .next-block-head .pan-target b { letter-spacing: 0; }
     & .wb-next .next-block-actions, & .wb-next .next-block-body { margin-top: 4px; }
     & .chain-band-inner { padding-block: 2px 0; }
+    /* The heading of the list stands level with that of the next block. */
+    & .chain-timeline { padding-top: 6px; }
     & .chain-band { --chain-band-page-x: 10px; }
     /* One line for the default name; a long name or the open checks push the controls below. */
     & .chain-band-header { flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 0; }
