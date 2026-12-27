@@ -135,7 +135,7 @@ describe('ParticipantDetailsModal', () => {
     const balances = chain.getAllBalances();
     const miner = chain.getParticipantByName('Miner');
     render(<ParticipantDetailsModal participant={miner} balance={balances[0]} blocks={chain.blockArray} describeTx={chain.describer()} onClose={() => {}} />);
-    const latest = screen.getAllByRole('button', { name: /Transaction in block/ })[0];
+    const latest = screen.getAllByRole('button', { name: /block #?\d+/ })[0];
     expect(latest.compareDocumentPosition(screen.getByText(miner.address)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Coins (2 unspent outputs)')).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'Unspent outputs' })).getAllByRole('listitem')).toHaveLength(2);

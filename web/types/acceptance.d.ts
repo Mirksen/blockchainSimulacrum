@@ -24,11 +24,12 @@ declare var invariants: {
   rules: string[];
   controls(): { key: string, element: Element }[];
   look(): string;
-  state(key: string): { url: string, size: string, scroll: number, heading: boolean, look: string, modal: boolean, expanded: string | null,
+  state(key: string): { url: string, size: string, scroll: number, heading: boolean, look: string, scene: string, modal: boolean, expanded: string | null,
     focus: { lost: boolean, where: string, visible?: boolean, modal?: boolean, destructive?: boolean } };
   widths(): number[];
   choices(): { group: string, option: string, name: string }[];
   choose(choice: { group: string, option: string }): boolean;
   moving(): Promise<{ cards: number, hidden: string[] }>;
+  count(): number;
   reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
 };

@@ -410,7 +410,7 @@ try {
  results.push('BIP39 recovery derives the same demo public key at the documented path');
  await eventually(async () => assert.ok((await dialog.locator('.balance-amount').innerText()).includes('0.70000000')));
  await expect(dialog.getByRole('list',{name:'Unspent outputs'}).getByRole('listitem'), 'Bob holds two coins').toHaveCount(2);
- await dialog.getByRole('button',{name:/Transaction in block/}).first().click();
+ await dialog.getByRole('button',{name:/block #?\d+/}).first().click();
  const nested = page.getByRole('dialog',{name:'Transaction details',exact:true});
  await nested.waitFor();
  await expect(nested).toHaveText(/Fee = inputs − outputs/, { useInnerText: true });

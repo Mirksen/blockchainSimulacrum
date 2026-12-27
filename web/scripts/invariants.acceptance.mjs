@@ -19,7 +19,7 @@ import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, se
  * @type {{ rule: string, where?: string, detail?: string, at?: RegExp, why: string }[]}
  */
 const EXCEPTIONS = [
-  { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
+  { rule: 'covered', detail: 'hint-help-', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
   { rule: 'covered', where: 'top-bar-menu-nav', detail: 'hint-layer', why: 'The entry with the focus explains itself; the bubble moves on with the next key.' },
   { rule: 'hidden-choices', where: 'double-spend-chips', why: 'The blocks of a chain, not a choice: the picture scrolls in its own box.' },
   { rule: 'cut-label', where: 'tx-name', why: 'A wallet name of up to twenty letters; the row opens the payment with both names.' },
@@ -55,6 +55,9 @@ const scan = async (page, at, only) => {
   counts.scans++;
   found.add(await page.evaluate(only => globalThis.invariants(only), only), at);
 };
+
+/** All rules but the one about the first screen. */
+const layoutRules = page => page.evaluate(() => globalThis.invariants.rules.filter(rule => rule !== 'first-screen'));
 
 // Every page in every language and window size, then with twice the text size. The workbench is
 // looked at as a new visitor, before and after the answer about counted usage, with an edited chain,
@@ -131,17 +134,21 @@ function mining(browser, base) {
   for (const locale of LANGUAGES) for (const touch of [true, false]) {
     const sizes = SIZES.filter(size => isTouch(size) === touch);
     // The hardest challenge: the search is still running after the last scan.
-    jobs.push({ name: `mining ${locale} search`, run: async () => {
-      const page = await openPage(browser, { locale, size: sizes[0], zeros: 10, before });
+    for (const visitor of /** @type {const} */ (['play', 'guided'])) jobs.push({ name: `mining ${locale} ${visitor} search`, run: async () => {
+      const page = await openPage(browser, { locale, visitor, size: sizes[0], zeros: 10, before });
       try {
         await visit(page, `${base}/#/`);
         await startMining(page);
+        // Counters have their full width only after a while.
+        if (before === '9999') await page.waitForFunction(() => globalThis.invariants.count() >= 100_000);
         for (const [width, height] of sizes) {
           await page.setViewportSize({ width, height });
           await settled(page, 1);
-          await scan(page, `${width} × ${height} ${locale} while mining`);
+          // With the missions open the task comes first, and the visitor has scrolled to the button.
+          await scan(page, `${width} × ${height} ${locale} ${visitor} while mining`, visitor === 'guided' ? await layoutRules(page) : undefined);
+          if (visitor === 'guided') continue;
           const { cards, hidden } = await page.evaluate(() => globalThis.invariants.moving());
-          const at = `${width} × ${height} ${locale} while mining`;
+          const at = `${width} × ${height} ${locale} ${visitor} while mining`;
           if (!cards) found.add([{ rule: 'runner', where: 'mining', detail: 'nothing moves while a search runs' }], at);
           // On a phone one card is enough, on larger windows each one that runs shows a part of it.
           else if (hidden.length === cards || width >= 1024) found.add(hidden.map(where => ({ rule: 'hidden-result', where, detail: 'numbers run here, but all of them are outside the window' })), at);
@@ -277,7 +284,7 @@ async function press(page, key, at) {
   if (control.expanded !== null && after.expanded === control.expanded && after.look === control.look) report('dead-toggle', `${label} says it opens or closes something, but nothing changes`);
   // The same picture needs one scan, whichever control led to it.
   // What a press opens may push the main action down; the views above look at the first screen.
-  if (!seen.has(`${after.size} ${after.look}`)) { seen.add(`${after.size} ${after.look}`); await scan(page, at, await page.evaluate(() => globalThis.invariants.rules.filter(rule => rule !== 'first-screen'))); }
+  if (!seen.has(`${after.size} ${after.scene}`)) { seen.add(`${after.size} ${after.scene}`); await scan(page, at, await layoutRules(page)); }
   if (after.url !== control.url) {
     if (!after.heading && after.scroll > 0) report('starts-below', `${label} opens a page at ${Math.round(after.scroll)} px, below its heading`);
     return;

@@ -28,14 +28,20 @@ export async function verifyGenesis(page, base, reduced, mine = false) {
       row.style.translate = '';
       const offset = Math.hypot(at.x - goal.x + (at.width - goal.width) / 2, at.y - goal.y + (at.height - goal.height) / 2);
       const ids = [...document.querySelectorAll('[id]')].map(node => node.id);
-      const ok = layer.inert && layer.querySelectorAll('canvas').length === 2 &&
-        Math.abs(block.x - source.x) < 1 && Math.abs(block.width - source.width) < 1 &&
-        offset < 6 && Math.abs(at.width - goal.width) < 8 &&
-        getComputedStyle(layer).pointerEvents === 'none' && new Set(ids).size === ids.length;
+      const seen = {
+        inert: layer.inert && getComputedStyle(layer).pointerEvents === 'none', canvases: layer.querySelectorAll('canvas').length,
+        start: Math.max(Math.abs(block.x - source.x), Math.abs(block.width - source.width)), landing: offset, width: Math.abs(at.width - goal.width),
+        sameIds: ids.filter((id, index) => ids.indexOf(id) !== index).join(' ')
+      };
       window.dispatchEvent(new Event('resize'));
-      return ok && !layer.isConnected;
+      return { ...seen, left: layer.isConnected };
     });
-    assert.equal(result, reduced ? null : true, 'Genesis lifts from the welcome model and releases the desk on resize');
+    if (reduced) assert.equal(result, null, 'Genesis stays on the desk with reduced motion');
+    else {
+      const { start, landing, width, ...facts } = result ?? {};
+      assert.deepEqual(facts, { inert: true, canvases: 2, sameIds: '', left: false }, 'Genesis lifts from the welcome model and releases the desk on resize');
+      assert.ok(start < 1 && landing < 6 && width < 8, `Genesis starts on the welcome model and lands on its place: ${JSON.stringify({ start, landing, width })}`);
+    }
   });
   await page.locator('dialog[open]').waitFor({ state: 'detached' });
   await expect(page.locator('.genesis-landing')).toHaveCount(0);

@@ -174,29 +174,29 @@ export function ParticipantDetailsModal({
                         </div>
                         <div className="details-modal-list">
                             {txHistory.length === 0 && <div className="details-modal-empty">{t('No transactions yet')}</div>}
-                            {txHistory.map(item => (
-                                <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
+                            {txHistory.map(item => {
+                                const title = item.isMiningReward ? t('Mining reward (block #{p0})', { p0: item.blockIndex })
+                                    : item.isIncoming ? t('From: {p0}', { p0: item.view.from }) : t('To: {p0}', { p0: item.view.to });
+                                const amount = formatAmount(item.amount);
+                                return <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
                                     className="details-modal-row" onClick={() => setSelectedTransaction(item)}
-                                    aria-label={t('Transaction in block {p0}: {p1}', { p0: item.blockIndex, p1: formatAmount(item.amount) })}
+                                    aria-label={item.isMiningReward ? `${title}: ${amount}` : t('{p0}, block {p1}: {p2}', { p0: title, p1: item.blockIndex, p2: amount })}
                                     {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}>
                                     <span className="details-modal-row-icon">
                                         {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
                                     </span>
                                     <span className="details-modal-row-main">
-                                        <span className="details-modal-row-title">
-                                            {item.isMiningReward ? t('Mining reward (block #{p0})', { p0: item.blockIndex })
-                                                : item.isIncoming ? t('From: {p0}', { p0: item.view.from }) : t('To: {p0}', { p0: item.view.to })}
-                                        </span>
+                                        <span className="details-modal-row-title">{title}</span>
                                         {item.view.memo && !item.isMiningReward && (
                                             <span className="details-modal-row-meta">{t('Ref:')} {item.view.memo}</span>
                                         )}
                                     </span>
                                     <span className="details-modal-row-amount">
-                                        {item.isIncoming ? '+' : '-'}{formatAmount(item.amount)}
+                                        {item.isIncoming ? '+' : '-'}{amount}
                                     </span>
                                     <ChevronIcon />
-                                </button>
-                            ))}
+                                </button>;
+                            })}
                         </div>
                     </div>
 

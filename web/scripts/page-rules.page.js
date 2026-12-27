@@ -444,11 +444,17 @@
   };
   // A rough picture of the page: what is there and open, without texts that change by themselves.
   const look = () => `${location.href} ${document.querySelectorAll('dialog[open], [role="dialog"]').length} ${[...document.querySelectorAll('[aria-expanded], [aria-pressed], [aria-checked], [aria-current]')].filter(seen).map(node => ['expanded', 'pressed', 'checked', 'current'].map(name => node.getAttribute(`aria-${name}`) ?? '').join('')).join('|')} ${document.querySelectorAll('main *').length}`;
+  // The same with what lies in front: two dialogs are two scenes, although the page behind them is one.
+  const scene = () => {
+    const box = front();
+    const title = box === document.body ? '' : say(box.querySelector('h1, h2, h3') ?? box).replace(/[\d.,]+/g, '#');
+    return `${look()} ${title} ${box.querySelectorAll('*').length}`;
+  };
   // What the page is like for whoever pressed the control with this key.
   const state = key => {
     const control = controls().find(entry => entry.key === key)?.element;
     const heading = [...document.querySelectorAll('main h1, main h2')].find(node => seen(node) && !hiddenFromAll(node))?.getBoundingClientRect();
-    return { url: location.href, heading: !heading || (heading.top >= -1 && heading.bottom <= innerHeight), size: `${innerWidth} ${document.documentElement.lang}`, scroll: scrollY, look: look(), modal: front() !== document.body, focus: focus(), expanded: control?.getAttribute('aria-expanded') ?? null };
+    return { url: location.href, heading: !heading || (heading.top >= -1 && heading.bottom <= innerHeight), size: `${innerWidth} ${document.documentElement.lang}`, scroll: scrollY, look: look(), scene: scene(), modal: front() !== document.body, focus: focus(), expanded: control?.getAttribute('aria-expanded') ?? null };
   };
   // Puts the focus on a control the way a keyboard user finds it.
   const reach = key => {
@@ -489,6 +495,18 @@
     return { cards: cards.size, hidden: [...cards].filter(([, visible]) => !visible).map(([card]) => where(card)) };
   };
 
+  // The largest number among the texts that changed since the last call.
+  const before = new WeakMap();
+  const count = () => {
+    let most = 0;
+    for (const { element } of texts(document.body)) {
+      const text = element.textContent;
+      if (before.has(element) && before.get(element) !== text) for (const [number] of text.matchAll(/\d{1,3}(?:[.,]\d{3})+/g)) most = Math.max(most, Number(number.replace(/\D/g, '')));
+      before.set(element, text);
+    }
+    return most;
+  };
+
   // The window widths on both sides of every breakpoint that styles something on this page.
   const widths = () => {
     const found = new Set();
@@ -515,5 +533,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, widths, choices, choose, moving });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, widths, choices, choose, moving, count });
 })();

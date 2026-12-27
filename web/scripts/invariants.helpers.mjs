@@ -90,11 +90,25 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
   // eslint-disable-next-line no-restricted-properties -- the only page of the context above
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
+  const open = new Set();
+  loading.set(page, open);
+  page.on('request', request => open.add(request));
+  for (const end of /** @type {const} */ (['requestfinished', 'requestfailed'])) page.on(/** @type {'requestfinished'} */ (end), request => open.delete(request));
   return page;
 }
 
+/** @type {WeakMap<import('playwright').Page, Set<import('playwright').Request>>} */
+const loading = new WeakMap();
+
 /** Waits until the page has drawn what the last step changed, including parts that load on demand. */
-export const settled = (page, frames = 3) => page.evaluate(frames => new Promise(resolve => {
+export async function settled(page, frames = 3) {
+  // A part that loads changes nothing until it is there. Something that never ends is no reason to wait.
+  for (let turn = 0; turn < 20; turn++) {
+    await quiet(page, frames);
+    if (!loading.get(page)?.size) return;
+  }
+}
+const quiet = (page, frames) => page.evaluate(frames => new Promise(resolve => {
   let quiet = 0, last = '';
   const look = () => {
     const now = `${document.querySelectorAll('*').length} ${document.documentElement.scrollHeight} ${performance.getEntriesByType('resource').length}`;

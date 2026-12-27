@@ -153,4 +153,11 @@ export default [
     use: 'the time of the newest block plus the wanted seconds',
     why: 'The clock ran behind the chain, the pace became zero, the difficulty rose and the tests ran into their time limit.',
   },
+  {
+    what: 'A button that closes something',
+    match: 'JSXOpeningElement[name.name="button"]:has(JSXAttribute[name.name="aria-label"] CallExpression[callee.name="t"][arguments.0.value=/^Close\\b/])',
+    home: null,
+    use: '`CloseButton`',
+    why: 'Each dialog had its own, and the smallest was too small for a finger.',
+  },
 ];
