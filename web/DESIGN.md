@@ -792,7 +792,8 @@ decision, 2026-10-27):
   say "being mined into #7". During re-mining, Next block counts the historical block's
   payments and the mempool remains pending. A transfer without room steps back (secondary text) and names why with an amber
   dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
-  mining, only the rows that fit read "being mined into #N". Before the first reward,
+  mining, only the rows that fit read "being mined into #N", and every row keeps its height
+  (`MempoolCard.css`). Before the first reward,
   explain the empty wallets above the form and disable submission. Go to mining
   focuses the action without starting it or clearing the draft.
   Keep both wallet selections tied to their keys across name changes. Validate
@@ -823,7 +824,9 @@ profiles. From top to bottom, leaving out what a view does not need:
    announced to screen readers. The pill names the state, the line explains it; neither
    repeats the other.
 4. **Cards** with the controls, at most three beside each other. The filled action
-   sits at the foot of its card. A wide table or path gets a card of its own below.
+   sits at the foot of its card. Every button of a step is 48 px high, so none grows when
+   the filled action passes on to it (`Stage.css`, `control-grows` in
+   `scripts/invariants.acceptance.mjs`). A wide table or path gets a card of its own below.
    Where the picture is long and the controls are few, as in Double spend, settings and
    start stand in one row at the foot of the stage (`DoubleSpendExperiment.css`).
 5. **How this model works** as a closed disclosure for limits and assumptions.
@@ -1242,6 +1245,10 @@ Check the phone header and the following layouts in `scripts/viewport-details.ac
 - At widths or heights up to 480 px, reserve room for the row of chain checks
   while it loads (`PhoneLandscape.css`, `ChainChecks.css`).
 - Let the menu scroll inside the window, even under a two-row header (`TopBar.css`).
+- A band, link or section that loads late has its place from the start: nothing that is
+  already visible moves when it arrives (`late-moves` in `scripts/invariants.moves.mjs`).
+- Give a menu in a form `appearance: none` with its height, or Safari draws it 23 px high
+  (`height-ignored` in `scripts/page-rules.page.js`).
 - In landscape windows at least 560 px wide and at most 600 px tall, place the
   welcome story beside the name and start button. Keep both usage choices in
   view at 568 × 320 and 768 × 540. Let shorter dialogs scroll (`Welcome.css`).
