@@ -20,5 +20,6 @@ export default defineConfig(({ mode }) => {
     react(),
     { ...lessonPages(), apply: 'serve' },
   ],
+  test: { setupFiles: ['./src/__tests__/chance.js'] },
   }
 })

@@ -15,10 +15,16 @@ testRule('answer-is-used', {
     code("import { writeFlag } from '../lib/storedFlags';", 'writeFlag(RAIL_KEY, true);'),
     code("import { save } from 'somewhere';", 'save(storage, progress);'),
     code('', 'const save = () => {}; save(storage, progress);'),
+    // The refusal reaches somebody.
+    code('', 'const mine = async () => { const result = await mineBlock(); if (result.success) celebrate(result.winner); else setError(result.error); };'),
+    code('', 'const mine = async () => { const result = await mineBlock(); if (result.ok) celebrate(); return result; };'),
+    code('', 'const mine = async () => { const result = await mineBlock(); if (!result.ok) return; celebrate(); };'),
   ],
   bad: [
     // The effect of the missions, as it was.
     code(SAVE, 'useEffect(() => { save(storage, progress); }, [storage, progress]);'),
     code("import * as startChoice from '../lib/startChoice';", 'startChoice.save(storage, next);'),
+    // Mine without an active miner: the model said why, the page did not.
+    code('', 'const handleMine = async () => { const result = await mineBlock(); if (result && result.success) { celebrate(result.winner); } };'),
   ],
 });

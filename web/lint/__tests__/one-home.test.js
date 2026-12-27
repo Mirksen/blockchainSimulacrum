@@ -22,6 +22,9 @@ testRule('one-home', {
     at(card, "send({ method: 'POST', keepalive: true, headers: {} }); request('/api', { method: 'POST', body });"),
     at(card, 'const view = { txCount: template.included.length, total: memPool.length };'),
     at(card, 'const digits = <span>{hash.slice(difficulty)}</span>;'),
+    at(card, 'const widest = rows.reduce((most, tx) => Math.max(most, tx.amount), 0);'),
+    at('web/src/lib/blockTemplate.js', 'const fees = entries.reduce((sum, entry) => sum + entry.fee, 0);'),
+    at(card, 'const pick = <button onClick={() => { actions.setDifficulty(value); }} />;'),
     inTests('Date.now.mockReturnValue((chain.blockArray.at(-1).time + 10) * 1000);'),
   ],
   bad: [
@@ -42,6 +45,8 @@ testRule('one-home', {
     at(card, 'const hit = attempt.zeros >= difficulty ? found : null;'),
     at(card, 'const candidate = { index, txCount: memPool.length };'),
     at(card, 'const observer = new ResizeObserver(reveal);'),
+    at(card, 'const mined = rewards.reduce((sum, tx) => sum + (tx.amount || 0), 0);'),
+    at(card, 'useEffect(() => { if (last.current === height) return; last.current = height; if (ratio < 0.7) { const next = difficulty + 1; setDifficulty(next); } }, [height]);'),
     at(card, "row.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });"),
     at(card, "const behavior = still ? 'auto' : 'smooth'; row.scrollTo({ left, behavior });"),
     at(card, "const timing = { duration: 390, direction: closing ? 'reverse' : 'normal' };"),

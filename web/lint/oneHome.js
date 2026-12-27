@@ -104,6 +104,20 @@ export default [
     why: 'Payments that do not fit were shown in the block.',
   },
   {
+    what: 'Coins added up',
+    match: 'CallExpression[callee.property.name="reduce"] > ArrowFunctionExpression BinaryExpression[operator="+"] MemberExpression[property.name=/^(amount|fee|transactionFee)$/]',
+    home: 'web/src/lib/',
+    use: 'a figure of the model in src/lib, such as `subsidy`, `fees` or `ledger()`',
+    why: 'A component added up the rewards with their fees and called them newly mined coins.',
+  },
+  {
+    what: 'A difficulty set by an effect',
+    match: 'CallExpression[callee.name=/^use(Layout)?Effect$/] CallExpression:matches([callee.name="setDifficulty"], [callee.property.name="setDifficulty"])',
+    home: null,
+    use: 'the adjustment in `acceptBlock` (src/lib/blockchain.js), which belongs to the chain',
+    why: 'A component remembered the height of its last adjustment, and after a restart the new chain got none.',
+  },
+  {
     what: 'An observer for sizes',
     match: 'NewExpression[callee.name="ResizeObserver"], NewExpression[callee.property.name="ResizeObserver"]',
     home: 'web/src/lib/onResize.js',

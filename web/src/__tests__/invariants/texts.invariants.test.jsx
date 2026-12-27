@@ -90,6 +90,11 @@ describe('a note about a change', () => {
     expect(notes().length, `another note like "${text}"`).toBeGreaterThan(0);
     for (let i = 0; i < 5 && notes().length; i++) await click(controls(notes()[0], 'button')[0]);
     expect(notes(), 'notes after closing them').toEqual([]);
+    // Closed is closed: another page in between brings nothing back.
+    await goTo('#/hash-lab');
+    await goTo('#/');
+    expect(controls(main(), '[class*="tile-face"]').length, 'blocks on the workbench').toBeGreaterThan(0);
+    expect(notes().map(note => textOf(note)), 'notes after a visit to another page').toEqual([]);
   });
 });
 

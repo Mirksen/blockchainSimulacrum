@@ -18,6 +18,9 @@ interface Window {
   motion: { selector: string, effects: ElementAnimation[] } | null;
 }
 
+/** chance.page.js: starts the repeatable chance of a page or a test again, at a place that a text names. */
+declare var seedChance: (text: string) => void;
+
 /** page-rules.page.js: the rules that hold for any page, and what the runner asks about it. */
 declare var invariants: {
   (only?: string[]): { rule: string, where: string, detail: string }[];

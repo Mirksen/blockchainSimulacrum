@@ -45,8 +45,9 @@ Read the message first: it names the place and usually the way out. Then decide:
 - **The code is wrong:** fix it.
 - **The rule is too narrow:** change the rule, and keep the case it was made for red.
 - **This one case is meant to be so:** write an exception with the reason. In code that is
-  `eslint-disable-next-line <rule> -- <reason>`, for a page an entry in `EXCEPTIONS`
-  (`invariants.acceptance.mjs`). An exception that no longer matches anything is reported too.
+  `eslint-disable-next-line <rule> -- <reason>`, for a page an entry in
+  `web/scripts/invariants.exceptions.mjs`. An exception that no longer matches anything is reported too:
+  the job `exceptions` puts the reports of all browser parts together.
 
 Do not run a red browser check again and again until it is green. Several of the past breakages
 were real faults that only a slow machine showed. The page rules look a second time by themselves,

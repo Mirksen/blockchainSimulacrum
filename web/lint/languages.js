@@ -77,6 +77,11 @@ export function messageProblems(english, german, catalog) {
     }
   }
 
+  // Since the difficulty has fine steps a hash can have enough zeros and still lose. (The course calls it a fingerprint and counts whole zeros.)
+  for (const sentence of english.split(/(?<=[.:;·])\s/)) {
+    if (/\bhash\b.*\b(?:starts? with|has|with)\b(?! at least).*(?:\bzeros?\b|\{target\}).*\b(?:wins?|counts?|is (?:valid|accepted|enough))\b/i.test(sentence)) problems.push('zeros do not decide who wins: a hash wins that is not above the target');
+  }
+
   const limit = english.match(/(?<!\badd )\b(?:up to|at most|no more than) (?=\d)(.*)/i)?.[1];
   if (limit && !FACTS.test(limit)) problems.push(`the limit "${limit.split(' ')[0]}" is written by hand; insert the constant that sets it`);
   return problems;

@@ -50,6 +50,9 @@ export async function fullBoard(route) {
   await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(bodies[path]) });
 }
 
+/** A name of twenty letters, the most there may be: what has room for it has room for everybody. */
+const LONGEST_NAME = 'Grace-Hopper-1234567';
+
 /**
  * What a visitor brings along.
  * - `first`: nothing, the welcome and the usage notice are open.
@@ -79,6 +82,7 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
   const stored = visitor === 'first' ? light : {
     ...light,
     ...(visitor === 'asked' ? {} : { 'pow.analytics.enabled': 'false' }),
+    'proofofwork-pool-name': LONGEST_NAME,
     [START_KEY]: 'play',
     'proofofwork-panorama-intro': 'hide',
     ...(visitor === 'edited' ? { 'proofofwork-step-by-step': '1' } : {}),
@@ -90,6 +94,7 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
     sessionStorage.setItem('seeded', '1');
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
   }, stored);
+  await context.addInitScript({ path: fileURLToPath(new URL('./chance.page.js', import.meta.url)) });
   await context.addInitScript({ path: fileURLToPath(new URL('./page-rules.page.js', import.meta.url)) });
   // eslint-disable-next-line no-restricted-properties -- the only page of the context above
   const page = await context.newPage();

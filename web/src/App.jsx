@@ -214,11 +214,11 @@ function App() {
   };
   const active = missions.activeStep(progress);
   const activeMission = active?.mission;
-  const firstPayment = activeMission?.id === 'send-first-coin';
+  const asksForPayment = active?.target === 'workbench.new-transaction';
   // Use the same spend plan as the form, including pending outputs and the fee for a one-satoshi payment.
-  const needsFunds = useMemo(() => firstPayment && chainValid &&
+  const needsFunds = useMemo(() => asksForPayment && chainValid &&
     !participants.some(({ name }) => previewTransaction(name, 1e-8)?.funded),
-  [firstPayment, chainValid, participants, previewTransaction]);
+  [asksForPayment, chainValid, participants, previewTransaction]);
   const guide = missions.guideNewChain(active, { needsFunds, canStartDemo: nextBlock.height === 1 && memPool.length === 0, busy });
   const coach = railCollapsed || progress.review ? null : coachOf(guide, progress.step);
   const tone = startChoice.toneOf(choice);

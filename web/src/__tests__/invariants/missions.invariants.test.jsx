@@ -195,7 +195,7 @@ describe('mission on the workbench', () => {
     'workbench.back-miner': () => click(button('workbench.back-miner', -1)),
     'workbench.new-transaction': async step => {
       const { blocks, memPool } = visit.session.getSnapshot();
-      if (blocks.length < 2) return void await desk('startDemo'); // Nobody has coins yet.
+      expect(blocks.length, 'blocks that paid somebody, when the coach asks for a payment').toBeGreaterThan(1);
       const [low, normal, high] = FEE_RATES;
       const [first, second, third, ...others] = richest();
       if (step.id === 'pay-for-parent') return pay(second, first, 0.65, high); // More than the coin it had before.

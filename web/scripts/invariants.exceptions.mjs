@@ -15,7 +15,8 @@ import { pathToFileURL } from 'node:url';
 export const EXCEPTIONS = [
   { rule: 'covered', detail: 'hint-help-', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
   { rule: 'covered', where: 'top-bar-menu-nav', detail: 'hint-layer', why: 'The entry with the focus explains itself; the bubble moves on with the next key.' },
-  { rule: 'hidden-choices', where: 'double-spend-chips', why: 'The blocks of a chain, not a choice: the picture scrolls in its own box.' },
+  { rule: 'cut-label', where: 'pan-identity', why: 'The name the visitor chose, up to twenty letters; a press opens it in full.' },
+  { rule: 'cut-label', where: 'pan-name', why: 'The same name above the visitor\'s chain; a press opens it in full.' },
   { rule: 'cut-label', where: 'tx-name', why: 'A wallet name of up to twenty letters; the row opens the payment with both names.' },
   { rule: 'cut-label', where: 'block-tx-row > small', why: 'A preview of the data; the row opens all of it.' },
   { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },

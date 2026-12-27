@@ -15,6 +15,7 @@ describe('messageProblems', () => {
     ['Choose Edit block 3.', 'Wähle „Block 3 ändern“.'],
     ['The part is {share}% now.', 'Der Teil ist jetzt {share} %.'],
     ['Coins have up to 8 decimal places.', 'Coins haben bis zu 8 Nachkommastellen.'],
+    ['The first hash not above the target wins. It starts with at least {target}.', 'Es gewinnt der erste Hash, der nicht über dem Zielwert liegt. Er beginnt mindestens mit {target}.'],
     ['At most {n} miners race.', 'Höchstens {n} Miner laufen mit.'],
   ])('accepts %j', (english, german) => {
     expect(messageProblems(english, german, catalog)).toEqual([]);
@@ -26,6 +27,7 @@ describe('messageProblems', () => {
     ['Change it in Mining rig.', 'Ändere es unter Rechenzentrum.', 'the label "Mining rig" reads "Mining-Rig" in German'],
     ['The part is {share} % now.', 'Der Teil ist jetzt {share} %.', 'English writes the percent sign without a space'],
     ['The part is {share}% now.', 'Der Teil ist jetzt {share}%.', 'German writes a space before the percent sign'],
+    ['The first hash that starts with {target} wins.', 'Es gewinnt der erste Hash, der mit {target} beginnt.', 'zeros do not decide who wins'],
     ['At most 9 miners race.', 'Höchstens 9 Miner laufen mit.', 'the limit "9" is written by hand'],
   ])('reports %j → %j', (english, german, problem) => {
     expect(messageProblems(english, german, catalog)).toEqual([expect.stringContaining(problem)]);

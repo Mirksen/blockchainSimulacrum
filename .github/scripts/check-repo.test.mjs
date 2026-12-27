@@ -26,6 +26,7 @@ const peers = (groups) => ({
 });
 const SERVER = { 'server/src/index.js': "import { listen } from './app.js';", 'server/src/app.js': "import '../../shared/proof.mjs';", 'shared/proof.mjs': '', 'web/index.html': '' };
 const LOCAL = { 'web/.env.example': '', 'server/src/main.js': "open('blocks.sqlite');", Dockerfile: 'COPY server/src/ /app/src/\n' };
+const IGNORED = { '.gitignore': '*.env\n.env.*\n!.env.example\n*.sqlite\n*.sqlite-*\n', '.dockerignore': '**\n!server/src/**\n**/*.env\n**/.env.*\n**/*.sqlite\n**/*.sqlite-*\n', ...LOCAL };
 const LABELS = { 'web/src/i18n/de/app.json': JSON.stringify({ 'Not sure yet': '', 'Mine block': '', 'Next: {title}': '', 'Sealed pages': '' }) };
 
 /** For each rule: repositories without a finding, and repositories with the finding they must give. */
@@ -117,11 +118,13 @@ const CASES = {
     bad: [[textRepo({ ...SERVER, Dockerfile: 'WORKDIR /app\nCOPY server/src ./src\nCMD ["node", "src/index.js"]\n' }), /does not copy shared\/proof\.mjs, which the server loads[\s\S]*does not copy the built site/]],
   },
   'local-files': {
-    good: [textRepo({ '.gitignore': '*.env\n.env.*\n!.env.example\n*.sqlite\n*.sqlite-*\n', '.dockerignore': '**\n!server/src/**\n**/*.env\n**/.env.*\n**/*.sqlite\n**/*.sqlite-*\n', ...LOCAL })],
+    good: [textRepo(IGNORED)],
     bad: [
       [textRepo({ '.gitignore': 'node_modules/\n', ...LOCAL }), /\.gitignore:1 .*web\/\.env,[\s\S]*\.env\.local[\s\S]*blocks\.sqlite,[\s\S]*blocks\.sqlite-wal/],
       [textRepo({ '.gitignore': '*.env\n.env.*\n*.sqlite\n*.sqlite-*\n', ...LOCAL }), /\.dockerignore:1 .*lets \.env into the image when it lies in server\/src/],
       [textRepo({ '.gitignore': '*.env\n.env.*\n*.sqlite\n*.sqlite-*\n', '.dockerignore': '*.env\n.env.*\n*.sqlite\n*.sqlite-*\n', ...LOCAL }), /lets blocks\.sqlite into the image/],
+      [textRepo({ ...IGNORED, 'lab/.env.example': '# The real one is called app.env.\n', '.gitignore': `${IGNORED['.gitignore']}!lab/app.env\n` }), /\.gitignore:1 .*does not name lab\/app\.env,/],
+      [textRepo({ ...IGNORED, '.dockerignore': '**\n!server/src/**\n*.env\n**/.env.*\nserver/src/*.env\n**/*.sqlite\n**/*.sqlite-*\n' }), /lets \.env into the image/],
     ],
   },
   'html-headers': {

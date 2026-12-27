@@ -476,18 +476,23 @@ function leavesOut(patterns, file, { anywhere = false } = {}) {
   }
   return out;
 }
-/** What only exists on one machine: the files the `.example` files stand for, and databases with what SQLite writes beside them. */
+/** What only exists on one machine: the files the `.example` files stand for or name, and databases with what SQLite writes beside them. */
 export function localFiles(repo) {
   const listed = (file) => (repo.files.includes(file) ? repo.text(file) : '');
   const examples = repo.files.filter((file) => file.endsWith('.example')).map((file) => file.slice(0, -'.example'.length));
+  // A template can stand for a file with another name, and says so in its first lines or in the guide beside it.
+  const told = repo.files.filter((file) => file.endsWith('.example') || /^deploy\/.*\.(?:md|ya?ml|sh)$/.test(file)).flatMap((file) => [...repo.text(file).matchAll(/(?<![\w./-])[\w-]+\.env\b(?!\.\w)/g)]
+    .map(([name]) => posix.join(examples.some((one) => posix.dirname(one) === posix.dirname(file)) ? posix.dirname(file) : examples.map((one) => posix.dirname(one)).find((dir) => dir.startsWith(`${posix.dirname(file)}/`)) ?? posix.dirname(file), name)));
   const databases = repo.files.filter((file) => /^(server|deploy)\//.test(file) && !TEST_FILE.test(file)).flatMap((file) => repo.text(file).match(/[\w-]+\.sqlite3?\b/g) ?? []);
-  const local = [...new Set([...examples, ...examples.filter((file) => posix.basename(file) === '.env').map((file) => `${file}.local`), ...databases.flatMap((name) => ['', '-wal', '-shm'].map((end) => name + end))])];
+  const local = [...new Set([...examples, ...told, ...examples.filter((file) => posix.basename(file) === '.env').map((file) => `${file}.local`), ...databases.flatMap((name) => ['', '-wal', '-shm'].map((end) => name + end))])];
   const findings = some(local, 'local files').filter((file) => !leavesOut(listed('.gitignore'), file, { anywhere: true }))
     .map((file) => ({ file: '.gitignore', line: 1, message: `does not name ${file}, which belongs to one machine; the next \`git add\` would publish it` }));
   for (const file of repo.files.filter((name) => posix.basename(name) === 'Dockerfile')) {
     const copied = repo.text(file).split('\n').flatMap((line) => (/^COPY\s/i.test(line) ? line.trim().split(/\s+/).slice(1, -1).filter((word) => !word.startsWith('--')) : [])).map(clean).filter((from) => isDir(repo, from) || from === 'web/dist');
     for (const name of new Set(local.map((entry) => posix.basename(entry)))) {
-      const open = copied.filter((from) => !leavesOut(listed('.dockerignore'), posix.join(from, name)));
+      // Also where a later line takes one folder back in.
+      const back = [...listed('.dockerignore').matchAll(/^\s*!(\S+)/gm)].map(([, file]) => clean(file)).filter((file) => posix.basename(file) === name);
+      const open = copied.filter((from) => [name, `folder/${name}`].map((inner) => posix.join(from, inner)).concat(back.filter((entry) => inside(entry, from))).some((entry) => !leavesOut(listed('.dockerignore'), entry)));
       if (open.length) findings.push({ file: '.dockerignore', line: 1, message: `lets ${name} into the image when it lies in ${open.join(', ')} (${file} copies the whole folder)` });
     }
   }
