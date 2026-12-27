@@ -1,0 +1,11 @@
+{
+  // Where the rules live every type counts: null is a case of its own and nothing is `any` by accident.
+  // The folders decide, so a new file is checked from its first line.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    // A caught value stays `any`: the code reads `message`, `name` and `code` of it.
+    "useUnknownInCatchVariables": false
+  },
+  "include": ["types", "src/lib", "src/hooks", "../server/src", "../shared"]
+}

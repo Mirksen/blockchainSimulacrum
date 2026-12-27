@@ -3,8 +3,15 @@ import { copyText } from './clipboard';
 import { minerProfileHash } from './poolApi';
 import { formatDifficulty, leadingZeros } from './poolProof';
 
+/**
+ * How sharing ended. Every end has its own text.
+ * @typedef {'shared' | 'cancelled' | 'copied' | 'failed'} ShareResult
+ * @typedef {{ name: string, bestHash: string }} Find
+ * @typedef {{ navigator?: Navigator, location?: Location }} Page
+ */
+
 // Keep the same thresholds and precision for finds on the board, profile and ticker.
-export function formatFindDifficulty(value) {
+export function formatFindDifficulty(/** @type {number} */ value) {
   if (locale() !== 'de' || !Number.isFinite(value)) return formatDifficulty(value);
   for (const [size, unit] of /** @type {[number, string][]} */ ([[1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.']])) {
     if (value >= size) return `${(value / size).toFixed(value / size >= 100 ? 0 : 1).replace('.', ',')} ${unit}`;
@@ -13,7 +20,8 @@ export function formatFindDifficulty(value) {
 }
 
 // The profile keeps the outcome, not the language that was active when sharing finished.
-export function shareMessage(result) {
+/** @returns {string} */
+export function shareMessage(/** @type {ShareResult} */ result) {
   switch (result) {
     case 'shared': return t('Find shared.');
     case 'cancelled': return t('Sharing cancelled.');
@@ -22,10 +30,11 @@ export function shareMessage(result) {
   }
 }
 
-export async function shareFind(find, options) {
+export async function shareFind(/** @type {Find} */ find, /** @type {Page} */ options = {}) {
   return shareMessage(await shareFindResult(find, options));
 }
 
+/** @type {(find: Find, page?: Page) => Promise<ShareResult>} */
 export async function shareFindResult({ name, bestHash }, { navigator = globalThis.navigator, location = globalThis.location } = {}) {
   const url = `${location.origin}${location.pathname}${minerProfileHash(name)}`;
   const zeros = leadingZeros(bestHash);

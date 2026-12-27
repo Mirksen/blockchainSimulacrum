@@ -12,7 +12,7 @@ export const BASICS_HINTS = {
     title: t('Reset scene'),
     text: t('Restore this scene’s starting values and stop any running search or draw. Completed scenes stay complete.')
   }; },
-  'basics.scene': (number, title, status) => ({
+  'basics.scene': (/** @type {number} */ number, /** @type {string} */ title, /** @type {string} */ status) => ({
     title: t('Scene {number}: {title}', { number, title }),
     text: t('Open this scene ({status}). Every scene can be opened at any time, in any order.', { status })
   }),
@@ -123,7 +123,7 @@ export const BASICS_HINTS = {
     title: t('Lucky number'),
     text: t('The changing number from scene 4 (nonce). It goes into the seal. With Guessing off, any number works. Otherwise, Re-seal tries 0, 1, 2… until the seal has the required leading zeros.')
   }; },
-  'basics.seal.text': number => ({
+  'basics.seal.text': (/** @type {number} */ number) => ({
     title: t('Page {number} text', { number }),
     text: t('What page {number} records. Editing leaves the stored seal unchanged. Choose Re-seal to calculate a new seal.', { number })
   }),

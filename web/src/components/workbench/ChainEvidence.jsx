@@ -6,8 +6,16 @@ import { CheckIcon } from './blockParts';
 import { CloseButton } from '../CloseButton';
 import './ChainEvidence.css';
 
+/**
+ * @import { BlockModel, CheckKind, Checks } from './blockView'
+ * One answer. Checks without `rows` compare no hashes.
+ * @typedef {{ label: string, pass: boolean, title: string, text: string, rows?: string[][] }} Fact  A row is a label and a hash.
+ */
+
+// Every check answers for itself: a block can fail several, and mining it again repairs only some.
 // The first two rows are the comparison. A third, when present, explains
 // why the predecessor failed even though both stored values still agree.
+/** @type {(block: BlockModel, previous: BlockModel) => Record<CheckKind, Fact>} */
 function evidenceFor(block, previous) {
   const n = block.index;
   const p = previous.index;
@@ -114,6 +122,7 @@ function Amounts({ block }) {
   </div>;
 }
 
+/** @param {{ views: BlockModel[], checks: Checks, focus: boolean | undefined }} props */
 export default function ChainEvidence({ views, checks, focus }) {
   const { index, kind, close, choose, inspection } = checks;
   const panel = useRef(null);
@@ -134,7 +143,7 @@ export default function ChainEvidence({ views, checks, focus }) {
       <h3>#{index} <span>· {t('Checks')}</span></h3>
       <div className="checks" role="group" aria-label={t('Select check')}>
         {Object.entries(facts).map(([id, fact]) => <button key={id} type="button" aria-pressed={kind === id}
-          aria-label={`${fact.label}: ${fact.pass ? t('Valid') : t('Invalid')}`} onClick={() => choose(id)}>
+          aria-label={`${fact.label}: ${fact.pass ? t('Valid') : t('Invalid')}`} onClick={() => choose(/** @type {CheckKind} the keys of evidenceFor() */ (id))}>
           <span className={fact.pass ? 'pass' : 'fail'} aria-hidden="true">{fact.pass ? <CheckIcon size={14} /> : '×'}</span>{fact.label}
         </button>)}
       </div>

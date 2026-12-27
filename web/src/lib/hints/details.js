@@ -50,7 +50,7 @@ export const DETAILS_HINTS = {
     title: t('Close'),
     text: t('Close this window. Nothing changes.')
   }; },
-  'details.previous-hash': isGenesis => (isGenesis
+  'details.previous-hash': (/** @type {boolean} */ isGenesis) => (isGenesis
     ? {
         title: t('Previous hash'),
         text: t('The genesis block has no block before it. It stores the hash of a real Bitcoin block instead, which proves this chain was started after that block existed.')
@@ -104,7 +104,7 @@ export const DETAILS_HINTS = {
     title: t('Transactions'),
     text: t('Confirmed transactions involving this wallet, including mining rewards.')
   }; },
-  'details.miner-enabled': enabled => (enabled
+  'details.miner-enabled': (/** @type {boolean} */ enabled) => (enabled
     ? {
         title: t('Miner enabled'),
         text: t('This miner takes part in the race for the next block. Click to switch it off; it keeps its coins. Locked while a block is being mined.')
@@ -141,7 +141,7 @@ export const DETAILS_HINTS = {
     title: t('Transaction history'),
     text: t('Every confirmed transaction in which this wallet paid or received coins, newest first.')
   }; },
-  'details.history-row': kind => ({
+  'details.history-row': (/** @type {'reward' | 'incoming' | 'outgoing'} */ kind) => ({
     reward: {
       title: t('Mining reward'),
       text: t('New coins this miner created for finding a block, plus the fees in it. Click for its details.')
@@ -164,7 +164,7 @@ export const DETAILS_HINTS = {
     title: t('Outputs'),
     text: t('The new coins this transaction creates, each locked to a recipient. Unspent outputs are what wallets own; a later payment spends them as its inputs.')
   }; },
-  'details.output-kind': kind => (Object.hasOwn(OUTPUT_KIND_TEXT, kind) ? OUTPUT_KIND_TEXT[kind] : OUTPUT_KIND_TEXT.payment)(),
+  'details.output-kind': (/** @type {keyof typeof OUTPUT_KIND_TEXT} */ kind) => (Object.hasOwn(OUTPUT_KIND_TEXT, kind) ? OUTPUT_KIND_TEXT[kind] : OUTPUT_KIND_TEXT.payment)(),
   get 'details.confirmations'() { return {
     title: t('Confirmations'),
     text: t('Count the block containing this payment and each block after it, stopping before the first invalid block. A valid signature alone does not confirm a payment.')
@@ -185,7 +185,7 @@ export const DETAILS_HINTS = {
     title: t('Scripts'),
     text: t('Show the small programs that lock and unlock coins: each output’s script says who may spend it, each input’s script provides the signature and public key that unlock the coin it spends.')
   }; },
-  'details.script': kind => (Object.hasOwn(SCRIPT_TEXT, kind) ? SCRIPT_TEXT[kind]() : undefined),
+  'details.script': (/** @type {keyof typeof SCRIPT_TEXT} */ kind) => (Object.hasOwn(SCRIPT_TEXT, kind) ? SCRIPT_TEXT[kind]() : undefined),
   get 'details.raw'() { return {
     title: t('Raw bytes'),
     text: t('Show the transaction exactly as it is stored and hashed: version, inputs, outputs and lock time as hexadecimal bytes. Its double SHA-256 is the TXID.')

@@ -41,6 +41,7 @@ function cardPosition(region, width, height, viewW, viewH) {
   };
 }
 
+/** @param {{ tone?: import('../../lib/missions').Tone, onEnd: (reason: 'done' | 'skip' | 'empty') => void }} props */
 export function WorkbenchTour({ tone = 'technical', onEnd }) {
   const stops = stopsFor(tone);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');

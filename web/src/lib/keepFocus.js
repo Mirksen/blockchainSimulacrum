@@ -9,10 +9,13 @@ const CONTROL = 'a[href], button:not(:disabled), input:not(:disabled), select:no
 const DANGER = '.btn-danger, .is-danger';
 const FRAMES = 3;
 
+/** @type {(element: Element) => boolean} */
 const visible = element => element.isConnected && element.getClientRects().length > 0 && element.checkVisibility?.({ visibilityProperty: true }) !== false;
+/** @type {(element: Element) => boolean} */
 const usable = element => visible(element) && !element.matches(':disabled') && !element.closest('[inert]');
 
-/** The control or content this put the focus on, until the visitor does something with it. */
+/** The control or content this put the focus on, until the visitor does something with it.
+ * @type {Element | null} */
 let standIn = null;
 /** Nobody chose what has the focus now, so a finished action may move it to its next step. */
 export const focusIsFree = () => document.activeElement === document.body || document.activeElement === standIn;
@@ -20,27 +23,31 @@ export const focusIsFree = () => document.activeElement === document.body || doc
 /** Watches the page until the returned function is called. */
 export function keepFocus({ content = () => document.querySelector('main') } = {}) {
   if (typeof MutationObserver !== 'function') return () => {};
-  /** The focused element and, for each element around it, how many controls came before it there. */
+  /**
+   * The focused element and, for each element around it, how many controls came before it there.
+   * @type {{ element: Element, around: { box: Element, before: number }[] } | null}
+   */
   let last = null;
   let frame = 0;
 
-  const remember = target => {
+  const remember = (/** @type {Element | null} */ target) => {
     if (!target || target === document.body) return;
     const around = [];
     for (let box = target.parentElement; box && box !== document.body; box = box.parentElement) {
-      around.push({ box, before: [...box.querySelectorAll(CONTROL)].indexOf(target) });
+      around.push({ box, before: [.../** @type {NodeListOf<Element>} */ (box.querySelectorAll(CONTROL))].indexOf(target) });
     }
     last = { element: target, around };
   };
   // A button that is switched off keeps the focus until the next frame, so look at the element first.
   const gone = () => last && !usable(last.element);
   const lost = () => last && (document.activeElement === document.body || document.activeElement === null);
-  const stand = element => { element?.focus({ preventScroll: true }); standIn = element; };
+  const stand = (/** @type {HTMLElement | null} */ element) => { element?.focus({ preventScroll: true }); standIn = element; };
 
   function restore() {
+    if (!last) return;
     const { element, around } = last;
     // Switched off only for a moment: it is the same control again.
-    if (usable(element)) return element.focus({ preventScroll: true });
+    if (usable(element)) { element.focus({ preventScroll: true }); return; }
     last = null;
     // A dialog in front keeps the focus to itself.
     const front = document.querySelector('dialog[open]');
@@ -65,7 +72,7 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   }
 
   const chosen = () => { standIn = null; };
-  const follow = event => { chosen(); remember(event.target); };
+  const follow = (/** @type {FocusEvent} */ event) => { chosen(); remember(/** @type {Element | null} the focus is on an element */ (event.target)); };
   document.addEventListener('focusin', follow);
   for (const type of ['keydown', 'pointerdown']) document.addEventListener(type, chosen, true);
   // A dialog that opens with the page took the focus before this started.

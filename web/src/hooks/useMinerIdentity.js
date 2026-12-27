@@ -17,7 +17,7 @@ function readName() {
     return isValidPoolName(stored) ? stored : '';
   } catch { return ''; }
 }
-function storeName(name) {
+function storeName(/** @type {string} */ name) {
   try { globalThis.localStorage?.setItem(NAME_KEY, name); } catch { /* Storage may be blocked; the name still works. */ }
 }
 
@@ -26,16 +26,23 @@ function storeName(name) {
 // (`entry`: state sending, accepted or failed). Every visitor starts with a generated name, so
 // every first block reaches the board; the simulator mines without any of it. `name` is the
 // field's text; an empty field keeps signing as `fallback`.
-export function useMinerIdentity({ onAccepted = undefined } = {}) {
+/**
+ * @import { Challenge } from '../lib/poolApi'
+ * @import { Signer } from '../lib/workbenchSession'
+ * @typedef {'idle' | 'connecting' | 'ready' | 'refused' | 'offline'} PoolState
+ * @typedef {{ height: number, zeros: number, state: 'sending' | 'accepted' | 'failed', message?: string }} Entry
+ * @typedef {ReturnType<typeof useMinerIdentity>} MinerIdentity
+ */
+export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { onAccepted = undefined } = {}) {
   const [typed, setName] = useState(() => readName() || generateMinerName());
   const [fallback, setFallback] = useState(() => (isGeneratedName(typed) ? typed : generateMinerName()));
   const name = typed === '' ? fallback : typed;
   const firstName = useRef(name);
   // Both answers remember the name they belong to; a new name starts from nothing.
-  const [answered, setAnswered] = useState({ name: null, pool: 'connecting' });
-  const [sent, setSent] = useState({ name: null, entry: null });
-  const offer = useRef(null);
-  const attempt = useRef({ at: -Infinity, controller: null });
+  const [answered, setAnswered] = useState(/** @type {{ name: string | null, pool: PoolState }} */ ({ name: null, pool: 'connecting' }));
+  const [sent, setSent] = useState(/** @type {{ name: string | null, entry: Entry | null }} */ ({ name: null, entry: null }));
+  const offer = useRef(/** @type {{ answer: Challenge, at: number } | null} */ (null));
+  const attempt = useRef(/** @type {{ at: number, controller: AbortController | null }} */ ({ at: -Infinity, controller: null }));
   // An answer that arrives after unmount changes nothing: the request is aborted and late
   // results are dropped, so no state is set on a component (or test page) that is gone.
   const alive = useRef(true);
@@ -47,7 +54,7 @@ export function useMinerIdentity({ onAccepted = undefined } = {}) {
   const pool = !valid ? 'idle' : answered.name === name ? answered.pool : 'connecting';
   const entry = sent.name === name ? sent.entry : null;
 
-  const ask = useCallback(async minerName => {
+  const ask = useCallback(async (/** @type {string} */ minerName) => {
     attempt.current.controller?.abort();
     const controller = new AbortController();
     attempt.current = { at: Date.now(), controller };
@@ -84,7 +91,7 @@ export function useMinerIdentity({ onAccepted = undefined } = {}) {
 
   // The signer the simulator calls: it never waits for the network, so a slow or absent
   // pool only leaves blocks unsigned. Asking again happens beside the next block.
-  const signer = useMemo(() => ({
+  const signer = useMemo(/** @type {() => Signer} */ (() => ({
     current() {
       if (!valid) return null;
       const age = offer.current ? Date.now() - offer.current.at : Infinity;
@@ -93,7 +100,7 @@ export function useMinerIdentity({ onAccepted = undefined } = {}) {
     },
     async submit(block, signature, height) {
       const shown = { height, zeros: leadingZeros(block.hash) };
-      const show = state => { if (alive.current) setSent({ name: signature.name, entry: { ...shown, ...state } }); };
+      const show = (/** @type {Pick<Entry, 'state' | 'message'>} */ state) => { if (alive.current) setSent({ name: signature.name, entry: { ...shown, ...state } }); };
       show({ state: 'sending' });
       try {
         await submitProof(signature, proofOfBlock(block));
@@ -105,7 +112,7 @@ export function useMinerIdentity({ onAccepted = undefined } = {}) {
       show({ state: 'accepted' });
       if (alive.current) onAccepted?.();
     },
-  }), [ask, name, onAccepted, valid]);
+  })), [ask, name, onAccepted, valid]);
 
   return { name: typed, signingName: name, fallback, generated: isGeneratedName(name), setName, valid, pool, entry, signer };
 }

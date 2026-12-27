@@ -6,12 +6,12 @@ const lost = new WeakSet();
 
 /** Remembers which errors mean "a code part did not load" (Vite reports each before it throws). */
 export function watchLostParts(target = globalThis.window) {
-  const note = event => { if (event.payload && typeof event.payload === 'object') lost.add(event.payload); };
+  const note = (/** @type {Event & { payload?: object }} Vite's own event */ event) => { if (event.payload && typeof event.payload === 'object') lost.add(event.payload); };
   target.addEventListener('vite:preloadError', note);
   return () => target.removeEventListener('vite:preloadError', note);
 }
 
-export const isLostPart = error => Boolean(error) && typeof error === 'object' && lost.has(error);
+export const isLostPart = (/** @type {unknown} */ error) => typeof error === 'object' && error !== null && lost.has(error);
 
 const runningEntry = () => new URL(/** @type {HTMLScriptElement} */ (document.querySelector('script[type="module"][src]')).src).pathname;
 

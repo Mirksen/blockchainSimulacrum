@@ -10,6 +10,7 @@ import { t } from '../i18n.js';
 import { CloseButton } from './CloseButton';
 import { formatAmount, localDecimal } from './workbench/blockView';
 import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { sumOf } from '../lib/money';
 import { percentText } from '../lib/percentText';
 import { shortHash } from '../lib/shortHash';
 
@@ -53,6 +54,14 @@ function enterWallet(panel, name) {
     return () => hide.cancel();
 }
 
+/**
+ * @import { Coins } from '../lib/money'
+ * @import { ChainView } from '../lib/workbenchSession'
+ * @param {{ participant: ChainView['participants'][number], balance: ChainView['balances'][number] | undefined,
+ *   blocks: ChainView['blocks'], validHeight: number, onExplain: (() => void) | null, describeTx: ChainView['describeTx'],
+ *   onClose: () => void, toggleMiner: (name: string) => unknown, share: number | null, onOpenMiner: (name: string) => void,
+ *   isMining: boolean, coinName: string }} props
+ */
 export function ParticipantDetailsModal({
     participant,
     balance,
@@ -87,6 +96,7 @@ export function ParticipantDetailsModal({
 
     // Get all transactions involving this participant
     const getTransactionHistory = () => {
+        /** @type {{ blockIndex: number, txIndex: number, view: ReturnType<typeof describeTx>, isIncoming: boolean, isMiningReward: boolean, amount: Coins, timestamp: number }[]} */
         const history = [];
         blocks.forEach((block, blockIndex) => {
             block.transactions?.forEach((tx, txIndex) => {
@@ -101,7 +111,7 @@ export function ParticipantDetailsModal({
                     view,
                     isIncoming,
                     isMiningReward: view.coinbase,
-                    amount: isIncoming ? received.reduce((sum, output) => sum + output.value, 0) : view.amount,
+                    amount: isIncoming ? sumOf(received.map(output => output.value)) : view.amount,
                     timestamp: block.time * 1000
                 });
             });
@@ -113,9 +123,9 @@ export function ParticipantDetailsModal({
     const coins = balance?.coins ?? [];
 
     // Calculate stats
-    const totalReceived = txHistory.filter(t => t.isIncoming).reduce((sum, t) => sum + t.amount, 0);
-    const totalSent = txHistory.filter(t => !t.isIncoming).reduce((sum, t) => sum + t.amount, 0);
-    const miningRewards = txHistory.filter(t => t.isMiningReward).reduce((sum, t) => sum + t.amount, 0);
+    const totalReceived = sumOf(txHistory.filter(t => t.isIncoming).map(t => t.amount));
+    const totalSent = sumOf(txHistory.filter(t => !t.isIncoming).map(t => t.amount));
+    const miningRewards = sumOf(txHistory.filter(t => t.isMiningReward).map(t => t.amount));
 
     return (
         <Modal onClose={onClose} label={t('Participant details')}>

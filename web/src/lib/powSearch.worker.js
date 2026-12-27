@@ -5,6 +5,7 @@ import { search } from './powSearch.js';
 const PACE_MS = 50;
 
 // The first message starts the search; later `control` messages change its live settings.
+/** @type {import('./powSearch.js').ControlData | null} */
 let control = null;
 self.onmessage = async ({ data }) => {
   if (data.type === 'control') {

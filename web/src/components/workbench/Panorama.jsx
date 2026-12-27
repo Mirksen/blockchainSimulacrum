@@ -28,11 +28,7 @@ function Inspector({ block, onClose, children }) {
 
 // Retain the mined transactions as a short receipt. The ledger, including
 // any transfers queued during mining, always advances immediately.
-/**
- * @param {Omit<Parameters<typeof MempoolCard>[0], 'settled'> & {
- *   moment: { index: number, payments: { txid: string, inputs: object[], memo: string }[] } | null,
- *   onOpen: (detail: { kind: string, view: object, blockIndex: number }) => void }} props
- */
+/** @type {import('./Workbench').FreePlay['Pool']} */
 function Pool({ moment, onOpen, replay, ...props }) {
   const [finished, setFinished] = useState(null);
   useEffect(() => {
@@ -46,7 +42,7 @@ function Pool({ moment, onOpen, replay, ...props }) {
   })) : props.transactions;
   return <MempoolCard {...props} transactions={rows} replay={replay}
     settled={receipt ? moment.index : null} space={receipt ? null : props.space} mining={!receipt && props.mining}
-    onOpenTransaction={receipt ? view => onOpen({ kind: 'transaction', view, blockIndex: moment.index }) : props.onOpenTransaction} />;
+    onOpenTransaction={receipt ? (/** @type {import('../../lib/tx/describe').TxView} */ view) => onOpen({ kind: 'transaction', view, blockIndex: moment.index }) : props.onOpenTransaction} />;
 }
 
 function Success({ proof, identity, boardRows }) {

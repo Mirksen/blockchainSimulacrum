@@ -59,7 +59,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
               onFocus={e => { if (focusVisible(e.currentTarget)) hold('focus', wallet.name); }}
               onBlur={() => hold('focus', null)}
               data-flow={wallet.shift ? (wallet.shift > 0 ? 'in' : 'out') : undefined}
-              onClick={() => onOpenWallet?.(wallet.name)} {...hint('wallets.row', wallet.name, wallet.isMiner)}
+              onClick={() => onOpenWallet?.(wallet.name)} {...hint('wallets.row', wallet.name)}
               aria-label={t('Open {name}, balance {balance} {coinName}', { name: wallet.name, balance: balanceText(wallet.balance), coinName })}>
               <Avatar name={wallet.name} colorKey={wallet.colorKey} />
               <span className="wallets-card-nm">{wallet.name}</span>

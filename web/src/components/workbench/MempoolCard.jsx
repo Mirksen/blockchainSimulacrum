@@ -19,17 +19,32 @@ const FollowedPayment = lazy(() => import('./FollowedPayment'));
 // Mempool card (web/DESIGN.md, "Card grid" and "Interaction patterns"). "New
 // transaction" sits in the header
 // as the tinted second invitation and opens the form in place at the top of the card.
-// transactions: [{ id?, tx?, from, to, amount, reference?, inputs?, change?, fee?, size?, rate?, waits? }] with names
-//                already resolved, in the order the next block's miner takes them; `waits` says why one
-//                has no room in it: 'full', 'parent' (its parent waits) or 'invalid' (an edit orphaned it)
-// space:         optional { bytes, capacity, included, total }: the next block's room for payments
-// participants:  [{ publicKey, name }] or fixed names, the choices for From and To
-// reward:        optional coinbase amount (reward plus fees) shown on the coinbase line
-// mining:        a new block is being mined; its candidate takes what fits
-// remining:      the index of the historical block being re-mined, or null
-// onCreateTransaction(from, to, amount, reference, feeRate) returns { ok, tx?, error? }
-// onPreviewTransaction(from, amount, feeRate, reference) returns the planned coins, change, size and fee, or null
-// onOpenTransaction(tx, origin) opens the details of a pending transaction
+/**
+ * @import { Transaction } from '../../lib/blockchain'
+ * @import { WaitReason } from '../../lib/blockTemplate'
+ * @import { Coins } from '../../lib/money'
+ * @import { FollowedPayment as Payment } from '../../lib/paymentJourney'
+ * @import { PublicKey } from '../../lib/secp256k1'
+ * @import { TxView } from '../../lib/tx/describe'
+ * @import { Session, Snapshot } from '../../lib/workbenchSession'
+ * A row, with names already resolved. `tx` is what opens its details. `waits` says why it has no room in the next
+ * block: 'full', 'parent' (its parent waits) or 'invalid' (an edit orphaned it).
+ * @typedef {{ id?: string, tx?: Transaction | TxView, from: string, to: string, amount: Coins, reference?: string, inputs?: number,
+ *   change?: Coins, fee?: Coins, size?: number, rate?: number | null, waits?: WaitReason | null }} Row
+ * A choice for From and To. A wallet is known by its public key: its name can change and then belong to another one.
+ * @typedef {{ publicKey: PublicKey, name: string }} Wallet
+ * `transactions` are in the order the next block's miner takes them and `space` is that block's room for payments.
+ * `reward` (with the fees) is shown on the coinbase line. `mining`: a new block is being mined and its candidate takes
+ * what fits; `remining` is the historical block being mined again. `settled` is the block of a receipt.
+ * @typedef {{ transactions: Row[], participants: readonly Wallet[], nextIndex: number, coinName: string, reward: number,
+ *   space: { bytes: number, capacity: number, included: number, total: number } | null, showSpace: boolean,
+ *   mining: boolean, remining: number | null, paused: boolean, onExplain: (() => void) | null, people: object[], traced: string | null,
+ *   followed: { payment: Payment, openRef: import('react').Ref<HTMLButtonElement>, onOpen: () => void, onStop: () => unknown } | null,
+ *   onCreateTransaction: Session['actions']['createTransaction'], onPreviewTransaction: Snapshot['previewTransaction'],
+ *   onOpenTransaction: (tx: Transaction | TxView, origin: { node: Element, box: object | null }) => void,
+ *   autoTransact: boolean, onAutoTransact: Session['actions']['setAutoTransact'], newTxGlow: boolean, firstPaymentReady: boolean,
+ *   coach: import('./CoachMark').Coach | null, settled?: number | null, replay?: (() => void) | null }} MempoolProps
+ */
 
 const coinCount = count => count === 1 ? t('1 coin') : t('{count} coins', { count });
 const formatBytes = bytes => `${bytes.toLocaleString(locale())} B`;
@@ -121,10 +136,12 @@ function transactionError(error) {
   return error;
 }
 
+/** @param {{ wallets: { id: PublicKey, name: string }[], coinName: string, onCreate: MempoolProps['onCreateTransaction'],
+ *   onPreview: MempoolProps['onPreviewTransaction'], onClose, beforeReward: boolean, leaving }} props */
 function NewTransactionForm({ wallets, coinName, onCreate, onPreview, onClose, beforeReward, leaving }) {
   // Names can be reused while the form is open. Resolve both choices from the current snapshot.
-  const [sender, setSender] = useState('');
-  const [recipient, setRecipient] = useState('');
+  const [sender, setSender] = useState(/** @type {PublicKey | ''} */ (''));
+  const [recipient, setRecipient] = useState(/** @type {PublicKey | ''} */ (''));
   const from = wallets.find(w => w.id === sender)?.name ?? '';
   const to = wallets.find(w => w.id === recipient)?.name ?? '';
   const [amount, setAmount] = useState('');
@@ -159,7 +176,7 @@ function NewTransactionForm({ wallets, coinName, onCreate, onPreview, onClose, b
     const field = problem(true)?.field;
     if (field) return event.currentTarget.elements.namedItem(field).focus();
     const result = onCreate?.(from, to, value, memo, feeRate);
-    if (result?.ok) return onClose(result.tx, plan);
+    if (result?.ok === true) return onClose(result.tx, plan);
     const error = result?.error || 'failed';
     const target = error.startsWith('Insufficient funds.') || error === 'Transaction rejected: too-large' ? 'amount' : null;
     setRejection({ field: target, error });
@@ -175,7 +192,7 @@ function NewTransactionForm({ wallets, coinName, onCreate, onPreview, onClose, b
       ? t('Not enough coins for amount plus fee: this wallet has {balance}.', { balance: amountText(issue.balance / 1e8) })
       : transactionError(issue.error)}</p>
   );
-  const choose = (name, label, value, setter) => (
+  const choose = (/** @type {'from' | 'to'} */ name, label, value, setter) => (
     <div className="card-kit-field">
       <label className="card-kit-field"><span {...term(`mempool.${name}`)}>{label}</span>
         <select {...input(name)} className="card-kit-select" value={value}
@@ -242,6 +259,7 @@ function BlockSpace({ space, nextIndex }) {
   );
 }
 
+/** @param {MempoolProps} props */
 export function MempoolCard({ settled, replay, paused, onExplain, followed,
   people, traced,
   transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = DEFAULT_COIN_NAME, reward,
@@ -270,7 +288,8 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
     if (!leaving) return;
     return paymentMotion(trigger.current.closest('.mempool-card'), arrivalRow.current, () => setForm({ open: false, key }));
   }, [leaving, key]);
-  const wallets = participants.map(p => typeof p === 'string' ? { id: p, name: p } : { id: p.publicKey ?? p.name, name: p.name });
+  const wallets = participants.map(p => typeof p === 'string' ? { id: p, name: p }
+    : { id: p.publicKey ?? /** @type {PublicKey} a fixed wallet without a key keeps its name */ (p.name), name: p.name });
   const pending = transactions.length;
   const suggestFollowing = pending > 0 && onOpenTransaction && !settled && !paused && !open &&
     !firstPaymentReady && coach?.target !== 'workbench.new-transaction';

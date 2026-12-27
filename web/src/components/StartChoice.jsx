@@ -13,7 +13,7 @@ const HELLO = '185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969'
 // The Starting point question (lib/startChoice.js). Rendered as the main content of the
 // `start` view, not as a dialog: it takes no focus and traps nothing, so the top bar
 // and the missions stay usable. The menu item Starting point opens it again.
-/** @type {[view: string, lesson: string, title: () => string][]} */
+/** @type {[view: 'basics' | 'chain-lab', lesson: string, title: () => string][]} */
 const QUESTIONS = [
   ['basics', 'copy-problem', () => t('Can I spend the same coin twice?')],
   ['chain-lab', 'repair', () => t('Can I change an old block without anyone noticing?')],

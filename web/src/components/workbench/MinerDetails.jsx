@@ -8,7 +8,7 @@ import { hint } from '../../lib/hints';
 import { term } from '../../lib/hints/details';
 import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
-import { duration, fixed, minerColor, rateOf, shareOf } from './minerDetailsModel';
+import { duration, fixed, minerColor, rateOf, shareOf, timeFor } from './minerDetailsModel';
 import { media } from '../../hooks/media';
 import { Modal } from '../Modal';
 import { changeMiner, drawerMotion } from './drawerMotion';
@@ -26,9 +26,17 @@ const zeroCount = n => String(n) === '1' ? t('1 zero') : t('{n} zeros', { n });
 // Miner details (web/DESIGN.md, "Miner details"): a miner's share of the hashpower, which
 // it can change at any time, and its newest attempts as they happen.
 //
-// miner:    { name, hashpower, color?, colorKey? }        miners: the enabled miners
-// progress: { nonce, hash, iterations, elapsedMs, stream: [{ nonce, hash, zeros }] (oldest first),
-//             best: { nonce, hash, zeros } | null, zeroCounts: [n0, n1, …], header: hex of 76 bytes }
+/**
+ * @import { Member } from '../../lib/blockchain'
+ * @import { ActionResult, Luck as LuckOf, MinerProgress } from '../../lib/workbenchSession'
+ * @import { Bits, Zeros } from '../../../../shared/bitcoin-block.mjs'
+ * @typedef {Pick<Member, 'name' | 'hashpower' | 'colorKey'> & { color?: string }} Racer
+ * `miners` are the enabled ones. `bits` is the exact target; `difficulty`, its zeros, is only for reading.
+ * @typedef {{ miner: Racer & { publicKey: Member['publicKey'] }, miners: Racer[], progress: MinerProgress | undefined, difficulty: Zeros, bits: Bits,
+ *   isMining: boolean, winner: string | null, luck: LuckOf | null, slowMotion: boolean, onSlowMotion?: (on: boolean) => unknown,
+ *   onShare?: (name: string, percent: number) => unknown, onRename?: (name: string, next: string) => ActionResult,
+ *   onOpenForkLab: () => void, onClose: () => void }} DrawerProps
+ */
 
 export function MinerAvatar({ miner, size = 'md' }) {
   return <Avatar name={miner.name} color={miner.color} colorKey={miner.colorKey} className={`miner-av is-${size}`} fallback="var(--text-3)" />;
@@ -243,7 +251,7 @@ function MinerNameField({ miner, onRename, edit, setEdit }) {
   );
 }
 
-export function MinerDrawer(props) {
+export function MinerDrawer(/** @type {DrawerProps} */ props) {
   const { miner, onClose } = props;
   // The dialog wrapper can change while the same miner stays selected.
   const [selected, setSelected] = useState(miner.publicKey);
@@ -306,6 +314,7 @@ export function MinerDrawer(props) {
   return asOverlay ? <Modal label={miner.name} onClose={onClose}>{drawer}</Modal> : drawer;
 }
 
+/** @param {DrawerProps & Record<'asOverlay' | 'frozen' | 'setFrozen' | 'edit' | 'setEdit', any>} props  The last five are the drawer's own state. */
 function MinerContents({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose, asOverlay, frozen, setFrozen, edit, setEdit }) {
   const closeRef = useRef(null);
   useLayoutEffect(() => {
@@ -351,7 +360,7 @@ function MinerContents({ miner, miners, progress, difficulty, bits, isMining, wi
           <dl className="miner-kpis">
             <div><dt>{t('Attempts per second')}</dt><dd>{rate ? count(rate) : '–'}</dd></div>
             <div><dt>{t('Chance to find the next block')}</dt><dd>{racing ? percentText(share) : '–'}</dd></div>
-            <div><dt>{t('Expected time to find a block')}</dt><dd>{rate ? duration(attempts / rate) : '–'}</dd></div>
+            <div><dt>{t('Expected time to find a block')}</dt><dd>{rate ? duration(timeFor(attempts, rate)) : '–'}</dd></div>
             <div><dt>{t('Attempts this round')}</dt><dd>{count(progress?.iterations)}</dd></div>
           </dl>
         </section>
@@ -366,7 +375,7 @@ function MinerContents({ miner, miners, progress, difficulty, bits, isMining, wi
           <p className="miner-note">{t('A block needs a hash not above the target. It starts with at least')} <b className="miner-hash-hit">{'0'.repeat(difficulty)}</b>{t('. The first character that should be 0 but is not is marked.')}</p>
           <AttemptStream miner={miner} stream={frozen ?? stream} difficulty={difficulty} rows={RECENT_ROWS} winnerNonce={winnerNonce} />
           <p className="miner-note">{slowMotion
-            ? t('Slow motion: every attempt, one at a time. At {p0} tries per second a block takes about {p1}. It speeds up again when you close this view or the block is found.', { p0: Math.round(1000 / SLOW_MS), p1: duration(attempts / (1000 / SLOW_MS)) })
+            ? t('Slow motion: every attempt, one at a time. At {p0} tries per second a block takes about {p1}. It speeds up again when you close this view or the block is found.', { p0: Math.round(1000 / SLOW_MS), p1: duration(timeFor(attempts, 1000 / SLOW_MS)) })
             : !rate ? t('The newest attempts appear here while it mines.')
               : Math.round(rate) === 1 ? t('About 1 attempt per second; the list shows up to {rows} recent attempts.', { rows: RECENT_ROWS })
                 : t('About {p0} attempts per second; the list shows up to {rows} recent attempts.', { p0: count(rate), rows: RECENT_ROWS })}</p>

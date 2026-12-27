@@ -1,0 +1,10 @@
+{
+  // The historical terminal program in the root of the repository: CommonJS, without annotations.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"]
+  },
+  "include": ["types/elliptic.d.ts", "../*.js"]
+}

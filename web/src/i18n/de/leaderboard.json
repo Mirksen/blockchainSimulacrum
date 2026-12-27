@@ -63,7 +63,6 @@
   "Reload leaderboard": "Bestenliste neu laden",
   "No blocks yet.": "Noch keine Blöcke.",
   "Genesis {hash}, points to Bitcoin block {height}.": "Genesis {hash}, verweist auf Bitcoin-Block {height}.",
-  " A bridge until the final genesis is mined on 31 October 2026; the board starts again then.": " Dieser Übergangsblock gilt, bis am 31. Oktober 2026 der endgültige Genesis-Block gefunden wird. Dann startet die Bestenliste neu.",
   "Keep mining for a better hash": "Weiter nach einem besseren Hash suchen",
   "Blocks you find in Panorama are sent here automatically. On this page your browser searches for smaller hashes until you stop. After each accepted block, it looks for one more leading zero.": "Blöcke, die du im Panorama findest, werden automatisch hierher gesendet. Auf dieser Seite sucht dein Browser nach kleineren Hashes, bis du ihn stoppst. Nach jedem angenommenen Block sucht er nach einer führenden Null mehr.",
   "Start mining to use {name} for your next blocks. This profile stays with {profile}.": "Mit „Mining starten“ verwendest du {name} für deine nächsten Blöcke. Dieses Profil gehört weiterhin zu {profile}.",

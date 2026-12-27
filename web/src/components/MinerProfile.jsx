@@ -88,7 +88,9 @@ function Rounds({ blocks }) {
 // One miner name's public profile: its ranks and every round it has a block in.
 export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
   const valid = isValidPoolName(name);
-  const [loaded, setLoaded] = useState({ name: null, state: 'loading', miner: null });
+  /** @typedef {'loading' | 'ready' | 'unknown' | 'unavailable' | 'retrying'} LoadState */
+  const [loaded, setLoaded] = useState(/** @type {{ name: string | null, state: LoadState, miner: import('../lib/poolApi').MinerProfile | null }} */ (
+    { name: null, state: 'loading', miner: null }));
   const [copied, setCopied] = useState('');
 
   const heading = useRef(null);
@@ -101,7 +103,7 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
     // After an error, wait for an explicit retry even if the board refreshes.
     if (!valid || unavailable) return undefined;
     const controller = new AbortController();
-    function finish(next, miner = null) {
+    function finish(/** @type {LoadState} */ next, miner = null) {
       if (controller.signal.aborted) return;
       if (next !== 'unavailable' && retry.current === document.activeElement) {
         heading.current.focus({ preventScroll: true });
@@ -120,7 +122,7 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
   if (!valid || (state === 'ready' && loaded.miner.blocks.length === 0)) state = 'unknown';
   const miner = state === 'ready' ? loaded.miner : null;
   const blocks = miner?.blocks ?? [];
-  const listedBest = blocks.reduce((smallest, block) => (smallest === null || block.bestHash < smallest ? block.bestHash : smallest), null);
+  const listedBest = blocks.reduce((smallest, block) => (smallest === null || block.bestHash < smallest ? block.bestHash : smallest), /** @type {string | null} */ (null));
   const best = miner?.summary?.allTime.bestHash ?? listedBest;
   const sent = miner?.summary?.allTime.proofs ?? blocks.reduce((total, block) => total + block.proofs, 0);
 

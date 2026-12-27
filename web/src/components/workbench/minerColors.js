@@ -1,16 +1,15 @@
-import { DEFAULT_WALLET_KEYS, WALLET_KEYS } from '../../lib/walletColors';
+import { DEFAULT_WALLET_KEYS, isOneOf, MINER_KEYS, WALLET_KEYS } from '../../lib/walletColors';
 
-export const COLOR_KEYS = Object.freeze([
-  'hal', 'dorian', 'laszlo', 'spare', 'sea', 'rose', ...DEFAULT_WALLET_KEYS, ...WALLET_KEYS
-]);
+/** @type {readonly import('../../lib/walletColors').ColorKey[]} */
+export const COLOR_KEYS = Object.freeze([...MINER_KEYS, ...DEFAULT_WALLET_KEYS, ...WALLET_KEYS]);
 
-export function colorKeyOf(key) {
+export function colorKeyOf(/** @type {string | null | undefined} */ key) {
   const lower = String(key ?? '').toLowerCase();
-  return COLOR_KEYS.includes(lower) ? lower : null;
+  return isOneOf(COLOR_KEYS, lower) ? lower : null;
 }
 
 // A CSS color for a color key, or null for a participant without one.
-export function colorOf(key) {
+export function colorOf(/** @type {string | null | undefined} */ key) {
   const known = colorKeyOf(key);
   return known ? `var(--${known})` : null;
 }

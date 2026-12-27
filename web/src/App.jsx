@@ -293,7 +293,7 @@ function App() {
   const visibleStep = visibleMission ? active.step : null;
   const { enabled: usageSharing } = useSyncExternalStore(telemetry.subscribe, telemetry.getSnapshot);
   useEffect(() => { if (usageSharing && visibleMission?.view !== 'basics') seen(visibleMission, visibleStep); }, [usageSharing, visibleMission, visibleStep, seen]);
-  const tourTracking = useRef({ active: false, reason: 'left_view' });
+  const tourTracking = useRef(/** @type {{ active: boolean, reason: 'done' | 'skip' | 'empty' | 'left_view' }} */ ({ active: false, reason: 'left_view' }));
   useEffect(() => {
     if (tourTracking.current.active === touring) return;
     tourTracking.current.active = touring;
@@ -327,7 +327,7 @@ function App() {
       }
     }
   }), [session, report, railCollapsed]);
-  const navigate = useCallback((next, lesson = null) => {
+  const navigate = useCallback(/** @type {import('./lib/learningLinks').Navigate} */ ((next, lesson) => {
     setPreviewRail(false);
     // The control that was pressed keeps the focus where it stays, as the tabs do.
     setFocusRequest({ top: true });
@@ -340,8 +340,9 @@ function App() {
     if (globalThis.location.hash !== hash) globalThis.history.pushState(null, '', hash);
     setView(next);
     setProfile(null);
-  }, [railCollapsed]);
-  const openView = next => navigate(next, next === 'chain-lab' ? chainExperiment : null);
+  }), [railCollapsed]);
+  const openView = (/** @type {Parameters<typeof navigate>[0]} */ next) =>
+    next === 'chain-lab' ? navigate(next, chainExperiment) : next === 'basics' ? navigate(next, null) : navigate(next);
   const openProfile = useCallback(name => {
     const hash = minerProfileHash(name);
     if (globalThis.location.hash !== hash) globalThis.history.pushState(null, '', hash);
@@ -364,9 +365,9 @@ function App() {
   const showMe = () => {
     if (!guide) return;
     if (railCollapsed) expandRail();
-    const lesson = guide.view === 'chain-lab' ? missions.experimentOf(guide.mission.id)
-      : guide.view === 'basics' && view === 'basics' ? guide.mission.id : null;
-    navigate(guide.view, lesson);
+    if (guide.view === 'chain-lab') navigate(guide.view, missions.experimentOf(guide.mission.id));
+    else if (guide.view === 'basics') navigate(guide.view, view === 'basics' ? guide.mission.id : null);
+    else navigate(guide.view);
     setFocusRequest({ target: guide.target });
   };
   const openTour = () => {
@@ -412,7 +413,7 @@ function App() {
     } else {
       expandRail();
       // The course opens its active scene, or its first one for a learner who is past it.
-      navigate('basics');
+      navigate('basics', null);
     }
     setFocusRequest({ start: true });
   };
@@ -430,13 +431,13 @@ function App() {
   const wallet = walletDetails && participants.find(p => p.name === walletDetails);
   const openMiner = name => setMinerKey(participants.find(p => p.name === name && p.isMiner)?.publicKey ?? null);
   // What the workbench opens: a proof, a transaction, a wallet or a miner's drawer.
-  const open = target => {
+  const open = (/** @type {import('./components/workbench/Workbench').Opened} */ target) => {
     if (target.kind === 'proof') {
       const block = blocks[target.blockIndex];
       if (!block?.transactions[target.transactionIndex]) return;
       setProofSource(captureBlockProof(block, target.blockIndex, describeTx, target.transactionIndex));
       setChainExperiment('merkle');
-      navigate('chain-lab');
+      navigate('chain-lab', null); // The experiment set above; naming it would drop the proof.
     } else if (target.kind === 'transaction') {
       if (target.txid || target.blockIndex === null) {
         const id = target.txid ?? target.tx.createHash();
@@ -555,7 +556,7 @@ function App() {
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} /></Suspense>}
       <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
-        {watching && <TransactionDetailsModal origin={openPayment.origin} height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
+        {watching && <TransactionDetailsModal expanded={false} origin={openPayment.origin} height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
           followed={followed} chainValid={followed.valid} onPredict={actions.predictPayment} onShowBlock={closePayment}
           onClose={() => closePayment()} onExplain={explainFailure} coinName={coinName} />}
         {blockTx && <TransactionDetailsModal expanded={atDesk} height={validHeight} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={blockTx.blockIndex <= validHeight} onExplain={explainFailure}

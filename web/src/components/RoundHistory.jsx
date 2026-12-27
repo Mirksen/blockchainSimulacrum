@@ -8,7 +8,7 @@ import { hint, term } from '../lib/hints/pool';
 // The list opens with its ten latest rounds.
 const FIRST_ROWS = 10;
 export function RoundHistory({ refreshKey = 0 }) {
-  const [loaded, setLoaded] = useState({ state: 'loading', rounds: [] });
+  const [loaded, setLoaded] = useState(/** @type {{ state: 'loading' | 'ready' | 'unavailable', rounds: import('../../../shared/pool-proof.mjs').FinishedRound[] }} */ ({ state: 'loading', rounds: [] }));
   const [all, setAll] = useState(false);
   const shown = all ? loaded.rounds : loaded.rounds.slice(0, FIRST_ROWS);
   useEffect(() => {

@@ -20,7 +20,7 @@
     "deploy:production": "node scripts/check-production-env.mjs && npm run build && wrangler deploy --env production",
     "test:browser": "VITE_POSTHOG_PROJECT_TOKEN=phc_syntheticproject npm run build && EXPECT_POSTHOG=1 node scripts/acceptance.mjs",
     "test:webkit": "npm run build && node scripts/webkit-layout.mjs",
-    "check:types": "tsc",
+    "check:types": "tsc && tsc -p tsconfig.strict.json && tsc -p tsconfig.terminal.json",
     "test:invariants": "npm run build && node scripts/invariants.acceptance.mjs"
   },
   "dependencies": {

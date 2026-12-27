@@ -93,6 +93,32 @@ function WorkbenchNotes({ events, blocks, ...props }) {
   return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} blocks={blocks} {...props} /></Suspense>;
 }
 
+/**
+ * @import { ReactNode, Ref } from 'react'
+ * @import { MempoolProps } from './MempoolCard'
+ * @import { PublicKey } from '../../lib/secp256k1'
+ * @import { Transaction } from '../../lib/blockchain'
+ * @import { Navigate } from '../../lib/learningLinks'
+ * @import { Leaderboard } from '../../../../shared/pool-proof.mjs'
+ * @import { TxView } from '../../lib/tx/describe'
+ * @import { Session } from '../../lib/workbenchSession'
+ * What a click opens: a mined transaction by its view, a waiting one by itself, a followed one by its ID.
+ * @typedef {{ kind: 'proof', blockIndex: number, transactionIndex: number } | { kind: 'wallet' | 'miner', name: string }
+ *   | { kind: 'transaction', blockIndex: number, view: TxView, txid?: undefined, tx?: undefined, origin?: undefined }
+ *   | { kind: 'transaction', blockIndex: null, tx: Transaction, txid?: undefined, view?: undefined, origin?: object }
+ *   | { kind: 'transaction', txid: string, blockIndex?: undefined, tx?: undefined, view?: undefined, origin?: undefined }} Opened
+ * A found block while its payments and coins move. `replay` shows an earlier one again.
+ * @typedef {{ index: number, hash: string, payments: TxView[], winnerKey: PublicKey | undefined, movements: Map<PublicKey, object>,
+ *   changes: { kind: string, index: number }[], replay?: boolean }} Moment
+ * What Panorama puts in place of the steps: its mempool with the receipt of a found block and its block window.
+ * @typedef {{ Pool: (props: Omit<MempoolProps, 'settled'> & { moment?: Moment | null, onOpen?: (opened: Opened) => void }) => ReactNode,
+ *   Inspector: (props: { block: object, onClose: () => void, children: ReactNode }) => ReactNode,
+ *   index: number | null, inspect: (index: number | null) => void }} FreePlay
+ * @param {{ title: ReactNode, panorama: FreePlay | null,
+ *   showFailure: Ref<() => void>, showPayment: Ref<(index?: number, txid?: string) => void>, openMinerName: string | undefined,
+ *   session: Session, coinName: string, identity: import('../../hooks/useMinerIdentity').MinerIdentity, boardRows: Leaderboard['allTime'] | null, coach: import('./CoachMark').Coach | null,
+ *   suggestion: { title: string, onOpen: () => void } | null, onOpen: (opened: Opened) => void, onNavigate: Navigate }} props
+ */
 export function Workbench({ title, panorama, showFailure, showPayment, openMinerName, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
@@ -115,8 +141,8 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   // Acknowledged or expired notes stay gone when the learner returns from a lab.
   const [dismissedNotes, setDismissedNotes] = useViewState(session, 'dismissed', () => new Set());
   // A live accepted block, distinct from restored history and historical repairs.
-  const [blockMoment, setBlockMoment] = useState(null);
-  const [lastFind, setLastFind] = useState(null);
+  const [blockMoment, setBlockMoment] = useState(/** @type {Moment | null} */ (null));
+  const [lastFind, setLastFind] = useState(/** @type {Moment | null} */ (null));
   const [traced, traceWallet] = useState(null);
   const inspectPayment = useFlights(session, blockMoment, !!panorama);
   useEffect(() => followBlocks(session, (events, movements) => {
@@ -480,7 +506,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
         <Pool paused={!!repair} onExplain={repair ? () => checks.open(repair.next) : null} {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} showSpace={!panorama || detailsOpen} nextIndex={nextIndex} mining={minesNew} remining={remining}
           participants={participants.map(({ publicKey, name }) => ({ publicKey, name }))}
           coinName={coinName} reward={nextReward} onCreateTransaction={actions.createTransaction}
-          onPreviewTransaction={previewTransaction} onOpenTransaction={(tx, origin) => onOpen?.({ kind: 'transaction', tx, origin, blockIndex: null })}
+          onPreviewTransaction={previewTransaction} onOpenTransaction={(/** @type {Transaction} */ tx, origin) => onOpen?.({ kind: 'transaction', tx, origin, blockIndex: null })}
           followed={followedPayment && { payment: followedPayment, openRef: paymentMarker,
             onOpen: openFollowed,
             onStop: () => actions.followPayment(null) }}

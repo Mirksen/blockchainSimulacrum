@@ -5,8 +5,9 @@ const RATE = 48000;
 const FRAMES = RATE * 1.6;
 const LEVEL = 0.10203491; // matched to the previous cue's K-weighted energy
 
-export function createPolarnacht(context) {
+export function createPolarnacht(/** @type {AudioContext} */ context) {
     const mix = new Float32Array(FRAMES);
+    /** @param {number} at @param {number} hz @param {number} level @param {number} decay @param {number} attack */
     function tone(at, hz, level, decay, attack, bend = 0, glide = 12, phase = 0) {
         const start = Math.round(at * 48);
         const end = Math.min(FRAMES, start + Math.ceil((attack + 9 * decay) * 48));
@@ -32,7 +33,7 @@ export function createPolarnacht(context) {
     for (const [ratio, level, decay] of [[3.23, 0.29, 15], [5.16, 0.19, 11], [8.49, 0.12, 6]]) {
         tone(0, bass * ratio, hit * level, decay, 1.3, 0, 10, noise() * 1.6);
     }
-    const filter = hz => 1 - Math.exp(-2 * Math.PI * hz / RATE);
+    const filter = (/** @type {number} */ hz) => 1 - Math.exp(-2 * Math.PI * hz / RATE);
     const high = filter(2700), low = filter(320);
     let x = 0, y = 0;
     for (let i = 0; i < (0.55 + 9 * 7) * 48; i++) {
@@ -63,7 +64,7 @@ export function createPolarnacht(context) {
     return stereoBuffer(context, mix);
 }
 
-function addRoom(mix) {
+function addRoom(/** @type {Float32Array} */ mix) {
     const dry = mix.slice();
     for (const [ms, gain] of [[11, 0.32], [17, -0.22], [27, 0.23], [35, 0.14], [47, -0.15], [61, 0.1]]) {
         const delay = ms * 48;
@@ -83,7 +84,7 @@ function addRoom(mix) {
     }
 }
 
-function stereoBuffer(context, mix) {
+function stereoBuffer(/** @type {AudioContext} */ context, /** @type {Float32Array} */ mix) {
     const buffer = context.createBuffer(2, FRAMES, RATE);
     const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
     // Keep the bass centred. Opposite high-passed reflections cancel in mono.

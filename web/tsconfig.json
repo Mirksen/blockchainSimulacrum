@@ -12,8 +12,15 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"],
     "resolveJsonModule": true,
+    // For shared/genesis.d.json.ts, the type of genesis.json.
+    "allowArbitraryExtensions": true,
     "skipLibCheck": true,
-    "strict": false
+    "strict": false,
+    // What the whole code keeps already. tsconfig.strict.json asks for everything where the rules live.
+    "noImplicitThis": true,
+    "strictBuiltinIteratorReturn": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false
   },
   "include": ["types", "src", "scripts", "../server/src", "../shared", "*.js"],
   "exclude": ["src/__tests__"]

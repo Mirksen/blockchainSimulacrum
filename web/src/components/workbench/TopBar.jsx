@@ -16,6 +16,7 @@ import './TopBar.css';
 // Presentational: the parent owns the view (and the URL hash), theme, sound and
 // settings. Navigation links carry their hash for "open in new tab"; a plain
 // click calls onNavigate(view) and leaves the hash to the parent.
+/** @type {{ id: 'basics' | 'workbench' | 'hash-lab' | 'chain-lab' | 'pool', label: () => string, href: string }[]} */
 const VIEWS = [
   { id: 'basics', label: () => t('Basics'), href: '#/basics' },
   { id: 'workbench', label: () => t('Panorama'), href: '#/' },

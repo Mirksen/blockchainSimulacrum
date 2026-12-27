@@ -69,7 +69,7 @@ export const WORKBENCH_HINTS = {
     title: t('Leaderboard'),
     text: t('A shared scoreboard for everyone on this site. Blocks you mine under your name are sent there; the hash with the most leading zeros ranks highest.')
   }; },
-  'menu.explain': on => ({
+  'menu.explain': (/** @type {boolean} */ on) => ({
     title: t('Explain mode'),
     text: on
       ? t('Explain mode is on: tap any button, number or word to see what it means. Tap here or Done to use the simulator again.')
@@ -86,13 +86,13 @@ export const WORKBENCH_HINTS = {
     title: t('Settings'),
     text: t('Coin name, target block time, halving interval, language and the M key. In the step-by-step view also the difficulty.')
   }; },
-  'menu.sound': muted => ({
+  'menu.sound': (/** @type {boolean} */ muted) => ({
     title: t('Sound'),
     text: muted
       ? t('Sound is off. Turn it on to hear a short chime whenever a block is found.')
       : t('Plays a short chime whenever a block is found. Click to mute it.')
   }),
-  'menu.theme': next => (next === 'light'
+  'menu.theme': (/** @type {'light' | 'dark'} */ next) => (next === 'light'
     ? { title: t('Light theme'), text: t('Switch to light colors. Nothing else changes.') }
     : { title: t('Dark theme'), text: t('Switch to dark colors. Nothing else changes.') }),
 
@@ -128,7 +128,7 @@ export const WORKBENCH_HINTS = {
   get 'chain.details'() { return {
     text: t('Show the target time, average attempts, reward and the gaps between blocks. During mining, also the round rule, attempts, elapsed time and all miners’ streams.')
   }; },
-  'chain.health': (valid, open) => (valid
+  'chain.health': (/** @type {boolean} */ valid, /** @type {boolean} */ open) => (valid
     ? {
         title: t('Chain valid'),
         text: t('Every block passes the checks for contents, target, link and transactions. Select a link to compare the hashes.') + ' ' + (open
@@ -141,7 +141,7 @@ export const WORKBENCH_HINTS = {
           ? t('Click to hide the checks.')
           : t('Click to see which block fails and why.'))
       }),
-  'chain.view': list => (list
+  'chain.view': (/** @type {boolean} */ list) => (list
     ? { title: t('Row'), text: t('Show the blocks in a row you can swipe sideways.') }
     : { title: t('List'), text: t('Show the blocks as a list, newest on top. Tap a block for its full hash, Copy and “Try a sample chain”.') }),
   // The key figures carry their rule and its forecast (web/DESIGN.md, "Key figures").
@@ -157,13 +157,13 @@ export const WORKBENCH_HINTS = {
     title: t('Difficulty check'),
     text: t('After this block the target changes to fit the miners’ speed: smaller if blocks came too fast, larger if too slow, by at most 16 times. Bitcoin does this every 2,016 blocks, by at most 4 times.')
   }; },
-  'chain.reward': halving => ({
+  'chain.reward': (/** @type {{ every: number, at: number, reward: string } | null} */ halving) => ({
     title: t('Block reward'),
     text: t('New coins created for the miner that finds the next block. The miner also receives fees from the payments it includes. This is how new coins come into existence.')
       // eslint-disable-next-line pow/plural-by-count -- never fewer than MIN_HALVING_INTERVAL blocks
       + (halving ? ' ' + t('It halves every {every} blocks: #{at} pays {reward}, like Bitcoin’s halving every 210,000 blocks.', { every: halving.every, at: halving.at, reward: halving.reward }) : '')
   }),
-  'chain.change': mark => ({
+  'chain.change': (/** @type {{ kind: string, title: string }} */ mark) => ({
     title: { halving: t('Halving'), check: t('Difficulty check') }[mark.kind] ?? t('Difficulty change'),
     text: mark.title
   }),
@@ -174,7 +174,7 @@ export const WORKBENCH_HINTS = {
 
   // ---------- block card ----------
   // A block status by its name, explained (components/workbench/blockView.js).
-  'block.status': kind => statusSentence(kind),
+  'block.status': (/** @type {string} */ kind) => statusSentence(kind),
   get 'block.hash'() { return {
     title: t('Hash'),
     text: t('The block’s fingerprint: its 80-byte header hashed twice with SHA-256. Change anything in the block and the hash changes, and with it the ring picture drawn from it. The highlighted zeros show the proof of work.')
@@ -187,13 +187,13 @@ export const WORKBENCH_HINTS = {
     title: t('As mined'),
     text: t('The hash the block had when it was mined. If another block follows, it still stores this hash as its link.')
   }; },
-  'block.previous': isGenesis => ({
+  'block.previous': (/** @type {boolean} */ isGenesis) => ({
     title: t('Previous'),
     text: isGenesis
       ? t('The genesis block has no block before it. Here it stores the hash of a real Bitcoin block instead, which proves this chain was started after that block existed.')
       : t('This field copies the previous block’s stored hash. Editing that block changes its calculated hash. The link breaks only when the stored hash changes, for example after re-mining.')
   }),
-  'block.link-intact': index => ({
+  'block.link-intact': (/** @type {number} */ index) => ({
     title: t('Link intact'),
     text: t('This is exactly the hash of block #{index}, so the two blocks are correctly chained.', { index })
   }),
@@ -237,7 +237,7 @@ export const WORKBENCH_HINTS = {
     title: t('Try a sample chain'),
     text: t('Opens the Chain lab: a separate toy chain of three blocks where you change data and re-mine by hand, step by step. This chain stays as it is.')
   }; },
-  'block.tamper': canTamper => ({
+  'block.tamper': (/** @type {boolean} */ canTamper) => ({
     title: t('Tamper with this block'),
     text: canTamper
       ? t('Play the attacker: change the amount of one payment in this block after it was mined, then watch the chain catch the change.')
@@ -255,7 +255,7 @@ export const WORKBENCH_HINTS = {
     title: t('Transactions'),
     text: t('The payments this block confirms. The first one is always the coinbase: the new coins for the miner.')
   }; },
-  'block.tx-row': coinbase => (coinbase
+  'block.tx-row': (/** @type {boolean} */ coinbase) => (coinbase
     ? {
         title: t('Coinbase'),
         text: t('The first transaction of every block. It spends no earlier coins. It pays the miner newly created coins plus fees from the block’s other transactions. Click for its inputs and outputs.')
@@ -287,7 +287,7 @@ export const WORKBENCH_HINTS = {
     title: t('Next block'),
     text: t('The block being built right now from the waiting payments. It joins the chain as soon as one miner finds a hash with enough leading zeros.')
   }; },
-  'next.difficulty': lock => ({
+  'next.difficulty': (/** @type {'mining' | 'repair' | null} */ lock) => ({
     title: t('Difficulty'),
     text: t('How many zeros the block hash must start with. Each extra zero makes mining about 16 times slower.')
       + (lock === 'mining' ? ' ' + t('Locked while a block is being mined.')
@@ -297,7 +297,7 @@ export const WORKBENCH_HINTS = {
     title: t('Chain invalid'),
     text: t('New blocks wait while the chain is invalid: a block on a broken chain would be worthless. Re-mine the affected blocks or undo the edit below first.')
   }; },
-  'next.lower': startsNewChain => ({
+  'next.lower': (/** @type {boolean} */ startsNewChain) => ({
     title: t('Lower difficulty'),
     text: startsNewChain
       ? t('One zero fewer starts a new chain (you are asked first). Otherwise easy blocks could make a chain longer without more work, and in Bitcoin the chain with the most work counts.')
@@ -320,7 +320,7 @@ export const WORKBENCH_HINTS = {
     title: t('Pause'),
     text: t('Stop the search. The unfinished block is dropped; nothing is added to the chain. You can change the difficulty and start again.')
   }; },
-  'next.auto-mine': on => (on
+  'next.auto-mine': (/** @type {boolean} */ on) => (on
     ? {
         title: t('Auto-mine is on'),
         text: t('After each block is found, the next race starts automatically. Click to stop after the current block.')
@@ -329,12 +329,12 @@ export const WORKBENCH_HINTS = {
         title: t('Auto-mine'),
         text: t('Keep mining block after block after you select Mine block. Turn on Auto in the Mempool too for a continuous flow of sample payments.')
       }),
-  'next.your-name': locked => ({
+  'next.your-name': (locked = false) => ({
     title: t('Your name'),
     text: t('Your miner name on the shared leaderboard. It is written into every block you mine here, and each block is sent to the leaderboard under it. 3–20 letters, digits or hyphens.')
       + (locked ? ' ' + t('Locked while a block is being mined.') : '')
   }),
-  'next.miner': name => ({
+  'next.miner': (/** @type {string} */ name) => ({
     title: name,
     text: t('Click for {name}’s share of the hashpower, which is its chance to win the next block, and its newest guesses. Between races you can also rename it.', { name })
   }),
@@ -346,7 +346,7 @@ export const WORKBENCH_HINTS = {
     title: t('Live search'),
     text: t('The hash changes with each attempt; every attempt has the same chance. Peak and the bar show the most leading zeros of the last second. A full bar is not yet a win: the hash must also not be above the target.')
   }; },
-  'next.back': (name, backed) => (backed
+  'next.back': (/** @type {string} */ name, /** @type {boolean} */ backed) => (backed
     ? {
         title: t('You back {name}', { name }),
         text: t('Your pick for the race. Click again to withdraw.')
@@ -355,7 +355,7 @@ export const WORKBENCH_HINTS = {
         title: t('Back {name}', { name }),
         text: t('Bet on {name} to win the next race, just for fun: nothing is at stake. More hashpower means better odds, never a sure win.', { name })
       }),
-  'next.create-miner': full => (full
+  'next.create-miner': (/** @type {boolean} */ full) => (full
     ? { title: t('Create miner'), text: t('At most {max} miners race in this simulation.', { max: MAX_MINERS }) }
     : { title: t('Create miner'), text: t('Add another simulated miner to the race, up to {max} in total. It joins with the next block, with an equal share of the hashpower and with no coins.', { max: MAX_MINERS }) }),
   get 'next.hashpower'() { return {
@@ -366,10 +366,10 @@ export const WORKBENCH_HINTS = {
     title: t('Normal speed'),
     text: t('End slow motion: the race runs at full speed again. Slow motion also ends when you close the miner details or the block is found.')
   }; },
-  'next.all-streams': on => (on
+  'next.all-streams': (/** @type {boolean} */ on) => (on
     ? { title: t('Hide streams'), text: t('Fold the miners’ attempt lists away again.') }
     : { title: t('All streams'), text: t('Every miner’s newest guesses side by side. More hashpower makes a list run faster.') }),
-  'next.remine': (index, target, shortcut = true) => ({
+  'next.remine': (/** @type {number} */ index, /** @type {number} */ target, shortcut = true) => ({
     title: t('Re-mine block #{index}', { index }),
     text: t('Link this block to the one before it and find a nonce whose hash starts with {target}. That gives it a new hash, so the block after it must be re-mined too. This is why rewriting history costs so much work.', { target })
       + (shortcut ? ' ' + t('Shortcut: M.') : '')
@@ -392,7 +392,7 @@ export const WORKBENCH_HINTS = {
     title: t('New transaction'),
     text: t('Send coins from one wallet to another. The payment waits here until a mined block includes it.')
   }; },
-  'mempool.auto': on => (on
+  'mempool.auto': (/** @type {boolean} */ on) => (on
     ? {
         title: t('Auto-transact is on'),
         text: t('Sample payments between wallets with coins keep the mempool filled. Click to stop; payments already waiting stay.')
@@ -423,12 +423,12 @@ export const WORKBENCH_HINTS = {
     title: t('Add to mempool'),
     text: t('Sign the payment and put it in the mempool. It is confirmed once a mined block includes it.')
   }; },
-  'mempool.wait': reason => ({ title: { full: t('Block full'), parent: t('Waits for another payment'), invalid: t('Invalid after an edit') }[reason], text: {
+  'mempool.wait': (/** @type {import('../blockTemplate').WaitReason} */ reason) => ({ title: { full: t('Block full'), parent: t('Waits for another payment'), invalid: t('Invalid after an edit') }[reason], text: {
     full: t('No room left for this payment. The miner takes higher fees per byte first. If a payment depends on another waiting one, both count together.'),
     parent: t('This payment spends coins from another payment that is still waiting (its parent). The parent must be included first.'),
     invalid: t('Your edit changed a coin this payment depends on. Undo the edit to make the payment valid again.')
   }[reason] }),
-  'next.start-mission': title => ({
+  'next.start-mission': (/** @type {string} */ title) => ({
     title: t('Start mission'),
     text: t('Opens the missions beside the simulator and marks where the next step of “{title}” happens. Missions are short guided experiments; you can hide them again any time and keep your progress.', { title })
   }),
@@ -457,7 +457,7 @@ export const WORKBENCH_HINTS = {
     title: t('Create wallet'),
     text: t('Add an empty wallet, then send it coins from another wallet.')
   }; },
-  'wallets.row': name => ({
+  'wallets.row': (/** @type {string} */ name) => ({
     title: name,
     text: t('Open {name}’s wallet: its balance, the coins it owns, its address and keys, and every payment it made or received.', { name })
   }),

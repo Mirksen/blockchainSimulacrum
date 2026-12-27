@@ -30,9 +30,22 @@ const POOL_VECTORS = Object.freeze([
 ]);
 const CHAIN_VECTOR = Object.freeze({ name: 'chain-miner', round: ROUND_2, zeros: 3 });
 
-const zerosOf = hash => /^0*/.exec(hash)[0].length;
+/**
+ * The browser builders, handed in by the web test.
+ * @typedef {Pick<typeof import('../web/src/lib/poolProof.js'), 'poolCandidate' | 'signatureOf' | 'proofOfBlock'>
+ *   & Pick<typeof import('../web/src/lib/blockchain.js'), 'Blockchain' | 'Participant'>
+ *   & Pick<typeof import('../web/src/lib/powSearch.js'), 'search'>} Builders
+ */
+
+/** @type {(hash: string) => number} */
+const zerosOf = hash => /** @type {RegExpExecArray} it always matches */ (/^0*/.exec(hash))[0].length;
 
 // The browser's search from nonce 0, so the first proof is the same on every run.
+/**
+ * @param {Builders['search']} search
+ * @param {string} header
+ * @param {import('./bitcoin-block.mjs').Bits} bits
+ */
 async function solve(search, header, bits) {
   const result = await search({ entrants: [{ id: 'vector', header }], bits, batch: 4096 });
   if (result.status !== 'found') throw new Error(`no proof for ${header.slice(0, 16)}…`);
@@ -43,9 +56,10 @@ async function solve(search, header, bits) {
  * The vectors, built with the browser builders passed in: { poolCandidate, signatureOf,
  * proofOfBlock } (web/src/lib/poolProof.js), { Blockchain, Participant } (blockchain.js)
  * and { search } (powSearch.js).
+ * @param {Builders} builders
  */
 export async function makePoolVectors({ poolCandidate, signatureOf, proofOfBlock, Blockchain, Participant, search }) {
-  const signature = ({ name, round }) => signatureOf({ name, round, prefix: proofPrefix(VECTOR_GENESIS, round, name) });
+  const signature = (/** @type {{ name: string, round: import('./pool-proof.mjs').Round }} */ { name, round }) => signatureOf({ name, round, prefix: proofPrefix(VECTOR_GENESIS, round, name) });
   const vectors = [];
 
   for (const vector of POOL_VECTORS) {
@@ -57,7 +71,8 @@ export async function makePoolVectors({ poolCandidate, signatureOf, proofOfBlock
 
   const chain = new Blockchain('vectors', CHAIN_VECTOR.zeros);
   const miner = Participant.fromSeedPhrase('Miner1', MINER_PHRASE, true);
-  chain.participants.push(miner, Participant.fromSeedPhrase('Wallet2', WALLET_PHRASE));
+  chain.participants.push(.../** @type {import('../web/src/lib/blockchain.js').Member[]} colors play no part in a proof */ ([miner, Participant.fromSeedPhrase('Wallet2', WALLET_PHRASE)]));
+  /** @type {(time: number, options?: Partial<Parameters<InstanceType<Builders['Blockchain']>['prepareCandidate']>[1]>) => Promise<import('../web/src/lib/blockchain.js').MinedBlock>} */
   const mine = async (time, options = {}) => {
     const candidate = chain.prepareCandidate(miner, { time, ...options });
     const { nonce, hash } = await solve(search, candidate.header, candidate.bits);
@@ -75,7 +90,7 @@ export async function makePoolVectors({ poolCandidate, signatureOf, proofOfBlock
   return vectors;
 }
 
-export const vectorsText = vectors => `${JSON.stringify(vectors, null, 2)}\n`;
+export const vectorsText = (/** @type {unknown[]} */ vectors) => `${JSON.stringify(vectors, null, 2)}\n`;
 
 // The builders need the web app's module loading (extensionless imports, JSON, CommonJS
 // dependencies), so the web test that checks the file against makePoolVectors() writes it:

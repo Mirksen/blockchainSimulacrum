@@ -23,25 +23,46 @@ export const WINDOW_BLOCKS = ROUND_WINDOW;
 
 const HASH_RE = /^[0-9a-f]{64}$/;
 
+/**
+ * @import { Round } from '../../shared/pool-proof.mjs'
+ * @import { ReportedBlock } from './bitcoinHeader.js'
+ * @typedef {{ api: string, blocks: string }} Source
+ * @typedef {{ height: number, hash: string, prev: string }} KnownBlock
+ * @typedef {(url: string, init: { signal: AbortSignal }) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>} FetchBlocks
+ * @typedef {ReturnType<typeof createTipTracker>} Tip
+ */
+
+/** @param {any} round  As a client sent it. @returns {round is Round} */
 export function isRound(round) {
   return Boolean(round) && Number.isSafeInteger(round.height) && round.height >= 0 &&
     typeof round.hash === 'string' && HASH_RE.test(round.hash);
 }
 
+/**
+ * @param {{ fetchImpl?: FetchBlocks, sources?: Source[], pollMs?: number, windowBlocks?: number, now?: () => number,
+ *   minWorkBits?: number, log?: (line: string) => void }} [options]
+ */
 export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pollMs = TIP_POLL_MS, windowBlocks = WINDOW_BLOCKS, now = Date.now, minWorkBits = MIN_WORK_BITS, log = undefined } = {}) {
   // height → { hash, prev } of the last `windowBlocks` blocks, each checked and linked.
+  /** @type {Map<number, KnownBlock>} */
   let known = new Map();
+  /** @type {Round | null} */
   let tip = null;
+  /** @type {number | null} */
   let refreshedAt = null;
+  /** @type {NodeJS.Timeout | null} */
   let timer = null;
+  /** @type {{ controller: AbortController, promise: Promise<void> | null } | null} */
   let pending = null;
 
   // A page of consecutive blocks from one source, newest first, from `start` (the tip when omitted).
+  /** @type {(source: Source, start: number | undefined, expectedHash: string | undefined, signal: AbortSignal) => Promise<KnownBlock[]>} */
   async function pageFrom({ api, blocks: blocksPath }, start, expectedHash, signal) {
     signal.throwIfAborted();
     const path = start === undefined ? blocksPath : `${blocksPath}/${start}`;
     const res = await fetchImpl(`${api}${path}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(TIP_TIMEOUT_MS)]) });
     if (!res.ok) throw new Error(`${path} answered ${res.status}`);
+    /** @type {ReportedBlock[]} what the next lines check */
     const blocks = await res.json();
     signal.throwIfAborted();
     if (!Array.isArray(blocks) || blocks.length === 0) throw new Error('unreadable blocks');
@@ -63,7 +84,9 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
   }
 
   // The page from the first source that answers with valid blocks.
+  /** @type {(start: number | undefined, expectedHash: string | undefined, signal: AbortSignal) => Promise<KnownBlock[]>} */
   async function page(start, expectedHash, signal) {
+    /** @type {string[]} */
     const failures = [];
     for (const source of sources) {
       try {
@@ -78,7 +101,7 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
     throw new Error(failures.join('; '));
   }
 
-  async function refresh(signal) {
+  async function refresh(/** @type {AbortSignal} */ signal) {
     try {
       // Keep public round/accepts on the previous complete snapshot until every page links.
       const newest = await page(undefined, undefined, signal);
@@ -89,12 +112,14 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
       for (const height of next.keys()) if (height < from || height > nextTip.height) next.delete(height);
       for (let height = nextTip.height; height >= from; height -= 1) {
         const above = next.get(height + 1);
-        if (above && next.has(height) && above.prev !== next.get(height).hash) {
+        const here = next.get(height);
+        if (above && here && above.prev !== here.hash) {
           // A deeper reorganisation invalidates the cached branch below this link.
           for (const stale of next.keys()) if (stale <= height) next.delete(stale);
         }
         if (next.has(height)) continue;
-        for (const block of await page(height, above.prev, signal)) {
+        const { prev } = /** @type {KnownBlock} the block above a gap was read in an earlier pass */ (above);
+        for (const block of await page(height, prev, signal)) {
           if (block.height >= from) next.set(block.height, block);
         }
       }
@@ -109,6 +134,7 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
 
   function poll() {
     if (pending) return pending.promise;
+    /** @type {{ controller: AbortController, promise: Promise<void> | null }} */
     const current = { controller: new AbortController(), promise: null };
     pending = current;
     current.promise = refresh(current.controller.signal).finally(() => {
@@ -126,7 +152,7 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
       void poll();
     },
     stop() {
-      clearInterval(timer);
+      clearInterval(/** @type {NodeJS.Timeout} null ends nothing */ (timer));
       timer = null;
       pending?.controller.abort();
       pending = null;
@@ -137,7 +163,7 @@ export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pol
     windowHashes: () => Object.fromEntries(Array.from(known, ([height, block]) => [height, block.hash])),
     // The oldest block height a proof may still name, or null before the first poll.
     windowStart: () => (tip ? Math.max(0, tip.height - windowBlocks + 1) : null),
-    accepts(round) {
+    accepts(/** @type {Round} */ round) {
       return isRound(round) && known.get(round.height)?.hash === round.hash;
     },
   };

@@ -4,15 +4,16 @@ import { useSyncExternalStore } from 'react';
 // "?" button in the top bar turns this on and a tap then shows a hint instead of acting.
 // One module-level flag, shared by the toggle (TopBar) and the bubble (HintLayer).
 let on = false;
+/** @type {Set<() => void>} */
 const listeners = new Set();
 
-export function setHelpMode(next) {
+export function setHelpMode(/** @type {boolean} */ next) {
   if (on === !!next) return;
   on = !!next;
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener) {
+function subscribe(/** @type {() => void} */ listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

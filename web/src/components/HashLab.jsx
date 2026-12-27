@@ -118,6 +118,7 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
       } });
     if (activeSearch.current === controller) {
       activeSearch.current = null;
+      /** @type {typeof result} */
       const accepted = controller.signal.aborted ? { ...result, status: 'stopped' } : result;
       const comparison = lesson === 'work' && accepted.status === 'found'
         ? { message, startNonce: 0, results: { ...state.comparison?.results,
@@ -125,7 +126,7 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
         : state.comparison;
       dispatch({ type: 'result', ...accepted, comparison });
       void telemetry.track('experiment_action', { view: 'hash-lab', experiment: 'header',
-        action: `work_${accepted.status}`, difficulty, attempt_count: accepted.attempts });
+        action: /** @type {const} */ (`work_${accepted.status}`), difficulty, attempt_count: accepted.attempts });
       if (lesson === 'work' && accepted.status === 'found') {
         // Persist before the mission event can remount this lab in free play.
         onWorkComparison?.(comparison);

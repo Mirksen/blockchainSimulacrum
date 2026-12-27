@@ -7,6 +7,7 @@ import { hint, term } from '../lib/hints/details';
 import { t, locale } from '../i18n.js';
 import { CloseButton } from './CloseButton';
 import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { sumOf } from '../lib/money';
 import { shortHash } from '../lib/shortHash';
 
 const OUTPUT_KINDS = {
@@ -65,8 +66,19 @@ function ScriptRow({ label, kind, asm }) {
     );
 }
 
-// transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded = undefined, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = DEFAULT_COIN_NAME,
+/**
+ * Every view opens the same window, and nothing it shows is optional: a forgotten value would leave out its part
+ * without a word. `blockIndex` is null while the payment waits, `height` that of the valid chain, `expanded` opens
+ * the scripts and bytes.
+ * @import { FollowedPayment } from '../lib/paymentJourney'
+ * @typedef {{ transaction: import('../lib/tx/describe').TxView, blockIndex: number | null, height: number, chainValid: boolean,
+ *   coinName: string, expanded: boolean, onExplain: (() => void) | null, onClose: () => void }} Details
+ * What a followed payment adds.
+ * @typedef {{ followed: FollowedPayment, origin: { node: Element, box: object | null } | undefined, onShowBlock: (index: number, txid: string) => void,
+ *   onPredict: (txid: string, index: number, included: boolean) => unknown }} Followed
+ * @param {Details & (Followed | { [name in keyof Followed]?: undefined })} props
+ */
+export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = DEFAULT_COIN_NAME,
     followed = undefined, onShowBlock = undefined, onPredict = undefined, origin = undefined }) {
     const value = useRef(null);
     useLayoutEffect(() => enterReceipt(value.current, origin), [origin]);
@@ -80,8 +92,8 @@ export function TransactionDetailsModal({ expanded = undefined, height, transact
             ? { text: t('The owner’s signature fits every input'), short: t('Valid'), tone: 'is-ok' }
             : { text: t('A signature does not fit, or a spent coin no longer exists'), short: t('Invalid'), tone: 'is-err' };
     const confirmations = height - blockIndex + 1;
-    const inputTotal = inputs.reduce((sum, input) => sum + (input.value ?? 0), 0);
-    const outputTotal = outputs.reduce((sum, output) => sum + output.value, 0);
+    const inputTotal = sumOf(inputs.map(input => input.value ?? 0));
+    const outputTotal = sumOf(outputs.map(output => output.value));
 
     return (
         <Modal onClose={onClose} label={t('Transaction details')}>

@@ -4,6 +4,12 @@ import { displayHash, headerHex, meetsTarget } from '../../../shared/bitcoin-blo
 import { sha256d } from './blockHeader';
 import { buildTree } from './merkleLab';
 
+/**
+ * @param {Pick<import('./blockchain').MinedBlock, 'version' | 'previousHash' | 'txRoot' | 'time' | 'bits' | 'nonce' | 'hash'> & {
+ *   readonly transactions: readonly import('./tx/transaction').Transaction[] }} block
+ * @param {number} blockIndex
+ * @param {(tx: import('./tx/transaction').Transaction) => import('./tx/describe').TxView} describeTx
+ */
 export function captureBlockProof(block, blockIndex, describeTx, initialIndex = 0) {
   if (!block || !Number.isInteger(blockIndex) || blockIndex < 0 || !block.transactions.length ||
     !Number.isInteger(initialIndex) || initialIndex < 0 || initialIndex >= block.transactions.length) {
