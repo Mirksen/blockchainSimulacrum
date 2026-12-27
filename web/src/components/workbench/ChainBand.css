@@ -52,7 +52,8 @@
 }
 .chain-band-header h2 { font-size: 13px; font-weight: 600; color: var(--text); }
 .chain-band-stats {
-  margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0;
+  /* Takes what the title and the pill leave; a figure that does not fit wraps out of sight. */
+  flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; min-width: 0; max-height: 18px;
   overflow: hidden; color: var(--text-3);
 }
 .chain-band-stats b { color: var(--text-2); font-weight: 600; }
@@ -68,6 +69,11 @@
   pointer-events: none;
 }
 .chain-band-scroll::-webkit-scrollbar { display: none; }
+/* Safari only swipes a scroller that takes the touch itself; fingers open no tooltips below it. */
+@media (pointer: coarse) {
+  .chain-band { --chain-band-below: 2px; }
+  .chain-band .chain-band-scroll { pointer-events: auto; }
+}
 .chain-band-scroll > * { pointer-events: auto; }
 
 /* ---------- row: [#0] [link #1] … [link cand depth]; the strip uses the same items ---------- */

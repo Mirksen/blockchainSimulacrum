@@ -15,7 +15,9 @@ import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, se
 
 /** Places where a rule does not apply, each with the reason. One that matches nothing any more is a finding. */
 const EXCEPTIONS = [
-  { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' }
+  { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
+  { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },
+  { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' }
 ];
 
 const PARTS = { views, breakpoints, mining, presses };

@@ -160,7 +160,7 @@ function App() {
   const pageName = view === 'chain-lab' ? missions.CHAIN_TABS.find(tab => tab.id === chainExperiment)?.name
     : view === 'basics' ? scene === 'bridge' ? t("Your words, Bitcoin's words") : missions.MISSIONS.find(m => m.id === scene)?.title
       : null;
-  const title = [pageName, VIEW_LABELS[view], 'proofofwork.fyi'].filter(Boolean).join(' · ');
+  const title = [view === 'pool' ? profile : pageName, VIEW_LABELS[view], 'proofofwork.fyi'].filter(Boolean).join(' · ');
   useEffect(() => { document.title = title; }, [title]);
   // Below 768 px the top bar folds its tabs into the menu.
   const compact = useSyncExternalStore(...PHONE);

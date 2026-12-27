@@ -286,6 +286,9 @@
   }
 }
 
+.is-coinbase .tx-path {
+  flex-wrap: wrap;
+}
 .tx-short {
   display: none;
 }

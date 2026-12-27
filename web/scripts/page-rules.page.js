@@ -153,10 +153,11 @@
     // A word stays on one line. Hashes, keys and code wrap anywhere on purpose.
     'broken-word': (root, report) => {
       const letter = document.createRange();
+      const inAddress = (text, index) => /\/\S*$/.test(text.slice(0, index)) || /^[^\s/]*\//.test(text.slice(index));
       for (const { node, element } of texts(root)) {
         if (element.closest('code, pre') || getComputedStyle(element).hyphens === 'auto') continue;
         for (const { 0: word, index } of node.data.matchAll(/[A-Za-zÄÖÜäöüß]{4,}/g)) {
-          if (/^[a-f]+$/.test(word) || /^(.)\1+$/.test(word)) continue;
+          if (/^[a-f]+$/.test(word) || /^(.)\1+$/.test(word) || inAddress(node.data, index)) continue;
           // The first and the last letter: a soft hyphen before the word belongs to the line above.
           const [first, last] = [0, word.length - 1].map(offset => {
             letter.setStart(node, index + offset);
@@ -266,7 +267,12 @@
     'target-size': (root, report) => {
       for (const control of root.querySelectorAll('button, select, summary, [role="button"], [role="tab"]')) {
         if (!seen(control) || hiddenFromAll(control) || control.closest('[aria-hidden="true"]')) continue;
-        const { width, height } = control.getBoundingClientRect();
+        // A link or button inside a sentence follows the line height.
+        if ([...control.parentElement.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim().length > 2) && getComputedStyle(control).display.startsWith('inline')) continue;
+        let { width, height } = control.getBoundingClientRect();
+        // An invisible ::after may widen the area that takes the press (DESIGN.md, "Touch").
+        const after = getComputedStyle(control, '::after');
+        if (after.content !== 'none' && after.position === 'absolute') { width = Math.max(width, parseFloat(after.width) || 0); height = Math.max(height, parseFloat(after.height) || 0); }
         if (width < 24 || height < 24) report(control, `${Math.round(width)} × ${Math.round(height)} px: "${say(control)}"`);
       }
     },
