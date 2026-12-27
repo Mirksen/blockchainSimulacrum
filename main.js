@@ -53,9 +53,15 @@ for (const transactionArray of config.transactions) {
 // OPTIONAL FEATURE //
 // SECURITY DEEP DIVE //
 
-// TAMPER with the blockchain by increasing the transaction amount of a specific transaction in a specific block
+// Change a signed payment after mining. An empty batch only has a miner reward.
 if (config.tamperTry === true) {
-  kryptoCurrency.blockArray[1].transactions[0].amount = 2;
+  const payment = kryptoCurrency.blockArray
+    .flatMap((block) => block.transactions)
+    .find((tx) => tx.sender !== null);
+  if (!payment) {
+    throw new Error("tamperTry requires at least one payment in config.transactions.");
+  }
+  payment.amount = payment.amount === 2 ? 3 : 2;
 }
 
 if (config.audit === true) {
