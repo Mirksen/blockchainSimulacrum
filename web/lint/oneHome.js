@@ -112,7 +112,7 @@ export default [
   },
   {
     what: 'A shortened hash or transaction id',
-    match: 'TemplateLiteral:has(> TemplateElement[value.raw=/…|\\.\\.\\./]) > CallExpression[callee.property.name=/^(slice|substring|substr)$/], BinaryExpression[operator="+"][right.value=/^(…|\\.\\.\\.)/] > CallExpression.left[callee.property.name=/^(slice|substring|substr)$/]',
+    match: 'TemplateLiteral:has(> TemplateElement[value.raw=/…|\\.\\.\\./]) > CallExpression[callee.property.name=/^(slice|substring|substr)$/], BinaryExpression[operator="+"][right.value=/^(…|\\.\\.\\.)/] > CallExpression.left[callee.property.name=/^(slice|substring|substr)$/], JSXExpressionContainer:has(> CallExpression[callee.property.name=/^(slice|substring|substr)$/]) + JSXText[value=/^(…|\\.\\.\\.)/]',
     home: 'web/src/lib/shortHash.js',
     use: '`shortHash(hash, prefix)` from lib/shortHash.js',
     why: 'Every place cut a hash in its own way, so nobody could compare them.',

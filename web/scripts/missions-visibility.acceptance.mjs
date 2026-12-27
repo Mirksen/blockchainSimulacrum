@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { skipsOf } from '../src/lib/startChoice.js';
-import { asReturningVisitor, atOnce, eventually, expect, menu, openContext, openTab, pageIn, progressBefore } from './workbench.helpers.mjs';
+import { asReturningVisitor, atOnce, eventually, expect, menu, openContext, openTab, optOut, pageIn, progressBefore } from './workbench.helpers.mjs';
 
 const RAIL = 'proofofwork-rail-collapsed';
 const SEEN = 'proofofwork-missions-intro-seen';
@@ -93,10 +93,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(new URL(path, baseURL).href);
     await page.getByRole('main').waitFor();
-    // Answer the independent first-visit notice through its real control before
-    // testing missions. CI enables usage sharing; the notice can cover low controls.
-    const notice = page.locator('.usage-consent');
-    if (await notice.count()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
+    // The notice can cover low controls.
+    await optOut(page);
     return page;
   };
   try {

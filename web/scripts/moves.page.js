@@ -170,7 +170,9 @@
     return covered ? { x: 0, y: 0, covered } : null;
   };
   // Everything that explains itself, the switch that lets a finger ask, and the answer to a tap.
-  const hints = () => [...document.querySelectorAll('[data-hint]')].filter(node => seen(node) && !hidden(node) && !node.closest('[inert], [aria-hidden="true"]') && !node.matches('[data-hint-help-toggle]'))
+  // What lies behind a modal dialog is out of reach on purpose.
+  const reach = () => [...document.querySelectorAll('dialog:modal')].at(-1) ?? document;
+  const hints = () => [...reach().querySelectorAll('[data-hint]')].filter(node => seen(node) && !hidden(node) && !node.closest('[inert], [aria-hidden="true"]') && !node.matches('[data-hint-help-toggle]'))
     .map(node => describe(node)).map(hint => ({ ...hint, key: `${hint.key} | ${hint.label.replace(/\d+/g, '#')}` }));
   const explainer = () => list().filter(({ element }) => element.matches('[data-hint-help-toggle]')).map(({ key, element }) => describe(element, key))[0] ?? null;
   const explained = async (wait = 700) => {

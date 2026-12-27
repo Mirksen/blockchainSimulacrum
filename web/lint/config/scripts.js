@@ -50,6 +50,10 @@ export default [
           message: '`first()` hides that something else already matches, and the wait ends too early. Name the level or the container; if any match will do, `expect(locator.filter({ visible: true })).not.toHaveCount(0)`.',
         },
         {
+          selector: 'IfStatement[test.type="AwaitExpression"][test.argument.callee.property.name=/^(count|isVisible)$/] CallExpression[callee.property.name=/^(click|tap|press|fill)$/]',
+          message: 'Something is pressed only if it happens to be there: with one build and not with the other, or a moment too late, and it takes the focus with it. The script knows what this visitor sees: seed the storage, or use `optOut(page)`.',
+        },
+        {
           selector: 'BinaryExpression[operator=/^[!=]==?$/][left.property.name=/^(startTime|currentTime)$/][right.property.name=/^(startTime|currentTime)$/]',
           message: 'Animation times differ in the last digits. Compare them with a tolerance.',
         },

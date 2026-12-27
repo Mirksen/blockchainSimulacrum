@@ -1381,8 +1381,8 @@ column names the source and the check; “review” means hands-on review.
 
 - Labs and the leaderboard view load on demand; the workbench starts without their
   code or styles. `check:bundle` follows the build manifest's static imports and caps
-  initial gzip transfer at 215 KiB <!-- = web/scripts/check-bundle.mjs: sizes.js <= # * 1024 --> JavaScript
-  and 25 KiB <!-- = web/scripts/check-bundle.mjs: sizes.css <= # * 1024 --> CSS
+  initial gzip transfer at 215 KiB <!-- = web/scripts/check-bundle.mjs: ['js', # * 1024] --> JavaScript
+  and 25 KiB <!-- = web/scripts/check-bundle.mjs: ['css', # * 1024] --> CSS
   (`scripts/check-bundle.mjs`).
 - `test:quality` checks WCAG A/AA axe rules in both themes at 360 px and desktop,
   plus the skip link, dialog focus return and shortcut preference. The skip link

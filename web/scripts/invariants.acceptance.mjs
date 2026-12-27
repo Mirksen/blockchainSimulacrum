@@ -52,17 +52,24 @@ const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const before = process.env.SAVED_BEFORE ?? '9999';
 const excused = new Set();
-const found = collector(({ rule, where, detail, at }) => {
+const isExcused = ({ rule, where, detail, at }) => {
   const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? '') && (entry.at ?? /./).test(at));
   if (exception) excused.add(exception);
   return Boolean(exception);
-});
+};
+const found = collector(isExcused);
 const counts = { scans: 0, presses: 0, unlocked: 0, pages: 0 };
 const seen = new Set();
 
 const scan = async (page, at, only) => {
   counts.scans++;
-  found.add(await page.evaluate(only => globalThis.invariants(only), only), at);
+  const findings = await page.evaluate(only => globalThis.invariants(only), only);
+  const open = findings.filter(finding => !isExcused({ ...finding, at }));
+  if (!open.length) return;
+  // Once more: a page that was still changing is no finding, and what a visitor sees stays.
+  await settled(page, 10);
+  const again = await page.evaluate(only => globalThis.invariants(only), [...new Set(open.map(({ rule }) => rule))]);
+  found.add(open.filter(({ rule, where }) => again.some(finding => finding.rule === rule && finding.where === where)), at);
 };
 
 /** All rules but the one about the first screen. */

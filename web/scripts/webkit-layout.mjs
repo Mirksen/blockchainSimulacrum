@@ -8,7 +8,7 @@ import { verifyLongChain } from './long-chain.acceptance.mjs';
 // (scripts/acceptance.mjs) does not see engine-specific layout. Today: the blocks of the
 // chain band stand apart, with the link between them, on a phone and on a desktop.
 // Pool and telemetry requests are refused, so no live data changes.
-import { assertSealCentered, atOnce, eventually, expect, menu, openContext, pageIn, workbench } from './workbench.helpers.mjs';
+import { assertSealCentered, atOnce, eventually, expect, menu, openContext, optOut, pageIn, workbench } from './workbench.helpers.mjs';
 import { webkit, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp } from 'node:fs/promises';
@@ -86,9 +86,7 @@ const firstVisit = async (context, label) => {
   await menu(page, 'Starting point');
   const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
   await question.waitFor();
-  // A configured build asks about usage sharing first; answer it so it covers nothing.
-  const notice = page.locator('.usage-consent');
-  if (await notice.count()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
+  await optOut(page);
   const fits = async what => {
     await eventually(async () => {
       const size = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));

@@ -10,7 +10,7 @@ import { before, click, closeBrowser, controls, goTo, loadParts, main, nameOf, o
   wait } from './visit';
 import { begin, desk, finished, marked, pay, place, richest } from './learner';
 import { FEE_RATES } from '../../lib/blockchain';
-import { MISSIONS, activeMission, initialProgress, load, reduce, save } from '../../lib/missions';
+import { MISSIONS, activeMission, initialProgress, load, reduce, save, textOf } from '../../lib/missions';
 import { START_KEY } from '../../lib/startChoice';
 import { COMPLETE } from '../fixtures/missionEvents';
 
@@ -138,6 +138,25 @@ describe('mission rules', () => {
     }
     expect([...told].filter(fact => !read.has(fact))).toEqual([]);
     expect(told.size).toBeGreaterThan(40);
+  });
+
+  // "Next, meet the tool …" names the mission that follows: moving a mission changes that.
+  it('announce the mission that follows, if they announce one', () => {
+    const words = text => new Set((text.toLowerCase().match(/\p{L}{5,}/gu) ?? []).map(word => word.replace(/s$/, '')));
+    const wrong = [];
+    let announced = 0;
+    MISSIONS.forEach((mission, at) => {
+      for (const tone of ['plain', 'technical']) {
+        const [, promise] = /\bNext,(.*)$/s.exec(textOf(mission.result, tone)) ?? [];
+        if (!promise) continue;
+        announced++;
+        const next = MISSIONS[at + 1];
+        const about = next ? words(`${textOf(next.title, tone)} ${next.steps.map(step => textOf(step.text, tone)).join(' ')}`) : new Set();
+        if (![...words(promise)].some(word => about.has(word))) wrong.push(`${mission.id} (${tone}) announces "${promise.trim()}", then comes ${next?.id ?? 'nothing'}`);
+      }
+    });
+    expect(wrong).toEqual([]);
+    expect(announced, 'announcements').toBeGreaterThan(0);
   });
 
   // What a run of chance decides. A mission may show it, but must never wait for it.

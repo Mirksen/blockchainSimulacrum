@@ -686,7 +686,7 @@ const toNumber = (text) => (WORDS.includes(text.toLowerCase()) ? WORDS.indexOf(t
 /** Numbers that repeat something from the code: they say where it stands, in a comment behind them. */
 const COUNTED = new RegExp(`\\b(${NUMBER})(?:[ -]+)(?:KiB|MiB|missions?\\b|guided experiments|course scenes)`, 'gi');
 /**
- * `215 KiB <!-- = web/scripts/check-bundle.mjs: sizes.js <= # * 1024 -->`: # is the number in that file.
+ * `215 KiB <!-- = web/scripts/check-bundle.mjs: ['js', # * 1024] -->`: # is the number in that file.
  * `twenty missions <!-- = web/src/lib/missions.js, count: chapter: ' -->`: how often that text stands there.
  * `MAX_MINERS` (6) needs no comment, the constant has a name.
  */

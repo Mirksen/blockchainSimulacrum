@@ -442,7 +442,13 @@
     // Text stands out from what it lies on, in every state: WCAG 1.4.3. On a gradient the best of its
     // colors counts, so what is reported fails wherever it stands. Pictures are left out.
     'faint-text': (root, report) => {
-      const parts = color => (/^rgba?\(/.test(color) ? color.match(/[\d.]+/g).map(Number) : null);
+      const parts = color => {
+        const [, space, values] = /^(rgba?|color)\((?:srgb )?([\d.e\s,/-]+)\)$/.exec(color) ?? [];
+        if (!values) return null;
+        const [r, g, b, a = 1] = values.match(/[\d.e-]+/g).map(Number);
+        return space === 'color' ? [r * 255, g * 255, b * 255, a] : [r, g, b, a];
+      };
+      /** @type {(color: number[], ground: number[]) => number[]} */
       const over = ([r, g, b, a = 1], [x, y, z]) => [r * a + x * (1 - a), g * a + y * (1 - a), b * a + z * (1 - a)];
       const light = color => { const [r, g, b] = color.map(value => { const part = value / 255; return part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
       const pictures = [...root.querySelectorAll('*')].filter(node => node.matches('img, canvas, video, svg') || [null, '::before', '::after'].some(part => /url\(/.test(getComputedStyle(node, part).backgroundImage)))
@@ -455,7 +461,7 @@
         for (let node = element; node && known && !base; node = node.parentElement) {
           const { backgroundImage, backgroundColor, opacity, filter, mixBlendMode } = getComputedStyle(node), color = parts(backgroundColor);
           const stops = [...backgroundImage.matchAll(/rgba?\([^)]*\)/g)].map(([stop]) => parts(stop));
-          if (/url\(|color\(|oklch|oklab|color-mix/.test(backgroundImage) || !color || opacity !== '1' || filter !== 'none' || mixBlendMode !== 'normal') known = false;
+          if (/url\(|color\(|oklch|oklab|color-mix/.test(backgroundImage) || !color || opacity !== '1' || filter !== 'none' || mixBlendMode !== 'normal') { known = false; break; }
           if (stops.length) { if (stops.every(([, , , a = 1]) => a === 1)) base = stops; else layers.unshift(stops); }
           if (!base) { if ((color[3] ?? 1) === 1) base = [color]; else if (color[3]) layers.unshift([color]); }
         }
@@ -599,7 +605,7 @@
       let box = part.parentElement;
       while (box && getComputedStyle(box).containerType === 'normal') box = box.parentElement;
       if (!box || box.offsetWidth < 40 || Math.abs(box.offsetWidth - box.offsetHeight) > box.offsetWidth * .05) continue;
-      parts[part.classList[0]] = Math.round(part.offsetWidth / box.offsetWidth * 100);
+      parts[`${box.classList[0]} > ${part.classList[0]}`] = Math.round(part.offsetWidth / box.offsetWidth * 100);
     }
     return parts;
   };

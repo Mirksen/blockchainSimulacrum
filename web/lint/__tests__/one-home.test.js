@@ -21,6 +21,7 @@ testRule('one-home', {
     at(card, "const g = canvas.getContext('2d'); element.scrollIntoView({ behavior: 'instant' });"),
     at(card, "send({ method: 'POST', keepalive: true, headers: {} }); request('/api', { method: 'POST', body });"),
     at(card, 'const view = { txCount: template.included.length, total: memPool.length };'),
+    at(card, 'const digits = <span>{hash.slice(difficulty)}</span>;'),
     inTests('Date.now.mockReturnValue((chain.blockArray.at(-1).time + 10) * 1000);'),
   ],
   bad: [
@@ -37,6 +38,7 @@ testRule('one-home', {
     at(card, 'const seconds = tip?.time - previous?.time;'),
     at(card, 'const rate = Math.round(progress.iterations / (progress.elapsedMs / 1000));'),
     at(card, 'const total = miners.reduce((sum, m) => sum + (Number(m.hashrate) || 0), 0);'),
+    at(card, 'const rest = <span>{hash.slice(difficulty, difficulty + 6)}…</span>;'),
     at(card, 'const hit = attempt.zeros >= difficulty ? found : null;'),
     at(card, 'const candidate = { index, txCount: memPool.length };'),
     at(card, 'const observer = new ResizeObserver(reveal);'),

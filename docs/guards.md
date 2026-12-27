@@ -63,7 +63,7 @@ The parts are `views`, `breakpoints`, `mining`, `presses`, `contrast`, `moves` a
 
 ## Markers in documents
 
-- `215 KiB <!-- = web/scripts/check-bundle.mjs: sizes.js <= # * 1024 -->`: the number stands in
+- `215 KiB <!-- = web/scripts/check-bundle.mjs: ['js', # * 1024] -->`: the number stands in
   that file, where `#` is.
 - `twenty missions <!-- = web/src/lib/missions.js, count: chapter: ' -->`: how often that text
   stands in the file.

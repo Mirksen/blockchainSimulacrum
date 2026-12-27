@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { CHAIN_EXPERIMENTS, MISSIONS } from '../src/lib/missions.js';
 import { lessonHash } from '../src/lib/learningLinks.js';
 import { START_KEY } from '../src/lib/startChoice.js';
-import { eventually, expect, openContext, pageIn } from './workbench.helpers.mjs';
+import { eventually, expect, openContext, optOut, pageIn } from './workbench.helpers.mjs';
 
 // web/DESIGN.md, "Screen sizes": the main action and what it changes fit on one screen.
 // The heights are those of real browser windows, not of the devices around them.
@@ -31,12 +31,12 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
       // The ticker takes its row on the live site too.
       if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
       const notice = page.locator('.app-shell > .usage-consent');
-      if (await notice.count()) {
+      if (process.env.EXPECT_POSTHOG === '1') {
         await eventually(async () => {
           const box = await notice.boundingBox();
           assert.ok(box.height <= (width < 601 ? 170 : 56), `${at}: the usage notice takes ${box.height} px`);
         });
-        await notice.locator('.btn-primary').click();
+        await optOut(page);
       }
       await next.locator('.btn-primary').evaluate((/** @type {HTMLElement} */ button) => button.click());
       await page.locator('.chain-band-item.is-found').first().waitFor();
@@ -97,8 +97,7 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
     try {
       await page.goto(`${base}/`);
       if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
-      const notice = page.locator('.app-shell > .usage-consent');
-      if (await notice.count()) await notice.locator('.btn-primary').click();
+      await optOut(page);
       await inside('Mine block', page.locator('.wb-next .btn-primary'));
       // The age below the block may lie under the edge; the block itself may not.
       await inside('the block', page.locator('.chain-band-tile .block-assembly').first());
@@ -170,8 +169,7 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
       await page.goto(`${base}/`);
       await page.locator('.wb-next .btn-primary').waitFor();
       if (pool) await page.locator('.leaderboard-ticker-button').waitFor();
-      const notice = page.locator('.app-shell > .usage-consent');
-      if (await notice.count()) await notice.locator('.btn-primary').click();
+      await optOut(page);
       await eventually(async () => {
         const { head, lanes } = await page.evaluate(() => {
           const box = selector => [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect());

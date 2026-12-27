@@ -90,6 +90,16 @@ export async function asReturningVisitor(target, visitor = 'returning') {
   }, [START_KEY, visitor === 'undecided' ? '' : 'pow.analytics.enabled']);
 }
 
+/**
+ * Answers the usage notice of a first visit, before anything else is pressed: the answer takes the
+ * focus. Only a build with a token asks, and EXPECT_POSTHOG says that this is one.
+ * @param {import('playwright').Page} page
+ */
+export async function optOut(page) {
+  if (process.env.EXPECT_POSTHOG !== '1') return;
+  await page.locator('.usage-consent').getByRole('button', { name: /^(Opt out|Widersprechen)$/ }).click();
+}
+
 // The live mining pool and the analytics host. A browser acceptance run must reach neither:
 // a block mined against the live site would land on the public leaderboard (issue #112).
 // No other script spells these hosts; scripts/check-isolation.mjs enforces that.
