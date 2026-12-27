@@ -1,0 +1,20 @@
+{
+  // Type checking only: the app stays plain JavaScript and Vite does not read types.
+  // `npm run check:types` runs it over the app, the browser scripts, the server and shared/.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "node"],
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": false
+  },
+  "include": ["types", "src", "scripts", "../server/src", "../shared", "*.js"],
+  "exclude": ["src/__tests__"]
+}
