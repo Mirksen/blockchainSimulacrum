@@ -244,7 +244,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const race = busy ? {
     perMiner: progress.perMiner, attempts: progress.total?.iterations ?? 0, elapsedMs: progress.total?.elapsedMs ?? 0,
     targetSeconds, winner: raceWinner
-  } : null;
+  } : repeating && !repair && lastRound ? { ...lastRound, targetSeconds, over: true } : null;
   // One rate rule (minerDetailsModel.rateOf): a miner's smoothed rate of the running race, else
   // of the last round; none before its first race.
   const rateFor = name => {

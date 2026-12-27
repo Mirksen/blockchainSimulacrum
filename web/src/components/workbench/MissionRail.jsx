@@ -263,12 +263,16 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
       return returnFocus(button);
     }
     returnTo.current = trigger.current;
+    // Back leads to another page; the sheet belongs to this one, and so does its focus.
+    const leave = () => { returnTo.current = null; setOpen(false); };
+    window.addEventListener('hashchange', leave);
     // A native dialog in the hidden mobile bar would leave the desktop inert.
-    return onWideChange(({ matches }) => {
+    const unwatch = onWideChange(({ matches }) => {
       if (!matches) return;
       returnTo.current = document.querySelector('.wb-rail .mission-rail-icon-btn');
       setOpen(false);
     });
+    return () => { window.removeEventListener('hashchange', leave); unwatch(); };
   }, [open]);
   const { current, index, stepsDone, stepCount } = info;
   const title = current ? textOf(current.mission.title, tone) : '';

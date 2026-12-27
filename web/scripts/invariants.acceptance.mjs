@@ -3,16 +3,17 @@
 // from the site itself, so what is added tomorrow is checked tomorrow. The rules live in
 // page-rules.page.js; an exception needs a line with a reason in EXCEPTIONS below.
 //
-//   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast]
+//   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast] [moves] [flows]
 //
 // BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
-// SHARD=1/4 takes every fourth job, OUT=file writes the findings as JSON and always succeeds.
+// SHARD=1/4 takes every fourth job, ONLY='sweep.*pool' the jobs with that name, OUT=file writes the findings as JSON and always succeeds.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
 import { chromium, webkit } from 'playwright';
 import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, settled, SIZES, visit } from './invariants.helpers.mjs';
+import { FLOOR, flows, moves } from './invariants.moves.mjs';
 
 /**
  * Places where a rule does not apply, each with the reason. One that matches nothing any more is a finding.
@@ -35,10 +36,13 @@ const EXCEPTIONS = [
   { rule: 'cut-text', where: 'next-block-hx', why: 'A running hash only has to show its start; the found one is written out in the block.' },
   { rule: 'small-text', where: 'block-display', why: 'The display drawn on the small block; the same count runs in the lane below.' },
   { rule: 'small-text', where: 'pan-screen', at: / first$/, why: 'The welcome card shows a small picture of the block; the block itself is readable in Panorama.' },
+  { rule: 'late-moves', where: 'pan-welcome > button.round-button.close-button', why: 'The welcome window says that it is loading and grows once when it has loaded.' },
+  { rule: 'block-jumps', where: 'while the changed blocks are mined again', why: 'Each repaired block is a race of its own: the lanes take the place of the next step, then the step after it takes theirs.' },
   { rule: 'name-mismatch', where: 'chain-band-tile-face', why: 'The tile is a small picture of the block. Its name starts with the number written above it.' }
 ];
 
-const PARTS = { views, breakpoints, mining, presses, contrast };
+const PARTS = { views, breakpoints, mining, presses, contrast,
+  moves: (browser, base) => moves(browser, base, { add: found.add, counts, before }), flows: (browser, base) => flows(browser, base, { add: found.add, counts, before }) };
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
@@ -350,19 +354,24 @@ const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async (
 const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
 const started = Date.now();
 try {
-  const jobs = parts.flatMap(part => PARTS[part](browser, site.base)).filter((_, index) => index % shards === shard - 1);
+  const only = new RegExp(process.env.ONLY ?? '');
+  const jobs = parts.flatMap(part => PARTS[part](browser, site.base)).filter(({ name, survey }, index) => survey || (index % shards === shard - 1 && only.test(name)));
   await runJobs(jobs, found, Number(process.env.WORKERS ?? Math.max(2, Math.min(8, availableParallelism() - 1))));
 } finally {
   await browser.close();
   await site.close();
 }
 
+// A check that found too little to look at has not checked: that is a finding, not a success.
+if (!process.env.ONLY) for (const part of parts) for (const [what, least] of Object.entries(FLOOR[part] ?? {})) {
+  if ((counts[what] ?? 0) * shards < least) found.add([{ rule: 'runner', where: `${part}: ${what}`, detail: `only ${counts[what] ?? 0}, expected at least ${least / shards}` }], part);
+}
 const findings = found.list();
 // Everything ran on today's app: an exception nobody needs any more goes.
 if (shards === 1 && parts.length === Object.keys(PARTS).length && !process.env.BASE_URL && engine === chromium) {
   for (const { rule, where = '', detail = '', why } of EXCEPTIONS.filter(entry => !excused.has(entry))) findings.push({ rule: 'unused-exception', where: `${rule} ${where}${detail}`, detail: `matches nothing: "${why}"`, times: 1, at: ['EXCEPTIONS'] });
 }
-console.log(`${counts.scans} scans, ${counts.presses} presses, ${counts.pages} pages in ${Math.round((Date.now() - started) / 1000)} s`);
+console.log(`${Object.entries(counts).filter(([, n]) => n).map(([what, n]) => `${n} ${what}`).join(', ')} in ${Math.round((Date.now() - started) / 1000)} s`);
 if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(findings, null, 1));
 for (const { rule, where, detail, times, at } of findings) console.log(`${rule}: ${where}\n    ${detail}\n    ${times} ×, for example ${at.slice(0, 2).join('; ')}`);
 if (findings.length && !process.env.OUT) process.exitCode = 1;

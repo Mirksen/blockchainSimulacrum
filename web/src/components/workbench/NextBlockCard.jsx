@@ -15,6 +15,7 @@ import { Avatar as Initial } from './blockParts';
 import { fixed, minerColor } from './minerDetailsModel';
 import { SLOW_MS } from '../../lib/powSearch';
 import { useMiningShortcut } from '../../lib/miningShortcut';
+import { focusIsFree } from '../../lib/keepFocus';
 import { hint, term } from '../../lib/hints';
 
 const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default: module.StreamWall })));
@@ -29,7 +30,8 @@ const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default
 //
 // miners:    [{ name, hashpower?, color? }]  (color: any CSS color, defaults to var(--<name>));
 //            the odds follow hashpower, the nonces a miner tries per turn
-// race:      { perMiner: { [name]: { nonce, hash, zeros, iterations } }, attempts, elapsedMs, targetSeconds, winner }
+// race:      { perMiner: { [name]: { nonce, hash, zeros, iterations } }, attempts, elapsedMs, targetSeconds, winner };
+//            between the blocks of a repeating run the last round with `over`
 // lastRound: { index, winner, nonce, attempts, elapsedMs, difficulty?, perMiner: { [name]: { nonce, zeros } } }
 // repair:    { next, order, undoOnly?, stuck?, reason? }  order = the re-mine path in order, `next` the block to re-mine now
 //            (with undoOnly the edited block; `stuck` and `reason` name the block and the rule re-mining cannot fix);
@@ -37,6 +39,8 @@ const StreamWall = lazy(() => import('./MinerDetails').then(module => ({ default
 // onCreateMiner(name) returns { ok, error }; the header action stays mounted across rounds.
 // A miner opens its full drawer directly, between races and during one.
 // During a race "All streams" shows every miner's attempts side by side.
+// Between the blocks of a repeating run the lanes keep the result of the last one: nothing
+// comes, goes or moves in the moment before the next search.
 // suggestion: { title, onOpen } or null. In free play a quiet line below the race names the next
 // mission; its button (never filled) opens the missions.
 
@@ -146,6 +150,7 @@ export function NextBlockCard({
   const settingsLocked = isMining || isRepair;
   const target = '0'.repeat(difficulty);
   const [wall, setWall] = useState(false);
+  const showDetails = !panorama || detailsOpen;
 
   const meta = isFresh ? t('· Genesis only')
     : (isMining ? t('· {txCount} tx', { txCount }) : t('· {txCount} tx selected', { txCount }))
@@ -191,6 +196,15 @@ export function NextBlockCard({
   const shortcut = useMineKey(isRepair
     ? (repair && !repair.undoOnly && repairNext !== undefined ? () => onRemine?.(repairNext) : null)
     : (!running && !startsDemo ? () => onMine?.() : null));
+  // A repair button gives way to the race, and the next one comes after it: the keyboard goes along.
+  const repairButton = useRef(null);
+  const repairing = useRef(false);
+  const goOn = act => { repairing.current = true; act(); };
+  useEffect(() => {
+    if (!repairing.current) return;
+    if (!isMining && !isRepair) repairing.current = false;
+    if (focusIsFree() || document.activeElement === mineButton.current) (isRepair ? repairButton : mineButton).current?.focus({ preventScroll: true });
+  }, [isMining, isRepair, repairNext]);
   // Keep the same button mounted so keyboard focus follows Play → Pause → Play.
   const actionTarget = running || isRepair ? undefined : startsDemo ? 'workbench.start-demo' : 'workbench.mine';
   const action = (
@@ -215,7 +229,7 @@ export function NextBlockCard({
         <span className="next-block-meta">{meta}</span>
         {panorama && <TargetInspector nextBlock={nextBlock} />}
         {onCreateMiner && (
-          <span className="hint-wrap next-block-create-wrap" {...hint('next.create-miner', minersFull)}>
+          <span className="hint-wrap next-block-end" {...hint('next.create-miner', minersFull)}>
             <button ref={createButton} type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
               aria-label={t('Create miner')} aria-expanded={creating} disabled={createDisabled}
               onClick={() => setCreating(open => !open)}><PlusIcon />{t('Miner')}</button>
@@ -233,11 +247,11 @@ export function NextBlockCard({
         </div>
       </div>
       {isRepair
-        ? <RepairBody repair={repair} difficulty={difficulty} target={target} onRemine={onRemine} coach={coach} />
-        : isMining
-          ? <LiveRace showDetails={!panorama || detailsOpen} miners={miners} race={race} index={index} difficulty={difficulty} target={target} backedMiner={backedMiner} coach={coach}
+        ? <RepairBody repair={repair} difficulty={difficulty} target={target} button={repairButton} goOn={goOn} onRemine={onRemine} coach={coach} />
+        : isMining || race?.over
+          ? <LiveRace showDetails={showDetails} payment={payment} miners={miners} race={race} index={race?.index ?? index} difficulty={race?.difficulty ?? difficulty} target={target} backedMiner={backedMiner} coach={coach}
             onShare={onShare} onOpenMiner={onOpenMiner} openMinerName={openMinerName} wall={wall} setWall={setWall} />
-          : <LastRound panorama={panorama} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
+          : <LastRound panorama={panorama} showDetails={showDetails} payment={payment} miners={miners} lastRound={lastRound} race={isPaused ? race : null} difficulty={difficulty}
             backedMiner={backedMiner} onBack={onBack} coach={coach} isFresh={isFresh}
             onOpenMiner={onOpenMiner} openMinerName={openMinerName} />}
       {creating && onCreateMiner && (
@@ -255,7 +269,7 @@ export function NextBlockCard({
   );
 }
 
-function LastRound({ panorama, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onOpenMiner, openMinerName }) {
+function LastRound({ panorama, showDetails, payment, miners, lastRound, race, difficulty, backedMiner, onBack, coach, isFresh, onOpenMiner, openMinerName }) {
   // Draw only a fresh choice, never the existing check when a race ends.
   const choice = useRef(null);
   useLayoutEffect(() => {
@@ -329,12 +343,36 @@ function LastRound({ panorama, payment, miners, lastRound, race, difficulty, bac
       </CoachMark>
       {/* Under the lanes: a text that comes and goes with a round must not move them. */}
       <div className="next-block-summary">{summary}</div>
-      {payment && !race && <div className="next-block-payment" role="status">
-        <span>{payment.blockIndex === null
-          ? t('Your payment to {to} is still waiting in the mempool.', { to: payment.to })
-          : t('Your payment to {to} is in block #{index}.', { to: payment.to, index: payment.blockIndex })}</span>
-        {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>{t('View transaction')}</button>}
-      </div>}
+      {showDetails && <RoundFoot />}
+      {payment && !race && <PaymentNote payment={payment} />}
+    </div>
+  );
+}
+
+const PaymentNote = ({ payment }) => (
+  <div className="next-block-payment" role="status">
+    <span>{payment.blockIndex === null
+      ? t('Your payment to {to} is still waiting in the mempool.', { to: payment.to })
+      : t('Your payment to {to} is in block #{index}.', { to: payment.to, index: payment.blockIndex })}</span>
+    {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>{t('View transaction')}</button>}
+  </div>
+);
+
+// The line under a round. It stays between two searches, so the card keeps its height; its
+// button waits for the next one (web/DESIGN.md: switched off, not removed).
+function RoundFoot({ race = null, wall = false, setWall = null }) {
+  const targetSeconds = race?.targetSeconds;
+  const elapsed = race?.elapsedMs ?? 0;
+  const goal = locale() === 'de' ? String(targetSeconds).replace('.', ',') : targetSeconds;
+  const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
+  return (
+    <div className="next-block-foot">
+      {race && <span>{race.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
+        : t('{attempts} attempts · {time}', { attempts: <b>{count(race.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}{targetSeconds ? t(' of the {goal} s target', { goal }) : null}</span>}
+      {race && targetSeconds ? <span className="next-block-timebar" role="img" aria-label={t('{elapsed} of {goal} seconds', { elapsed: fixed(elapsed / 1000), goal })}><i style={{ width: `${timePct}%` }} /></span> : null}
+      <span className="hint-wrap next-block-end" {...hint('next.all-streams', wall)}>
+        <button type="button" className="next-block-new" aria-pressed={wall} disabled={!setWall} onClick={() => setWall(on => !on)}>{wall ? t('Hide streams') : t('All streams')}</button>
+      </span>
     </div>
   );
 }
@@ -365,13 +403,9 @@ function LiveMinerLane({ miner, p, difficulty, isWinner, backed, open = false, o
 }
 
 // Keep the stream wall open across automatic rounds.
-function LiveRace({ showDetails, miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, openMinerName, wall, setWall }) {
-  const targetSeconds = race?.targetSeconds;
-  const elapsed = race?.elapsedMs ?? 0;
-  const goal = locale() === 'de' ? String(targetSeconds).replace('.', ',') : targetSeconds;
-  const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
+function LiveRace({ showDetails, payment, miners, race, index, difficulty, target, backedMiner, coach, onShare, onOpenMiner, openMinerName, wall, setWall }) {
   return (
-    <div className="next-block-body" data-round="live">
+    <div className="next-block-body" data-round={race?.over ? 'last' : 'live'}>
       {/* While a race runs, the "watch the race" step points at the lanes, not at the disabled button. */}
       <CoachMark target="workbench.mine" coach={coach} className="next-block-coach-block">
       <CoachMark target="workbench.back-miner" coach={coach} className="next-block-coach-block">
@@ -387,14 +421,9 @@ function LiveRace({ showDetails, miners, race, index, difficulty, target, backed
       </CoachMark>
       </CoachMark>
       {showDetails && <div className="next-block-summary">{t('Live round #{index}: the first hash not above the target wins. It starts with at least {target} · every try is a new nonce', { index, target: <span className="next-block-tgt">{target}</span> })}</div>}
-      {showDetails && <div className="next-block-foot">
-        <span>{race?.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
-          : t('{attempts} attempts · {time}', { attempts: <b>{count(race?.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}{targetSeconds ? t(' of the {goal} s target', { goal }) : null}</span>
-        {targetSeconds ? <span className="next-block-timebar" role="img" aria-label={t('{elapsed} of {goal} seconds', { elapsed: fixed(elapsed / 1000), goal })}><i style={{ width: `${timePct}%` }} /></span> : null}
-        <button type="button" className="next-block-new" aria-pressed={wall} onClick={() => setWall(on => !on)}
-          {...hint('next.all-streams', wall)}>{wall ? t('Hide streams') : t('All streams')}</button>
-      </div>}
+      {showDetails && <RoundFoot race={race} wall={wall} setWall={setWall} />}
       {showDetails && wall && <Suspense fallback={null}><StreamWall miners={miners} perMiner={race?.perMiner} difficulty={difficulty} onShare={onShare} onOpenDetails={onOpenMiner} /></Suspense>}
+      {payment && race?.over && <PaymentNote payment={payment} />}
     </div>
   );
 }
@@ -402,7 +431,7 @@ function LiveRace({ showDetails, miners, race, index, difficulty, target, backed
 // A long chain can need many blocks: the card names the last two and the next ones.
 const REPAIR_BEHIND = 2, REPAIR_AHEAD = 6;
 
-function RepairBody({ repair, difficulty, target, onRemine, coach }) {
+function RepairBody({ repair, difficulty, target, button, goOn, onRemine, coach }) {
   const shortcut = useMiningShortcut();
   const order = repair?.order ?? [];
   const next = repair?.next ?? order[0];
@@ -432,7 +461,7 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
       {repair?.undoOnly
         // A broken transaction rule survives every re-mine; only undoing the edit repairs it.
         ? <div className="next-block-repair-row">
-          <button type="button" className="btn-primary" {...hint('next.undo-edit')} onClick={() => repair.onUndo?.(next)}><UndoIcon />{t('Undo edit in block #{next}', { next })}</button>
+          <button ref={button} type="button" className="btn-primary" {...hint('next.undo-edit')} onClick={() => goOn(() => repair.onUndo?.(next))}><UndoIcon />{t('Undo edit in block #{next}', { next })}</button>
           <small>{issueText(repair.reason ?? 'signature', repair.stuck ?? next)} {t('Re-mining leaves transactions unchanged, so it cannot fix this.')}</small>
           {repair.signatureTest != null && <CoachMark target="workbench.signature-test" coach={coach}>
             <button type="button" className="card-kit-btn is-ghost" {...hint('next.signature-test')} onClick={() => onRemine?.(repair.signatureTest)}>{t('Test proof of work anyway')}</button>
@@ -440,7 +469,7 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
         </div>
         : <CoachMark target="workbench.remine" coach={coach} className="next-block-coach-block">
           <div className="next-block-repair-row">
-            <button type="button" className="btn-primary" aria-keyshortcuts={shortcut ? 'M' : undefined} {...hint('next.remine', next, target, shortcut)} onClick={() => onRemine?.(next)}><BoltIcon />{t('Re-mine block #{next}', { next })}</button>
+            <button ref={button} type="button" className="btn-primary" aria-keyshortcuts={shortcut ? 'M' : undefined} {...hint('next.remine', next, target, shortcut)} onClick={() => goOn(() => onRemine?.(next))}><BoltIcon />{t('Re-mine block #{next}', { next })}</button>
             <small>{t('Finds a new nonce so the hash of #{next} starts with {target} again.', { next, target })}{then}</small>
           </div>
         </CoachMark>}

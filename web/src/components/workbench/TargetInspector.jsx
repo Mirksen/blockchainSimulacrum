@@ -64,17 +64,17 @@ export function TargetInspector({ nextBlock }) {
 
   const explain = () => setView(current => current || 'hint');
   return <div className="pan-target" ref={root}
+    onMouseLeave={() => { if (view === 'hint' && document.activeElement !== trigger.current) close(); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
     <button type="button" className="pan-target-trigger" ref={trigger} {...explaining && hint('next.target')} aria-describedby={view ? id : undefined}
-      onMouseEnter={explain} onFocus={explain} onClick={() => setView('open')}
-      onMouseLeave={() => { if (view === 'hint' && document.activeElement !== trigger.current) close(); }}>
+      onMouseEnter={explain} onFocus={explain} onClick={() => setView('open')}>
       {t('Target')} <span><b>{zeros}</b>{digits}</span>
     </button>
-    {view && <div popover="manual" ref={panel} className="target-inspector" role="tooltip" id={id}>
+    {view && <div popover="manual" ref={panel} className="target-inspector" role="tooltip" id={id}><div>
       <strong>{t('Valid when hash ≤ target')}</strong>
       <code><b>{zeros}</b>{target.slice(difficulty)}</code>
       <p>{t('Compare from left to right. At the first different digit the hash must be smaller. An exact tie also counts.')}</p>
       <p>{t('Average attempts per block: {count}', { count: number(workOf(bits)) })}</p>
-    </div>}
+    </div></div>}
   </div>;
 }

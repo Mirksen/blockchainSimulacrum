@@ -23,6 +23,15 @@ const nextFrame = callback => (globalThis.requestAnimationFrame ? requestAnimati
 const cancelFrame = frame => (globalThis.cancelAnimationFrame ? cancelAnimationFrame(frame) : clearTimeout(frame));
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 
+// Smoothly unless motion is reduced; on a phone to the top, above the docked card, unless the
+// region already starts in the upper half.
+function bring(region) {
+  const phone = PHONE[1]();
+  const { top } = region.getBoundingClientRect();
+  if (phone && top >= 0 && top <= window.innerHeight / 2) return;
+  region.scrollIntoView?.({ block: phone ? 'start' : 'nearest', inline: 'nearest', behavior: scrollBehavior() });
+}
+
 // The card beside its region: below, above, right or left, whichever fits the viewport whole;
 // otherwise over the visible part of the region, still inside the viewport.
 function cardPosition(region, width, height, viewW, viewH) {
@@ -73,19 +82,12 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
     if (!remaining) end.current?.(stops.some(candidate => regionOf(candidate.id)) ? 'done' : 'empty');
   }, [shown, index, stops]);
 
-  // Each stop, and only a new stop: its region scrolled into view (smoothly unless motion is
-  // reduced; on a phone to the top, above the docked card, unless it already starts in the
-  // upper half), focus on the card.
+  // Each stop, and only a new stop: its region scrolled into view, focus on the card.
   const stopId = stop?.id;
   useLayoutEffect(() => {
     const region = stopId && regionOf(stopId);
     if (!region) return;
-    const phone = PHONE[1]();
-    const top = region.getBoundingClientRect().top;
-    if (!phone || top < 0 || top > window.innerHeight / 2) {
-      region.scrollIntoView?.({ block: phone ? 'start' : 'nearest', inline: 'nearest',
-        behavior: scrollBehavior() });
-    }
+    bring(region);
     cardRef.current?.focus({ preventScroll: true });
   }, [stopId]);
 
@@ -119,8 +121,13 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
     place();
     window.addEventListener('scroll', schedule, true);
     window.addEventListener('resize', schedule);
-    const stopSizes = onResize([region, card], place);
+    // Parts of the page that arrive late push the region: ring and card go along, and the region
+    // comes back into view until the visitor moves the page.
+    const own = new AbortController();
+    for (const type of ['wheel', 'touchmove', 'keydown']) window.addEventListener(type, () => own.abort(), { signal: own.signal, passive: true });
+    const stopSizes = onResize([region, card, document.body], () => { if (!own.signal.aborted) bring(region); place(); });
     return () => {
+      own.abort();
       cancelFrame(frame);
       window.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);

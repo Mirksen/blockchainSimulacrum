@@ -36,3 +36,59 @@ declare var invariants: {
   rows(): Record<string, { rows: number, width: number }>;
   reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
 };
+
+/** moves.page.js: what the part `moves` of the invariant checks asks about controls, bubbles, the focus and what moved. */
+interface MovesBox { left: number, top: number, width: number, height: number }
+interface MovesControl { id: number, key: string, label: string, field: boolean, choice: boolean, link: boolean, page: boolean, opener: boolean }
+interface MovesBubble { id: number, where: string, target: string, side: string, box: MovesBox, faults: [rule: string, detail: string][] }
+declare var moves: {
+  controls(): MovesControl[];
+  hints(): MovesControl[];
+  explainer(): MovesControl | null;
+  shortcuts(): (MovesControl & { shortcut: string })[];
+  links(): { pathname: string, hash: string }[];
+  look(): string;
+  frames(count: number): Promise<void>;
+  /** Resolves with false when the page never stands still. */
+  quiet(frames?: number, most?: number): Promise<boolean>;
+  aim(id: number): Promise<{ x: number, y: number, free: boolean, box: MovesBox } | null>;
+  tapped(id: number): Promise<{ x: number, y: number, covered: string } | null>;
+  pointed(id: number, before: MovesBox): Promise<{ moved: number, bubbles: MovesBubble[] }>;
+  bubbles(): MovesBubble[];
+  explained(): Promise<MovesBubble[]>;
+  way(control: number, bubble: number): { x: number, y: number, gap: boolean };
+  under(x: number, y: number): { id: number, hint: boolean };
+  uninvited(x: number, y: number): Promise<string>;
+  contains(outer: number, inner: number): boolean;
+  stop(): Promise<(MovesControl & { fault: string, kind: string }) | null>;
+  strayLine(): { where: string, detail: string } | null;
+  ring: {
+    plain(): boolean;
+    unclear(): Promise<string[]>;
+    start(): { theme: string, clip: { x: number, y: number, width: number, height: number } };
+    next(theme: string | null): Promise<void>;
+    end(theme: string): void;
+    compare(on: string, off: string): Promise<number>;
+  };
+  remember(): void;
+  gone(id: number): boolean;
+  fresh(): MovesControl[];
+  startOf(ids: number[]): string;
+  over(): boolean;
+  overlays(): string[];
+  focusBehind(): string;
+  busy(): boolean;
+  write(id: number): Promise<void>;
+  draft(select?: boolean): { field: string, value: string, selection: string };
+  inWay(): string[];
+  snapshot(): void;
+  displaced(): { where: string, detail: string } | null;
+  guides(): string[];
+  guided(): Promise<[rule: string, where: string, detail: string][]>;
+  tour(): { stop: string, ring: MovesBox, region: MovesBox } | null;
+  tone(): 'light' | 'dark';
+  changes(key: string, label: string): Promise<boolean>;
+  film(): void;
+  cut(alone: boolean): [rule: string, where: string, detail: string][];
+  next(): number;
+};

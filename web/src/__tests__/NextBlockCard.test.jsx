@@ -405,6 +405,54 @@ describe('NextBlockCard miner details', () => {
   });
 });
 
+describe('NextBlockCard from one search to the next', () => {
+  // Every control and line of the card, without what a round counts.
+  const shape = () => [...card().querySelectorAll('button, .next-block-summary, .next-block-foot, .next-block-lane')]
+    .map(element => `${element.tagName} ${element.className} ${element.tagName === 'BUTTON' ? element.textContent : ''}`);
+
+  it.each([['with details', true], ['without details', false]])('between automatic blocks nothing comes or goes, %s', (_, detailsOpen) => {
+    const props = { ...base, panorama: true, detailsOpen, nextBlock: { challenge: false, bits: 0x1f00ffff, difficulty: 2 }, repeating: true, lastRound };
+    const { rerender } = render(<NextBlockCard {...props} mode="mining" race={{ ...race, winner: 'Lars' }} />);
+    const running = shape();
+    rerender(<NextBlockCard {...props} mode="idle" race={{ ...lastRound, targetSeconds: 10, over: true }} />);
+    expect(shape()).toEqual(running);
+    expect(document.querySelector('[data-round="last"] .next-block-lane.is-winner').dataset.miner).toBe('Lars');
+  });
+
+  it('keeps the line under the round, and switches off what needs a search', () => {
+    const { rerender } = render(<NextBlockCard {...base} mode="idle" lastRound={lastRound} />);
+    const streams = () => screen.getByRole('button', { name: 'All streams' });
+    expect(streams().disabled).toBe(true);
+    rerender(<NextBlockCard {...base} mode="mining" race={race} />);
+    expect(streams().disabled).toBe(false);
+  });
+
+  it('leads the keyboard through a repair, from block to block and on to Mine block', () => {
+    const repair = next => ({ next, order: [2, 3] });
+    const { rerender } = render(<NextBlockCard {...base} mode="repair" repair={repair(2)} />);
+    const focused = () => document.activeElement.textContent;
+    const remine = screen.getByRole('button', { name: 'Re-mine block #2' });
+    remine.focus();
+    fireEvent.click(remine);
+    rerender(<NextBlockCard {...base} mode="mining" race={race} />);
+    expect(focused()).toBe('Pause');
+    rerender(<NextBlockCard {...base} mode="repair" repair={repair(3)} />);
+    expect(focused()).toBe('Re-mine block #3');
+    fireEvent.click(document.activeElement);
+    rerender(<NextBlockCard {...base} mode="mining" race={race} />);
+    rerender(<NextBlockCard {...base} mode="idle" lastRound={lastRound} />);
+    expect(focused()).toBe('Mine block');
+  });
+
+  it('does not take the focus from somebody who went on to something else', () => {
+    const { rerender } = render(<><NextBlockCard {...base} mode="repair" repair={{ next: 2, order: [2] }} /><input aria-label="Elsewhere" /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Re-mine block #2' }));
+    screen.getByRole('textbox').focus();
+    rerender(<><NextBlockCard {...base} mode="idle" lastRound={lastRound} /><input aria-label="Elsewhere" /></>);
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  });
+});
+
 describe('NextBlockCard M key', () => {
   it('can disable single-letter mining shortcuts while retaining the button', () => {
     localStorage.setItem('proofofwork-mining-shortcut', '0');

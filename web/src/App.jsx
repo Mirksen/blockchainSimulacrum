@@ -22,6 +22,7 @@ import { UsageConsent } from './components/UsageConsent';
 import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
 import { keepFocus } from './lib/keepFocus';
+import { hasFlag, RAIL_KEY, readFlag, STEPS_KEY, writeFlag } from './lib/storedFlags';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { colorOf } from './components/workbench/minerColors';
 import { HintLayer } from './components/HintLayer';
@@ -49,8 +50,6 @@ const INITIAL_CONFIG = {
   participants: ['Alice', 'Bob', 'Chris', 'Hal', 'Dorian', 'Laszlo'], miners: ['Hal', 'Dorian', 'Laszlo']
 };
 const VIEWS = { panorama: 'workbench', '': 'workbench', start: 'start', basics: 'basics', 'page-challenge': 'page-challenge', 'hash-lab': 'hash-lab', 'chain-lab': 'chain-lab', pool: 'pool' };
-const RAIL_KEY = 'proofofwork-rail-collapsed';
-const STEPS_KEY = 'proofofwork-step-by-step';
 const LIGHT_KEY = 'proofofwork-light';
 const VIEW_LABELS = { get start() { return t('Start'); }, get basics() { return t('Basics'); }, get 'page-challenge'() { return t('Page challenge'); }, get workbench() { return t('Panorama'); }, get 'hash-lab'() { return t('Hash lab'); }, get 'chain-lab'() { return t('Chain lab'); }, get pool() { return t('Leaderboard'); } };
 // Views without the leaderboard ticker: the start question and the beginner course.
@@ -68,16 +67,6 @@ function viewFromHash() {
   if (profileFromHash() !== null) return 'pool';
   return learningLink(path)?.view ?? (Object.hasOwn(VIEWS, path) ? VIEWS[path] : 'workbench');
 }
-function readFlag(key, fallback = false) {
-  try {
-    const stored = globalThis.localStorage?.getItem(key);
-    return stored === '1' ? true : stored === '0' ? false : fallback;
-  } catch { return fallback; }
-}
-function hasFlag(key) {
-  try { return globalThis.localStorage?.getItem(key) != null; } catch { return false; }
-}
-function writeFlag(key, value) { try { globalThis.localStorage?.setItem(key, value ? '1' : '0'); } catch { /* storage may be blocked */ } }
 // Empty: the coin follows the miner name again.
 const COIN_NAME_KEY = 'proofofwork-coin-name';
 function readCoinName() { try { return browserStorage()?.getItem(COIN_NAME_KEY) || null; } catch { return null; } }
@@ -90,7 +79,7 @@ const STEP_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not(
 /** @returns {import('./components/workbench/CoachMark').Coach | null} */
 function coachOf(active, step) {
   if (!active) return null;
-  const label = active.mission.id === 'send-first-coin' ? null
+  const label = active.mission.id === 'send-first-coin' || active.target !== active.step.target ? null
     : t('Step {p0} · {p1}', { p0: step + 1, p1: active.step.coach });
   return { mission: active.mission.id, view: active.view, target: active.target, label };
 }
@@ -114,7 +103,8 @@ function StepFocus({ request }) {
     }
     const element = document.querySelector('[data-coach-target="' + request.target + '"].is-active');
     element?.scrollIntoView?.({ block: 'center' });
-    element?.querySelector(STEP_CONTROL)?.focus({ preventScroll: true });
+    // A step that is still switched off waits for what stands before it: the text to roll, say.
+    (element?.querySelector(STEP_CONTROL) ?? element?.closest('section')?.querySelector(STEP_CONTROL))?.focus({ preventScroll: true });
   }, [request]);
   return null;
 }
@@ -229,7 +219,7 @@ function App() {
   const needsFunds = useMemo(() => firstPayment && chainValid &&
     !participants.some(({ name }) => previewTransaction(name, 1e-8)?.funded),
   [firstPayment, chainValid, participants, previewTransaction]);
-  const guide = missions.guideFirstPayment(active, needsFunds, nextBlock.height === 1 && memPool.length === 0);
+  const guide = missions.guideNewChain(active, { needsFunds, canStartDemo: nextBlock.height === 1 && memPool.length === 0, busy });
   const coach = railCollapsed || progress.review ? null : coachOf(guide, progress.step);
   const tone = startChoice.toneOf(choice);
   // The arrival tour opens by itself once, for a guided learner on the workbench with the

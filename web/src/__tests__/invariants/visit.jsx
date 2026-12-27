@@ -43,10 +43,9 @@ import { GENESIS, proofPrefix } from '../../lib/poolProof';
 import { POOL_API } from '../../lib/poolApi';
 import { MISSIONS, SOLUTIONS, STORAGE_KEY, initialProgress } from '../../lib/missions';
 import { setHelpMode } from '../../lib/hints/helpMode';
+import { RAIL_KEY, STEPS_KEY } from '../../lib/storedFlags';
 
-export { telemetry, visit };
-export const RAIL_KEY = 'proofofwork-rail-collapsed';
-export const STEPS_KEY = 'proofofwork-step-by-step';
+export { RAIL_KEY, telemetry, visit };
 export const WELCOME_KEY = 'proofofwork-panorama-intro';
 
 // Every lazy part of the app, loaded before the first test: a visit then never waits for a file.

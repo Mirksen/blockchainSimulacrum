@@ -232,6 +232,8 @@
   padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 36px; background: var(--panel-2); color: var(--text-2);
   box-shadow: 0 10px 26px 6px var(--bg);
 }
+/* The keyboard scrolls a control above the bar, not behind it. */
+html:has(.basics-next) { scroll-padding-bottom: 96px; }
 .basics-next p { margin: 0; text-wrap: pretty; }
 .basics-next b { margin-right: 8px; color: var(--text); font-weight: 650; }
 .basics-next .btn { flex: none; }

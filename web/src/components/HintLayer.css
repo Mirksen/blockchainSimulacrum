@@ -11,11 +11,12 @@
 }
 .hint-layer-title { display: block; margin-bottom: 2px; color: var(--text); font-weight: 600; }
 .hint-layer-text { display: block; }
-/* Keep the 10px crossing between the control and its bubble hoverable. */
-.hint-layer::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; }
-.hint-layer[data-side="below"]::after { top: -10px; }
-.hint-layer[data-side="above"]::after { bottom: -10px; }
-.hint-layer[data-side="left"]::after { top: 0; left: auto; right: -10px; width: 10px; height: 100%; }
+/* Keep the 10px crossing between the control and its bubble hoverable. It starts inside the
+   border and its ends are rounded to whole pixels, so it reaches 2px further. */
+.hint-layer::after { content: ""; position: absolute; left: 0; right: 0; height: 12px; }
+.hint-layer[data-side="below"]::after { top: -12px; }
+.hint-layer[data-side="above"]::after { bottom: -12px; }
+.hint-layer[data-side="left"]::after { top: 0; left: auto; right: -12px; width: 12px; height: 100%; }
 .hint-layer::before {
   content: ""; position: absolute; left: calc(var(--hint-arrow, 50%) - 5px); width: 10px; height: 10px;
   transform: rotate(45deg); background: var(--panel);
@@ -37,6 +38,8 @@
   border-radius: 16px; border: 1px solid var(--focus); background: var(--panel); color: var(--text-2);
   box-shadow: 0 18px 40px -10px var(--shadow); font: 13px/19px var(--ui);
 }
+/* Room at the end of the page, so that its last control does not stay behind the banner. */
+body:has(.hint-help-banner) { padding-bottom: 76px; }
 .hint-help-banner b { color: var(--text); font-weight: 600; }
 .hint-help-banner .btn { flex: none; }
 

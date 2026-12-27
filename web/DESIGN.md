@@ -577,7 +577,10 @@ decision, 2026-10-27):
   tile pace bars. Both controls share the same pill dimensions. During mining,
   Details also shows the live round explanation, attempts, elapsed time, target
   bar and All streams. Keep the lanes visible either way, with status above the
-  hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Keep the candidate's forecasts in the figures, not on the
+  hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Starting or ending a
+  search moves nothing: the line with All streams stays and is switched off without a
+  search, and between Auto rounds the lanes keep the last result (`flows` in
+  `scripts/invariants.moves.mjs`). Keep the candidate's forecasts in the figures, not on the
   housing. The wide hash grows from 10 + 4 digits to 18 + 19 on two lines;
   compact tiles keep 10 + 4. Hover or focus on a wide tile still shows the
   full **Hash** with **Copy**. That popover and the open list row also show

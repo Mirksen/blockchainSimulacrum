@@ -726,10 +726,12 @@ export function activeStep(/** @type {Progress} */ progress) {
   return guide;
 }
 
-// Funding is a prerequisite for the first payment, not a saved mission step.
-/** @type {(active: Guide, needsFunds: boolean, canStartDemo: boolean) => Guide} */
-export function guideFirstPayment(active, needsFunds, canStartDemo) {
-  if (!needsFunds) return active;
+// What a step needs first is not a saved mission step of its own: coins for the first payment, and
+// on a new chain a first block. There the button that mines it says Start demo.
+/** @type {(active: Guide, chain: { needsFunds: boolean, canStartDemo: boolean, busy: boolean }) => Guide} */
+export function guideNewChain(active, { needsFunds, canStartDemo, busy }) {
+  const waits = canStartDemo && !busy && ['workbench.mine', 'workbench.selected-block.tamper'].includes(active?.target);
+  if (!needsFunds && !waits) return active;
   return canStartDemo
     ? { ...active, target: 'workbench.start-demo', instruction: t('Press Start demo to mine the first block and give the wallets coins to spend.') }
     : { ...active, target: 'workbench.mine', instruction: t('Press Mine block to earn coins that a wallet can spend.') };
