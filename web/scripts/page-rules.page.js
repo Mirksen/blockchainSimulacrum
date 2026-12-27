@@ -253,6 +253,7 @@
       for (const group of root.querySelectorAll('nav, [role="radiogroup"], [role="tablist"], [role="group"], fieldset')) {
         if (!seen(group) || group.querySelectorAll('button, a, input, [role="tab"]').length < 2) continue;
         for (const box of [group, ...group.querySelectorAll('ul, ol, div')]) {
+          if (box !== group && box.querySelectorAll('button, a, input, [role="tab"]').length < 2) continue;
           if (scrolls(getComputedStyle(box).overflowX) && box.scrollWidth > box.clientWidth + 2 && seen(box)) report(box, `${box.scrollWidth} px of choices in ${box.clientWidth} px`);
         }
       }
@@ -421,8 +422,10 @@
   const focus = () => {
     const element = document.activeElement;
     if (!element || element === document.body || element === document.documentElement) return { lost: true, where: 'body' };
-    const box = element.getClientRects()[0];
-    return { lost: false, where: where(element), visible: Boolean(box && seen(element)), modal: Boolean(element.closest('dialog[open], [role="dialog"]')), destructive: element.matches(DESTRUCTIVE) };
+    // A radio button drawn by its label shows the focus there.
+    const shown = element.matches('input') && !seen(element) ? element.closest('label') ?? element : element;
+    const box = shown.getClientRects()[0];
+    return { lost: false, where: where(element), visible: Boolean(box && seen(shown)), modal: Boolean(element.closest('dialog[open], [role="dialog"]')), destructive: element.matches(DESTRUCTIVE) };
   };
   // A rough picture of the page: what is there and open, without texts that change by themselves.
   const look = () => `${location.href} ${document.querySelectorAll('dialog[open], [role="dialog"]').length} ${[...document.querySelectorAll('[aria-expanded], [aria-pressed], [aria-checked], [aria-current]')].filter(seen).map(node => ['expanded', 'pressed', 'checked', 'current'].map(name => node.getAttribute(`aria-${name}`) ?? '').join('')).join('|')} ${document.querySelectorAll('main *').length}`;

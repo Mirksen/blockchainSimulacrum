@@ -20,7 +20,7 @@
 .block-tx-coin b { font: 12px/16px var(--mono); color: var(--text); }
 .block-tx-id { display: grid; gap: 2px; min-width: 0; }
 .block-tx-id code { font: 11px/15px var(--mono); color: var(--text-2); overflow-wrap: anywhere; word-break: break-all; }
-.block-tx-more { justify-self: start; padding: 0; border: 0; background: none; color: var(--blue); font: 12px/16px var(--ui); cursor: pointer; }
+.block-tx-more { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--blue); font: 12px/16px var(--ui); cursor: pointer; }
 .block-tx-more:hover { text-decoration: underline; }
 .block-tx-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* In the one-screen workbench the card has a fixed height and this list scrolls. */

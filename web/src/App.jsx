@@ -91,6 +91,12 @@ function coachOf(active, step) {
   return { mission: active.mission.id, view: active.view, target: active.target, label };
 }
 
+/** The view a click on a link opens in this window, or null. */
+function followedHash({ target, button, metaKey, ctrlKey, shiftKey, altKey }) {
+  const hash = target.closest?.('a[href^="#/"]')?.getAttribute('href');
+  return hash && button === 0 && !(metaKey || ctrlKey || shiftKey || altKey) ? hash : null;
+}
+
 // Mount inside the same Suspense boundary as the lesson. One animation frame
 // after navigation is too early on the first load of a lab.
 function StepFocus({ request }) {
@@ -131,6 +137,7 @@ function App() {
     return link?.view === 'basics' ? link.id : null;
   });
   const [focusRequest, setFocusRequest] = useState(null);
+  const clickedLink = useRef(null);
   const [view, setView] = useState(viewFromHash);
   const [profile, setProfile] = useState(profileFromHash);
   const [winner, setWinner] = useState(null);
@@ -249,7 +256,9 @@ function App() {
       globalThis.requestAnimationFrame?.(() => document.getElementById('workbench')?.focus({ preventScroll: true }));
       const link = learningLink(pathOfHash());
       setScene(link?.view === 'basics' ? link.id : null);
-      setFocusRequest(null);
+      // A followed link opens its page at the top; Back and Forward keep their own positions.
+      setFocusRequest(clickedLink.current === globalThis.location.hash ? { start: true } : null);
+      clickedLink.current = null;
       if (link?.view !== 'chain-lab' || !railCollapsed) setProofSource(null);
       if (link?.view === 'chain-lab') {
         const next = link.id ?? (proofSource && railCollapsed ? 'merkle' : missions.experimentOf(activeMission?.id));
@@ -460,7 +469,7 @@ function App() {
 
   return (
     <div className={`app-shell${atDesk ? ' is-panorama' : ' is-learning'}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${desktopCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
-      onClickCapture={prepareSound} onKeyDownCapture={prepareSound}>
+      onClickCapture={event => { prepareSound(); clickedLink.current = followedHash(event); }} onKeyDownCapture={prepareSound}>
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>{t('Skip to content')}</a>
       <HintLayer />
       <TopBar view={view} controlsRef={setPanControls} onNavigate={openView} coinName={coinName} theme={theme} onTheme={changeTheme}

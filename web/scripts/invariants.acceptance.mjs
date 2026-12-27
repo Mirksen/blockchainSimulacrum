@@ -24,6 +24,7 @@ const EXCEPTIONS = [
   { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
   { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
+  { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
   { rule: 'cut-text', where: 'next-block-hx', why: 'A running hash only has to show its start; the found one is written out in the block.' },
   { rule: 'small-text', where: 'block-display', why: 'The display drawn on the small block; the same count runs in the lane below.' },
   { rule: 'name-mismatch', where: 'chain-band-tile-face', why: 'The tile is a small picture of the block. Its name starts with the number written above it.' }
@@ -259,9 +260,10 @@ async function press(page, key, at) {
   if (after.focus.destructive && !control.destructive) report('focus-danger', `${label} puts the focus on ${after.focus.where}, which deletes something`);
   if (control.expanded !== null && after.expanded === control.expanded && after.look === control.look) report('dead-toggle', `${label} says it opens or closes something, but nothing changes`);
   // The same picture needs one scan, whichever control led to it.
-  if (!seen.has(`${after.size} ${after.look}`)) { seen.add(`${after.size} ${after.look}`); await scan(page, at); }
+  // What a press opens may push the main action down; the views above look at the first screen.
+  if (!seen.has(`${after.size} ${after.look}`)) { seen.add(`${after.size} ${after.look}`); await scan(page, at, await page.evaluate(() => globalThis.invariants.rules.filter(rule => rule !== 'first-screen'))); }
   if (after.url !== control.url) {
-    if (!after.heading) report('starts-below', `${label} opens a page at ${Math.round(after.scroll)} px, below its heading`);
+    if (!after.heading && after.scroll > 0) report('starts-below', `${label} opens a page at ${Math.round(after.scroll)} px, below its heading`);
     return;
   }
   if (!after.modal && !(after.expanded === 'true' && control.expanded !== 'true')) return;

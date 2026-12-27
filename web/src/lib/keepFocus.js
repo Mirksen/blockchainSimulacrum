@@ -19,14 +19,17 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   let last = null;
   let frame = 0;
 
-  const remember = ({ target }) => {
+  const remember = target => {
+    if (!target || target === document.body) return;
     const around = [];
     for (let box = target.parentElement; box && box !== document.body; box = box.parentElement) {
       around.push({ box, before: [...box.querySelectorAll(CONTROL)].indexOf(target) });
     }
     last = { element: target, around };
   };
-  const lost = () => last && (document.activeElement === document.body || document.activeElement === null) && !usable(last.element);
+  // A button that is switched off keeps the focus until the next frame, so look at the element first.
+  const gone = () => last && !usable(last.element);
+  const lost = () => gone() && (document.activeElement === document.body || document.activeElement === null);
 
   function restore() {
     const { around } = last;
@@ -44,18 +47,20 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   }
 
   function check() {
-    if (!lost()) return;
+    if (!gone()) return;
     cancelAnimationFrame(frame);
     let wait = FRAMES;
     const next = () => {
-      if (!lost()) return;
-      if (wait--) frame = requestAnimationFrame(next); else restore();
+      if (wait--) frame = requestAnimationFrame(next); else if (lost()) restore();
     };
     frame = requestAnimationFrame(next);
   }
 
-  document.addEventListener('focusin', remember);
+  const follow = event => remember(event.target);
+  document.addEventListener('focusin', follow);
+  // A dialog that opens with the page took the focus before this started.
+  remember(document.activeElement);
   const observer = new MutationObserver(check);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'open', 'hidden', 'inert'] });
-  return () => { cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('focusin', remember); };
+  return () => { cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('focusin', follow); };
 }

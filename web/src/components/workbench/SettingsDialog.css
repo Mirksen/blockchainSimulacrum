@@ -64,3 +64,4 @@
   .settings-dialog input:not([type]), .settings-dialog input[type=number] { font-size: 16px; }
 }
 .settings-dialog-shortcut { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; color: var(--text); }
+.settings-dialog .settings-dialog-shortcut input { flex: none; min-height: 0; }
