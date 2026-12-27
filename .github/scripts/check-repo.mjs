@@ -775,9 +775,9 @@ export function check(name, repo, ...options) {
 
 // ---------------------------------------------------------------- with the network
 
-/** Accepted advisories: `{ id: 'GHSA-…', until: '2027-03-31', reason: '…' }`. After that day the finding is back. */
+/** Accepted advisories, each for one lock file. After that day, or in another part of the repository, the finding is back. */
 export const ACCEPTED_ADVISORIES = [
-  { id: 'GHSA-848j-6mx2-7j84', until: '2027-06-30', reason: 'elliptic in the historical terminal program: keys of a demo on the reader\'s own machine, no fixed version' },
+  { id: 'GHSA-848j-6mx2-7j84', file: 'package-lock.json', until: '2027-06-30', reason: 'elliptic in the historical terminal program: keys of a demo on the reader\'s own machine, no fixed version' },
 ];
 /** What reaches visitors has no open advisory, fixed or not; a tool has no serious one that an update would solve. */
 export function advisories(reports, today, accepted = ACCEPTED_ADVISORIES) {
@@ -785,7 +785,7 @@ export function advisories(reports, today, accepted = ACCEPTED_ADVISORIES) {
     const open = (report, wanted) => Object.values(report.vulnerabilities).filter(wanted).flatMap(({ name, via, severity, fixAvailable }) => via.filter((cause) => typeof cause === 'object')
       .map((cause) => ({ id: /GHSA-[\w-]+/.exec(cause.url)?.[0] ?? cause.url, message: `${name}: ${cause.title} (${severity}, ${cause.url}); ${fixAvailable ? 'an update fixes it' : 'no fix, replace the package'}` })));
     const found = new Map([...open(runtime, () => true), ...open(all, ({ severity, fixAvailable }) => /high|critical/.test(severity) && fixAvailable)].map((entry) => [entry.id, entry]));
-    return [...found.values()].filter(({ id }) => !accepted.some((entry) => entry.id === id && entry.reason && entry.until >= today)).map(({ message }) => ({ rule: 'advisories', file, line: 1, message }));
+    return [...found.values()].filter(({ id }) => !accepted.some((entry) => entry.id === id && entry.file === file && entry.reason && entry.until >= today)).map(({ message }) => ({ rule: 'advisories', file, line: 1, message }));
   });
 }
 function auditReports(root, repo, wanted) {

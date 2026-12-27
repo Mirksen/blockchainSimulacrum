@@ -234,10 +234,11 @@ test('an advisory counts when it reaches visitors, or when a tool has a serious 
   assert.match(messages(NONE, report('cccc', 'high', true))[0], /an update fixes it/);
   assert.deepEqual(messages(NONE, report('cccc', 'high', false)), []);
   assert.deepEqual(messages(NONE, report('cccc', 'moderate', true)), []);
-  const accepted = (until, reason = 'demo only') => [{ id: 'GHSA-aaaa-bbbb-cccc', until, reason }];
+  const accepted = (until, reason = 'demo only', file = 'package-lock.json') => [{ id: 'GHSA-aaaa-bbbb-cccc', file, until, reason }];
   assert.deepEqual(messages(report('cccc', 'low', false), NONE, accepted('2027-01-31')), []);
   assert.equal(messages(report('cccc', 'low', false), NONE, accepted('2027-01-30')).length, 1, 'the acceptance has ended');
   assert.equal(messages(report('cccc', 'low', false), NONE, accepted('2027-12-31', '')).length, 1, 'an acceptance needs a reason');
+  assert.equal(messages(report('cccc', 'low', false), NONE, accepted('2027-12-31', 'demo only', 'web/package-lock.json')).length, 1, 'accepted elsewhere is not accepted here');
   assert.throws(() => advisories([], '2027-01-31'), /nothing to check/);
 });
 
