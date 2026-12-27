@@ -95,7 +95,9 @@ function Rows({ rows, finds, hidden = undefined, ownName }) {
 export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refreshMs = TICKER_REFRESH_MS, ownName = null }) {
   const [board, setBoard] = useState(null);
   const [hidden, setHidden] = useState(tickerHidden);
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   const reduced = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
 
   useEffect(() => {
@@ -140,8 +142,8 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
       {!hidden && <span id="ticker-summary" hidden>{summary}</span>}
       <button type="button" className="leaderboard-ticker-button" aria-label={label}
         aria-describedby={hidden ? undefined : 'ticker-summary'} {...hint('pool.ticker')} onClick={() => onOpenPool?.()}
-        onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
         <span className="leaderboard-ticker-title">
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10.5V6.5M6 10.5V2.5M10 10.5V4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           {hidden ? t('Leaderboard') : <span className="leaderboard-ticker-title-text">{t('All-time best')}</span>}

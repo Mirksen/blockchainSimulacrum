@@ -5,6 +5,9 @@ import { NAME_RE, POOL_ERRORS } from '../../../shared/pool-proof.mjs';
 import { GENESIS, proofPrefix } from './poolProof';
 import { telemetry } from './telemetry';
 
+/** So many finished rounds the server sends at most. */
+export const MAX_ROUNDS = 20;
+
 export const POOL_API = (import.meta.env?.VITE_POOL_API || 'https://api.proofofwork.fyi').replace(/\/+$/, '');
 export const POOL_TIMEOUT_MS = 10_000;
 /** @typedef {{ signal?: AbortSignal }} Cancel */
@@ -185,7 +188,7 @@ export async function getMiner(name, /** @type {Cancel} */ { signal } = {}) {
 export async function getRounds(/** @type {Cancel} */ { signal } = {}) {
   return observe('rounds', async () => {
     const answer = await request('/api/rounds', { signal });
-    if (!answer || answer.genesisHash !== GENESIS.hash || !Array.isArray(answer.rounds) || answer.rounds.length > 20 ||
+    if (!answer || answer.genesisHash !== GENESIS.hash || !Array.isArray(answer.rounds) || answer.rounds.length > MAX_ROUNDS ||
       !answer.rounds.every(row => Boolean(row) && isRound(row.round) && isValidPoolName(row.name) && HASH.test(row.bestHash) &&
         Number.isInteger(row.bestZeros) && row.bestZeros >= 0 && row.bestZeros <= 64 &&
         Number.isSafeInteger(row.proofs) && row.proofs > 0 && Number.isSafeInteger(row.miners) && row.miners > 0)) throw invalidAnswer();

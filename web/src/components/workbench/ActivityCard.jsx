@@ -18,6 +18,7 @@ const secondsText = value => `${decimal(Number(value).toFixed(1))} s`;
 function activityLabel(label) {
   if (label === '1 transfer') return t('1 transfer');
   const transfers = String(label).match(/^(\d+) transfers$/);
+  // eslint-disable-next-line pow/plural-by-count -- the singular has its own label, two lines above
   return transfers ? t('{count} transfers', { count: transfers[1] }) : label;
 }
 

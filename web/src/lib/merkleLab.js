@@ -25,6 +25,7 @@ export const txidOf = text => displayHash(utf8Hex(text), sha256d);
 const PAYERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 /** The toy payment text of transaction `index` (synthetic demo wallets and shops). */
 export function paymentText(index) {
+  // eslint-disable-next-line pow/plural-by-count -- part of the bytes that are hashed; other words would change every hash
   return `Payment ${index}: demo wallet ${PAYERS[index % PAYERS.length]} pays shop ${(index * 7) % 50 + 1} ${(index % 9) + 1} virtual coins.`;
 }
 

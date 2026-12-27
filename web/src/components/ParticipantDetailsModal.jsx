@@ -10,6 +10,7 @@ import { t } from '../i18n.js';
 import { CloseButton } from './CloseButton';
 import { formatAmount, localDecimal } from './workbench/blockView';
 import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { percentText } from '../lib/percentText';
 import { shortHash } from '../lib/shortHash';
 
 // Mined block: a small cube.
@@ -216,7 +217,7 @@ export function ParticipantDetailsModal({
                             </div>
                             <div className="details-modal-hashpower" {...hint('details.hashpower')}>
                                 <span className="details-modal-hashpower-label">{t('Hashpower')}</span>
-                                <span className="details-modal-hashpower-value">{share === null ? t('not racing') : `${amountText(share)} %`}</span>
+                                <span className="details-modal-hashpower-value">{share === null ? t('not racing') : percentText(amountText(share))}</span>
                                 {onOpenMiner && (
                                     <button type="button" className="details-modal-btn" onClick={() => onOpenMiner(participant.name)}>
                                         {t('Miner details')}

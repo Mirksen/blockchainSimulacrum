@@ -22,6 +22,7 @@ export function LowerDifficultyDialog({ from, to, blockCount, onConfirm, onCance
     ? t('1 mined block')
     : t('{blockCount} mined blocks', { blockCount });
   return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a click beside the dialog closes it, as Escape does (onCancel)
     <dialog ref={ref} className="settings-dialog lower-difficulty" aria-labelledby={titleId} aria-describedby={textId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel?.(); }}
       onClick={event => { if (event.target === event.currentTarget) onCancel?.(); }}>

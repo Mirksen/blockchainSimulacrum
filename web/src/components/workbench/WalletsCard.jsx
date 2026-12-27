@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useCreation } from './creationMotion';
 import { locale, t } from '../../i18n.js';
+import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { CreateNameForm } from './CreateNameForm';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
@@ -28,9 +29,15 @@ function minerRole(blocks = 0) {
     : t('miner · {blocks} blocks', { blocks });
 }
 
-export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], coinName = 'powfyicoin', onOpenWallet, onCreateWallet }) {
+export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], coinName = DEFAULT_COIN_NAME, onOpenWallet, onCreateWallet }) {
   const trigger = useRef(null);
   const [creating, setCreating, close] = useCreation(trigger);
+  // The wallet under the pointer is traced first, then the one with the focus.
+  const held = useRef({ pointer: null, focus: null });
+  function hold(by, name) {
+    held.current[by] = name;
+    trace?.(held.current.pointer ?? held.current.focus);
+  }
   return (
     <section className="card-kit wallets-card" aria-label={t('Wallets')}>
       <div className="card-kit-head">
@@ -43,13 +50,14 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
         {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select + Wallet to add one.')}</small></li>}
         {wallets.map(wallet => (
           <li key={wallet.name}>
+            {/* eslint-disable-next-line jsx-a11y-x/role-supports-aria-props -- ARIA 1.3 allows aria-description on every role; the plugin knows ARIA 1.2 */}
             <button type="button" className="wallets-card-row" data-wallet={wallet.name}
               data-incoming={incoming?.get(wallet.name)?.count} aria-description={incoming?.get(wallet.name)?.description}
               title={incoming?.get(wallet.name)?.description} data-won={wallet.won || undefined}
-              onPointerEnter={e => { if (e.pointerType === 'mouse') trace?.(wallet.name); }}
-              onPointerLeave={() => trace?.(null)}
-              onFocus={e => { if (focusVisible(e.currentTarget)) trace?.(wallet.name); }}
-              onBlur={() => trace?.(null)}
+              onPointerEnter={e => { if (e.pointerType === 'mouse') hold('pointer', wallet.name); }}
+              onPointerLeave={() => hold('pointer', null)}
+              onFocus={e => { if (focusVisible(e.currentTarget)) hold('focus', wallet.name); }}
+              onBlur={() => hold('focus', null)}
               data-flow={wallet.shift ? (wallet.shift > 0 ? 'in' : 'out') : undefined}
               onClick={() => onOpenWallet?.(wallet.name)} {...hint('wallets.row', wallet.name, wallet.isMiner)}
               aria-label={t('Open {name}, balance {balance} {coinName}', { name: wallet.name, balance: balanceText(wallet.balance), coinName })}>

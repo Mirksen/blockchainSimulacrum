@@ -13,6 +13,7 @@ export function captureBlockProof(block, blockIndex, describeTx, initialIndex = 
     const view = describeTx(tx);
     const hex = tx.serialize();
     return Object.freeze({ hex, txid: displayHash(hex, sha256d),
+      // eslint-disable-next-line pow/formatted-values -- MerkleProof writes the number in the visitor's language
       label: `${view.coinbase ? 'Coinbase' : view.from} → ${view.to} · ${view.amount.toFixed(8)}` });
   }));
   const tree = buildTree(transactions.map(tx => tx.txid));

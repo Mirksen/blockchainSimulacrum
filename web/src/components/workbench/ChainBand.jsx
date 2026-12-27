@@ -28,6 +28,7 @@ const PulseLink = lazy(() => loadChecks().then(module => ({ default: module.Puls
 function TileHash({ hash, miss = 0, short }) {
   return (
     <span className="chain-band-tile-hash">
+      {/* eslint-disable-next-line pow/one-home -- the wide tile shows the start and the end of the hash on two lines */}
       <HashText hash={short ? shortHash(hash, 10) : hash.slice(0, 18) + '…'}
         miss={short ? Math.min(miss, 10) : miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
       {!short && <><br />{hash.slice(-19)}</>}
@@ -421,6 +422,7 @@ export function ChainBand({
         {details?.panel}
 
         <CoachMark target="workbench.chain" coach={coach}>
+          {/* eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- touching the band only stops it from following the newest block */}
           <div className="chain-band-scroll" ref={scrollRef} onScroll={onScroll}
             {...focusEvents} onWheel={takeOver} onTouchStart={takeOver} onPointerDown={takeOver} onKeyDown={takeOver}>
             <div className="chain-band-row" style={{ '--blocks': count }}>

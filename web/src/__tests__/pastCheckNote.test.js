@@ -46,7 +46,7 @@ function checkedChain(height = 11) {
   expect(chain.blockArray[10].retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), targetSeconds: 10, seconds: 5 });
   return chain;
 }
-const LEAD_AT_10_S = ' Blocks #2–#10 took 5.0 s on average, faster than 7 s (70 % of the 10 s target).';
+const LEAD_AT_10_S = ' Blocks #2–#10 took 5.0 s on average, faster than 7 s (70% of the 10 s target).';
 
 describe('the note for a past difficulty check', () => {
   it('names the pace and target block time the check used', () => {
@@ -95,7 +95,7 @@ describe('the note for a past difficulty check', () => {
     // As before issue #110: the note measures the blocks as they are against the target block time now.
     expect(checkNote(old).lead).toBe(LEAD_AT_10_S);
     old.setTargetSeconds(4);
-    expect(checkNote(old).lead).toBe(' Blocks #2–#10 took 5.0 s on average, faster than 2.8 s (70 % of the 4 s target).');
+    expect(checkNote(old).lead).toBe(' Blocks #2–#10 took 5.0 s on average, faster than 2.8 s (70% of the 4 s target).');
   });
 });
 

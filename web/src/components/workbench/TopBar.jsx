@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { locale, t } from '../../i18n.js';
 import { AnalyticsControl } from '../AnalyticsControl';
+import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
 import { canMove } from './motion';
@@ -72,7 +73,7 @@ function NavLinks({ view, onSelect, className }) {
 }
 
 export function TopBar({
-  view = 'workbench', controlsRef, onNavigate, coinName = 'powfyicoin', saveState = null,
+  view = 'workbench', controlsRef, onNavigate, coinName = DEFAULT_COIN_NAME, saveState = null,
   theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, onWelcome, steps, onToggleSteps, compact = false,
 }) {
   const [open, setOpen] = useState(false);

@@ -2,6 +2,7 @@ import { ROUND_WINDOW } from '../../../../shared/pool-proof.mjs';
 // Hints for the top bar, the missions and the workbench cards. Format and tone: see ./index.js.
 import { statusSentence } from '../../components/workbench/blockView';
 import { t } from '../../i18n.js';
+import { MAX_MINERS } from '../blockchain';
 
 export const WORKBENCH_HINTS = {
   // ---------- ticker ----------
@@ -159,6 +160,7 @@ export const WORKBENCH_HINTS = {
   'chain.reward': halving => ({
     title: t('Block reward'),
     text: t('New coins created for the miner that finds the next block. The miner also receives fees from the payments it includes. This is how new coins come into existence.')
+      // eslint-disable-next-line pow/plural-by-count -- never fewer than MIN_HALVING_INTERVAL blocks
       + (halving ? ' ' + t('It halves every {every} blocks: #{at} pays {reward}, like Bitcoin’s halving every 210,000 blocks.', { every: halving.every, at: halving.at, reward: halving.reward }) : '')
   }),
   'chain.change': mark => ({
@@ -354,8 +356,8 @@ export const WORKBENCH_HINTS = {
         text: t('Bet on {name} to win the next race, just for fun: nothing is at stake. More hashpower means better odds, never a sure win.', { name })
       }),
   'next.create-miner': full => (full
-    ? { title: t('Create miner'), text: t('At most 6 miners race in this simulation.') }
-    : { title: t('Create miner'), text: t('Add another simulated miner to the race, up to 6 in total. It joins with the next block, with an equal share of the hashpower and with no coins.') }),
+    ? { title: t('Create miner'), text: t('At most {max} miners race in this simulation.', { max: MAX_MINERS }) }
+    : { title: t('Create miner'), text: t('Add another simulated miner to the race, up to {max} in total. It joins with the next block, with an equal share of the hashpower and with no coins.', { max: MAX_MINERS }) }),
   get 'next.hashpower'() { return {
     title: t('Hashpower'),
     text: t('This miner’s share of all hashpower: how many hashes it tries compared with the others, and so its chance to find the next block. The other miners’ shares adjust proportionally. Works during a race too. In Bitcoin, this is the miner’s share of the network’s total hash rate.')

@@ -63,7 +63,7 @@ export const questions = {
     predict: t('If only page 1 changes, how many seals must you replace in this three-page notebook?'),
     options: [t('Just one'), t('All three')], expected: 1,
     reason: t('Page 2 still points to the old seal. Fixing that changes what page 3 must point to.'),
-    observed: hashes => t('Last re-sealing: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
+    observed: hashes => hashes === 1 ? t('Last re-sealing: 1 try.') : t('Last re-sealing: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
     ask: t('In a five-page notebook you edit page 4. Which seals must you redo?'),
     choices: [
       [t('4 and 5'), t('A page includes the previous seal. The re-sealing travels forward, never backward.')],
@@ -176,7 +176,12 @@ export const questions = {
     predict: t('A shop waits for six confirmations. Can a smaller miner still replace the branch with the payment?'),
     options: [t('Still possible'), t('Impossible')], expected: 0,
     reason: t('Waiting reduces the risk at these shares. It does not rule out a lucky run.'),
-    observed: ([share, zero, six]) => t('At {p0}%: {p1} reversals without waiting, {p2} after six confirmations, per 100 trials. {p3}', { p0: share, p1: zero, p2: six, p3: six >= zero ? t('Your samples did not show a drop. Compare the model estimates.') : '' }),
+    observed: ([share, zero, six]) => {
+      const note = six >= zero ? t('Your samples did not show a drop. Compare the model estimates.') : '';
+      return zero === 1
+        ? t('At {p0}%: 1 reversal without waiting, {p1} after six confirmations, per 100 trials. {p2}', { p0: share, p1: six, p2: note })
+        : t('At {p0}%: {p1} reversals without waiting, {p2} after six confirmations, per 100 trials. {p3}', { p0: share, p1: zero, p2: six, p3: note });
+    },
     ask: t('A shop sees no reversals in 100 tries. What can it conclude?'),
     choices: [
       [t('The risk is zero'), t('A rare event can be absent from a small sample. Compare the model estimate.')],

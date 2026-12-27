@@ -80,17 +80,19 @@ const challenges = Array.from({ length: MAX_DIFFICULTY - MIN_CHALLENGE + 1 }, (_
 
 // Reserve room for the preview so the keys stay still on hover and focus.
 function Challenge({ zeros, busy, chainValid, lockedBy, onDifficulty, onResume }) {
-  const [preview, setPreview] = useState(null);
+  const [pointed, setPointed] = useState(null);
+  const [focused, setFocused] = useState(null);
   const labelId = useId();
   const valueId = useId();
   const helpId = useId();
-  const shown = preview ?? zeros;
+  const shown = pointed ?? focused ?? zeros;
   const key = (n, text, choose) => <button key={n} type="button" disabled={busy || !chainValid} aria-pressed={n === zeros} aria-describedby={valueId}
-    onPointerEnter={() => setPreview(n)} onPointerLeave={() => setPreview(null)} onFocus={() => setPreview(n)} onBlur={() => setPreview(null)}
+    onPointerEnter={() => setPointed(n)} onPointerLeave={() => setPointed(null)} onFocus={() => setFocused(n)} onBlur={() => setFocused(null)}
     onMouseDown={event => event.preventDefault()} onClick={choose}>{text}</button>;
   return <div className="settings-dialog-field" role="group" aria-labelledby={labelId} aria-describedby={lockedBy ? `${helpId} ${lockedBy}` : helpId}>
     <span className="settings-dialog-label" id={labelId} {...term('settings.challenge')}>{t('Leading zeros')}</span>
     <span className="settings-dialog-value" id={valueId}>{!chainValid ? t('Paused while the chain is invalid') : shown
+      // eslint-disable-next-line pow/plural-by-count -- one zero already takes 16 attempts
       ? t('About {count} attempts on average.', { count: (16 ** shown).toLocaleString(locale()) })
       : t('Auto follows the target time. A number fixes the goal.')}</span>
     <div className="block-time-presets is-challenge">
@@ -128,6 +130,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   }
   const difficultyLabel = t('Mining difficulty');
   return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a click beside the dialog closes it, as Escape does (onCancel)
     <dialog ref={ref} className="settings-dialog" aria-labelledby={titleId} aria-describedby={helpId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose?.(); }}
       onClick={event => { if (event.target === event.currentTarget) onClose?.(); }}>

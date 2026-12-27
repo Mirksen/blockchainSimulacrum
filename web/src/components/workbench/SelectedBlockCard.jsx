@@ -239,7 +239,8 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
   const minerFacts = [
     block.signedBy && t('leaderboard name {name}', { name: block.signedBy }),
     took && t('took {time}', { time: took }),
-    block.tries != null ? t('{n} tries by all miners', { n: Number(block.tries).toLocaleString(numberLocale) }) : null,
+    block.tries == null ? null : Number(block.tries) === 1 ? t('1 try by all miners')
+      : t('{n} tries by all miners', { n: Number(block.tries).toLocaleString(numberLocale) }),
     block.reward != null ? t('reward incl. fees {amount}', { amount: formatAmount(block.reward) }) : null
   ].filter(Boolean);
   const minerRow = (
@@ -282,14 +283,14 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
       </div>}
       {evidence}
       <dl className="selected-block-facts">
-        <div tabIndex={0} {...term('block.volume')}>
-          <dt>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>
+        <div>
+          <dt tabIndex={0} {...term('block.volume')}>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>
         </div>
-        <div tabIndex={0} {...term('block.fees')}>
-          <dt>{t('Total fees')}</dt><dd>{block.fees == null ? '—' : formatAmount(block.fees)}</dd>
+        <div>
+          <dt tabIndex={0} {...term('block.fees')}>{t('Total fees')}</dt><dd>{block.fees == null ? '—' : formatAmount(block.fees)}</dd>
         </div>
-        <div tabIndex={0} {...term('block.mined-at')}>
-          <dt>{t('Mined at')}</dt><dd>{block.time == null ? '—' : minedAt(block.time)}</dd>
+        <div>
+          <dt tabIndex={0} {...term('block.mined-at')}>{t('Mined at')}</dt><dd>{block.time == null ? '—' : minedAt(block.time)}</dd>
         </div>
       </dl>
       <dl className="card-kit-kv-list selected-block-rows">

@@ -295,9 +295,11 @@ export function candidateCopy(candidate, { short = false } = {}) {
     const seconds = elapsed.slice(0, -2);
     const tries = Number.isFinite(attempts) ? attempts.toLocaleString(locale() === 'de' ? 'de-DE' : 'en-US') : null;
     const progress = slow
+      // eslint-disable-next-line pow/plural-by-count -- a decimal takes the plural
       ? t('being mined in slow motion for {seconds} seconds', { seconds })
+      // eslint-disable-next-line pow/plural-by-count -- a decimal takes the plural
       : t('being mined for {seconds} seconds', { seconds });
-    const count = tries ? t(', {tries} tries so far', { tries }) : '';
+    const count = !tries ? '' : attempts === 1 ? t(', 1 try so far') : t(', {tries} tries so far', { tries });
     return { tag: slow ? t('slow motion') : null, time: elapsed, what: t('{n} tx', { n: txCount }), tries, down: t('Race below'),
       label: t('Candidate block {index}, {progress}, {transactions}{count}', { index, progress, transactions, count }) };
   }

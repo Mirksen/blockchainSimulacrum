@@ -36,6 +36,6 @@ export function recordCopy(record) {
     case 'climbed':
       return { title: `New rank: #${record.rank}`, text: `Up ${record.places} ${record.places === 1 ? 'place' : 'places'} on the all-time board. Keep mining.` };
     default:
-      return { title: `New best: ${record.zeros} zeros`, text: `Your best hash yet, ${record.zeros - record.previousZeros} more than before. Rank #${record.rank}.` };
+      return { title: `New best: ${record.zeros} ${record.zeros === 1 ? 'zero' : 'zeros'}`, text: `Your best hash yet, ${record.zeros - record.previousZeros} more than before. Rank #${record.rank}.` };
   }
 }

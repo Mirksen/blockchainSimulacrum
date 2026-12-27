@@ -53,7 +53,7 @@ describe('TransactionDetailsModal', () => {
     expect(status()).toContain('Proposed for block #4');
     expect(status()).toContain('2 linked payments');
     screen.getByText('Which payments belong together?').click();
-    expect(screen.getByText('ddaaf00d…').parentElement.textContent).toContain('Bob → Alice');
+    expect(screen.getByText('ddaaf00d1234').parentElement.textContent).toContain('Bob → Alice');
     expect(status()).toContain('10.52 sat/B');
     expect(status()).toContain('Left out of #3. It needs 226 B. Only 174 B remain');
     screen.getByRole('button', { name: 'Still waiting' }).click();

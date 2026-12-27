@@ -4,6 +4,7 @@
 // dialogs load with the first page (./details.js).
 import { ROUND_WINDOW } from '../../../../shared/pool-proof.mjs';
 import { t } from '../../i18n.js';
+import { MAX_ROUNDS } from '../poolApi';
 import { createHints } from './index';
 
 export const POOL_HINTS = {
@@ -132,7 +133,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.finished-rounds'() { return {
     title: t('Finished rounds'),
-    text: t('Up to 20 recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.', { n: ROUND_WINDOW })
+    text: t('Up to {max} recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.', { max: MAX_ROUNDS, n: ROUND_WINDOW })
   }; },
   get 'pool.copy-link'() { return {
     title: t('Copy link'),

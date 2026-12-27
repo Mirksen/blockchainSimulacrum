@@ -29,7 +29,9 @@ export async function shareFind(find, options) {
 export async function shareFindResult({ name, bestHash }, { navigator = globalThis.navigator, location = globalThis.location } = {}) {
   const url = `${location.origin}${location.pathname}${minerProfileHash(name)}`;
   const zeros = leadingZeros(bestHash);
-  const text = t('{name} found a block with {zeros} leading zeros on proofofwork.fyi. Hash: {bestHash}', { name, zeros, bestHash });
+  const text = zeros === 1
+    ? t('{name} found a block with 1 leading zero on proofofwork.fyi. Hash: {bestHash}', { name, bestHash })
+    : t('{name} found a block with {zeros} leading zeros on proofofwork.fyi. Hash: {bestHash}', { name, zeros, bestHash });
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: t('A proof of work'), text, url });

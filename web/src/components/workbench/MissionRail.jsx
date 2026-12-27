@@ -231,6 +231,7 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
     return () => dialog.close();
   }, []);
   return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a click beside the dialog closes it, as Escape does (onCancel)
     <dialog ref={ref} className="mission-rail-sheet" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>

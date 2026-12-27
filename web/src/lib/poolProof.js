@@ -57,10 +57,12 @@ export function verifyRow(row, genesisHash = GENESIS.hash) {
 export function findsOf({ recent, allTime }) {
   const finds = [];
   const today = recent?.rows[0];
+  // eslint-disable-next-line pow/plural-by-count -- the ticker reads the number and writes the words itself (findText)
   if (today) finds.push({ label: 'Best today', name: today.name, value: `${today.bestZeros} zeros` });
   const busiest = allTime.reduce((most, row) => (row.proofs > (most?.proofs ?? 1) ? row : most), null);
   if (busiest) finds.push({ label: 'Most blocks', name: busiest.name, value: busiest.proofs.toLocaleString('en-US') });
   const latest = allTime.reduce((newest, row) => (row.foundAt > (newest?.foundAt ?? 0) ? row : newest), null);
+  // eslint-disable-next-line pow/plural-by-count -- the ticker reads the number and writes the words itself (findText)
   if (latest) finds.push({ label: 'Latest find', name: latest.name, value: `${latest.bestZeros} zeros` });
   return finds;
 }

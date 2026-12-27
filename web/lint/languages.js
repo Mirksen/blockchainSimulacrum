@@ -49,22 +49,12 @@ const ONE_SENSE = new Map([
 /** Numbers behind "up to" that are facts and no limit of this program. */
 const FACTS = /^(?:8 decimal places|4 times|16 times|21,000,000 coins)/;
 
-/** Messages that are still to be corrected at their source. */
-const TO_DO = new Set([
-  'At most 6 miners race in this simulation.',
-  'Add another simulated miner to the race, up to 6 in total. It joins with the next block, with an equal share of the hashpower and with no coins.',
-  'Up to 20 recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.',
-  '{share} %, {share} % chance to find the next block',
-  'About {p0} attempts per second; the list shows up to 20 recent attempts.',
-]);
-
 const PLACE = /(?<=(?:^|[\s(])(?:in|under|with|via|here or|[Oo]pen|[Cc]hoose|[Ss]elect|[Pp]ress|[Uu]se|[Cc]lick|[Tt]ap|[Tt]urn (?:on|off)|[Ss]et)\s(?:the )?)[A-Z][\s\S]*/g;
 /** Names that follow "in" or "open" and are no part of the interface. */
 const PROPER = /^(?:Alice|Bitcoin|Block|Bob|Branch|Carol|English|German|Node|Page|PostHog|SHA-256|UTC|EU)\b|^[A-Z0-9]\b/;
 
 /** What is wrong with one message and its translation. `catalog` maps all English messages to German. */
 export function messageProblems(english, german, catalog) {
-  if (TO_DO.has(english)) return [];
   const problems = [];
   if (/[\d}]\s+%/.test(english)) problems.push('English writes the percent sign without a space');
   if (/[\d}]%/.test(german)) problems.push('German writes a space before the percent sign');

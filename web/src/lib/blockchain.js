@@ -18,6 +18,7 @@ import { createCoinbase, Transaction } from './tx/transaction';
 import { checkNext, MAX_MONEY, outpoint, selectCoins, validateChain } from './tx/utxo';
 import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
 
+import { DEFAULT_COIN_NAME } from './coinName';
 import { walletKey } from './walletColors';
 
 export { Transaction };
@@ -1020,7 +1021,7 @@ export class Blockchain {
 // Factory function for easy initialization
 export function createBlockchain(/** @type {ChainConfig} */ config = {}) {
   const {
-    name = 'powfyicoin',
+    name = DEFAULT_COIN_NAME,
     miningDifficulty = 1,
     blockReward = 3.125,
     halvingEvent = DEFAULT_HALVING_INTERVAL,

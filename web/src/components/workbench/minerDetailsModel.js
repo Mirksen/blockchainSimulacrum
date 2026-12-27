@@ -27,6 +27,7 @@ export function duration(seconds) {
   if (seconds < 90) return `${fixed(seconds, seconds < 10 ? 1 : 0)} s`;
   if (seconds < 5400) return `${fixed(seconds / 60)} min`;
   if (seconds < 172800) return `${fixed(seconds / 3600)} h`;
+  // eslint-disable-next-line pow/plural-by-count -- two days or more, see the line above
   return t('{n} days', { n: Math.round(seconds / 86400).toLocaleString(locale()) });
 }
 

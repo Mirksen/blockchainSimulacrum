@@ -104,6 +104,20 @@ export default [
     why: 'Measuring, scrolling or setting state inside its callback makes Safari report a resize loop.',
   },
   {
+    what: 'A shortened hash or transaction id',
+    match: 'TemplateLiteral:has(> TemplateElement[value.raw=/…|\\.\\.\\./]) > CallExpression[callee.property.name=/^(slice|substring|substr)$/], BinaryExpression[operator="+"][right.value=/^(…|\\.\\.\\.)/] > CallExpression.left[callee.property.name=/^(slice|substring|substr)$/]',
+    home: 'web/src/lib/shortHash.js',
+    use: '`shortHash(hash, prefix)` from lib/shortHash.js',
+    why: 'Every place cut a hash in its own way, so nobody could compare them.',
+  },
+  {
+    what: 'The name of a wallet, made from its public key',
+    match: 'CallExpression[callee.property.name=/^(slice|substring|substr)$/]:matches([callee.object.name=/publicKey$/i], [callee.object.property.name=/publicKey$/i])',
+    home: null,
+    use: 'the names of the chain (`describeTx` from lib/tx/describe.js)',
+    why: 'The history of a wallet named its partners by eight characters of their key, although the chain knew them.',
+  },
+  {
     what: 'Smooth scrolling',
     match: 'Literal[value="smooth"]',
     home: 'web/src/components/workbench/motion.js',

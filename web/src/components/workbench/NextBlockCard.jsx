@@ -126,7 +126,7 @@ function CheckedHash({ hash, difficulty }) {
     hash: shortHash(hash, Math.max(8, difficulty)), checks: head.map(c => c === '0' ? t('{c} meets the target', { c }) : t('{c} does not', { c })).join(', ')
   });
   return (
-    <span className="next-block-hx" style={{ '--d': difficulty }} aria-label={label} data-hits={hits}>
+    <span className="next-block-hx" style={{ '--d': difficulty }} role="img" aria-label={label} data-hits={hits}>
       {head.map((c, i) => <span key={i} className={`next-block-hx-c${c === '0' ? ' is-hit' : ''}`}>{c}</span>)}
       <span className="next-block-hx-rest">{rest.slice(0, -4)}</span><span>{rest.slice(-4)}</span>
     </span>
@@ -410,7 +410,7 @@ function RepairBody({ repair, difficulty, target, onRemine, coach }) {
     <div className="next-block-body" data-round="repair">
       <div className="next-block-repair-head"><span><b>{t('Chain invalid')}</b> · {repair?.undoOnly ? t('undo the edit') : t('re-mine in order')} {repair?.explain && <button type="button" className="card-kit-link" onClick={repair.explain}>{t('Why?')}</button>}</span>
         {order.length > 0 && !repair.undoOnly && (
-          <span className="next-block-order" aria-label={t('Re-mine order, {done} of {total} done', { done, total: order.length })} {...hint('next.repair-order')}>
+          <span className="next-block-order" role="group" aria-label={t('Re-mine order, {done} of {total} done', { done, total: order.length })} {...hint('next.repair-order')}>
             {order.map((blockIndex, i) => (
               <span key={blockIndex} className="next-block-order-item">
                 {i > 0 && <span className="next-block-order-ar" aria-hidden="true">→</span>}

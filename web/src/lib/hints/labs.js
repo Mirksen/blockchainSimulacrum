@@ -52,6 +52,7 @@ export const LAB_HINTS = {
   }; },
   'lab.text.automate': limit => ({
     title: t('Try automatically'),
+    // eslint-disable-next-line pow/plural-by-count -- the search stops after thousands of tries
     text: t('The computer tries 1, 2, 3… after a space at the end of your text. It replaces any number already there and stops at the first match or after {limit} tries.', { limit: formatNumber(limit) })
   }),
   get 'lab.text.stop'() { return {
@@ -318,7 +319,9 @@ export const LAB_HINTS = {
   'lab.merkle.size': size => {
     const count = formatNumber(size);
     return {
+      // eslint-disable-next-line pow/plural-by-count -- the smallest of BLOCK_SIZES is 4
       title: t('{count} transactions', { count }),
+      // eslint-disable-next-line pow/plural-by-count -- the smallest of BLOCK_SIZES is 4
       text: t('A block with {count} payments. The proof needs one sibling hash per tree level: {levels} here. Doubling the payments adds only one hash.', { count, levels: Math.ceil(Math.log2(size)) })
     };
   },

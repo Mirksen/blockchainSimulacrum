@@ -4,6 +4,7 @@ import { canMove, visibleBox } from './motion';
 import { paymentMotion, prepareStop, previewRate } from './paymentMotion';
 import { locale, t } from '../../i18n.js';
 import { DEFAULT_FEE_RATE, FEE_RATES, validPaymentAmount } from '../../lib/blockchain';
+import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { MAX_MEMO_BYTES } from '../../lib/tx/script';
 import { CoachMark } from './CoachMark';
 import { RepeatToggle } from './RepeatToggle';
@@ -116,8 +117,7 @@ function transactionError(error) {
   }
   const funds = error.match(/^Insufficient funds\. Balance: (.+), Required: (.+)$/);
   if (funds) return t('Insufficient funds. Balance: {balance}, Required: {required}', { balance: decimal(funds[1]), required: decimal(funds[2]) });
-  const reference = error.match(/^Reference must fit in (\d+) bytes$/);
-  if (reference) return t('Reference must fit in {max} bytes', { max: reference[1] });
+  if (/^Reference must fit in \d+ bytes$/.test(error)) return t('Reference must fit in {max} bytes', { max: MAX_MEMO_BYTES });
   return error;
 }
 
@@ -244,7 +244,7 @@ function BlockSpace({ space, nextIndex }) {
 
 export function MempoolCard({ settled, replay, paused, onExplain, followed,
   people, traced,
-  transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
+  transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = DEFAULT_COIN_NAME, reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
 }) {
   /** @typedef {{ tx: import('../../lib/blockchain').Transaction, plan: ReturnType<import('../../lib/blockchain').Blockchain['planAtRate']> }} Leaving  A sent form while it folds away. */
