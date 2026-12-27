@@ -83,7 +83,7 @@
 @container board (max-width: 550px) {
   .pool-panel-table table, .pool-panel-table tbody { display: block; }
   .pool-panel-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .pool-panel-entry, .pool-panel-finished { display: grid; align-items: center; gap: 2px 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+  .pool-panel-entry, .pool-panel-finished { display: grid; align-items: center; gap: 2px 8px; padding-block: 8px; border-bottom: 1px solid var(--line); }
   .pool-panel-entry { grid-template: "rank name check" auto "rank hash zeros" auto "rank difficulty blocks" auto / 3ch minmax(0, 1fr) auto; }
   .pool-panel-entry[data-own] { margin-inline: -8px; padding-inline: 8px; border-radius: 12px; }
   .pool-panel-finished { grid-template: "name round" "hash zeros" "blocks blocks" / minmax(0, 1fr) auto; }
@@ -93,7 +93,7 @@
   .pool-panel-cell-name { grid-area: name; font-size: 16px; }
   .pool-panel-cell-hash { grid-area: hash; }
   .pool-panel-cell-zeros { grid-area: zeros; justify-self: end; }
-  .pool-panel-cell-difficulty { grid-area: difficulty; }
+  .pool-panel-entry > .pool-panel-cell-difficulty { grid-area: difficulty; white-space: normal; }
   .pool-panel-cell-blocks { grid-area: blocks; }
   .pool-panel-entry .pool-panel-cell-blocks { justify-self: end; }
   .pool-panel-cell-check { grid-area: check; justify-self: end; }

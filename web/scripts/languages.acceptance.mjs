@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { pages, url } from '../src/lessons/catalog.js';
 import { CHAIN_EXPERIMENTS, MISSIONS } from '../src/lib/missions.js';
-import { isolateNetwork } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openPage } from './workbench.helpers.mjs';
 import { mockLeaderboard } from './leaderboard-growth.acceptance.mjs';
 
 // Exercise a real switch, not two independent screenshots. The locale of the
@@ -22,9 +22,9 @@ let browser;
 
 async function check(page, view, lang, theme, width) {
   const id = `${width}/${theme}/${lang}/${view}`;
-  await page.waitForSelector(`html[lang=${lang}]`);
-  if (view === 'privacy') assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), theme);
-  else assert.equal(await page.getAttribute('html', 'data-theme'), theme);
+  await page.locator(`html[lang=${lang}]`).waitFor();
+  if (view === 'privacy') await eventually(async () => assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), theme));
+  else await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await page.evaluate(() => document.fonts.ready);
   const issues = await page.evaluate(lang => {
     const issues = [];
@@ -75,15 +75,14 @@ async function check(page, view, lang, theme, width) {
 }
 
 async function run(width, theme) {
-  const page = await browser.newPage({ viewport: { width, height: width < 600 ? 844 : 960 }, colorScheme: theme, reducedMotion: 'reduce', locale: 'en-US' });
-  await isolateNetwork(page);
+  const page = await openPage(browser, 'first', { viewport: { width, height: width < 600 ? 844 : 960 }, colorScheme: theme, reducedMotion: 'reduce', locale: 'en-US' });
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.add(`${page.url()} ${error.message}`));
   await page.addInitScript(light => localStorage.setItem('proofofwork-light', light ? '1' : '0'), theme === 'light');
   const audit = (view, lang) => check(page, view, lang, theme, width);
   const toggle = async (target, scope = '.top-bar') => {
     await page.locator(`${scope} .language-switch`).click();
-    await page.waitForSelector(`html[lang=${target}]`);
+    await page.locator(`html[lang=${target}]`).waitFor();
   };
   const both = async (view, scope) => {
     await audit(view, 'en');
@@ -96,7 +95,7 @@ async function run(width, theme) {
     const name = page.locator('.pan-welcome .miner-name-input');
     await name.fill('Miner-42');
     await both('welcome', '.pan-welcome');
-    assert.equal(await name.inputValue(), 'Miner-42');
+    await expect(name).toHaveValue('Miner-42');
     await page.locator('.welcome-options input').check();
     await page.locator('.pan-welcome .pan-x').click();
     await both('panorama');
@@ -105,21 +104,21 @@ async function run(width, theme) {
       await page.locator('.chain-band-tile-face').first().click();
       const inspector = page.locator('.pan-inspector');
       await inspector.waitFor();
-      assert.equal(await inspector.locator('.selected-block-details').count(), 0);
+      await expect(inspector.locator('.selected-block-details')).toHaveCount(0);
       await inspector.locator('.header-bytes-field').last().waitFor();
-      assert.equal(await inspector.locator('.header-bytes-field[data-hint]').count(), 6);
-      assert.deepEqual(await inspector.locator('.selected-block-facts, .block-tx, .selected-block-header').evaluateAll(nodes => nodes.map(n => n.className)),
-        ['selected-block-facts', 'block-tx', 'selected-block-header']);
-      assert.equal(await inspector.locator('.selected-block-facts [data-hint]').count(), 3);
-      assert.equal(await inspector.locator('.block-tx-list').evaluate(list => list.scrollHeight <= list.clientHeight + 1), true);
+      await expect(inspector.locator('.header-bytes-field[data-hint]')).toHaveCount(6);
+      await eventually(async () => assert.deepEqual(await inspector.locator('.selected-block-facts, .block-tx, .selected-block-header').evaluateAll(nodes => nodes.map(n => n.className)),
+        ['selected-block-facts', 'block-tx', 'selected-block-header']));
+      await expect(inspector.locator('.selected-block-facts [data-hint]')).toHaveCount(3);
+      await eventually(async () => assert.equal(await inspector.locator('.block-tx-list').evaluate(list => list.scrollHeight <= list.clientHeight + 1), true));
       if (width > 600) {
         const heading = inspector.locator('.selected-block-header h3');
         const sum = inspector.locator('.header-bytes-sum');
         const before = await sum.evaluate(el => getComputedStyle(el).color);
         await heading.hover();
         await page.getByRole('tooltip').getByText(await heading.getAttribute('data-hint'), { exact: true }).waitFor();
-        assert.match(await sum.innerText(), /4 \+ 32 \+ 32 \+ 4 \+ 4 \+ 4 = 80/);
-        assert.notEqual(await sum.evaluate(el => getComputedStyle(el).color), before);
+        await expect(sum).toHaveText(/4 \+ 32 \+ 32 \+ 4 \+ 4 \+ 4 = 80/, { useInnerText: true });
+        await eventually(async () => assert.notEqual(await sum.evaluate(el => getComputedStyle(el).color), before));
         const fields = await inspector.locator('.header-bytes-field').all();
         await fields[0].press('Tab');
         await page.getByRole('tooltip').getByText(await fields[1].getAttribute('data-hint'), { exact: true }).waitFor();
@@ -157,12 +156,15 @@ async function run(width, theme) {
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await page.locator('.mempool-card-open').first().waitFor();
     const ids = () => page.locator('.mempool-card-tx[data-txid]').evaluateAll(items => items.map(item => item.dataset.txid));
-    const pending = await ids();
-    assert.ok(pending.length);
+    const pending = await eventually(async () => {
+      const pending = await ids();
+      assert.ok(pending.length);
+      return pending;
+    });
     for (const lang of ['en', 'de']) {
       if (lang === 'de') await toggle('de');
       await audit('payments', lang);
-      assert.deepEqual(await ids(), pending);
+      await eventually(async () => assert.deepEqual(await ids(), pending));
       for (const [view, selector] of [['wallet', '.wallets-card-row'], ['transaction', '.mempool-card-open']]) {
         await page.locator(selector).first().click();
         await page.locator('.details-modal').waitFor();
@@ -178,8 +180,8 @@ async function run(width, theme) {
     await form.locator('[type=submit]').click();
     await audit('draft-error', 'en');
     await toggle('de');
-    assert.equal(await form.locator('input[inputmode=decimal]').inputValue(), '0,25');
-    assert.equal(await form.locator('.mempool-card-ref input').inputValue(), 'Test 123');
+    await expect(form.locator('input[inputmode=decimal]')).toHaveValue('0,25');
+    await expect(form.locator('.mempool-card-ref input')).toHaveValue('Test 123');
     await audit('draft-error', 'de');
     await toggle('en');
     await form.getByText('Cancel').click();
@@ -195,11 +197,11 @@ async function run(width, theme) {
         await both('challenge-result');
       }
       if (view === 'hash-lab') {
-        assert.equal(await page.inputValue('#text-hash-input'), 'Alice → Bob {n}');
+        await eventually(async () => assert.equal(await page.inputValue('#text-hash-input'), 'Alice → Bob {n}'));
         await page.getByRole('button', { name: 'Block header', exact: true }).click();
         await page.fill('#hash-lab-nonce', '-1');
         await both('header-error');
-        assert.equal(await page.inputValue('#hash-lab-nonce'), '-1');
+        await eventually(async () => assert.equal(await page.inputValue('#hash-lab-nonce'), '-1'));
       }
     }
     for (const experiment of ['fork', 'nodes']) {
@@ -240,11 +242,11 @@ async function run(width, theme) {
     await prediction.click();
     const progress = () => page.evaluate(() => localStorage.getItem('proofofwork-missions'));
     // Predictions live in memory until review; completed work is persisted.
-    assert.equal(await prediction.getAttribute('aria-pressed'), 'true');
+    await expect(prediction).toHaveAttribute('aria-pressed', 'true');
     const saved = await progress();
     await both('missions');
-    assert.equal(await progress(), saved);
-    assert.equal(await prediction.getAttribute('aria-pressed'), 'true');
+    await atOnce(async () => assert.equal(await progress(), saved));
+    await expect(prediction).toHaveAttribute('aria-pressed', 'true');
     for (const lesson of pages) {
       await page.goto(new URL(url('en', lesson), base).href);
       await page.locator('#exercise .btn').first().waitFor();
@@ -253,15 +255,15 @@ async function run(width, theme) {
       for (const lang of ['en', 'de']) {
         if (lang === 'de') await page.locator('header a[lang=de]').click();
         await audit(`lesson/${lesson}`, lang);
-        assert.equal(new URL(page.url()).pathname, url(lang, lesson));
-        if (await choice.count()) assert.ok(await choice.isChecked());
+        await eventually(async () => assert.equal(new URL(page.url()).pathname, url(lang, lesson)));
+        if (await choice.count()) await expect(choice).toBeChecked();
       }
     }
     await page.goto(`${base}privacy.html#${theme}`);
     await audit('privacy', 'en');
     await page.getByRole('link', { name: 'Deutsch' }).click();
     await audit('privacy', 'de');
-    assert.equal(new URL(page.url()).hash, `#${theme}`);
+    await eventually(async () => assert.equal(new URL(page.url()).hash, `#${theme}`));
   } catch (error) {
     errors.add(`${width}/${theme} ${page.url()} ${error.message}`);
   } finally { await page.close(); }

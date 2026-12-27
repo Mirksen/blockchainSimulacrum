@@ -67,6 +67,7 @@ export async function fullBoard(route) {
  *   `before`: only saves of releases up to this date, to look at an old state of the app.
  */
 export async function openPage(browser, { locale = 'en-US', size = [1512, 860], visitor = 'play', theme = 'dark', board = 'full', motion = 'reduce', zeros = undefined, before = '9999' } = {}) {
+  // eslint-disable-next-line no-restricted-properties -- this is the opener of the invariants; it states the visitor and cuts the network off below
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, locale, reducedMotion: motion, hasTouch: isTouch(size), colorScheme: theme });
   await isolateNetwork(context, { pool: board === 'full' ? fullBoard : undefined });
   const chain = RELEASED.filter(({ date, saved }) => date <= before && saved.historyEdited === (visitor === 'edited')).map(({ saved }) => ({ ...saved })).at(-1);
@@ -86,6 +87,7 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
   }, stored);
   await context.addInitScript({ path: fileURLToPath(new URL('./page-rules.page.js', import.meta.url)) });
+  // eslint-disable-next-line no-restricted-properties -- the only page of the context above
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   return page;

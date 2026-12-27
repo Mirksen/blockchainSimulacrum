@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openContext, openTab, pageIn, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 import { MISSIONS, earnedBadges, textOf, totalXp } from '../src/lib/missions.js';
 
 // The mission track with the rail open, from the guided start on the first Basics scene (the
@@ -27,8 +27,8 @@ export async function verifyMissions(page, output) {
     await applyIdea(page, MISSIONS[count - 1].id);
     await done(count).waitFor();
     await learned.waitFor();
-    assert.equal(await scene(title).count(), 1, `${title} stays open until the learner goes on`);
-    assert.deepEqual(await completed(), firstIds(count), `Stored progress after ${title}`);
+    await expect(scene(title), `${title} stays open until the learner goes on`).toHaveCount(1);
+    await eventually(async () => assert.deepEqual(await completed(), firstIds(count), `Stored progress after ${title}`));
     await page.locator('.basics-next.is-done .btn').click();
   };
   await page.waitForURL(/#\/basics$/);
@@ -59,15 +59,15 @@ export async function verifyMissions(page, output) {
   await activeCoach('basics.text').waitFor();
   const text = page.getByLabel('Your text', { exact: true });
   // The scene opens with an example; clearing it leaves nothing to pin.
-  assert.equal(await text.inputValue(), 'Hello');
+  await expect(text).toHaveValue('Hello');
   await text.fill('');
-  assert.equal(await button('Use this text').isDisabled(), true);
+  await expect(button('Use this text')).toBeDisabled();
   await text.pressSequentially('Hallo');
   await button('Use this text').click();
-  assert.equal(await page.locator('.basics-first-text').textContent(), 'Hallo');
+  await eventually(async () => assert.equal(await page.locator('.basics-first-text').textContent(), 'Hallo'));
   await text.press('End');
   await text.pressSequentially('!');
-  assert.equal(await done(1).count(), 1, 'A different text alone does not finish the scene');
+  await expect(done(1), 'A different text alone does not finish the scene').toHaveCount(1);
   await text.press('Backspace');
   await status.filter({ hasText: 'Same text, same fingerprint.' }).waitFor();
   await finishScene(2, 'Take a fingerprint');
@@ -78,8 +78,10 @@ export async function verifyMissions(page, output) {
   const copy = page.getByRole('textbox', { name: 'Your copy' });
   for (const value of ['Alice pays Bob 100', 'Alice pays Bob 11', 'Alice pays Bob 10 ', 'alice pays Bob 10']) {
     await copy.fill(value);
-    const differ = Number(await page.locator('.basics-compare-count .basics-count strong').innerText());
-    assert.ok(differ > 0 && differ <= 64, `${JSON.stringify(value)} changes the fingerprint: ${differ}`);
+    await eventually(async () => {
+      const differ = Number(await page.locator('.basics-compare-count .basics-count strong').innerText());
+      assert.ok(differ > 0 && differ <= 64, `${JSON.stringify(value)} changes the fingerprint: ${differ}`);
+    });
   }
   await finishScene(3, 'One letter, everything changes');
 
@@ -88,12 +90,12 @@ export async function verifyMissions(page, output) {
   await activeCoach('basics.guess').waitFor();
   await page.getByLabel('Your text', { exact: true }).fill('Learner');
   await status.filter({ hasText: 'Lucky roll: 1 in 16 texts starts with 0.' }).waitFor();
-  assert.equal(await done(3).count(), 1, 'A lucky first roll does not count');
+  await expect(done(3), 'A lucky first roll does not count').toHaveCount(1);
   for (let roll = 1; roll <= 8; roll++) await button('Roll').click();
   await status.filter({ hasText: 'Found after 8 rolls. Hash the text once and check the leading zero.' }).waitFor();
-  assert.equal(await page.getByLabel('Your text', { exact: true }).inputValue(), 'Learner 8');
-  assert.equal(await page.locator('.basics-proof pre').textContent(), 'Learner 8');
-  assert.equal(await page.locator('.basics-proof code').textContent(), createHash('sha256').update('Learner 8').digest('hex'));
+  await expect(page.getByLabel('Your text', { exact: true })).toHaveValue('Learner 8');
+  await eventually(async () => assert.equal(await page.locator('.basics-proof pre').textContent(), 'Learner 8'));
+  await eventually(async () => assert.equal(await page.locator('.basics-proof code').textContent(), createHash('sha256').update('Learner 8').digest('hex')));
   await finishScene(4, 'Guess a fingerprint');
 
   // Scene 5: three draws, each won by the first fingerprint that starts with 00.
@@ -102,10 +104,12 @@ export async function verifyMissions(page, output) {
   for (let draw = 1; draw <= 3; draw++) {
     await button('Run the draw').click();
     await page.locator('.basics-page-line').filter({ hasText: `Page ${draw}: ` }).waitFor();
-    assert.match(await status.innerText(), /^(Hal|Dorian|Laszlo) wins page \d+ after \d+ rolls in total and writes it\. Reward: 1 new coin\.$/);
+    await expect(status).toHaveText(/^(Hal|Dorian|Laszlo) wins page \d+ after \d+ rolls in total and writes it\. Reward: 1 new coin\.$/, { useInnerText: true });
   }
-  const wins = await page.locator('.basics-writer-wins').allInnerTexts();
-  assert.equal(wins.reduce((sum, line) => sum + Number(line.replace('Wins: ', '')), 0), 3, `Three pages written: ${wins}`);
+  await eventually(async () => {
+    const wins = await page.locator('.basics-writer-wins').allInnerTexts();
+    assert.equal(wins.reduce((sum, line) => sum + Number(line.replace('Wins: ', '')), 0), 3, `Three pages written: ${wins}`);
+  });
   await finishScene(5, 'Why would anyone guess?');
 
   // Scene 6: a change breaks every later seal; re-sealing is cheap without guessing and costly with it.
@@ -130,20 +134,22 @@ export async function verifyMissions(page, output) {
   await guess('3 zeros');
   await button('Re-seal').click();
   await status.filter({ hasText: /^All seals already fit. No new seals needed\.$/ }).waitFor();
-  assert.deepEqual(await completed(), firstIds(5), 'A guessing reset discards the page edit');
+  await eventually(async () => assert.deepEqual(await completed(), firstIds(5), 'A guessing reset discards the page edit'));
   await page1.fill('Alice pays Bob 2000');
   await button('Re-seal').click();
   // Shown once both re-sealings ran: without guessing and with 3 zeros.
   const costLine = page.locator('.seal-work .basics-count');
   await costLine.waitFor();
-  const costs = await costLine.innerText();
-  const [, free, work] = costs.match(/^Guessing off: re-sealed in ([\d,]+) tr(?:y|ies)\. With guessing: ([\d,]+) tr(?:y|ies)\.$/) ?? [];
-  assert.ok(free && Number(work.replace(/,/g, '')) > Number(free.replace(/,/g, '')), `Work costs more than the chain alone: ${costs}`);
+  await eventually(async () => {
+    const costs = await costLine.innerText();
+    const [, free, work] = costs.match(/^Guessing off: re-sealed in ([\d,]+) tr(?:y|ies)\. With guessing: ([\d,]+) tr(?:y|ies)\.$/) ?? [];
+    assert.ok(free && Number(work.replace(/,/g, '')) > Number(free.replace(/,/g, '')), `Work costs more than the chain alone: ${costs}`);
+  });
   await finishScene(6, 'Sealed pages');
 
   // The closing table; its Continue leaves the course for the next mission.
   await scene("Your words, Bitcoin's words").waitFor();
-  assert.equal(await page.getByRole('row', { name: 'Lucky number Nonce' }).count(), 1);
+  await expect(page.getByRole('row', { name: 'Lucky number Nonce' })).toHaveCount(1);
   await page.screenshot({ path: join(output, 'missions-basics-bridge-1440.png') });
   await button('Continue').click();
 
@@ -154,21 +160,21 @@ export async function verifyMissions(page, output) {
   const lab = page.locator('section.hash-lab');
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).click();
   await lab.getByRole('status').filter({ hasText: 'Valid hash found' }).waitFor({ timeout: 30000 });
-  assert.equal(await done(6).count(), 1, 'One zero alone does not finish the proof-of-work mission');
+  await expect(done(6), 'One zero alone does not finish the proof-of-work mission').toHaveCount(1);
   const comparison = page.getByRole('region', { name: 'Proof-of-work search comparison' });
   const row = target => comparison.getByRole('row', { name: new RegExp(`^${target} `) });
   const first = await row('One zero').innerText();
-  assert.equal(await row('One zero').getByRole('cell').first().innerText(), '12');
+  await eventually(async () => assert.equal(await row('One zero').getByRole('cell').first().innerText(), '12'));
   await lab.getByRole('button', { name: '00 · Two zeros', exact: true }).click();
-  assert.equal(await row('One zero').innerText(), first, 'Changing target retains the real first result');
+  await eventually(async () => assert.equal(await row('One zero').innerText(), first, 'Changing target retains the real first result'));
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).click();
   await applyIdea(page, 'earn-proof-of-work');
   await done(7).waitFor({ timeout: 30000 });
-  assert.deepEqual(await completed(), firstIds(7));
+  await eventually(async () => assert.deepEqual(await completed(), firstIds(7)));
   await page.getByRole('navigation', { name: 'Hash lab experiment' }).waitFor();
-  assert.equal(await row('One zero').innerText(), first, 'Mission completion retains the first result');
-  assert.equal(await row('Two zeros').getByRole('cell').first().innerText(), '188');
-  assert.match(await comparison.innerText(), /more or fewer attempts than the average/);
+  await eventually(async () => assert.equal(await row('One zero').innerText(), first, 'Mission completion retains the first result'));
+  await eventually(async () => assert.equal(await row('Two zeros').getByRole('cell').first().innerText(), '188'));
+  await expect(comparison).toHaveText(/more or fewer attempts than the average/, { useInnerText: true });
   // Inspect the actual full hashes and comparison at each responsive breakpoint.
   for (const details of await comparison.locator('details').all()) await details.locator('summary').click();
   for (const theme of ['dark', 'light']) {
@@ -177,11 +183,13 @@ export async function verifyMissions(page, output) {
       await page.setViewportSize({ width, height: 1000 });
       await settle(page);
       await comparison.scrollIntoViewIfNeeded();
-      const fits = await comparison.evaluate(element => ({ scroll: element.scrollWidth, width: element.clientWidth,
-        containerScroll: element.closest('.hash-lab').scrollWidth, containerWidth: element.closest('.hash-lab').clientWidth,
-        page: document.documentElement.scrollWidth, viewport: innerWidth }));
-      assert.ok(fits.scroll <= fits.width && fits.containerScroll <= fits.containerWidth && fits.page <= fits.viewport,
-        `Comparison fits ${width}: ${JSON.stringify(fits)}`);
+      await eventually(async () => {
+        const fits = await comparison.evaluate(element => ({ scroll: element.scrollWidth, width: element.clientWidth,
+          containerScroll: element.closest('.hash-lab').scrollWidth, containerWidth: element.closest('.hash-lab').clientWidth,
+          page: document.documentElement.scrollWidth, viewport: innerWidth }));
+        assert.ok(fits.scroll <= fits.width && fits.containerScroll <= fits.containerWidth && fits.page <= fits.viewport,
+          `Comparison fits ${width}: ${JSON.stringify(fits)}`);
+      });
       await page.screenshot({ path: join(output, `work-comparison-${theme}-${width}.png`), fullPage: true });
     }
   }
@@ -191,7 +199,7 @@ export async function verifyMissions(page, output) {
   await lab.getByRole('button', { name: 'Reset lab', exact: true }).click();
   await openTab(page, 'Chain lab');
   await openTab(page, 'Hash lab');
-  assert.equal(await comparison.count(), 0, 'Reset clears the App recap as well as the mounted lab');
+  await expect(comparison, 'Reset clears the App recap as well as the mounted lab').toHaveCount(0);
   // Progress and the chain live in this browser: a reload keeps both; Reset starts the chain over.
   const wb = workbench(page);
   await openTab(page, 'Panorama');
@@ -200,8 +208,8 @@ export async function verifyMissions(page, output) {
   await done(7).waitFor();
   await openTab(page, 'Panorama');
   await wb.tile(tilesBefore - 1).waitFor();
-  assert.equal(await wb.tiles().count(), tilesBefore, 'A reload restores the saved chain');
-  assert.equal(await page.getByRole('button', { name: 'Start demo', exact: true }).count(), 0, 'A restored demo needs no new start');
+  await expect(wb.tiles(), 'A reload restores the saved chain').toHaveCount(tilesBefore);
+  await expect(page.getByRole('button', { name: 'Start demo', exact: true }), 'A restored demo needs no new start').toHaveCount(0);
   await menu(page, 'Restart chain');
 
   // Change the past: Show me opens the Chain lab repair; an edit of Block 1 and re-mining
@@ -213,7 +221,7 @@ export async function verifyMissions(page, output) {
   await chain.getByLabel('Block 1 data', { exact: true }).fill('A synthetic edited record.');
   await chain.getByText('Chain invalid', { exact: true }).waitFor();
   await activeCoach('chain-lab.remine').waitFor();
-  assert.equal(await done(7).count(), 1, 'An edit alone does not repair the past');
+  await expect(done(7), 'An edit alone does not repair the past').toHaveCount(1);
   for (const number of [1, 2, 3]) {
     await chain.getByRole('button', { name: `Re-mine Block ${number}`, exact: true }).click();
     await chain.getByRole('status').filter({ hasText: `Block ${number} re-mined in` }).waitFor({ timeout: 30000 });
@@ -221,7 +229,7 @@ export async function verifyMissions(page, output) {
   await chain.getByText('Chain valid', { exact: true }).waitFor();
   await applyIdea(page, 'change-the-past');
   await done(8).waitFor();
-  assert.deepEqual(await completed(), firstIds(8));
+  await eventually(async () => assert.deepEqual(await completed(), firstIds(8)));
   await openTab(page, 'Panorama');
 
   // Send your first coin needs funded wallets: set up the demo, then Show me marks New transaction.
@@ -241,7 +249,7 @@ export async function verifyMissions(page, output) {
   await form.getByRole('button', { name: 'Add to mempool' }).click();
   await applyIdea(page, 'send-first-coin');
   await done(9).waitFor();
-  assert.deepEqual(await completed(), firstIds(9));
+  await eventually(async () => assert.deepEqual(await completed(), firstIds(9)));
   await activeCoach('workbench.back-miner').waitFor();
 
   // Phone: the rail becomes a mission bar on top of the timeline.
@@ -268,11 +276,9 @@ export async function verifyMissionReload(browser, baseURL, output) {
   const errors = [];
   for (const width of [1440, 390]) {
     for (const [id, step, data] of cases) {
-      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+      const context = await openContext(browser, 'returning', { viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
       try {
-        await isolateNetwork(context);
-        await asReturningVisitor(context);
-        const page = await context.newPage();
+        const page = await pageIn(context);
         page.setDefaultTimeout(10000);
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(baseURL);
@@ -285,18 +291,20 @@ export async function verifyMissionReload(browser, baseURL, output) {
         await page.reload();
         const wb = workbench(page);
         await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-        assert.equal(await wb.tiles().count(), 1, 'Reload has a fresh genesis-only simulator');
+        await expect(wb.tiles(), 'Reload has a fresh genesis-only simulator').toHaveCount(1);
         await page.locator('.app-shell.is-rail-expanded').waitFor();
         const readProgress = () => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
-        assert.deepEqual(await readProgress(), progressBefore(id), `${id} clears discarded runtime prerequisites`);
+        await eventually(async () => assert.deepEqual(await readProgress(), progressBefore(id), `${id} clears discarded runtime prerequisites`));
         if (width < 1024) await page.getByRole('button', { name: /steps\. Open missions$/ }).click();
         const tasks = width < 1024 ? page.getByRole('dialog', { name: 'Missions' }) : page.getByRole('complementary', { name: 'Missions' });
-        assert.ok((await tasks.locator('.mission-rail-step.is-current').innerText()).includes(textOf(MISSIONS[completed.length].steps[0].text, 'technical')));
-        const rewards = await tasks.locator('.mission-rail-xp').innerText();
-        assert.ok(rewards.includes(`${totalXp(stored)} XP`));
+        await eventually(async () => assert.ok((await tasks.locator('.mission-rail-step.is-current').innerText()).includes(textOf(MISSIONS[completed.length].steps[0].text, 'technical'))));
         const badges = earnedBadges(stored).length;
-        assert.ok(rewards.includes(`${badges} ${badges === 1 ? 'badge' : 'badges'}`));
-        assert.ok(rewards.includes(`${completed.length} of ${MISSIONS.length} done`));
+        await eventually(async () => {
+          const rewards = await tasks.locator('.mission-rail-xp').innerText();
+          assert.ok(rewards.includes(`${totalXp(stored)} XP`));
+          assert.ok(rewards.includes(`${badges} ${badges === 1 ? 'badge' : 'badges'}`));
+          assert.ok(rewards.includes(`${completed.length} of ${MISSIONS.length} done`));
+        });
         await tasks.getByRole('button', { name: 'Show me' }).click();
         await page.getByRole('button', { name: 'Start demo', exact: true }).click();
         await wb.mine(2).click({ timeout: 30000 });
@@ -319,26 +327,28 @@ export async function verifyMissionReload(browser, baseURL, output) {
         const advanced = await readProgress();
         const hide = width < 1024 ? 'Hide missions' : 'Collapse mission rail';
         await page.getByRole('button', { name: hide, exact: true }).click();
-        assert.deepEqual(await readProgress(), advanced, 'Hiding preserves this run’s active progress');
+        await atOnce(async () => assert.deepEqual(await readProgress(), advanced, 'Hiding preserves this run’s active progress'));
         if (width >= 1024 && id === 'win-mining-race') {
           // Collapsing the rail can put the chain health control under the pointer.
           const health = page.locator('button.chain-band-health-sum');
           await health.hover();
           await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).waitFor();
-          const rail = await page.getByRole('button', { name: 'Missions – expand' }).boundingBox();
-          const bubble = await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).boundingBox();
-          assert.ok(bubble.x >= rail.x + rail.width, 'Chain health leaves the mission control clear');
+          await eventually(async () => {
+            const rail = await page.getByRole('button', { name: 'Missions – expand' }).boundingBox();
+            const bubble = await page.getByRole('tooltip').filter({ hasText: 'Chain valid' }).boundingBox();
+            assert.ok(bubble.x >= rail.x + rail.width, 'Chain health leaves the mission control clear');
+          });
         }
         await page.getByRole('button', { name: width < 1024 ? 'Open missions' : 'Missions – expand', exact: true }).click();
         if (width < 1024) await page.getByRole('button', { name: 'Close missions', exact: true }).click();
-        assert.deepEqual(await readProgress(), advanced, 'Reopening preserves this run’s active progress');
+        await atOnce(async () => assert.deepEqual(await readProgress(), advanced, 'Reopening preserves this run’s active progress'));
         await page.screenshot({ path: join(output, `mission-reload-${id}-${width}.png`), fullPage: true });
         const tilesBefore = await wb.tiles().count();
         await page.reload();
         // The chain is restored, but evidence for the active mission must come from this visit.
         await wb.tile(tilesBefore - 1).waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Start demo', exact: true }).count(), 0, 'The saved chain is restored');
-        assert.deepEqual(await readProgress(), progressBefore(id), 'A second reload clears newly discarded prerequisites too');
+        await expect(page.getByRole('button', { name: 'Start demo', exact: true }), 'The saved chain is restored').toHaveCount(0);
+        await eventually(async () => assert.deepEqual(await readProgress(), progressBefore(id), 'A second reload clears newly discarded prerequisites too'));
       } finally { await context.close(); }
     }
   }
@@ -349,12 +359,10 @@ export async function verifyMissionReload(browser, baseURL, output) {
 // The forge mission on real ledger rules: an overclaim is a dead end that only Undo leaves and
 // restarts the mission; lowering an unspent coinbase and redoing the work completes it.
 export async function verifyForgeMission(browser, baseURL, output) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+  const context = await openContext(browser, 'returning', { viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
   const errors = [];
   try {
-    await isolateNetwork(context);
-    await asReturningVisitor(context);
-    const page = await context.newPage();
+    const page = await pageIn(context);
     page.setDefaultTimeout(30000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(baseURL);
@@ -382,7 +390,7 @@ export async function verifyForgeMission(browser, baseURL, output) {
     await tamper(2, '99');
     await page.getByRole('button', { name: 'Undo edit in block #2', exact: true }).click();
     await wb.chainPill().filter({ hasText: 'Chain valid' }).waitFor();
-    assert.equal((await progress()).step, 0, 'Undo starts the mission over');
+    await eventually(async () => assert.equal((await progress()).step, 0, 'Undo starts the mission over'));
 
     await tamper(2, '1');
     await page.getByRole('button', { name: 'Re-mine block #2', exact: true }).click();

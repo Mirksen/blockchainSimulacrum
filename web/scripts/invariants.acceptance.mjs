@@ -71,6 +71,8 @@ function views(browser, base) {
     const at = `${locale} ${path}${path === '/#/' ? ` ${visitor}` : ''}`;
     jobs.push({ name: `views ${at}`, run: async () => {
       const sizes = SIZES.filter(size => isTouch(size) === touch);
+      // A phone that was on its side and stands again.
+      if (touch) sizes.push([844, 390], [390, 844]);
       const page = await openPage(browser, { locale, visitor, size: sizes[0], before });
       try {
         await visit(page, base + path);

@@ -1,8 +1,47 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
+import { expect as playwrightExpect } from 'playwright/test';
 import { MISSIONS, PROGRESS_VERSION } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
+
+// A check waits for its condition, as long as Playwright waits for an element to act on. The app
+// needs a frame, a request or a lazy file after most steps, and a slow runner needs more of them.
+const PATIENCE = 30_000;
+
+/** Web-first checks: `await expect(locator, 'what it means').toHaveCount(3)`. */
+export const expect = playwrightExpect.configure({ timeout: PATIENCE });
+
+/**
+ * For what `expect(locator)` has no matcher for: repeats the reads and their asserts together until
+ * they hold, and hands back what the callback returns. No user input in here; the callback only looks.
+ * @template T
+ * @param {() => T | Promise<T>} check
+ * @param {{ timeout?: number }} [options]
+ * @returns {Promise<T>}
+ */
+export async function eventually(check, { timeout = PATIENCE } = {}) {
+  /** @type {T} */
+  let value;
+  await playwrightExpect(async () => { value = await check(); }).toPass({ timeout });
+  return value;
+}
+
+/**
+ * For what waiting would hide: a wrong state that goes away by itself. Something must NOT have happened,
+ * or the state that a wait just ended on must be complete. Looks once, so it only means something after
+ * the event that could have caused the change; `after` gives a late change that many ms to show up.
+ * @template T
+ * @param {() => T | Promise<T>} check
+ * @param {{ page: import('playwright').Page, after: number }} [late]
+ * @returns {Promise<T>}
+ */
+export async function atOnce(check, late) {
+  // eslint-disable-next-line no-restricted-properties -- what must not happen has no signal to wait for
+  if (late) await late.page.waitForTimeout(late.after);
+  return check();
+}
+
 // Locators shared by the browser acceptance scripts.
 
 const TILE = /^(Genesis block 0|Block \d+)(,|$)/;
@@ -10,28 +49,45 @@ const TILE = /^(Genesis block 0|Block \d+)(,|$)/;
 // The centre of the metal ring in the rendered lid artwork is fixed. Measure
 // the visible seal, since a production build can lose its centring transform.
 export async function assertSealCentered(root) {
-  const { dx, dy } = await root.locator('.block-stamp .seal-disc').evaluate(disc => {
-    const lid = disc.closest('.block-assembly').querySelector('.block-lid').getBoundingClientRect();
-    const seal = disc.getBoundingClientRect();
-    return {
-      dx: seal.x + seal.width / 2 - (lid.x + lid.width / 2),
-      dy: seal.y + seal.height / 2 - (lid.y + lid.height * .26642)
-    };
+  await eventually(async () => {
+    const { dx, dy } = await root.locator('.block-stamp .seal-disc').evaluate(disc => {
+      const lid = disc.closest('.block-assembly').querySelector('.block-lid').getBoundingClientRect();
+      const seal = disc.getBoundingClientRect();
+      return {
+        dx: seal.x + seal.width / 2 - (lid.x + lid.width / 2),
+        dy: seal.y + seal.height / 2 - (lid.y + lid.height * .26642)
+      };
+    });
+    assert.ok(Math.abs(dx) < 1 && Math.abs(dy) < 1, `Seal offset from lid centre in ${root}: ${dx}, ${dy} px`);
   });
-  assert.ok(Math.abs(dx) < 1 && Math.abs(dy) < 1, `Seal offset from lid centre in ${root}: ${dx}, ${dy} px`);
 }
 
-// A returning player who pinned the block details for single-step exercises.
-// Seed only missing preferences. The default automatic path, including the
-// welcome, is exercised separately by verifyPanorama and the home journey.
-export async function asReturningVisitor(target) {
-  await target.addInitScript(key => {
+/**
+ * What a visitor brings along from earlier visits; every page is opened for one of them.
+ * - `first`: nothing. The welcome, the start question and, in a build with a token, the usage notice
+ *   show up, and the script answers them before they cover something it wants to click.
+ * - `returning`: a player who chose free play, closed the welcome, pinned the block details for
+ *   single-step exercises and answered the usage notice. Nothing covers the page.
+ * - `undecided`: the same player, whose usage notice is still open: for the checks of that notice.
+ * @typedef {'first' | 'returning' | 'undecided'} Visitor
+ * @typedef {(route: import('playwright').Route) => unknown} Answer
+ * @typedef {import('playwright').BrowserContextOptions & { pool?: Answer, telemetry?: Answer }} VisitOptions
+ */
+
+/**
+ * Turns a page or context into one of a returning visitor. It seeds only what is missing.
+ * @param {import('playwright').Page | import('playwright').BrowserContext} target
+ * @param {Visitor} [visitor]
+ */
+export async function asReturningVisitor(target, visitor = 'returning') {
+  await target.addInitScript(([start, usage]) => {
     try {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, 'play');
+      if (localStorage.getItem(start) === null) localStorage.setItem(start, 'play');
       if (localStorage.getItem('proofofwork-step-by-step') === null) localStorage.setItem('proofofwork-step-by-step', '1');
+      if (usage && localStorage.getItem(usage) === null) localStorage.setItem(usage, 'true');
       localStorage.setItem('proofofwork-panorama-intro', 'hide');
     } catch { /* Storage blocked on purpose by the test. */ }
-  }, START_KEY);
+  }, [START_KEY, visitor === 'undecided' ? '' : 'pow.analytics.enabled']);
 }
 
 // The live mining pool and the analytics host. A browser acceptance run must reach neither:
@@ -52,6 +108,52 @@ const refuse = route => route.abort('connectionrefused');
 export async function isolateNetwork(target, { pool = refuse, telemetry = refuse } = {}) {
   await target.route(POOL_ROUTE, pool);
   await target.route(TELEMETRY_ROUTE, telemetry);
+}
+
+/**
+ * Browser scripts open their pages here and nowhere else: cut off from the live hosts and with a stated
+ * visitor. A script that opened its own page forgot one of them, and hung in front of the start question
+ * or clicked on the usage notice, which only the builds of CI and the live site show.
+ * @param {import('playwright').Browser} browser
+ * @param {Visitor} visitor
+ * @param {VisitOptions} [options] Of the new context; `pool` and `telemetry` as for `isolateNetwork`.
+ */
+export async function openContext(browser, visitor, { pool, telemetry, ...options } = {}) {
+  // eslint-disable-next-line no-restricted-properties -- here the visitor is stated
+  return prepare(await browser.newContext(options), visitor, { pool, telemetry });
+}
+
+/**
+ * One page with a context of its own that closes with it.
+ * @param {import('playwright').Browser} browser
+ * @param {Visitor} visitor
+ * @param {VisitOptions} [options]
+ */
+export async function openPage(browser, visitor, { pool, telemetry, ...options } = {}) {
+  // eslint-disable-next-line no-restricted-properties -- here the visitor is stated
+  return prepare(await browser.newPage(options), visitor, { pool, telemetry });
+}
+
+/**
+ * Another page of a visitor from `openContext`.
+ * @param {import('playwright').BrowserContext} context
+ */
+export function pageIn(context) {
+  // eslint-disable-next-line no-restricted-properties -- `openContext` stated the visitor
+  return context.newPage();
+}
+
+/**
+ * @template {import('playwright').Page | import('playwright').BrowserContext} T
+ * @param {T} target
+ * @param {Visitor} visitor
+ * @param {{ pool?: Answer, telemetry?: Answer }} network
+ * @returns {Promise<T>}
+ */
+async function prepare(target, visitor, network) {
+  await isolateNetwork(target, network);
+  if (visitor !== 'first') await asReturningVisitor(target, visitor);
+  return target;
 }
 
 // Stored mission progress (version 2) with every mission before `id` completed, in track order.

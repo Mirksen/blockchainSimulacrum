@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { asReturningVisitor, isolateNetwork, menu, TELEMETRY_HOST } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openPage, TELEMETRY_HOST } from './workbench.helpers.mjs';
 
 const BASE_URL = 'https://proofofwork.fyi';
 const PROBE_EVENTS = { app_opened: 1, demo_started: 1, demo_completed: 1,
@@ -81,13 +81,13 @@ async function main() {
     verifyToken(tokens[0], fingerprint);
 
     browser = await chromium.launch({ channel: 'chrome', headless: true });
-    const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
-    page.setDefaultTimeout(15000);
     let consent = false;
-    await isolateNetwork(page, { telemetry: async route => {
+    // The probe expects the workbench: a returning visitor who chose "Just let me play".
+    const page = await openPage(browser, 'returning', { viewport: { width: 1200, height: 900 }, telemetry: async route => {
       const request = route.request();
       try {
         assert.equal(request.url(), INGEST_URL, 'Unexpected ingestion route');
+        // eslint-disable-next-line no-restricted-syntax -- a preflight request carries no event
         if (request.method() === 'OPTIONS') { await route.continue(); return; }
         assert.equal(request.method(), 'POST');
         const body = request.postDataJSON();
@@ -111,6 +111,7 @@ async function main() {
         await route.abort();
       }
     } });
+    page.setDefaultTimeout(15000);
     page.on('response', response => {
       if (response.url() === INGEST_URL && response.request().method() === 'POST' && response.request().postDataJSON().event !== 'view_opened') {
         record.responses.push({ event_id: response.request().postDataJSON().properties.event_id, status: response.status() });
@@ -126,8 +127,6 @@ async function main() {
     // Sharing is on by default; the probe starts as a visitor who opted out so that
     // only the synthetic consent window below reaches PostHog.
     await page.addInitScript(() => { try { localStorage.setItem('pow.analytics.enabled', 'false'); } catch { /* Guarded below. */ } });
-    // The probe expects the workbench: a returning visitor who chose "Just let me play".
-    await asReturningVisitor(page);
     const navigation = await page.goto(BASE_URL);
     record.tls = await navigation.securityDetails();
     await menu(page, 'Settings');
@@ -139,12 +138,12 @@ async function main() {
     const openSharing = async () => {
       const toggle = page.getByRole('button', { name: /^(More|Menu)$/ });
       if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-      if (!await page.locator('details.analytics-control').evaluate(element => element.open)) await page.getByText(/^Usage sharing: /).click();
+      if (!await page.locator('details.analytics-control').evaluate((/** @type {HTMLDetailsElement} */ element) => element.open)) await page.getByText(/^Usage sharing: /).click();
     };
     await openSharing();
     await page.getByText('Usage sharing: off', { exact: true }).waitFor();
     const sharing = page.getByLabel('Share usage and technical errors');
-    assert.equal(await sharing.isDisabled(), false);
+    await expect(sharing).toBeEnabled();
     consent = true;
     const opened = responseFor('app_opened'); await sharing.check(); await opened;
     await page.keyboard.press('Escape');
@@ -158,9 +157,8 @@ async function main() {
       window.dispatchEvent(new ErrorEvent('error', { error }));
     });
     await exception;
-    for (let i = 0; i < 50 && record.responses.length < record.events.length; i++) await page.waitForTimeout(100);
+    await eventually(() => assert.equal(record.responses.length, 9));
     assert.equal(record.events.length, 9);
-    assert.equal(record.responses.length, 9);
     assert.ok(record.responses.every(response => response.status === 200));
     assert.deepEqual(record.request_failures, []);
     for (const [event, count] of Object.entries(PROBE_EVENTS)) {
@@ -173,9 +171,10 @@ async function main() {
     await sharing.uncheck(); consent = false;
     await page.keyboard.press('Escape');
     await menu(page, 'Restart chain');
-    await page.waitForTimeout(300);
-    assert.equal(record.events.length, 9);
-    assert.deepEqual(record.guard_failures, []);
+    await atOnce(() => {
+      assert.equal(record.events.length, 9);
+      assert.deepEqual(record.guard_failures, []);
+    }, { page, after: 300 });
     record.transport_checks = 'passed; verify exact event IDs in the dedicated EU data store separately';
   } catch (error) {
     failure = error; record.failure = error.message;

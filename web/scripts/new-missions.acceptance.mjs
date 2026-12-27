@@ -1,22 +1,16 @@
 import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openContext, openTab, pageIn, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 
 async function missionPage(browser, baseURL, id) {
-  const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
-  await isolateNetwork(context);
-  await asReturningVisitor(context);
-  const page = await context.newPage();
+  const context = await openContext(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
+  const page = await pageIn(context);
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(baseURL);
   await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-  // CI builds with usage sharing configured. Answer its independent notice
-  // through the real control before it can cover a lower mission action.
-  const notice = page.locator('.usage-consent');
-  if (await notice.isVisible()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
   await page.evaluate(progress => {
     localStorage.setItem('proofofwork-missions', JSON.stringify(progress));
     localStorage.setItem('proofofwork-rail-collapsed', '0');
@@ -58,10 +52,10 @@ export async function verifyMiningLessons(browser, baseURL, output) {
     for (let height = 7; height <= 10; height++) await wb.mine(height).click();
     await page.locator('.mission-question.is-current:visible').waitFor();
     await page.reload();
-    assert.equal((await progress(page)).review, 'beat-difficulty-adjustment');
+    await eventually(async () => assert.equal((await progress(page)).review, 'beat-difficulty-adjustment'));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Hide missions' }).click();
-    assert.equal(await page.locator('.mission-question:visible').count(), 0);
+    await expect(page.locator('.mission-question:visible')).toHaveCount(0);
     await page.getByRole('button', { name: 'Open missions' }).click();
     await page.getByRole('dialog', { name: 'Missions' }).waitFor();
     await page.screenshot({ path: join(output, 'pace-review-390.png') });
@@ -97,10 +91,10 @@ export async function verifyFeeMission(browser, baseURL, output) {
     await transfer('Alice', 'WalletZ', '0.1', '1');
     for (let n = 0; n < 6; n++) await transfer('Bob', 'Chris', '0.01', '5');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).step === 1);
-    await page.getByText('waits · block full', { exact: true }).first().waitFor();
+    await expect(page.getByText('waits · block full', { exact: true }).filter({ visible: true })).not.toHaveCount(0);
     await transfer('WalletZ', 'Alice', '0.05', '20');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).step === 2);
-    assert.equal((await progress(page)).completed.includes('get-payment-in'), false, 'Selected package is not confirmed yet');
+    await atOnce(async () => assert.equal((await progress(page)).completed.includes('get-payment-in'), false, 'Selected package is not confirmed yet'));
     await referenceViews(page, output, 'mission-fee-package');
     await page.setViewportSize({ width: 1512, height: 860 });
     await settle(page);
@@ -118,8 +112,10 @@ async function referenceViews(page, output, name, focus = null) {
       await page.setViewportSize({ width, height });
       await settle(page);
       if (focus) await page.locator(focus).scrollIntoViewIfNeeded();
-      const bounds = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
-      assert.ok(bounds.page <= bounds.viewport, `${name} fits ${width}: ${JSON.stringify(bounds)}`);
+      await eventually(async () => {
+        const bounds = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
+        assert.ok(bounds.page <= bounds.viewport, `${name} fits ${width}: ${JSON.stringify(bounds)}`);
+      });
       await page.screenshot({ path: join(output, `${name}-${theme}-${width}.png`), fullPage: true });
       if (focus && [390, 1512].includes(width)) {
         await page.locator('.merkle-proof .stage-pill').scrollIntoViewIfNeeded();
@@ -136,33 +132,33 @@ export async function verifyMerkleMission(browser, baseURL, output, screenshots 
     const rail = page.getByRole('complementary', { name: 'Missions' });
     await rail.getByRole('button', { name: 'Show me' }).click();
     await coach(page, 'chain-lab.merkle-payment').waitFor();
-    assert.equal((await progress(page)).step, 0, 'Navigation cannot complete the proof step');
+    await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Navigation cannot complete the proof step'));
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     await coach(page, 'chain-lab.merkle-sibling').waitFor();
     await openTab(page, 'Panorama');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).step === 0);
-    assert.equal((await progress(page)).step, 0, 'Leaving discards the unmounted proof evidence');
+    await eventually(async () => assert.equal((await progress(page)).step, 0, 'Leaving discards the unmounted proof evidence'));
     await rail.getByRole('button', { name: 'Show me' }).click();
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     const sibling = page.getByLabel(/^Sibling at level 0 /);
     await sibling.fill('abc');
-    assert.equal((await progress(page)).step, 1, 'Malformed text is not an observed cryptographic failure');
+    await atOnce(async () => assert.equal((await progress(page)).step, 1, 'Malformed text is not an observed cryptographic failure'));
     await page.getByRole('button', { name: 'Reset example', exact: true }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('proofofwork-missions')).step === 0);
-    assert.equal((await progress(page)).step, 0, 'Reset discards the first proof');
+    await eventually(async () => assert.equal((await progress(page)).step, 0, 'Reset discards the first proof'));
     const original = await sibling.inputValue();
     const changed = (original[0] === '0' ? '1' : '0') + original.slice(1);
     await sibling.fill(changed);
-    assert.equal((await progress(page)).completed.includes('prove-a-payment'), false, 'An invalid proof without a preceding valid proof cannot complete');
+    await atOnce(async () => assert.equal((await progress(page)).completed.includes('prove-a-payment'), false, 'An invalid proof without a preceding valid proof cannot complete'));
     await page.getByRole('button', { name: /^Tx 5 / }).click();
     await sibling.fill(changed);
     await page.getByRole('status').filter({ hasText: /fails at level 1/ }).waitFor();
     await applyIdea(page, 'prove-a-payment');
-    assert.equal(await page.locator('.merkle-proof-level.is-failed').count(), 1);
-    assert.equal(await page.locator('.coach-mark.is-active').count(), 0, 'The observed result stays visible without stale coaching');
+    await expect(page.locator('.merkle-proof-level.is-failed')).toHaveCount(1);
+    await expect(page.locator('.coach-mark.is-active'), 'The observed result stays visible without stale coaching').toHaveCount(0);
     if (screenshots) await referenceViews(page, output, 'mission-merkle-complete', '.merkle-proof-level.is-failed');
     await page.reload();
-    assert.ok((await progress(page)).completed.includes('prove-a-payment'), 'Completion survives reload');
+    await eventually(async () => assert.ok((await progress(page)).completed.includes('prove-a-payment'), 'Completion survives reload'));
     assert.deepEqual(errors, []);
     return ['Merkle mission: navigation and malformed/reset proofs rejected; actual same-payment valid-to-invalid path completes and persists'];
   } finally { await context.close(); }
@@ -186,7 +182,7 @@ export async function verifySignatureMission(browser, baseURL, output) {
     const before = Number(await editor.getByLabel('New amount').inputValue());
     await editor.getByLabel('New amount').fill(String(Number((before / 2).toFixed(8))));
     await editor.getByRole('button', { name: 'Change amount', exact: true }).click();
-    assert.equal((await progress(page)).step, 1);
+    await eventually(async () => assert.equal((await progress(page)).step, 1));
     await page.getByRole('button', { name: 'Test proof of work anyway', exact: true }).click();
     await page.locator('.selected-block .card-kit-pill').filter({ hasText: 'Signature invalid' }).waitFor();
     await applyIdea(page, 'test-a-signature');

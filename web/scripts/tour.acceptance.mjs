@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { STORAGE_KEY } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
 import { stopsFor, TOUR_KEY } from '../src/lib/tour.js';
-import { isolateNetwork, menu, progressBefore, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openContext, pageIn, progressBefore, workbench } from './workbench.helpers.mjs';
 
 // The arrival tour of the workbench (src/components/workbench/WorkbenchTour.jsx): a guided
 // visitor who finished the course and both lab missions arrives at the workbench, walks the
@@ -27,10 +27,9 @@ export async function verifyTour(browser, baseURL, output) {
   // workbench mission completed. Seeded once, so a reload keeps what the visit stored.
   const visit = async ({ width = 1440, choice = 'new' } = {}) => {
     const phone = width < 1024;
-    const context = await browser.newContext({ viewport: { width, height: phone ? 664 : 900 },
+    const context = await openContext(browser, 'first', { viewport: { width, height: phone ? 664 : 900 },
       isMobile: phone, hasTouch: phone, reducedMotion: 'reduce' });
     contexts.push(context);
-    await isolateNetwork(context);
     await context.addInitScript(seed => {
       if (localStorage.getItem(seed.START) !== null) return;
       localStorage.setItem(seed.START, seed.choice);
@@ -40,7 +39,7 @@ export async function verifyTour(browser, baseURL, output) {
       localStorage.setItem(seed.RAIL, '0');
       localStorage.setItem(seed.PROGRESS, JSON.stringify(seed.progress));
     }, { START: START_KEY, RAIL, PROGRESS: STORAGE_KEY, choice, progress: progressBefore('send-first-coin') });
-    const page = await context.newPage();
+    const page = await pageIn(context);
     page.setDefaultTimeout(10000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(baseURL);
@@ -57,8 +56,8 @@ export async function verifyTour(browser, baseURL, output) {
     const stop = stops[number - 1];
     const dialog = page.getByRole('dialog', { name: stop.title, exact: true });
     await dialog.waitFor();
-    assert.equal(await dialog.locator('.workbench-tour-count').innerText(), `Stop ${number} of 5`, `${label}: count`);
-    assert.equal(await dialog.getAttribute('aria-modal'), 'false', `${label}: non-modal`);
+    await eventually(async () => assert.equal(await dialog.locator('.workbench-tour-count').innerText(), `Stop ${number} of 5`, `${label}: count`));
+    await expect(dialog, `${label}: non-modal`).toHaveAttribute('aria-modal', 'false');
     // Focus follows the stop within a frame; wait for it instead of reading it in the same tick.
     if (focused) {
       await dialog.evaluate(node => /** @type {Promise<void>} */ (new Promise((resolve, reject) => {
@@ -79,11 +78,14 @@ export async function verifyTour(browser, baseURL, output) {
       return near(g.left, Math.max(2, r.left - 4)) && near(g.top, Math.max(2, r.top - 4)) &&
         near(g.right, Math.min(viewW - 2, r.right + 4)) && near(g.bottom, Math.min(innerHeight - 2, r.bottom + 4));
     }, stop.id, { timeout: 5000 });
-    const box = await dialog.boundingBox();
     const view = page.viewportSize();
-    assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height,
-      `${label}: card inside the ${view.width} × ${view.height} viewport: ${JSON.stringify(box)}`);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${label}: no sideways scrolling`);
+    const box = await eventually(async () => {
+      const box = await dialog.boundingBox();
+      assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height,
+        `${label}: card inside the ${view.width} × ${view.height} viewport: ${JSON.stringify(box)}`);
+      return box;
+    });
+    await eventually(async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${label}: no sideways scrolling`));
     return { dialog, box };
   };
 
@@ -92,22 +94,22 @@ export async function verifyTour(browser, baseURL, output) {
     const firstPayment = async (page, label) => {
       const demo = page.locator(DEMO_COACH).getByRole('button', { name: 'Start demo', exact: true });
       await demo.waitFor();
-      assert.equal(await page.getByRole('button', { name: 'New transaction', exact: true }).isEnabled(), true);
-      assert.equal(await page.locator(PAYMENT_COACH).count(), 0);
+      await expect(page.getByRole('button', { name: 'New transaction', exact: true })).toBeEnabled();
+      await atOnce(async () => assert.equal(await page.locator(PAYMENT_COACH).count(), 0));
       if (label === 'phone') await page.getByRole('button', { name: 'Start demo · block #1' }).tap();
       else await demo.click();
       const payment = page.locator(PAYMENT_COACH).getByRole('button', { name: 'New transaction', exact: true });
       await payment.waitFor();
       await page.waitForFunction(selector => document.querySelector(selector)?.contains(document.activeElement), PAYMENT_COACH);
       const recap = page.locator('.mempool-card-demo-recap');
-      assert.match(await recap.innerText(), /Block #1 is on the chain.*waiting for the next block/s);
-      assert.ok(await recap.evaluate(node => {
+      await expect(recap).toHaveText(/Block #1 is on the chain.*waiting for the next block/s, { useInnerText: true });
+      await eventually(async () => assert.ok(await recap.evaluate(node => {
         const { top, bottom } = node.getBoundingClientRect();
         return top >= 0 && bottom <= innerHeight;
-      }), `${label}: the demo recap is visible beside the focused payment action`);
-      assert.ok((await payment.getAttribute('aria-describedby')).split(' ').includes(await recap.getAttribute('id')));
+      }), `${label}: the demo recap is visible beside the focused payment action`));
+      await eventually(async () => assert.ok((await payment.getAttribute('aria-describedby')).split(' ').includes(await recap.getAttribute('id'))));
       const completed = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)).completed, STORAGE_KEY);
-      assert.ok(!(await completed()).includes('send-first-coin'), 'Mining does not complete the payment mission');
+      await atOnce(async () => assert.ok(!(await completed()).includes('send-first-coin'), 'Mining does not complete the payment mission'));
       await page.screenshot({ path: join(output, `first-payment-${label}.png`) });
 
       // Restoring a funded chain goes straight to the payment, without replaying the demo.
@@ -119,8 +121,8 @@ export async function verifyTour(browser, baseURL, output) {
         await page.locator('.wb-mbar .mission-question').waitFor();
         await page.locator('.wb-next .miner-name').waitFor();
       }
-      assert.equal(await page.locator(DEMO_COACH).count(), 0);
-      assert.equal(await recap.count(), 0);
+      await atOnce(async () => assert.equal(await page.locator(DEMO_COACH).count(), 0));
+      await atOnce(async () => assert.equal(await recap.count(), 0));
       await payment.click();
       const form = page.getByRole('form', { name: 'New transaction' });
       // On the phone spend the last demo distribution. Its ancestors fill block #2.
@@ -143,7 +145,7 @@ export async function verifyTour(browser, baseURL, output) {
       if (label === 'phone') {
         const waiting = page.getByText('Your payment to Bob is still waiting in the mempool.');
         await waiting.waitFor({ timeout: 30000 });
-        assert.equal(await page.getByRole('button', { name: 'View transaction', exact: true }).count(), 0);
+        await atOnce(async () => assert.equal(await page.getByRole('button', { name: 'View transaction', exact: true }).count(), 0));
         await waiting.scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(output, 'payment-waiting-phone.png') });
         block = 3;
@@ -162,17 +164,17 @@ export async function verifyTour(browser, baseURL, output) {
     {
       const page = await visit();
       await page.getByRole('dialog', { name: PLAIN[0].title, exact: true }).waitFor();
-      assert.equal(await page.locator(DEMO_COACH).count(), 0, 'No coach mark while the tour runs');
+      await atOnce(async () => assert.equal(await page.locator(DEMO_COACH).count(), 0, 'No coach mark while the tour runs'));
       for (let number = 1; number <= 5; number++) {
         await expectStop(page, PLAIN, number, `Stop ${number} at 1440 px`);
         if (number === 3) {
           // The tour blocks nothing: Start demo stays enabled and is what lies under the pointer.
           const start = page.getByRole('button', { name: 'Start demo', exact: true });
-          assert.equal(await start.isEnabled(), true, 'Start demo stays enabled during the tour');
-          assert.equal(await start.evaluate(node => {
+          await expect(start, 'Start demo stays enabled during the tour').toBeEnabled();
+          await eventually(async () => assert.equal(await start.evaluate(node => {
             const rect = node.getBoundingClientRect();
             return node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-          }), true, 'Nothing covers Start demo during the tour');
+          }), true, 'Nothing covers Start demo during the tour'));
         }
         await page.screenshot({ path: join(output, `tour-stop-${number}-dark-1440.png`) });
         await press(page, number < 5 ? 'Next' : 'Done');
@@ -182,10 +184,10 @@ export async function verifyTour(browser, baseURL, output) {
       // The app moves the focus in the frame after the tour closes.
       await page.waitForFunction(selector => document.querySelector(selector)?.contains(document.activeElement), DEMO_COACH, { timeout: 5000 })
         .catch(() => assert.fail('After the tour focus goes to the control the active step needs'));
-      assert.equal(await seen(page), '1');
+      await eventually(async () => assert.equal(await seen(page), '1'));
       await page.reload();
       await page.locator(DEMO_COACH).waitFor();
-      assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'The tour opens only once');
+      await atOnce(async () => assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'The tour opens only once'));
       const guide = page.getByText('Press Start demo to mine the first block and give the wallets coins to spend.', { exact: true });
       await guide.waitFor();
       const step = page.locator('.mission-rail-step.is-current').filter({ has: guide });
@@ -203,7 +205,7 @@ export async function verifyTour(browser, baseURL, output) {
       // Let the lazy question arrive, even on a cold load. It must not move
       // the chain out of the tour ring on a narrow screen.
       await page.locator('.wb-rail .mission-question').waitFor({ state: 'attached' });
-      assert.equal(await page.locator('.wb-mbar .mission-question:visible').count(), 0);
+      await atOnce(async () => assert.equal(await page.locator('.wb-mbar .mission-question:visible').count(), 0));
       if (width === 390) {
         // Close via the menu button. Escape may belong to the tour when WebKit leaves focus there.
         const toggle = page.getByRole('button', { name: 'Menu', exact: true });
@@ -236,10 +238,10 @@ export async function verifyTour(browser, baseURL, output) {
       await press(page, 'Skip tour');
       await card(page).waitFor({ state: 'detached' });
       await page.locator(DEMO_COACH).waitFor();
-      assert.equal(await seen(page), '1');
+      await eventually(async () => assert.equal(await seen(page), '1'));
       await page.reload();
       await page.locator(DEMO_COACH).waitFor();
-      assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'A skipped tour does not return');
+      await atOnce(async () => assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'A skipped tour does not return'));
       await page.context().close();
     }
     results.push('Tour: Skip tour ends it, brings the coach mark back and marks it seen');
@@ -248,13 +250,13 @@ export async function verifyTour(browser, baseURL, output) {
     {
       const page = await visit({ choice: 'play' });
       await page.locator(DEMO_COACH).waitFor();
-      assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'No tour for "Just let me play"');
+      await atOnce(async () => assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'No tour for "Just let me play"'));
       await menu(page, 'Tour of the simulator');
       await expectStop(page, TECHNICAL, 1, 'Stop 1 from the menu');
       await page.keyboard.press('Escape');
       await card(page).waitFor({ state: 'detached' });
       await page.locator(DEMO_COACH).waitFor();
-      assert.equal(await seen(page), '1');
+      await eventually(async () => assert.equal(await seen(page), '1'));
       await page.context().close();
     }
     results.push('Tour: never by itself for "Just let me play"; Tour of the simulator in the menu starts it, Escape skips it');

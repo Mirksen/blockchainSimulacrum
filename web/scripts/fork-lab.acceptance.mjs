@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
-import { asReturningVisitor, headerHash, isolateNetwork, labHeader, menu, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, headerHash, labHeader, menu, openPage, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
 import { MISSIONS } from '../src/lib/missions.js';
 
 // Real browser proofs, local state only. No challenge or proof is sent to the pool.
@@ -22,15 +22,15 @@ export async function verifyForkLab(page, output, before) {
   await block.press('Enter');
   const inspector = page.getByRole('dialog', { name: 'Alternative · Block 3' });
   await inspector.locator('.block-stamp').waitFor();
-  assert.match(await inspector.innerText(), /A different later record confirms the order/);
+  await expect(inspector).toHaveText(/A different later record confirms the order/, { useInnerText: true });
   await page.keyboard.press('Escape');
   await inspector.waitFor({ state: 'detached' });
-  assert.ok(await block.evaluate(element => element === document.activeElement));
+  await expect(block).toBeFocused();
   await lab.getByRole('radio', { name: 'Rewrite history', exact: true }).check();
   const power = lab.getByRole('slider', { name: 'Alternative hash power', exact: true });
   await power.focus();
   await power.press('End');
-  assert.equal(await power.inputValue(), '100');
+  await expect(power).toHaveValue('100');
   await step(1);
   await selected('Original').waitFor();
   await step(2);
@@ -47,42 +47,45 @@ export async function verifyForkLab(page, output, before) {
   await step(5);
   await selected('Original').waitFor();
 
-  // Every drawn block opens its record; read each branch from the shared ancestor on.
-  const branches = [];
+  // Every drawn block opens its record; follow each branch from the shared ancestor on.
   for (const name of ['Original', 'Alternative']) {
-    const blocks = [];
-    for (const context of ['Shared ancestor', name]) {
-      for (const drawn of await lab.getByRole('button', { name: new RegExp(`^${context} · Block \\d+$`) }).all()) {
+    let count = 0, tip = '0'.repeat(64);
+    for (const owner of ['Shared ancestor', name]) {
+      for (const drawn of await lab.getByRole('button', { name: new RegExp(`^${owner} · Block \\d+$`) }).all()) {
         await drawn.click();
-        const record = page.getByRole('dialog', { name: new RegExp(`^${context} · Block`) });
-        const [nonce, hash, previousHash] = await record.locator('dd').allInnerTexts();
-        blocks.push({ number: Number((await record.getByRole('heading').innerText()).replace('Block ', '')),
-          data: await record.locator('p').nth(1).textContent(), previousHash, nonce: Number(nonce), hash });
+        const record = page.getByRole('dialog', { name: new RegExp(`^${owner} · Block`) });
+        tip = await eventually(async () => {
+          const [nonce, hash, previousHash] = await record.locator('dd').allInnerTexts();
+          const block = { number: Number((await record.getByRole('heading').innerText()).replace('Block ', '')),
+            data: await record.locator('p').nth(1).textContent(), previousHash, nonce: Number(nonce) };
+          assert.equal(block.number, count + 1, name);
+          assert.equal(previousHash, tip, `${name}: block ${block.number} names the block before it`);
+          assert.equal(hash, headerHash(labHeader({ ...block, bits: 0x200fffff })), `${name}: block ${block.number}`);
+          assert.ok(hash.startsWith('0'), `${name}: block ${block.number} meets the target`);
+          return hash;
+        });
+        count += 1;
         await page.keyboard.press('Escape');
         await record.waitFor({ state: 'detached' });
       }
     }
-    branches.push({ blocks, work: Number((await lab.getByRole('article', { name, exact: true }).getByText(/work units$/).first().innerText()).split(' ')[0]) });
-  }
-  const proofChecks = branches.map(({ blocks, work }) => {
-    const checks = blocks.map((block, index) => {
-      const hash = headerHash(labHeader({ ...block, bits: 0x200fffff }));
-      return block.number === index + 1 && hash === block.hash && hash.startsWith('0') &&
-        block.previousHash === (index ? blocks[index - 1].hash : '0'.repeat(64));
+    await eventually(async () => {
+      const work = Number((await lab.getByRole('article', { name, exact: true }).getByText(/work units$/).first().innerText()).split(' ')[0]);
+      assert.equal(work, count * 16, `${name}: the work of ${count} blocks`);
     });
-    return { valid: checks.every(Boolean), count: blocks.length, work };
-  });
-  for (const proof of proofChecks) { assert.ok(proof.valid, JSON.stringify(proof)); assert.equal(proof.work, proof.count * 16); }
+  }
 
   for (const theme of ['dark', 'light']) {
     if (await page.locator('html').getAttribute('data-theme') !== theme) await menu(page, theme === 'light' ? 'Light theme' : 'Dark theme');
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 960 });
       await settle(page);
-      const fits = await lab.evaluate(element => ({ page: document.documentElement.scrollWidth, viewport: innerWidth,
-        lab: element.scrollWidth, width: element.clientWidth }));
-      assert.ok(fits.page <= fits.viewport && fits.lab <= fits.width, JSON.stringify(fits));
-      assert.equal(await lab.locator('.btn-emphasized').count(), 1);
+      await eventually(async () => {
+        const fits = await lab.evaluate(element => ({ page: document.documentElement.scrollWidth, viewport: innerWidth,
+          lab: element.scrollWidth, width: element.clientWidth }));
+        assert.ok(fits.page <= fits.viewport && fits.lab <= fits.width, JSON.stringify(fits));
+      });
+      await expect(lab.locator('.btn-emphasized')).toHaveCount(1);
       await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.chain-lab').scrollTop = 0; });
       await page.screenshot({ path: join(output, `fork-lab-${theme}-${width}.png`), fullPage: true });
     }
@@ -94,28 +97,26 @@ export async function verifyForkLab(page, output, before) {
   await power.press('End');
   await lab.getByRole('button', { name: 'Run experiment', exact: true }).click();
   await rounds(12).waitFor({ timeout: 30000 });
-  assert.equal(await lab.getByRole('button', { name: 'Mine one block' }).isDisabled(), true);
-  assert.equal(await lab.getByRole('button', { name: 'Run experiment' }).isDisabled(), true);
+  await expect(lab.getByRole('button', { name: 'Mine one block' })).toBeDisabled();
+  await expect(lab.getByRole('button', { name: 'Run experiment' })).toBeDisabled();
   await lab.getByRole('button', { name: 'Reset fork experiment' }).click();
   await lab.getByRole('button', { name: 'Run experiment' }).press('Enter');
   await lab.getByRole('button', { name: 'Stop experiment' }).press('Enter');
   const stoppedAt = await lab.locator('.stage-pill').innerText();
   await page.clock.runFor(1000);
-  assert.equal(await lab.locator('.stage-pill').innerText(), stoppedAt);
+  await atOnce(async () => assert.equal(await lab.locator('.stage-pill').innerText(), stoppedAt));
   await lab.getByRole('status').filter({ hasText: 'Experiment stopped' }).waitFor();
   await openTab(page, 'Panorama');
-  assert.deepEqual(await snapshot(page), before, 'Fork lab never changes the simulator');
+  await eventually(async () => assert.deepEqual(await snapshot(page), before, 'Fork lab never changes the simulator'));
   return ['Fork lab: real double SHA-256 proofs, strict-work switches in both directions and incumbent preserved on ties',
     'Fork lab: twelve-block cap, Stop, simulator isolation, both themes and four viewport widths'];
 }
 
 export async function verifyForkMission(browser, baseURL, output) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
+  const page = await openPage(browser, 'returning', { viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install();
-  await isolateNetwork(page);
-  await asReturningVisitor(page);
   // Fixture: a browser record with every mission before Follow the stronger chain completed.
   const fixture = progressBefore('follow-stronger-chain');
   const earlier = fixture.completed.length;
@@ -123,10 +124,6 @@ export async function verifyForkMission(browser, baseURL, output) {
   try {
     await page.goto(baseURL);
     await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-    // CI builds with usage sharing configured. Answer its independent notice
-    // through the real control before it can cover a lower mission action.
-    const notice = page.locator('.usage-consent');
-    if (await notice.isVisible()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
     await page.evaluate(progress => {
       localStorage.setItem('proofofwork-rail-collapsed', '0');
       localStorage.setItem('proofofwork-missions', JSON.stringify(progress));
@@ -142,15 +139,15 @@ export async function verifyForkMission(browser, baseURL, output) {
     // Closing guidance during a paced run revokes its lesson authority.
     await lab.getByRole('button', { name: 'Mine one block' }).click();
     await lab.getByText('1 / 12 new blocks', { exact: true }).waitFor();
+    // eslint-disable-next-line no-restricted-properties -- the run has to stand still while the guidance closes; `runFor` moves it on
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await lab.getByRole('button', { name: 'Run experiment' }).click();
     await lab.getByText('2 / 12 new blocks', { exact: true }).waitFor();
     const partial = await page.evaluate(() => localStorage.getItem('proofofwork-missions'));
     await rail.getByRole('button', { name: 'Collapse mission rail' }).click();
     await page.clock.runFor(1000);
-    await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-missions')), partial,
-      'Hidden guidance cannot receive a late mission completion');
+    await atOnce(async () => assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-missions')), partial,
+      'Hidden guidance cannot receive a late mission completion'), { page, after: 200 });
     await lab.getByText('0 / 12 new blocks', { exact: true }).waitFor();
     await page.clock.resume();
     await rail.getByRole('button', { name: 'Missions – expand' }).click();
@@ -164,9 +161,11 @@ export async function verifyForkMission(browser, baseURL, output) {
     await applyIdea(page, 'follow-stronger-chain');
     await rail.getByText(counted(earlier + 1), { exact: false }).waitFor();
     await lab.getByText(/The alternative gained more valid work/).waitFor();
-    assert.equal(await page.locator('.coach-mark.is-active').count(), 0);
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
-    assert.equal(stored.completed.at(-1), 'follow-stronger-chain');
+    await expect(page.locator('.coach-mark.is-active')).toHaveCount(0);
+    await eventually(async () => {
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
+      assert.equal(stored.completed.at(-1), 'follow-stronger-chain');
+    });
     await page.screenshot({ path: join(output, 'fork-mission-complete.png'), fullPage: true });
     await page.reload();
     await rail.getByText(counted(earlier + 1), { exact: false }).waitFor();

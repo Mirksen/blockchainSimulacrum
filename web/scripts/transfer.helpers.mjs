@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { eventually } from './workbench.helpers.mjs';
 
 // Expected answers independent of the application's answer key. Exercise a
 // plausible misconception first; an observation or wrong choice must not finish.
@@ -29,12 +30,12 @@ export async function applyIdea(page, id) {
   const panel = page.locator('.mission-question.is-current:visible');
   await panel.waitFor({ timeout: 30000 });
   const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem('proofofwork-missions')));
-  assert.equal((await progress()).review, id);
+  await eventually(async () => assert.equal((await progress()).review, id));
   const buttons = panel.getByRole('button');
   const wrong = (await buttons.allTextContents()).findIndex(label => label !== answers[id]);
   await buttons.nth(wrong).press('Enter');
   await panel.getByText('Try again.', { exact: true }).waitFor();
-  assert.ok(!(await progress()).completed.includes(id));
+  await eventually(async () => assert.ok(!(await progress()).completed.includes(id)));
   await panel.getByRole('button', { name: answers[id], exact: true }).click();
   await page.waitForFunction(key => JSON.parse(localStorage.getItem('proofofwork-missions')).completed.includes(key), id);
 }

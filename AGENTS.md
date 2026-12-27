@@ -34,7 +34,7 @@ out of code, commits, issues and PRs.
   green on that head. GitHub does not enforce this.
 - The startup CSS has little room left (limits in `web/scripts/check-bundle.mjs`).
   Two PRs that pass alone can exceed it together.
-- A merge that touches `web/` or `shared/` publishes the website <!-- describes .github/workflows/web.yml deploy 05e10455 -->.
+- A merge that touches `web/` or `shared/` publishes the website <!-- describes .github/workflows/web.yml deploy d3798759 -->.
   Server changes only produce a release candidate; the live API needs a separate host
   update <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.
 - `npm run deploy:production` publishes directly. Run it only when explicitly asked.

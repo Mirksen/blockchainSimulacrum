@@ -1,17 +1,12 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork, menu, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openPage, settle, workbench } from './workbench.helpers.mjs';
 
 // Real Chrome pointer interaction and signed blocks; virtual time covers the deadline.
 export async function verifyNoticeLifetime(browser, baseURL, output) {
-  const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
+  const page = await openPage(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await isolateNetwork(page);
-  await asReturningVisitor(page);
-  await page.addInitScript(() => {
-    localStorage.setItem('pow.analytics.enabled', 'false');
-  });
   await page.clock.install();
   try {
     await page.goto(baseURL);
@@ -19,7 +14,7 @@ export async function verifyNoticeLifetime(browser, baseURL, output) {
     await wb.tile(0).waitFor();
     await menu(page, 'Settings');
     const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-    assert.equal(await settings.getByLabel('Halving interval', { exact: true }).inputValue(), '21');
+    await expect(settings.getByLabel('Halving interval', { exact: true })).toHaveValue('21');
     await settings.getByLabel('Mining difficulty', { exact: true }).fill('1');
     await settings.getByLabel('Halving interval', { exact: true }).fill('2');
     await settings.getByRole('button', { name: 'Done' }).click();
@@ -30,23 +25,23 @@ export async function verifyNoticeLifetime(browser, baseURL, output) {
     const note = page.locator('.kf-note.is-halving').filter({ hasText: 'The reward halved at block #2' });
     await note.hover();
     await page.clock.fastForward(31_000);
-    assert.equal(await note.count(), 1, 'Hover retains a notice beyond 30 seconds');
+    await atOnce(async () => assert.equal(await note.count(), 1, 'Hover retains a notice beyond 30 seconds'));
     await page.screenshot({ path: join(output, 'notice-hover-desktop.png') });
     await page.mouse.move(1, 1);
     await page.clock.fastForward(30_000);
     await note.waitFor({ state: 'detached' });
-    assert.equal(await page.getByRole('complementary', { name: 'What changed' }).count(), 0, 'Expired notes release footer space');
+    await expect(page.getByRole('complementary', { name: 'What changed' }), 'Expired notes release footer space').toHaveCount(0);
     await page.getByRole('link', { name: 'Hash lab', exact: true }).click();
     await page.getByRole('link', { name: 'Panorama', exact: true }).click();
-    assert.equal(await page.getByRole('complementary', { name: 'What changed' }).count(), 0, 'Lab navigation does not revive an expired note');
+    await atOnce(async () => assert.equal(await page.getByRole('complementary', { name: 'What changed' }).count(), 0, 'Lab navigation does not revive an expired note'));
     await page.setViewportSize({ width: 390, height: 844 });
     await settle(page);
     await page.screenshot({ path: join(output, 'notice-expired-phone.png'), fullPage: true });
     await page.reload();
     await wb.mine(3).waitFor();
     await menu(page, 'Settings');
-    assert.equal(await page.getByRole('dialog', { name: 'Settings', exact: true })
-      .getByLabel('Halving interval', { exact: true }).inputValue(), '2', 'Saved explicit interval survives the default change');
+    await expect(page.getByRole('dialog', { name: 'Settings', exact: true })
+      .getByLabel('Halving interval', { exact: true }), 'Saved explicit interval survives the default change').toHaveValue('2');
     assert.deepEqual(errors, []);
     return ['Notice lifetime: default 21, real hover past 30 seconds, expiry after leaving, footer space released, saved interval retained'];
   } finally {
@@ -55,16 +50,11 @@ export async function verifyNoticeLifetime(browser, baseURL, output) {
 }
 
 export async function verifyFeeMarketCounts(browser, baseURL, output) {
-  const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
+  const page = await openPage(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   const errors = [];
   /** @type {(value?: unknown) => void} */
   let release = () => {};
   page.on('pageerror', error => errors.push(error.message));
-  await isolateNetwork(page);
-  await asReturningVisitor(page);
-  await page.addInitScript(() => {
-    localStorage.setItem('pow.analytics.enabled', 'false');
-  });
   try {
     await page.goto(baseURL);
     const wb = workbench(page);
@@ -89,25 +79,25 @@ export async function verifyFeeMarketCounts(browser, baseURL, output) {
       await form.getByRole('button', { name: 'Add to mempool', exact: true }).click();
       await form.waitFor({ state: 'detached' });
     }
-    assert.equal(await mempool.locator('.mempool-card-tx.is-waiting').count(), 3);
-    assert.ok((await page.locator('.next-block-meta').innerText()).includes('5 tx selected'));
-    assert.ok((await page.getByRole('group', { name: /^Candidate block 3,/ }).getAttribute('aria-label')).includes('5 transactions'));
+    await expect(mempool.locator('.mempool-card-tx.is-waiting')).toHaveCount(3);
+    await eventually(async () => assert.ok((await page.locator('.next-block-meta').innerText()).includes('5 tx selected')));
+    await eventually(async () => assert.ok((await page.getByRole('group', { name: /^Candidate block 3,/ }).getAttribute('aria-label')).includes('5 transactions')));
     const gate = new Promise(resolve => { release = resolve; });
     await page.route('**/*powSearch.worker*', async route => { await gate; await route.continue(); });
     await wb.mine(3).click();
     await mempool.getByText('5 in #3', { exact: true }).waitFor();
-    assert.ok((await mempool.innerText()).includes('8 pending · 3 waiting'));
-    assert.equal(await mempool.locator('.mempool-card-tx.is-mining').count(), 5);
-    assert.equal(await mempool.locator('.mempool-card-tx.is-waiting').count(), 3);
+    await eventually(async () => assert.ok((await mempool.innerText()).includes('8 pending · 3 waiting')));
+    await expect(mempool.locator('.mempool-card-tx.is-mining')).toHaveCount(5);
+    await expect(mempool.locator('.mempool-card-tx.is-waiting')).toHaveCount(3);
     await page.screenshot({ path: join(output, 'fee-market-mining-desktop.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await settle(page);
-    assert.ok((await mempool.innerText()).includes('8 pending · 3 waiting'), 'The queue counts remain visible on phones');
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Fee-market view fits the phone');
+    await eventually(async () => assert.ok((await mempool.innerText()).includes('8 pending · 3 waiting'), 'The queue counts remain visible on phones'));
+    await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Fee-market view fits the phone'));
     await page.screenshot({ path: join(output, 'fee-market-mining-phone.png'), fullPage: true });
     release();
     await wb.mine(4).waitFor();
-    assert.ok((await mempool.innerText()).includes('3 pending'));
+    await eventually(async () => assert.ok((await mempool.innerText()).includes('3 pending')));
     assert.deepEqual(errors, []);
     return ['Fee market: eight real signed payments, five selected and mined, three waiting; desktop and phone counts agree'];
   } finally {

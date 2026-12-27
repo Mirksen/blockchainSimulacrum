@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork, menu, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openPage, settle, workbench } from './workbench.helpers.mjs';
 
 // Observe the real output graph, without replacing synthesis or relaxing autoplay.
 async function observeAudio(page) {
@@ -43,11 +43,9 @@ const audioSnapshot = page => page.evaluate(() => ({
 }));
 
 export async function verifyMiningControlsAndSound(browser, baseURL, output) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' });
+  const page = await openPage(browser, 'returning', { viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await isolateNetwork(page);
-  await asReturningVisitor(page);
   await observeAudio(page);
   // Hold only the worker's script fetch. Releasing it runs the unchanged real
   // hasher and proof verification; UI actions happen before any lucky result.
@@ -82,18 +80,19 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     await page.goto(baseURL);
     const wb = workbench(page);
     await wb.tile(0).waitFor();
-    assert.equal((await audioSnapshot(page)).contexts, 0, 'Loading the page creates no audio context');
+    await atOnce(async () => assert.equal((await audioSnapshot(page)).contexts, 0, 'Loading the page creates no audio context'));
     await page.getByRole('button', { name: 'More', exact: true }).click();
     const sound = () => page.locator('.top-bar-menu').getByRole('button', { name: /^Sound/ });
-    assert.equal(await sound().getAttribute('aria-pressed'), 'true', 'Sound starts on');
+    await expect(sound(), 'Sound starts on').toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
 
     const repeat = () => page.getByRole('button', { name: 'Auto-mine', exact: true });
     await repeat().click();
-    assert.equal(await repeat().getAttribute('aria-pressed'), 'true');
-    await page.waitForTimeout(2200);
-    assert.equal(page.workers().length, 0, 'Auto-mine alone starts no search');
-    assert.equal(await wb.tiles().count(), 1);
+    await expect(repeat()).toHaveAttribute('aria-pressed', 'true');
+    await atOnce(async () => {
+      assert.equal(page.workers().length, 0, 'Auto-mine alone starts no search');
+      assert.equal(await wb.tiles().count(), 1);
+    }, { page, after: 2200 });
     // The gate below, not the probability of a long search, provides the
     // window to change sound. Use short real races on slower browsers.
     const lower = page.getByRole('button', { name: 'Lower difficulty' });
@@ -105,20 +104,24 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     await waitForRequest(delayed);
     await page.screenshot({ path: join(output, 'mining-repeat-active.png') });
     await repeat().click();
-    assert.equal(await repeat().getAttribute('aria-pressed'), 'false');
-    assert.equal(await page.getByRole('button', { name: 'Pause', exact: true }).isVisible(), true, 'Repeat off keeps the current search running');
-    assert.equal(await wb.tiles().count(), 1);
+    await expect(repeat()).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Pause', exact: true }), 'Repeat off keeps the current search running').toBeVisible();
+    await expect(wb.tiles()).toHaveCount(1);
     delayed.release();
     await wb.mine(2).waitFor({ timeout: 30000 });
-    await page.waitForTimeout(2200);
-    assert.equal(await wb.tiles().count(), 2, 'The demo started by Play finishes block #1; no further block starts');
-    assert.equal(page.workers().length, 0, 'No further search starts');
-    const audible = await audioSnapshot(page);
-    assert.equal(audible.contexts, 1);
-    assert.deepEqual(audible.states, ['running']);
-    assert.equal(audible.starts, 1, 'The first accepted block plays one mining cue');
-    assert.ok(audible.peak > 0.001, JSON.stringify(audible));
-    assert.ok(audible.peak < 0.5, 'The cue retains output headroom');
+    await atOnce(async () => {
+      assert.equal(await wb.tiles().count(), 2, 'The demo started by Play finishes block #1; no further block starts');
+      assert.equal(page.workers().length, 0, 'No further search starts');
+    }, { page, after: 2200 });
+    const audible = await atOnce(async () => {
+      const audible = await audioSnapshot(page);
+      assert.equal(audible.contexts, 1);
+      assert.deepEqual(audible.states, ['running']);
+      assert.equal(audible.starts, 1, 'The first accepted block plays one mining cue');
+      assert.ok(audible.peak > 0.001, JSON.stringify(audible));
+      assert.ok(audible.peak < 0.5, 'The cue retains output headroom');
+      return audible;
+    });
     await page.screenshot({ path: join(output, 'automine-finish-current.png') });
 
     const mutedRun = holdNextWorker();
@@ -126,59 +129,68 @@ export async function verifyMiningControlsAndSound(browser, baseURL, output) {
     await waitForRequest(mutedRun);
     await page.getByRole('button', { name: 'More', exact: true }).click();
     await sound().click();
-    assert.equal(await sound().getAttribute('aria-pressed'), 'false');
+    await expect(sound()).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Escape');
     mutedRun.release();
     await wb.mine(3).waitFor({ timeout: 30000 });
-    await page.waitForTimeout(800);
-    assert.equal((await audioSnapshot(page)).starts, audible.starts, 'Muting during a search silences its result');
-    assert.equal(await wb.tiles().count(), 3, 'One Mining click mines exactly one block');
+    await atOnce(async () => {
+      assert.equal((await audioSnapshot(page)).starts, audible.starts, 'Muting during a search silences its result');
+      assert.equal(await wb.tiles().count(), 3, 'One Mining click mines exactly one block');
+    }, { page, after: 800 });
 
     const enabledRun = holdNextWorker();
     await wb.mine(3).click();
     await waitForRequest(enabledRun);
     await page.getByRole('button', { name: 'More', exact: true }).click();
     await sound().click();
-    assert.equal(await sound().getAttribute('aria-pressed'), 'true');
+    await expect(sound()).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     enabledRun.release();
     await wb.mine(4).waitFor({ timeout: 30000 });
-    await page.waitForTimeout(800);
-    assert.equal(await wb.tiles().count(), 4, 'One Mining click mines exactly one block');
-    const enabled = await audioSnapshot(page);
-    assert.equal(enabled.contexts, 1, 'Later results reuse the gesture-unlocked context');
-    assert.equal(enabled.starts, audible.starts + 1, 'Re-enabling during a search sounds its result once');
+    await atOnce(async () => {
+      assert.equal(await wb.tiles().count(), 4, 'One Mining click mines exactly one block');
+      const enabled = await audioSnapshot(page);
+      assert.equal(enabled.contexts, 1, 'Later results reuse the gesture-unlocked context');
+      assert.equal(enabled.starts, audible.starts + 1, 'Re-enabling during a search sounds its result once');
+    }, { page, after: 800 });
     const transact = page.getByRole('button', { name: 'Auto-transact', exact: true });
-    assert.equal(await transact.getAttribute('aria-pressed'), 'false');
-    assert.match(await transact.getAttribute('data-hint'), /empty mempool/);
+    await expect(transact).toHaveAttribute('aria-pressed', 'false');
+    await expect(transact).toHaveAttribute('data-hint', /empty mempool/);
     await transact.click();
     // Auto-transact on stays tinted; only Auto-mine takes the Mining fill.
-    assert.equal(await transact.getAttribute('aria-pressed'), 'true');
+    await expect(transact).toHaveAttribute('aria-pressed', 'true');
     await page.mouse.move(0, 0);
-    const tinted = await page.evaluate(() => [
-      getComputedStyle(document.querySelector('.mempool-card-action .repeat-toggle[aria-pressed="true"]')).backgroundColor,
-      getComputedStyle(document.querySelector('.next-block-action .btn-primary')).backgroundColor
-    ]);
-    assert.notEqual(tinted[0], tinted[1], `Auto-transact on is tinted, not filled like Mining: ${JSON.stringify(tinted)}`);
+    await eventually(async () => {
+      const tinted = await page.evaluate(() => [
+        getComputedStyle(document.querySelector('.mempool-card-action .repeat-toggle[aria-pressed="true"]')).backgroundColor,
+        getComputedStyle(document.querySelector('.next-block-action .btn-primary')).backgroundColor
+      ]);
+      assert.notEqual(tinted[0], tinted[1], `Auto-transact on is tinted, not filled like Mining: ${JSON.stringify(tinted)}`);
+    });
     const pending = page.locator('.mempool-card-tx:not(.is-coinbase)');
     await pending.first().waitFor();
     const pendingCount = await pending.count();
     await transact.click();
-    await page.waitForTimeout(1100);
-    assert.equal(await pending.count(), pendingCount, 'Turning off Auto-transact keeps existing transfers');
-    assert.equal(await repeat().getAttribute('aria-pressed'), 'false', 'Auto-transact does not enable mining');
+    await atOnce(async () => {
+      assert.equal(await pending.count(), pendingCount, 'Turning off Auto-transact keeps existing transfers');
+      assert.equal(await repeat().getAttribute('aria-pressed'), 'false', 'Auto-transact does not enable mining');
+    }, { page, after: 1100 });
     for (const theme of ['dark', 'light']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme) await menu(page, theme === 'light' ? 'Light theme' : 'Dark theme');
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
         await settle(page);
-        const bounds = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
-        assert.ok(bounds.scroll <= bounds.width, JSON.stringify(bounds));
-        const card = await page.getByRole('region', { name: 'Mempool', exact: true }).boundingBox();
-        for (const button of [transact, page.getByRole('button', { name: 'New transaction', exact: true })]) {
-          const box = await button.boundingBox();
-          assert.ok(box && card && box.x >= card.x && box.x + box.width <= card.x + card.width, JSON.stringify({ width, box, card }));
-        }
+        await eventually(async () => {
+          const bounds = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
+          assert.ok(bounds.scroll <= bounds.width, JSON.stringify(bounds));
+        });
+        await eventually(async () => {
+          const card = await page.getByRole('region', { name: 'Mempool', exact: true }).boundingBox();
+          for (const button of [transact, page.getByRole('button', { name: 'New transaction', exact: true })]) {
+            const box = await button.boundingBox();
+            assert.ok(box && card && box.x >= card.x && box.x + box.width <= card.x + card.width, JSON.stringify({ width, box, card }));
+          }
+        });
         await page.screenshot({ path: join(output, `mining-controls-${theme}-${width}.png`), fullPage: true });
       }
     }

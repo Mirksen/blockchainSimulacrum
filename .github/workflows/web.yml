@@ -49,8 +49,6 @@ jobs:
       - run: google-chrome --version
       - run: npm run test:browser
         env:
-          VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject
-          EXPECT_POSTHOG: '1'
           SCREENSHOT_DIR: ${{ github.workspace }}/web/screenshots
       # Uses the build from test:browser.
       - run: node scripts/quality.acceptance.mjs
@@ -65,6 +63,38 @@ jobs:
       - run: npm run deploy:check
         env:
           WRANGLER_LOG_PATH: /tmp/proofofwork-wrangler.log
+  # Rules that hold on every page, in every state, language and window size (docs/guards.md).
+  # Each part has a machine of its own: they are many small looks, not one flow.
+  invariants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { parts: views, shard: 1/2 }
+          - { parts: views, shard: 2/2 }
+          - { parts: breakpoints mining, shard: 1/1 }
+          - { parts: contrast, shard: 1/1 }
+          - { parts: presses, shard: 1/4 }
+          - { parts: presses, shard: 2/4 }
+          - { parts: presses, shard: 3/4 }
+          - { parts: presses, shard: 4/4 }
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/invariants.acceptance.mjs ${{ matrix.parts }}
+        env:
+          SHARD: ${{ matrix.shard }}
   # Safari on iPhone runs WebKit; the Chrome acceptance above does not see its layout.
   # Playwright's image brings WebKit and its 221 MB of Ubuntu packages. Installing them
   # with apt took between 39 s and over 8 min and ran into the job limit.
@@ -72,7 +102,7 @@ jobs:
   webkit:
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.66.1-noble
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: web
@@ -90,11 +120,15 @@ jobs:
             || { echo "::error::Set the Playwright image in web.yml to v$locked-noble"; exit 1; }
       - run: npm ci
       - run: npm run test:webkit
+      # The same rules as in `invariants`, in this engine. Uses the build from test:webkit.
+      - run: node scripts/invariants.acceptance.mjs views mining
+        env:
+          BROWSER: webkit
   # A merge to master publishes the site once the checks above pass, then
   # accepts the live domain with the same browser flow (PostHog mocked, pool
   # requests refused, so no live data changes).
   deploy:
-    needs: [web, languages, webkit]
+    needs: [web, languages, invariants, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

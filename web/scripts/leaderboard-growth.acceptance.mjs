@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
-import { asReturningVisitor, isolateNetwork, POOL_ROUTE, settle, TELEMETRY_ROUTE } from './workbench.helpers.mjs';
+import { eventually, expect, openPage, POOL_ROUTE, settle, TELEMETRY_ROUTE } from './workbench.helpers.mjs';
 import { readFileSync } from 'node:fs';
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
 
@@ -38,24 +38,26 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
     await page.goto(`${baseURL}/`);
     const digits = page.locator('.leaderboard-ticker-zero').first();
     await digits.waitFor();
-    assert.equal(await digits.textContent(), '000000');
+    await eventually(async () => assert.equal(await digits.textContent(), '000000'));
     for (const theme of ['dark', 'light']) {
-      const [ticker, proof, status] = await digits.evaluate((node, theme) => {
-        document.documentElement.dataset.theme = theme;
-        const sample = document.body.appendChild(document.createElement('span'));
-        const color = token => { sample.style.color = `var(${token})`; return getComputedStyle(sample).color; };
-        const colors = [getComputedStyle(node).color, color('--proof-color'), color('--green')];
-        sample.remove();
-        return colors;
-      }, theme);
-      assert.equal(ticker, proof, `Ticker proof digits in ${theme}`);
-      assert.notEqual(ticker, status);
+      await eventually(async () => {
+        const [ticker, proof, status] = await digits.evaluate((node, theme) => {
+          document.documentElement.dataset.theme = theme;
+          const sample = document.body.appendChild(document.createElement('span'));
+          const color = token => { sample.style.color = `var(${token})`; return getComputedStyle(sample).color; };
+          const colors = [getComputedStyle(node).color, color('--proof-color'), color('--green')];
+          sample.remove();
+          return colors;
+        }, theme);
+        assert.equal(ticker, proof, `Ticker proof digits in ${theme}`);
+        assert.notEqual(ticker, status);
+      });
     }
     await page.goto(`${baseURL}/#/pool`);
     await page.getByRole('region', { name: 'Finished rounds' }).waitFor();
     await page.getByRole('region', { name: 'Finished rounds' }).getByRole('link', { name }).click();
     await page.getByRole('heading', { name, exact: true, level: 2 }).waitFor();
-    assert.match(await page.locator('.miner-profile-stats').innerText(), /9,876/);
+    await expect(page.locator('.miner-profile-stats')).toHaveText(/9,876/, { useInnerText: true });
     await page.getByRole('button', { name: 'Verify the block of round 900001' }).click();
     await page.getByText('Check failed. The hash is different, or the block is not tied to this name and round.').waitFor();
     for (const theme of ['dark', 'light']) {
@@ -64,12 +66,17 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
         await page.setViewportSize({ width, height: 900 });
         await settle(page);
         const labels = page.locator('.miner-profile-round .miner-profile-cell-label:visible');
-        const columns = await page.locator('.miner-profile-table thead').evaluate(head => head.offsetWidth > 1);
-        assert.equal(await labels.count(), columns ? 0 : 3, `Round labels at ${width}px`);
-        if (!columns) assert.deepEqual(await labels.evaluateAll(elements =>
-          elements.map(element => getComputedStyle(element, '::before').content.replaceAll('"', ''))), ['Zeros', 'Rarity', 'Blocks']);
-        const size = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
-        assert.ok(size.scroll <= size.width, JSON.stringify({ theme, ...size }));
+        const columns = await eventually(async () => {
+          const columns = await page.locator('.miner-profile-table thead').evaluate(head => head.offsetWidth > 1);
+          assert.equal(await labels.count(), columns ? 0 : 3, `Round labels at ${width}px`);
+          return columns;
+        });
+        if (!columns) await eventually(async () => assert.deepEqual(await labels.evaluateAll(elements =>
+          elements.map(element => getComputedStyle(element, '::before').content.replaceAll('"', ''))), ['Zeros', 'Rarity', 'Blocks']));
+        await eventually(async () => {
+          const size = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
+          assert.ok(size.scroll <= size.width, JSON.stringify({ theme, ...size }));
+        });
         await page.screenshot({ path: join(output, `growth-profile-${theme}-${width}.png`), fullPage: true });
       }
     }
@@ -80,7 +87,7 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
       for (const width of [320, 390, 768, 1200, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await settle(page);
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
         await page.screenshot({ path: join(output, `growth-history-${theme}-${width}.png`), fullPage: true });
       }
     }
@@ -92,9 +99,7 @@ if (process.argv[1]?.endsWith('leaderboard-growth.acceptance.mjs')) {
   for (const [engine, type] of /** @type {[string, import('playwright').BrowserType][]} */ ([['chrome', chromium], ['webkit', webkit]])) {
     const browser = await type.launch({ headless: true, ...(engine === 'chrome' ? { channel: 'chrome' } : {}) });
     try {
-      const page = await browser.newPage({ reducedMotion: 'reduce' });
-      await isolateNetwork(page);
-      await asReturningVisitor(page);
+      const page = await openPage(browser, 'returning', { reducedMotion: 'reduce' });
       await verifyLeaderboardGrowth(page, `/tmp/leaderboard-growth-shots/${engine}`, process.env.BASE_URL || 'http://127.0.0.1:4193');
       console.log(`${engine}: populated profiles and history pass five widths and both themes`);
     } finally { await browser.close(); }

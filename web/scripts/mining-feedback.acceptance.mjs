@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork, menu, openTab, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openPage, openTab, settle, workbench } from './workbench.helpers.mjs';
 
 // Real UI, real proofs, isolated browser storage; synthetic names and no pool writes.
 export async function verifyMiningFeedback(browser, baseURL, output) {
-  const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, reducedMotion: 'no-preference' });
+  const page = await openPage(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await isolateNetwork(page);
   // Fixed header times make the tenth-block adjustment deterministic. Timers keep running.
   await page.clock.setFixedTime(new Date('2026-01-02T12:00:00Z'));
-  await asReturningVisitor(page);
   await page.addInitScript(() => {
     globalThis.feedbackAnimations = [];
     globalThis.chainAnimations = [];
@@ -35,7 +33,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await page.goto(baseURL);
     const wb = workbench(page);
     await wb.tile(0).waitFor();
-    assert.equal(await page.locator('.is-found').count(), 0);
+    await atOnce(async () => assert.equal(await page.locator('.is-found').count(), 0));
     await menu(page, 'Settings');
     const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
     await settings.getByLabel('Mining difficulty', { exact: true }).fill('1');
@@ -67,8 +65,11 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       });
       observer.observe(document.body, { subtree: true, attributeFilter: ['d'] });
     });
-    const openBody = await page.locator('.chain-band-cand .block-body').evaluate(el => getComputedStyle(el).backgroundImage);
-    assert.match(openBody, /circuit-.*\.webp/);
+    const openBody = await eventually(async () => {
+      const openBody = await page.locator('.chain-band-cand .block-body').evaluate(el => getComputedStyle(el).backgroundImage);
+      assert.match(openBody, /circuit-.*\.webp/);
+      return openBody;
+    });
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await wb.mine(2).waitFor();
     releaseEffects();
@@ -92,23 +93,23 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     });
     await page.waitForFunction(() => ['forge-close', 'forge-seal', 'forge-wave', 'forge-sparks', 'forge-join'].every(name =>
       globalThis.chainAnimations.includes(name)));
-    assert.equal(await page.evaluate(() => globalThis.closingBody), openBody,
-      'The found block keeps the same circuit board as the lid starts closing');
-    assert.equal(await first.evaluate(el => getComputedStyle(el).getPropertyValue('--bitcoin').trim()), '#f7931a');
-    assert.equal(await page.locator('.chain-band-cand .block-stamp').count(), 0);
+    await eventually(async () => assert.equal(await page.evaluate(() => globalThis.closingBody), openBody,
+      'The found block keeps the same circuit board as the lid starts closing'));
+    await eventually(async () => assert.equal(await first.evaluate(el => getComputedStyle(el).getPropertyValue('--bitcoin').trim()), '#f7931a'));
+    await expect(page.locator('.chain-band-cand .block-stamp')).toHaveCount(0);
     await page.waitForFunction(() => globalThis.trails.reward && globalThis.trails.bright && globalThis.trails.payments === 5);
-    assert.equal(await page.locator('.wallets-card-row[data-incoming]').count(), 5);
+    await expect(page.locator('.wallets-card-row[data-incoming]')).toHaveCount(5);
     const balances = await page.locator('.wallets-card-bal').allTextContents();
     await page.getByRole('button', { name: 'Replay last block' }).click();
     await page.locator('.nova-flight .light-tail[d]').waitFor();
-    assert.deepEqual(await page.locator('.wallets-card-bal').allTextContents(), balances);
-    assert.equal(await wb.mine(2).count(), 1, 'Replaying a reward leaves the next block alone');
+    await atOnce(async () => assert.deepEqual(await page.locator('.wallets-card-bal').allTextContents(), balances));
+    await atOnce(async () => assert.equal(await wb.mine(2).count(), 1, 'Replaying a reward leaves the next block alone'));
     const home = page.getByRole('link', { name: 'proofofwork.fyi home' });
     await openTab(page, 'Hash lab');
     await home.click();
     await wb.mine(2).waitFor();
-    assert.equal(new URL(page.url()).hash, '#/');
-    assert.equal(await page.locator('.chain-band-item.is-found').count(), 0, 'Home preserves the chain without a new find');
+    await eventually(async () => assert.equal(new URL(page.url()).hash, '#/'));
+    await atOnce(async () => assert.equal(await page.locator('.chain-band-item.is-found').count(), 0, 'Home preserves the chain without a new find'));
     for (let index = 2; index <= 10; index++) {
       await wb.mine(index).click();
       await wb.mine(index + 1).waitFor();
@@ -121,52 +122,61 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       const box = document.querySelector('.wb-announce')?.getBoundingClientRect();
       return box?.height > 0 && box.y < 150;
     });
-    const layout = await page.evaluate(() => {
-      const footer = document.querySelector('.wb-notes').getBoundingClientRect();
-      const grid = document.querySelector('.wb-grid').getBoundingClientRect();
-      return { footerTop: footer.top, footerBottom: footer.bottom, gridBottom: grid.bottom, height: innerHeight };
+    const layout = await eventually(async () => {
+      const layout = await page.evaluate(() => {
+        const footer = document.querySelector('.wb-notes').getBoundingClientRect();
+        const grid = document.querySelector('.wb-grid').getBoundingClientRect();
+        return { footerTop: footer.top, footerBottom: footer.bottom, gridBottom: grid.bottom, height: innerHeight };
+      });
+      assert.ok(layout.footerTop >= layout.gridBottom - 1, 'Explanations follow the cards');
+      return layout;
     });
-    assert.ok(layout.footerTop >= layout.gridBottom - 1, 'Explanations follow the cards');
     await notes.scrollIntoViewIfNeeded();
-    const noteBox = await notes.boundingBox();
-    assert.ok(noteBox.y >= 0 && noteBox.y + noteBox.height <= layout.height + 1, 'Explanations are reachable by scrolling the page');
-    assert.ok(await page.locator('.next-block').evaluate(el =>
+    await eventually(async () => {
+      const noteBox = await notes.boundingBox();
+      assert.ok(noteBox.y >= 0 && noteBox.y + noteBox.height <= layout.height + 1, 'Explanations are reachable by scrolling the page');
+    });
+    await eventually(async () => assert.ok(await page.locator('.next-block').evaluate(el =>
       el.querySelector('.next-block-lanes').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom),
-    'The miner lanes remain inside their card above the lower cards');
+    'The miner lanes remain inside their card above the lower cards'));
     // Panorama scrolls as one page. The three cards share a row, not a nested scroller.
     const cards = page.locator('.wb-grid');
-    assert.equal(await cards.evaluate(el => getComputedStyle(el).overflowY), 'visible');
+    await eventually(async () => assert.equal(await cards.evaluate(el => getComputedStyle(el).overflowY), 'visible'));
     await cards.scrollIntoViewIfNeeded();
-    const reachable = await page.evaluate(() => {
-      const grid = document.querySelector('.wb-grid').getBoundingClientRect();
-      const row = ['.wb-next', '.wb-mempool', '.wb-wallets'].map(selector => document.querySelector(selector).getBoundingClientRect());
-      return row.every((box, i) => box.bottom <= grid.bottom + 1 && box.top === row[0].top && (!i || box.left > row[i-1].right));
+    await eventually(async () => {
+      const reachable = await page.evaluate(() => {
+        const grid = document.querySelector('.wb-grid').getBoundingClientRect();
+        const row = ['.wb-next', '.wb-mempool', '.wb-wallets'].map(selector => document.querySelector(selector).getBoundingClientRect());
+        return row.every((box, i) => box.bottom <= grid.bottom + 1 && box.top === row[0].top && (!i || box.left > row[i-1].right));
+      });
+      assert.ok(reachable, 'Bottom cards are reachable above the explanations');
     });
-    assert.ok(reachable, 'Bottom cards are reachable above the explanations');
     await page.screenshot({ path: join(output, 'mining-feedback-desktop.png') });
     await page.evaluate(() => scrollTo(0, 0));
-    const animations = await page.evaluate(() => globalThis.feedbackAnimations);
-    for (const name of ['wb-block-arrive', 'kf-rule-spark', 'kf-half-left', 'kf-extra-zero']) {
-      assert.ok(animations.includes(name), `Observed ${name}`);
-    }
+    await eventually(async () => {
+      const animations = await page.evaluate(() => globalThis.feedbackAnimations);
+      for (const name of ['wb-block-arrive', 'kf-rule-spark', 'kf-half-left', 'kf-extra-zero']) {
+        assert.ok(animations.includes(name), `Observed ${name}`);
+      }
+    });
     for (const width of [320, 390, 768, 1200]) {
       await page.setViewportSize({ width, height: 860 });
       await settle(page);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow at ${width}px`);
+      await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow at ${width}px`));
       if (width === 390) await page.screenshot({ path: join(output, 'mining-feedback-phone.png'), fullPage: true });
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await settle(page);
     await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
-    assert.equal(await page.locator('.is-found').count(), 0, 'Switching representations replays no block');
+    await atOnce(async () => assert.equal(await page.locator('.is-found').count(), 0, 'Switching representations replays no block'));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await wb.mine(11).click();
     await wb.mine(12).waitFor();
-    assert.equal(await page.locator('.chain-timeline-row.is-found').evaluate(el => getComputedStyle(el).animationName), 'none');
-    assert.equal(await page.locator('.nova-flight, .pending-flights').count(), 0);
-    assert.equal(await page.locator('.wb-announce').count(), 1, 'Reduced motion retains the notice');
-    assert.equal(await page.locator('.chain-timeline-row.is-found .block-stamp').evaluate(el =>
-      getComputedStyle(el).animationName), 'none');
+    await eventually(async () => assert.equal(await page.locator('.chain-timeline-row.is-found').evaluate(el => getComputedStyle(el).animationName), 'none'));
+    await atOnce(async () => assert.equal(await page.locator('.nova-flight, .pending-flights').count(), 0));
+    await expect(page.locator('.wb-announce'), 'Reduced motion retains the notice').toHaveCount(1);
+    await eventually(async () => assert.equal(await page.locator('.chain-timeline-row.is-found .block-stamp').evaluate(el =>
+      getComputedStyle(el).animationName), 'none'));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(() => { globalThis.feedbackAnimations = []; });
     await wb.mine(12).click();
@@ -175,10 +185,10 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await page.screenshot({ path: join(output, 'mining-feedback-list.png'), fullPage: true });
     await page.reload();
     await wb.mine(13).waitFor();
-    assert.equal(await page.locator('.is-found, .kf-note.is-live, .wb-announce').count(), 0, 'Restored history never celebrates');
+    await atOnce(async () => assert.equal(await page.locator('.is-found, .kf-note.is-live, .wb-announce').count(), 0, 'Restored history never celebrates'));
     await wb.mine(13).click();
     await wb.mine(14).waitFor();
-    assert.equal(await page.locator('.chain-timeline-row.is-found').count(), 1, 'Restored chains celebrate their next live block');
+    await expect(page.locator('.chain-timeline-row.is-found'), 'Restored chains celebrate their next live block').toHaveCount(1);
     assert.deepEqual(errors, []);
     return ['Mining feedback: top notice, footer explanations, simultaneous difficulty and halving, real arrival and glyph animations, phone row/list, reduced motion, restore without replay'];
   } finally { releaseEffects(); await page.close(); }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { skipsOf } from '../src/lib/startChoice.js';
-import { asReturningVisitor, isolateNetwork, menu, openTab, progressBefore } from './workbench.helpers.mjs';
+import { asReturningVisitor, atOnce, eventually, expect, menu, openContext, openTab, pageIn, progressBefore } from './workbench.helpers.mjs';
 
 const RAIL = 'proofofwork-rail-collapsed';
 const SEEN = 'proofofwork-missions-intro-seen';
@@ -30,11 +30,10 @@ const navigate = async (page, name) => {
 async function expectCollapsed(page) {
   await page.locator('.app-shell.is-rail-collapsed').waitFor();
   await access(page).waitFor();
-  assert.equal((await access(page).innerText()).trim(), 'Missions');
-  assert.equal(await page.locator('.wb-rail .mission-rail-list, .wb-rail .mission-rail-icons, .wb-rail .mission-rail-xp-mini').count(), 0,
-    'Hidden missions have no desktop task list, icons or XP');
-  assert.equal(await page.locator('.wb-mbar .mission-rail-bar-prog').count(), 0, 'Hidden mobile missions show no task progress');
-  assert.equal(await page.locator('.coach-mark.is-active').count(), 0, 'Collapsed missions must not coach free play');
+  await eventually(async () => assert.equal((await access(page).innerText()).trim(), 'Missions'));
+  await expect(page.locator('.wb-rail .mission-rail-list, .wb-rail .mission-rail-icons, .wb-rail .mission-rail-xp-mini'), 'Hidden missions have no desktop task list, icons or XP').toHaveCount(0);
+  await expect(page.locator('.wb-mbar .mission-rail-bar-prog'), 'Hidden mobile missions show no task progress').toHaveCount(0);
+  await expect(page.locator('.coach-mark.is-active'), 'Collapsed missions must not coach free play').toHaveCount(0);
 }
 
 // The mission list of the open missions: the rail on desktop, the sheet on a phone (closed again by `done`).
@@ -52,8 +51,8 @@ async function expectCourseStart(page, skipped) {
   await page.getByRole('heading', { level: 2, name: 'The copy problem', exact: true }).waitFor();
   await page.locator('.app-shell.is-rail-expanded').waitFor();
   await page.locator('[data-coach-target="basics.copy-photo"].is-active').waitFor();
-  assert.equal(await question(page).count(), 0);
-  assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0, 'No ticker in the course');
+  await expect(question(page)).toHaveCount(0);
+  await expect(page.getByTestId('leaderboard-ticker'), 'No ticker in the course').toHaveCount(0);
   const { tasks, done } = await missionList(page);
   for (const number of [2, 3]) {
     await tasks.getByText(`Mission ${number} · ${skipped ? 'skipped' : 'locked'}`, { exact: true }).waitFor();
@@ -74,7 +73,7 @@ export async function verifyCollapsedCoaches(page, baseURL) {
   await page.reload();
   await page.locator('[data-coach-target="workbench.new-transaction"]').waitFor();
   await expectCollapsed(page);
-  assert.deepEqual(await storedProgress(page), progress);
+  await atOnce(async () => assert.deepEqual(await storedProgress(page), progress));
 }
 
 export async function verifyMissionVisibility(browser, baseURL, output) {
@@ -84,14 +83,12 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
   const local = isLocal(baseURL);
   // A first visit with empty storage (or blocked storage), at `path` of the site.
   const visit = async ({ width = 1440, storageBlocked = false, path = '/#/start' } = {}) => {
-    const context = await browser.newContext({ viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
+    const context = await openContext(browser, 'first', { viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
     contexts.push(context);
-    // All remote endpoints are synthetic/refused. These scenarios never write live data.
-    await isolateNetwork(context);
     if (storageBlocked) await context.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
     });
-    const page = await context.newPage();
+    const page = await pageIn(context);
     page.setDefaultTimeout(10000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(new URL(path, baseURL).href);
@@ -109,22 +106,24 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       for (const width of [320, 390, 768, 1200, 1440]) {
         const page = await visit({ width });
         await question(page).waitFor();
-        assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'The question does not take focus');
+        await atOnce(async () => assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'The question does not take focus'));
         if (theme === 'light') await menu(page, 'Light theme');
         await expectCollapsed(page);
-        assert.equal(await page.getByRole('main').getAttribute('aria-label'), 'Start');
-        assert.equal(new URL(page.url()).hash, '#/start', 'The question keeps the address');
-        assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0, 'No ticker on the question');
-        assert.equal(await page.getByRole('button', { name: 'Start demo', exact: true }).count(), 0, 'The question replaces the simulator');
+        await expect(page.getByRole('main')).toHaveAttribute('aria-label', 'Start');
+        await eventually(async () => assert.equal(new URL(page.url()).hash, '#/start', 'The question keeps the address'));
+        await expect(page.getByTestId('leaderboard-ticker'), 'No ticker on the question').toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Start demo', exact: true }), 'The question replaces the simulator').toHaveCount(0);
         for (const id of ['new', 'hash', 'play']) {
-          const box = await choice(page, id).boundingBox();
-          assert.ok(box && box.x >= 0 && box.x + box.width <= width, `${TITLES[id]} fits ${width}px: ${JSON.stringify(box)}`);
+          await eventually(async () => {
+            const box = await choice(page, id).boundingBox();
+            assert.ok(box && box.x >= 0 && box.x + box.width <= width, `${TITLES[id]} fits ${width}px: ${JSON.stringify(box)}`);
+          });
         }
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Question fits ${width}px`);
+        await eventually(async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Question fits ${width}px`));
         await page.screenshot({ path: join(output, `start-question-${theme}-${width}.png`), fullPage: width < 1024 });
         await page.reload(); // Nothing was answered: the question returns and nothing is stored.
         await question(page).waitFor();
-        assert.deepEqual([await stored(page, START), await stored(page, SEEN)], [null, null]);
+        await atOnce(async () => assert.deepEqual([await stored(page, START), await stored(page, SEEN)], [null, null]));
         await expectCollapsed(page);
         await page.context().close();
       }
@@ -136,10 +135,10 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     for (const id of courseChoices) {
       const page = await visit();
       await choice(page, id).click();
-      assert.equal(await stored(page, START), id);
-      assert.equal(await stored(page, RAIL), '0', 'A course answer opens the missions');
+      await eventually(async () => assert.equal(await stored(page, START), id));
+      await eventually(async () => assert.equal(await stored(page, RAIL), '0', 'A course answer opens the missions'));
       await expectCourseStart(page, id === 'hash');
-      assert.deepEqual((await storedProgress(page)).skipped, id === 'hash' ? HASH_SKIPS : []);
+      await eventually(async () => assert.deepEqual((await storedProgress(page)).skipped, id === 'hash' ? HASH_SKIPS : []));
       // The tone of the texts follows the answer: plain words for newcomers.
       const lede = id === 'new' ? 'You can send a photo and still keep it. Great for photos, a disaster for money.'
         : 'Sending digital data creates a copy. How can a digital coin change hands without being spent twice?';
@@ -151,14 +150,14 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         await menu(page, 'Starting point');
         await page.waitForURL(/#\/start$/);
         await question(page).waitFor();
-        assert.equal(await choice(page, 'hash').getAttribute('aria-current'), 'true');
-        assert.equal(await question(page).getByText('current', { exact: true }).count(), 1, 'Only the current answer is marked');
-        assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0);
+        await expect(choice(page, 'hash')).toHaveAttribute('aria-current', 'true');
+        await expect(question(page).getByText('current', { exact: true }), 'Only the current answer is marked').toHaveCount(1);
+        await expect(page.getByTestId('leaderboard-ticker')).toHaveCount(0);
         await choice(page, 'play').click();
         await page.waitForURL(/#\/$/);
         await page.getByRole('dialog', { name: 'Welcome to Panorama' }).waitFor();
-        assert.equal(await stored(page, START), 'play');
-        assert.deepEqual((await storedProgress(page)).skipped, PLAY_SKIPS, 'A new answer replaces the skips of the earlier one');
+        await eventually(async () => assert.equal(await stored(page, START), 'play'));
+        await eventually(async () => assert.deepEqual((await storedProgress(page)).skipped, PLAY_SKIPS, 'A new answer replaces the skips of the earlier one'));
       }
       await page.context().close();
     }
@@ -203,18 +202,18 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       } finally { resume(); }
       await expectCollapsed(page);
       await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));
-      assert.ok(await access(page).evaluate(button => document.activeElement === button));
-      assert.equal(await field.inputValue(), 'Keep this draft');
-      assert.equal(await stored(page, RAIL), null);
-      assert.equal(await page.evaluate(() => history.length), before);
+      await expect(access(page)).toBeFocused();
+      await expect(field).toHaveValue('Keep this draft');
+      await atOnce(async () => assert.equal(await stored(page, RAIL), null));
+      await atOnce(async () => assert.equal(await page.evaluate(() => history.length), before));
       await access(page).press('Enter');
       await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
       await page.setViewportSize({ width: width === 390 ? 1440 : 390, height: 844 });
       await expectCollapsed(page);
       await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));
-      assert.ok(await access(page).evaluate(button => document.activeElement === button));
-      assert.equal(await page.locator('dialog[open]').count(), 0);
-      assert.equal(await field.inputValue(), 'Keep this draft');
+      await expect(access(page)).toBeFocused();
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(field).toHaveValue('Keep this draft');
       await access(page).press('Enter');
       await page.getByRole('button', { name: 'Show me', exact: true }).click();
       await expectCourseStart(page, false);
@@ -233,44 +232,47 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       await welcome.getByRole('button', { name: 'Close', exact: true }).click();
       await menu(page, 'Step by step');
       await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-      assert.equal(await stored(page, START), 'play');
-      assert.deepEqual(await storedProgress(page), progressBefore('copy-problem', { skipped: PLAY_SKIPS }),
-        'Free play starts at the first workbench mission');
+      await eventually(async () => assert.equal(await stored(page, START), 'play'));
+      await eventually(async () => assert.deepEqual(await storedProgress(page), progressBefore('copy-problem', { skipped: PLAY_SKIPS }),
+        'Free play starts at the first workbench mission'));
       await page.reload();
       await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
-      assert.equal(await question(page).count(), 0);
+      await expect(question(page)).toHaveCount(0);
       await expectCollapsed(page);
       const suggestion = page.locator('.next-block-suggestion');
-      assert.equal(await suggestion.count(), 0, 'No suggestion before block #1');
+      await atOnce(async () => assert.equal(await suggestion.count(), 0, 'No suggestion before block #1'));
       await page.getByRole('button', { name: 'Start demo', exact: true }).click();
       await suggestion.getByText('Want a goal? Next mission: Send your first coin.', { exact: true }).waitFor({ timeout: 30000 });
       await suggestion.getByRole('button', { name: 'Start mission', exact: true }).click();
       await page.locator('.app-shell.is-rail-expanded').waitFor();
-      assert.match(page.url(), /#\/$/, 'The missions open beside the simulator');
+      await expect(page, 'The missions open beside the simulator').toHaveURL(/#\/$/);
       await page.locator('[data-coach-target="workbench.new-transaction"].is-active').waitFor();
-      assert.equal(await suggestion.count(), 0, 'The suggestion is gone once the missions are open');
-      const progress = await storedProgress(page);
-      assert.deepEqual(progress.skipped, PLAY_SKIPS);
+      await expect(suggestion, 'The suggestion is gone once the missions are open').toHaveCount(0);
+      const progress = await eventually(async () => {
+        const progress = await storedProgress(page);
+        assert.deepEqual(progress.skipped, PLAY_SKIPS);
+        return progress;
+      });
       await hide(page).click();
       await expectCollapsed(page);
-      assert.equal(await suggestion.count(), 0, 'Missions chosen once: no second suggestion');
+      await atOnce(async () => assert.equal(await suggestion.count(), 0, 'Missions chosen once: no second suggestion'));
       await page.reload();
       await expectCollapsed(page);
-      assert.equal(await suggestion.count(), 0, 'No second suggestion after a reload');
-      assert.deepEqual(await storedProgress(page), progress);
+      await atOnce(async () => assert.equal(await suggestion.count(), 0, 'No second suggestion after a reload'));
+      await atOnce(async () => assert.deepEqual(await storedProgress(page), progress));
       // Every view stays available and keeps the neutral missions entry.
       for (const name of ['Hash lab', 'Chain lab', 'Leaderboard', 'Basics', 'Panorama']) {
         await navigate(page, name);
         await expectCollapsed(page);
       }
       await access(page).click();
-      assert.equal(await stored(page, RAIL), '1', 'Looking at missions preserves free play');
+      await eventually(async () => assert.equal(await stored(page, RAIL), '1', 'Looking at missions preserves free play'));
       await page.getByRole('button', { name: 'Show me', exact: true }).click();
       await page.locator('[data-coach-target="workbench.new-transaction"].is-active').waitFor();
-      assert.match(page.url(), /#\/$/);
+      await expect(page).toHaveURL(/#\/$/);
       await page.reload();
       await page.locator('.app-shell.is-rail-expanded').waitFor();
-      assert.deepEqual(await storedProgress(page), progress);
+      await atOnce(async () => assert.deepEqual(await storedProgress(page), progress));
       await hide(page).click();
       await verifyCollapsedCoaches(page, baseURL);
       await page.context().close();
@@ -280,18 +282,18 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     // Deep links are never redirected, and they do not end the first visit.
     const linked = await visit({ path: '/#/hash-lab' });
     await linked.getByRole('heading', { name: 'Can you mine by hand?', exact: true }).waitFor();
-    assert.equal(await question(linked).count(), 0);
-    assert.match(linked.url(), /#\/hash-lab$/);
+    await expect(question(linked)).toHaveCount(0);
+    await expect(linked).toHaveURL(/#\/hash-lab$/);
     await linked.goto('about:blank');
     await linked.goto(new URL('/#/pool/fixture-miner', baseURL).href);
     await linked.locator('section.pool-panel').waitFor();
-    assert.equal(await question(linked).count(), 0);
-    assert.match(linked.url(), /#\/pool\/fixture-miner$/);
+    await expect(question(linked)).toHaveCount(0);
+    await expect(linked).toHaveURL(/#\/pool\/fixture-miner$/);
     await linked.goto('about:blank');
     await linked.goto(baseURL);
     const intro = linked.getByRole('dialog', { name: 'Welcome to Panorama' });
     await intro.waitFor();
-    assert.deepEqual([await stored(linked, START), await stored(linked, SEEN)], [null, null]);
+    await atOnce(async () => assert.deepEqual([await stored(linked, START), await stored(linked, SEEN)], [null, null]));
     // Neither old flags nor existing progress divert a home visit to another simulator.
     const reloadsToPanorama = async (key, value) => {
       await linked.evaluate(({ key, value }) => {
@@ -300,7 +302,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       }, { key, value });
       await linked.reload();
       await intro.waitFor();
-      assert.equal(await question(linked).count(), 0, `${key} ${value}`);
+      await expect(question(linked), `${key} ${value}`).toHaveCount(0);
     };
     await reloadsToPanorama(SEEN, '1');
     await reloadsToPanorama(PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), completed: ['copy-problem'] }));
@@ -320,7 +322,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await navigate(blocked, 'Hash lab');
     await blocked.getByRole('navigation', { name: 'Hash lab experiment' }).waitFor();
     await expectCollapsed(blocked);
-    assert.equal(await question(blocked).count(), 0);
+    await expect(question(blocked)).toHaveCount(0);
     for (const id of courseChoices) {
       await menu(blocked, 'Starting point');
       await question(blocked).waitFor();

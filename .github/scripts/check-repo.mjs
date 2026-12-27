@@ -356,7 +356,7 @@ export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
   'repository.yml': { repository: 3 }, 'advisories.yml': { advisories: 1 },
   'live-browser.yml': { live_browser: 6.3 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
-  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, webkit: 3.7, deploy: 8 },
+  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, invariants: 6, webkit: 3.7, deploy: 8 },
 };
 const ROOM = 1.5;
 /** A job has a limit, and room below it: a job at its limit is cancelled although every check is green. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { verifyArrivals, verifyGenesis, verifyListExit, verifyRate, verifyResume } from './panorama-arrivals.acceptance.mjs';
 import { savedLongChain } from './long-chain.acceptance.mjs';
-import { isolateNetwork } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openPage } from './workbench.helpers.mjs';
 
 // Pin an intermediate frame of the real animation, independent of browser speed.
 async function interrupt(page, button, model, close, reduced) {
@@ -10,23 +10,22 @@ async function interrupt(page, button, model, close, reduced) {
   await opener.press('Enter');
   const housing = page.locator(model);
   await housing.waitFor();
-  const result = await housing.evaluate((node, selector) => {
-    const zoom = node.getAnimations()[0];
-    const box = () => {
-      const { x, y, width, height } = node.getBoundingClientRect();
-      return [x + width / 2, y + height / 2, width];
-    };
-    const before = box();
-    document.querySelector(selector).click();
-    return { animated: !!zoom, before, after: box() };
-  }, close);
-  assert.equal(result.animated, !reduced, button);
-  if (!reduced) {
-    const { before, after } = result;
-    assert.ok(before.every((value, i) => Math.abs(value - after[i]) < 1), `${button} changed position or size at reversal`);
-  }
+  await atOnce(async () => {
+    const { animated, before, after } = await housing.evaluate((node, selector) => {
+      const zoom = node.getAnimations()[0];
+      const box = () => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x + width / 2, y + height / 2, width];
+      };
+      const before = box();
+      document.querySelector(selector).click();
+      return { animated: !!zoom, before, after: box() };
+    }, close);
+    assert.equal(animated, !reduced, button);
+    if (!reduced) assert.ok(before.every((value, i) => Math.abs(value - after[i]) < 1), `${button} changed position or size at reversal`);
+  });
   await housing.waitFor({ state: 'detached' });
-  assert.ok(await opener.evaluate(el => el === document.activeElement), button);
+  await expect(opener, button).toBeFocused();
 }
 
 async function verifyPayment(page, reduced) {
@@ -39,8 +38,8 @@ async function verifyPayment(page, reduced) {
   for (const [recipient, rate] of [['Alice', '5'], ['Bob', '20']]) {
     await open.press('Enter');
     await submit.press('Enter');
-    assert.equal(await form.getAttribute('inert'), null);
-    assert.ok(await form.locator('[aria-invalid=true]').count() > 0);
+    await expect(form).not.toHaveAttribute('inert');
+    await eventually(async () => assert.ok(await form.locator('[aria-invalid=true]').count() > 0));
     await form.locator('select').nth(0).selectOption({ label: owner });
     await form.locator('select').nth(1).selectOption({ label: recipient });
     await form.locator('input').first().fill('0.1');
@@ -49,10 +48,10 @@ async function verifyPayment(page, reduced) {
     await page.evaluate(() => { window.arrivals = []; });
     await submit.press('Enter');
     await form.waitFor({ state: 'detached' });
-    assert.ok(await open.evaluate(el => el === document.activeElement));
-    assert.deepEqual(await page.evaluate(() => window.arrivals), reduced ? [] : [recipient]);
+    await expect(open).toBeFocused();
+    await eventually(async () => assert.deepEqual(await page.evaluate(() => window.arrivals), reduced ? [] : [recipient]));
   }
-  assert.equal(await page.locator('.mempool-card-tx[data-txid] .tx-to .tx-name').count(), initial + 2);
+  await expect(page.locator('.mempool-card-tx[data-txid] .tx-to .tx-name')).toHaveCount(initial + 2);
 }
 
 export async function verifyPanoramaMotion(browser, base) {
@@ -60,9 +59,8 @@ export async function verifyPanoramaMotion(browser, base) {
   const seed = await savedLongChain(1);
   const resumed = await savedLongChain(60);
   for (const [width, height, reduced] of /** @type {[number, number, boolean][]} */ ([[1440, 900, false], [390, 844, false], [390, 844, true]])) {
-    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
+    const page = await openPage(browser, 'first', { viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
     try {
-      await isolateNetwork(page);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       // Exercise both start buttons on each device. On the phone,
@@ -113,41 +111,45 @@ export async function verifyPanoramaMotion(browser, base) {
       await page.locator('.net-desk').waitFor({ state: 'hidden' });
 
       const toggle = page.locator('.chain-details-toggle');
-      const folded = await toggle.evaluate(async button => {
-        const grid = document.querySelector('.wb-grid');
-        const top = grid.getBoundingClientRect().top;
-        button.focus();
-        button.click();
-        await Promise.resolve();
-        const fold = document.querySelector('.chain-fold');
-        const animations = fold.getAnimations();
-        for (const fx of animations) { fx.pause(); fx.currentTime = 0; }
-        const start = grid.getBoundingClientRect().top;
-        for (const fx of animations) fx.finish();
-        return animations.length > 0 && Math.abs(start - top) < 1;
+      await atOnce(async () => {
+        const folded = await toggle.evaluate(async (/** @type {HTMLElement} */ button) => {
+          const grid = document.querySelector('.wb-grid');
+          const top = grid.getBoundingClientRect().top;
+          button.focus();
+          button.click();
+          await Promise.resolve();
+          const fold = document.querySelector('.chain-fold');
+          const animations = fold.getAnimations();
+          for (const fx of animations) { fx.pause(); fx.currentTime = 0; }
+          const start = grid.getBoundingClientRect().top;
+          for (const fx of animations) fx.finish();
+          return animations.length > 0 && Math.abs(start - top) < 1;
+        });
+        assert.equal(folded, !reduced);
       });
-      assert.equal(folded, !reduced);
       await page.locator('.chain-details .kf').waitFor();
       await toggle.press('Escape');
       await page.locator('.chain-details').waitFor({ state: 'hidden' });
-      const marked = await page.locator('.next-block-lane-end button').first().evaluate(async button => {
-        button.click();
-        await Promise.resolve();
-        return button.querySelector('path').getAnimations().length > 0;
+      await atOnce(async () => {
+        const marked = await page.locator('.next-block-lane-end button').first().evaluate(async (/** @type {HTMLElement} */ button) => {
+          button.click();
+          await Promise.resolve();
+          return button.querySelector('path').getAnimations().length > 0;
+        });
+        assert.equal(marked, !reduced);
       });
-      assert.equal(marked, !reduced);
       const miner = page.locator('.next-block-who').first();
       await miner.press('Enter');
       await page.locator('.miner-drawer .close-button').press('Enter');
       await page.locator('.miner-drawer').waitFor({ state: 'detached' });
-      assert.ok(await miner.evaluate(el => el === document.activeElement));
+      await expect(miner).toBeFocused();
       const wallet = page.locator('.wallets-card-row').first();
       await wallet.scrollIntoViewIfNeeded();
       await wallet.press('Enter');
       await page.locator('.participant-details-modal').waitFor();
       await page.keyboard.press('Escape');
       await page.locator('.participant-details-modal').waitFor({ state: 'detached' });
-      assert.deepEqual(await page.evaluate(() => window.effects), reduced ? [] : ['miner-drawer', 'details-modal-av']);
+      await eventually(async () => assert.deepEqual(await page.evaluate(() => window.effects), reduced ? [] : ['miner-drawer', 'details-modal-av']));
       await verifyPayment(page, reduced);
       await verifyArrivals(page, width, reduced);
       assert.deepEqual(errors, []);

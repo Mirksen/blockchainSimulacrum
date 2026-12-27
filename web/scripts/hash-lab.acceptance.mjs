@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { verifyTextHashLab } from './text-hash.acceptance.mjs';
 import { join } from 'node:path';
-import { headerHash, labHeader, openTab, settle, snapshot } from './workbench.helpers.mjs';
+import { eventually, expect, headerHash, labHeader, openTab, settle, snapshot } from './workbench.helpers.mjs';
 
 const nonceLabel = 'Nonce';
 const TWO_ZEROS = 0x2000ffff;
@@ -15,22 +15,22 @@ export async function verifyHashLab(page, output, before) {
   await page.getByRole('button', { name: 'Block header', exact: true }).click();
   const lab = page.locator('section.hash-lab');
   await lab.waitFor();
-  assert.match(page.url(), /#\/hash-lab$/);
-  assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`);
+  await expect(page).toHaveURL(/#\/hash-lab$/);
+  await eventually(async () => assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`));
   await lab.getByLabel('Message', { exact: true }).fill('Hello, block?');
   const edited = headerHash(labHeader({ data: 'Hello, block?', bits: TWO_ZEROS, nonce: 0 }));
-  assert.equal(await hashName(lab), `Double SHA-256 hash: ${edited}`);
-  assert.ok(await lab.locator('.hash-lab-changed').count() > 0);
+  await eventually(async () => assert.equal(await hashName(lab), `Double SHA-256 hash: ${edited}`));
+  await eventually(async () => assert.ok(await lab.locator('.hash-lab-changed').count() > 0));
   await lab.getByLabel('Message', { exact: true }).fill('Hello, block.');
-  assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`);
+  await eventually(async () => assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`));
   await lab.getByLabel(nonceLabel, { exact: true }).fill('1.5');
   await lab.getByRole('alert').waitFor();
-  assert.ok(await lab.getByRole('button', { name: 'Find a nonce', exact: true }).isDisabled());
+  await expect(lab.getByRole('button', { name: 'Find a nonce', exact: true })).toBeDisabled();
   await lab.getByRole('button', { name: 'Reset lab' }).click();
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).click();
   await lab.getByRole('status').filter({ hasText: 'Valid hash found after 188 attempts' }).waitFor();
-  assert.equal(await lab.getByLabel(nonceLabel, { exact: true }).inputValue(), '187');
-  assert.ok((await hashName(lab)).startsWith('Double SHA-256 hash: 00'));
+  await expect(lab.getByLabel(nonceLabel, { exact: true })).toHaveValue('187');
+  await eventually(async () => assert.ok((await hashName(lab)).startsWith('Double SHA-256 hash: 00')));
 
   // This deterministic message has no three-zero match in its first 25,000 candidates.
   await lab.getByLabel('Message', { exact: true }).fill('Stop experiment 264');
@@ -39,33 +39,37 @@ export async function verifyHashLab(page, output, before) {
   await lab.getByRole('button', { name: 'Find a nonce', exact: true }).press('Enter');
   await lab.getByRole('button', { name: 'Stop search', exact: true }).press('Enter');
   await lab.getByRole('status').filter({ hasText: 'Stopped after' }).waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Find a nonce');
+  await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Find a nonce'));
   await lab.getByRole('button', { name: 'Reset lab' }).click();
 
   for (const width of [320, 390, 768, 1200, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await settle(page);
-    const bounds = await lab.boundingBox();
-    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width, JSON.stringify({ width, bounds }));
+    await eventually(async () => {
+      const bounds = await lab.boundingBox();
+      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width, JSON.stringify({ width, bounds }));
+    });
     await lab.getByLabel('Message', { exact: true }).fill('A'.repeat(1000));
     const question = lab.getByText('What exactly are we hashing?', { exact: true });
     if (!(await question.evaluate(element => element.parentElement.open))) await question.click();
-    const size = await page.evaluate(() => {
-      const panel = document.querySelector('.hash-lab');
-      return { viewport: innerWidth, pageWidth: document.documentElement.scrollWidth, panelWidth: panel.clientWidth, contentWidth: panel.scrollWidth };
+    await eventually(async () => {
+      const size = await page.evaluate(() => {
+        const panel = document.querySelector('.hash-lab');
+        return { viewport: innerWidth, pageWidth: document.documentElement.scrollWidth, panelWidth: panel.clientWidth, contentWidth: panel.scrollWidth };
+      });
+      assert.ok(size.pageWidth <= size.viewport, JSON.stringify(size));
+      assert.ok(size.contentWidth <= size.panelWidth, JSON.stringify(size));
     });
-    assert.ok(size.pageWidth <= size.viewport, JSON.stringify(size));
-    assert.ok(size.contentWidth <= size.panelWidth, JSON.stringify(size));
     await lab.getByRole('button', { name: 'Reset lab' }).click();
     await page.screenshot({ path: join(output, `hash-lab-${width}.png`) });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openTab(page, 'Panorama');
   await lab.waitFor({ state: 'hidden' });
-  assert.deepEqual(await snapshot(page), before, 'The hash lab leaves the chain and wallets untouched');
+  await eventually(async () => assert.deepEqual(await snapshot(page), before, 'The hash lab leaves the chain and wallets untouched'));
   await openTab(page, 'Hash lab');
   await page.getByRole('button', { name: 'Block header', exact: true }).click();
-  assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`, 'Reopening restores the sample');
+  await eventually(async () => assert.equal(await hashName(lab), `Double SHA-256 hash: ${initialHash}`, 'Reopening restores the sample'));
   await openTab(page, 'Panorama');
   return [...textResults, 'Hash lab fingerprints and exact search result verified', 'Lab keyboard Stop and reset verified',
     'Lab fits five widths with long input; leaving preserves chain and wallet state'];
