@@ -1,2 +1,11 @@
 .fabric/
 node_modules/
+
+# Local configuration, including the lab's app.env and tunnel.env.
+*.env
+.env.*
+!.env.example
+
+# Leaderboard databases and SQLite sidecars.
+*.sqlite
+*.sqlite-*
