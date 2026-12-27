@@ -152,8 +152,8 @@ export function NextBlockCard({
   const [wall, setWall] = useState(false);
   const showDetails = !panorama || detailsOpen;
 
-  const meta = isFresh ? t('· Genesis only')
-    : (isMining ? t('· {txCount} tx', { txCount }) : t('· {txCount} tx selected', { txCount }))
+  const meta = isFresh ? t('Genesis only')
+    : (isMining ? t('{txCount} tx', { txCount }) : t('{txCount} tx selected', { txCount }))
       + (reward != null ? t(' · reward {reward}', { reward: formatAmount(reward) }) : '');
   let headStatus = null;
   if (isMining) headStatus = slowMotion ? (

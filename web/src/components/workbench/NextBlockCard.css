@@ -13,8 +13,8 @@
 .next-block-head { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; white-space: nowrap; }
 .next-block-title { margin: 0; }
 .next-block-meta { font-size: var(--type-meta); color: var(--text-2); min-width: 0; white-space: normal; }
-/* While a search runs its state stands here, so the head keeps its rows. */
-.next-block.is-mining .next-block-meta { display: none; }
+/* While a search runs or the chain is invalid that state stands here, so the head keeps its rows. */
+.next-block:is(.is-mining, .is-repair) .next-block-meta { display: none; }
 .next-block-head .card-kit-pill { align-self: center; }
 .next-block-paused { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-meta); color: var(--text-2); }
 
