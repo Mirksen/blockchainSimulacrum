@@ -190,18 +190,25 @@ describe('the page of a long chain', () => {
     const chain = chainOf(blocks);
     if (edited) chain.tamperTransaction(2, 0, 1);
     localStorage.setItem(CHAIN_KEY, JSON.stringify(serializeChain(chain)));
+    // Every payment that is read for the page: who pays whom, how much, for which fee.
+    let read = 0;
+    const { describer } = Blockchain.prototype;
+    const watched = vi.spyOn(Blockchain.prototype, 'describer').mockImplementation(function () { const describe = describer.call(this); return tx => { read++; return describe(tx); }; });
     render(<App />);
     await act(async () => { await vi.dynamicImportSettled(); });
     expect(document.body.textContent).toContain(`#${blocks}`);
     const size = document.querySelectorAll('*').length;
     cleanup();
-    return size;
+    watched.mockRestore();
+    return { size, read };
   };
 
-  it.each([['valid', false], ['edited', true]])('has as many elements as that of a short one: %s', async (_name, edited) => {
+  it.each([['valid', false], ['edited', true]])('has as many elements as that of a short one, and reads as many payments: %s', async (_name, edited) => {
     await sizeAt(40, edited); // The first page also loads the parts that come on demand.
     const [short, long] = [await sizeAt(40, edited), await sizeAt(160, edited)];
-    expect(short).toBeGreaterThan(500);
-    expect(long).toBeLessThanOrEqual(short + 100);
+    expect(short.size).toBeGreaterThan(500);
+    expect(long.size).toBeLessThanOrEqual(short.size + 100);
+    expect(short.read).toBeGreaterThan(10);
+    expect(long.read, 'payments read for the page').toBeLessThanOrEqual(short.read + 12);
   });
 });

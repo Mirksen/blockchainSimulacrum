@@ -109,9 +109,11 @@ export async function settled(page, frames = 3) {
   // A part that loads changes nothing until it is there. Something that never ends is no reason to wait.
   for (let turn = 0; turn < 20; turn++) {
     await quiet(page, frames);
-    if (!loading.get(page)?.size) return;
+    if (!loading.get(page)?.size && await page.evaluate(arrived)) return;
   }
 }
+// What a control has opened is there. React may show a part that has loaded a moment later.
+const arrived = () => [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].every(opener => document.getElementById(opener.getAttribute('aria-controls')));
 const quiet = (page, frames) => page.evaluate(frames => new Promise(resolve => {
   let quiet = 0, last = '';
   const look = () => {

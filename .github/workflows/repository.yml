@@ -21,6 +21,8 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             package-lock.json
+      # Misspelled English words, exceptions in _typos.toml.
+      - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
       - run: node --test .github/scripts/*.test.mjs
       - run: node .github/scripts/check-repo.mjs
       - run: npm --prefix web ci

@@ -192,7 +192,8 @@ describe('what was started', () => {
     'a restart': () => act(async () => { visit.session.actions.reset(); }),
     'another page': () => goTo('#/hash-lab'),
     'closing the page': () => cleanup(),
-    'its own end': () => { visit.racing = null; }
+    'its own end': () => { visit.racing = null; },
+    'a block that the chain refuses': () => { visit.racing = null; visit.refused = true; }
   };
   const START = {
     'one block': () => visit.session.actions.mine(),

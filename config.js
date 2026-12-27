@@ -28,19 +28,19 @@ config.miners = ["Minas"];
 
 //place to add an amount of transactions to the corresponding upcoming block to simulate a time line
 config.transactions = [
-  //FIRST BLOCK you can put n transactions here formated as an array to be included in the first block
+  //FIRST BLOCK you can put n transactions here formatted as an array to be included in the first block
   // create Transactions with Signer, Sender, Recipient, Amount & Reference and add them to the mempool as first transactions
   [
     ["Mirksen", "Mirksen", "Kate", 1, 0.00000001, "Bill N°230411"],
     ["Bill", "Bill", "Chris", 5, 0.00000001, "BWM Cabrio 4 Series (2021)"],
   ],
-  //SECOND BLOCK you can put n transactions here formated as an array to be included in the second block
+  //SECOND BLOCK you can put n transactions here formatted as an array to be included in the second block
   // create Transactions with Signer, Sender, Recipient, Amount & Reference and add them to the mempool as further transactions for the second block
   [
     ["Mirksen", "Mirksen", "Kate", 8, 0.00000001, "N°281119"],
     ["Chris", "Chris", "Bill", 1.25, 0.00000001, "Refund: Broken Engine"],
   ],
-  //THIRD BLOCK you can put n transactions here formated as an array to be included in the third block
+  //THIRD BLOCK you can put n transactions here formatted as an array to be included in the third block
   // create Transactions with Signer, Sender, Recipient, Amount & Reference and add them to the mempool as further transactions for the third block
   [
     ["Kate", "Kate", "Minas", 0.2, 0.00000001, "Antminer S14"],

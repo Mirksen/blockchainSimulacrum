@@ -26,6 +26,7 @@ const EXCEPTIONS = [
   { rule: 'cut-label', where: 'tx-name', why: 'A wallet name of up to twenty letters; the row opens the payment with both names.' },
   { rule: 'cut-label', where: 'block-tx-row > small', why: 'A preview of the data; the row opens all of it.' },
   { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },
+  { rule: 'cut-label', where: 'pan-success > strong', why: 'The visitor\'s own miner name, up to twenty letters, on the line of the strip after a found block.' },
   { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
   { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },

@@ -55,6 +55,32 @@ describe('start choice', () => {
     }
   });
 
+  it('is led on to nothing it has left out', async () => {
+    await open('#/start');
+    let left = 0;
+    for (const choice of await choices()) {
+      localStorage.clear();
+      returning();
+      await reload('#/start');
+      await choose(choice);
+      const { skipped } = load(localStorage);
+      left += skipped.length;
+      const scenes = MISSIONS.filter(({ view, id }) => view === 'basics' && !skipped.includes(id)).map(({ id }) => id);
+      if (!scenes.length) continue;
+      localStorage.clear();
+      returning({ guided: true, completed: scenes, skipped });
+      await reload(`#/basics/${scenes[0]}`);
+      const seen = [];
+      while (location.hash.startsWith('#/basics/') && seen.length < 20) {
+        seen.push(location.hash.split('/')[2]);
+        await click(controls(main(), '.basics-next button').at(-1) ?? expect.fail(`${seen.at(-1)} has no way on`));
+      }
+      expect(seen.filter(id => skipped.includes(id)), `"${choice.name}" leaves these out`).toEqual([]);
+      expect(seen.slice(0, scenes.length), `"${choice.name}" shows its scenes in order`).toEqual(scenes);
+    }
+    expect(left, 'missions that a choice leaves out').toBeGreaterThan(0);
+  });
+
   it('counts alone, whatever was chosen before', async () => {
     await open('#/start');
     const all = await choices();
@@ -96,6 +122,22 @@ describe('mission rules', () => {
       save(storage, events.slice(0, done).reduce((at, event) => reduce(at, event), from(mission)));
       expect(run(load(storage), events), `${id}, reloaded after ${done} of its events`).toEqual(fresh);
     }
+  });
+
+  // What a view says about an action is there because a step depends on it. A fact that nobody
+  // looks at means that a step counts too much, or that the view says too much.
+  it('look at every fact they are told', () => {
+    const told = new Set(), read = new Set();
+    for (const mission of MISSIONS) {
+      let at = from(mission);
+      for (const event of evidence(mission)) {
+        const facts = Object.keys(event).filter(fact => fact !== 'type');
+        for (const fact of facts) told.add(`${event.type}: ${fact}`);
+        at = reduce(at, new Proxy(event, { get: (target, key) => { if (facts.includes(key)) read.add(`${target.type}: ${String(key)}`); return target[key]; } }));
+      }
+    }
+    expect([...told].filter(fact => !read.has(fact))).toEqual([]);
+    expect(told.size).toBeGreaterThan(40);
   });
 
   // What a run of chance decides. A mission may show it, but must never wait for it.

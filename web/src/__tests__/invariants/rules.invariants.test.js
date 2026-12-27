@@ -11,6 +11,7 @@ import { headerPrefix, labHeaderPrefix, sha256d } from '../../lib/blockHeader';
 import { createPages, GUESSING, inspectPages, repairPages, sealOf, START_SEAL } from '../../lib/sealedPages';
 import { proofCommitment, verifyRow } from '../../lib/poolProof';
 import { Transaction } from '../../lib/tx/transaction';
+import { createTestClock, createWorkbenchSession } from '../../lib/workbenchSession';
 import { commitmentOf, commitsTo, proofPrefix } from '../../../../shared/pool-proof.mjs';
 import vectors from '../../../../shared/block-proof-vectors.json';
 import * as server from '../../../../server/src/blockProof.js';
@@ -237,6 +238,35 @@ describe('a wallet full of small coins', () => {
     expect(seen.sent).toBeGreaterThan(12);
     expect(seen.refused).toBeGreaterThan(5);
     expect(seen.inputs).toBeGreaterThan(5);
+  });
+});
+
+describe('automatic payments', () => {
+  it('go on with wallets that hold many small coins', async () => {
+    // Every payment splits a coin, so a long chain ends with wallets like this one: 0.24 in 120 coins,
+    // of which only some fit into one payment.
+    const chain = createBlockchain({ participants: ['MinerA', 'WalletC'], miners: ['MinerA'] });
+    for (let block = 0; block < 21; block++) {
+      mineNext(chain);
+      if (block) for (let i = 0; i < 6; i++) chain.createTransactionAtRate('MinerA', 'WalletC', 0.002, 5);
+    }
+    while (chain.memPool.length) mineNext(chain);
+    const wallet = chain.getParticipantByName('WalletC').publicKey;
+    expect(chain.largestSpend(wallet)).toBeLessThan(0.7 * chain.calculateBalance(wallet) * 1e8);
+    const saved = JSON.stringify(chain.toSaved());
+    const chance = seeded(3);
+    const luck = vi.spyOn(Math, 'random').mockImplementation(chance.next);
+    try {
+      for (let run = 0; run < 25; run++) {
+        const clock = createTestClock();
+        const session = createWorkbenchSession({ chain: Blockchain.fromSaved(JSON.parse(saved)), clock });
+        expect(session.getSnapshot().memPool).toEqual([]);
+        session.actions.setAutoTransact(true);
+        await clock.advance(1000);
+        expect(session.getSnapshot().memPool.length, `payments of run ${run + 1}`).toBeGreaterThan(0);
+        session.dispose();
+      }
+    } finally { luck.mockRestore(); }
   });
 });
 

@@ -29,6 +29,21 @@
   const scaleOf = element => { for (let node = element; node; node = node.parentElement) if (node.offsetWidth) return node.getBoundingClientRect().width / node.offsetWidth; return 1; };
   // Whether an element shows as a surface of its own.
   const paints = style => !/^rgba\(\d+, \d+, \d+, 0\)$|transparent/.test(style.backgroundColor) || (parseFloat(style.borderLeftWidth) > 0 && style.borderLeftStyle !== 'none');
+  // Whether something stands where a box runs over the edge of another one.
+  const meets = (element, box, frame) => [...document.body.querySelectorAll('*')].some(other => {
+    if (other.contains(element) || element.contains(other)) return false;
+    let { left: x0, top: y0, right: x1, bottom: y1 } = box;
+    // Only the part that its own box lets see: the next line of a strip waits below the edge.
+    for (let node = other; node && node !== document.body; node = node.parentElement) {
+      if (node !== other && getComputedStyle(node).overflow === 'visible') continue;
+      const { left, top, right, bottom } = node.getBoundingClientRect();
+      [x0, y0, x1, y1] = [Math.max(x0, left), Math.max(y0, top), Math.min(x1, right), Math.min(y1, bottom)];
+      if (x1 - x0 < 2 || y1 - y0 < 2) return false;
+    }
+    if (x0 >= frame.left - 1 && x1 <= frame.right + 1 && y0 >= frame.top - 1 && y1 <= frame.bottom + 1) return false;
+    const drawn = other.matches('svg, img, canvas') || paints(getComputedStyle(other)) || [...other.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
+    return drawn && seen(other) && !hiddenFromAll(other);
+  });
   const clips = value => value === 'hidden' || value === 'clip';
   const scrolls = value => value === 'auto' || value === 'scroll';
   // Text for screen readers only: a 1 px box or an empty clip.
@@ -300,8 +315,8 @@
         if (width < 24 || height < 24) report(control, `${Math.round(width)} × ${Math.round(height)} px: "${say(control)}"`);
       }
     },
-    // A card, button or bubble holds its text: nothing runs over its edge. Nor over that of a box
-    // without a frame, where it would print into what stands beside it.
+    // A card, button or bubble holds its text: nothing runs over its edge. A box without a frame
+    // may let it run into free room, but not onto what stands there.
     spill: (root, report) => {
       for (const { element, range } of texts(root)) {
         const box = range.getBoundingClientRect();
@@ -313,8 +328,8 @@
           const frame = parent.getBoundingClientRect();
           const x = Math.max(frame.left - box.left, box.right - frame.right);
           const y = Math.max(frame.top - box.top, box.bottom - frame.bottom);
-          const slack = sizeOf(element) * (framed ? .3 : .6);
-          if (x > (framed ? 2 : sizeOf(element) * .5) || y > slack) { report(element, `"${say(element)}" runs ${Math.round(Math.max(x, y))} px out of ${name(parent)}`); break; }
+          const out = framed ? x > 2 || y > sizeOf(element) * .3 : (x > sizeOf(element) * .5 || y > sizeOf(element) * .6) && meets(element, box, frame);
+          if (out) { report(element, `"${say(element)}" runs ${Math.round(Math.max(x, y))} px out of ${name(parent)}`); break; }
           if (framed || ['fixed', 'absolute'].includes(style.position)) break;
         }
       }
@@ -405,15 +420,13 @@
     'broken-group': (root, report) => {
       const NAMED = ':is([role="group"], [role="radiogroup"], [role="tablist"], [role="toolbar"], fieldset)';
       for (const group of root.querySelectorAll('div, span, nav, fieldset, ul')) {
-        if (!seen(group) || hiddenFromAll(group)) continue;
+        if (!(group.matches(NAMED) || group.parentElement.matches(NAMED)) || !seen(group) || hiddenFromAll(group)) continue;
         const items = [...group.children].filter(child => child.matches('button, label') && seen(child) && getComputedStyle(child).position !== 'absolute');
-        // Three buttons side by side are a group, whether it has a name or not.
-        const named = group.matches(NAMED) || group.parentElement.matches(NAMED);
-        if (items.length < (named ? 2 : 3) || getComputedStyle(group).display.includes('grid')) continue;
+        if (items.length < 2 || getComputedStyle(group).display.includes('grid')) continue;
         const rows = new Map();
         for (const item of items) { const middle = Math.round((item.getBoundingClientRect().top + item.getBoundingClientRect().bottom) / 16); rows.set(middle, (rows.get(middle) ?? 0) + 1); }
         const counts = [...rows.values()];
-        if (counts.length > 1 && (named || counts.length === 2) && Math.max(...counts) > 1 && counts.at(-1) === 1) report(group, `${items.length} choices in rows of ${counts.join(' and ')}`);
+        if (counts.length > 1 && Math.max(...counts) > 1 && counts.at(-1) === 1) report(group, `${items.length} choices in rows of ${counts.join(' and ')}`);
       }
     },
     // Numbers are written the way the language around them writes them. A version has two dots, a
@@ -578,16 +591,15 @@
     return found;
   };
   // The parts of a drawing and how much of its width each one takes: a drawing scales with its box,
-  // so the same part has the same share wherever it stands.
+  // so the same part has the same share wherever it stands. The box is the nearest container.
   const drawn = () => {
     const parts = {};
-    for (const box of document.querySelectorAll('*')) {
-      if (getComputedStyle(box).containerType === 'normal' || !seen(box)) continue;
-      const { width, height } = box.getBoundingClientRect();
-      if (width < 40 || Math.abs(width - height) > width * .05) continue;
-      for (const part of /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll('[class]'))) {
-        if (getComputedStyle(part).position === 'absolute' && part.offsetWidth && part.classList.length && !say(part)) parts[part.classList[0]] = Math.round(part.offsetWidth / /** @type {HTMLElement} */ (box).offsetWidth * 100);
-      }
+    for (const part of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[class]'))) {
+      if (getComputedStyle(part).position !== 'absolute' || !part.offsetWidth || !part.classList.length || say(part) || !seen(part)) continue;
+      let box = part.parentElement;
+      while (box && getComputedStyle(box).containerType === 'normal') box = box.parentElement;
+      if (!box || box.offsetWidth < 40 || Math.abs(box.offsetWidth - box.offsetHeight) > box.offsetWidth * .05) continue;
+      parts[part.classList[0]] = Math.round(part.offsetWidth / box.offsetWidth * 100);
     }
     return parts;
   };

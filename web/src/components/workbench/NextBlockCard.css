@@ -12,7 +12,7 @@
 
 .next-block-head { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; white-space: nowrap; }
 .next-block-title { margin: 0; }
-.next-block-meta { font-size: var(--type-meta); color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.next-block-meta { font-size: var(--type-meta); color: var(--text-2); min-width: 0; white-space: normal; }
 /* While a search runs its state stands here, so the head keeps its rows. */
 .next-block.is-mining .next-block-meta { display: none; }
 .next-block-head .card-kit-pill { align-self: center; }
@@ -201,6 +201,7 @@
 }
 @container next-block (max-width: 290px) {
   .next-block-body:has(.next-block-foot) .next-block-summary { min-height: 5.4em; }
+  .next-block-goal { display: none; }
 }
 
 /* Joined controls: Repeat is tinted when on, never filled; an inset seam keeps it apart from Play. */

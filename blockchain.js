@@ -48,7 +48,7 @@ function copyTransaction(tx) {
   return copy;
 }
 
-// Particpants are the ledger's members possesing a wallet, beeing able to receive,sign & send transactions (a participant can be declared a miner "on top", actively adding transactions to the blockchain)
+// Participants are the ledger's members possessing a wallet, being able to receive,sign & send transactions (a participant can be declared a miner "on top", actively adding transactions to the blockchain)
 class Participant {
   constructor(name) {
     this.name = name;
@@ -63,12 +63,12 @@ class Participant {
     const keyPair = ec.genKeyPair();
     return keyPair;
   };
-  // get the seperate public key out of the pair
+  // get the separate public key out of the pair
   derivePublicKey = () => {
     const pubKey = this.keyPair.getPublic("hex");
     return pubKey;
   };
-  // get the seperate private key out of the pair
+  // get the separate private key out of the pair
   derivePrivateKey = () => {
     const privKey = this.keyPair.getPrivate("hex");
     return privKey;
@@ -122,7 +122,7 @@ class Transaction {
   }
 }
 
-// a Block is a group of transactions from the mempool beeing verified in the mining process and appended to the blockchain
+// a Block is a group of transactions from the mempool being verified in the mining process and appended to the blockchain
 class Block {
   constructor(timestamp, transactions, previousHash = "") {
     // previous set to empty as standard
@@ -140,7 +140,7 @@ class Block {
     ]));
   };
 
-  // Proof-of-work: to avoid tampering by cheaply recalculating the whole blockchain's hashes and therefore beeing valid again we add another security layer by extending the creation time a lot by this simple condition to match an X-amount of starting Zeros in the hash, until the desired time distances between block creation being matched. Resources in form of computing power and time have to be committed and spent
+  // Proof-of-work: to avoid tampering by cheaply recalculating the whole blockchain's hashes and therefore being valid again we add another security layer by extending the creation time a lot by this simple condition to match an X-amount of starting Zeros in the hash, until the desired time distances between block creation being matched. Resources in form of computing power and time have to be committed and spent
   searchXZeroHash = (miningDifficulty) => {
     checkDifficulty(miningDifficulty);
     this.hash = this.createHash();
@@ -152,7 +152,7 @@ class Block {
       ) /* <= checks the first+X hash characters */ !==
       Array(miningDifficulty + 1).join("0")
     ) {
-      // against a string of "0s" calculated by an empty array in the size of the diffculty+1 resulting in concatenating those empty values with "0" in zeros resulting in "0000" for diffuculty = 4 (join()method returns array as string). Iterating until the minimal amount of Zeros (mining Difficulty) beeing matched
+      // against a string of "0s" calculated by an empty array in the size of the difficulty+1 resulting in concatenating those empty values with "0" in zeros resulting in "0000" for difficulty = 4 (join()method returns array as string). Iterating until the minimal amount of Zeros (mining Difficulty) being matched
       if (config.miningLog == true) {
         console.log(
           `block: ${config.blockCounter + 1} nonce: ${this.nonce} hash: ${
@@ -160,7 +160,7 @@ class Block {
           }`
         );
       }
-      this.nonce++; // nonce getting increased by 1 in while loop until the previous condition of minimal amount of starting zeros is beeing met (Bitcoin using a 2nd nonce field already, since the scale is so big, that one nounce field is not sufficient because of overflow)
+      this.nonce++; // nonce getting increased by 1 in while loop until the previous condition of minimal amount of starting zeros is being met (Bitcoin using a 2nd nonce field already, since the scale is so big, that one nounce field is not sufficient because of overflow)
       this.hash = this.createHash(); // using   hashcalculation until finding the desired X-Zero-Hash according to the loop condition
     }
     let endTime = Date.now();
@@ -220,10 +220,10 @@ class Blockchain {
     this.name = name; // blockchain identifier to be chosen freely
     this.participants = []; // participants can be wallet owners or miners
     this.blockArray = [this.createFirstBlock()]; // array of blocks starting with the Genesis Block to have a starting anchor (main difference it has no "previous block hash value")
-    this.miningDifficulty = miningDifficulty; // the artificial added difficulty level which is growing exponentially by each incremental increase due to the nature demanding more specific hash structures. Target extends or shortens the block creation time to control how fast blocks can be added to the blockchain - Unsufficient strong difficulty means that a spammer can create lots of fake blocks or even recreate the whole chain itself. Remember that this difficulty is fixed while in Bitcoin there is an adjustment every 2016 blocks to keep the 10 min block creation period in place
+    this.miningDifficulty = miningDifficulty; // the artificial added difficulty level which is growing exponentially by each incremental increase due to the nature demanding more specific hash structures. Target extends or shortens the block creation time to control how fast blocks can be added to the blockchain - Insufficient strong difficulty means that a spammer can create lots of fake blocks or even recreate the whole chain itself. Remember that this difficulty is fixed while in Bitcoin there is an adjustment every 2016 blocks to keep the 10 min block creation period in place
     this.memPool = []; // broadcastet transactions going here
     this.blockReward = blockreward; // successfully appending a block to the blockchain rewards the miner with this amount. While Bitcoin started with "50" as initial reward, we take "6.25" as the recent value as start value
-    this.halvingEvent = halvingEvent; // every nth Block the mining reward getting halved. While Bitcoin adjusts the blockreward every 210000 blocks, we chose 2 to show the effect immidiately in our short deployment
+    this.halvingEvent = halvingEvent; // every nth Block the mining reward getting halved. While Bitcoin adjusts the blockreward every 210000 blocks, we chose 2 to show the effect immediately in our short deployment
     this.transactionCounter = 0;
   }
 

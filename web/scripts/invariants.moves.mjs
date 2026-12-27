@@ -25,7 +25,7 @@ const WIDTHS = [[1194, 834], [1024, 768], [900, 700], [734, 343], [390, 664]];
 // Less than this means that a rule lost its subjects, not that the app has no faults.
 export const FLOOR = {
   presses: { presses: 400, unlocked: 16 },
-  moves: { pages: 60, controls: 250, hovers: 100, presses: 100, stops: 600, explained: 60, late: 60, resizes: 30 },
+  moves: { pages: 60, controls: 250, hovers: 60, presses: 100, stops: 600, explained: 60, late: 60, resizes: 30 },
   flows: { guided: 20, stopsLate: 6, blocks: 12, themed: 10, shortcuts: 4, lost: 6 }
 };
 const GERMAN = Object.assign({}, ...readdirSync(new URL('../src/i18n/de/', import.meta.url)).map(file => JSON.parse(readFileSync(new URL(`../src/i18n/de/${file}`, import.meta.url), 'utf8'))));

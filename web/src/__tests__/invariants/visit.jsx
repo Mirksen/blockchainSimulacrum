@@ -9,7 +9,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const visit = vi.hoisted(() => {
   vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_invariants');
-  return { wallets: 0, session: null, requests: [], events: [], tracked: [], luck: null, draws: 0, racing: null, narrow: false, down: false };
+  return { wallets: 0, session: null, requests: [], events: [], tracked: [], luck: null, draws: 0, racing: null, refused: false, narrow: false, down: false };
 });
 
 vi.mock('../../lib/wallet', async importOriginal => ({ ...await importOriginal(), deriveWallet: phrase => {
@@ -28,6 +28,8 @@ vi.mock('../../hooks/useWorkbenchSession', async importOriginal => {
     const [search] = useState(() => async race => {
       for (let again = 0; ; again++) {
         const result = await browserSearch({ ...race, entrants: race.entrants.map(miner => ({ ...miner, startNonce: miner.startNonce + 5000 * again })) });
+        // `visit.refused` hands over a nonce that does not reach the target, so the chain refuses the block.
+        if (visit.refused && result.status === 'found') return { ...result, nonce: result.nonce + 1 };
         if (!visit.racing || result.status !== 'found' || visit.racing(result.winner)) return result;
       }
     });
@@ -129,6 +131,7 @@ export function openBrowser({ now = Date.UTC(2026, 0, 15, 12), seed = 1 } = {}) 
   const random = () => ++visit.draws % 3 === 0 || visit.luck === null ? chance() : Math.min(visit.luck, 0.999999);
   visit.luck = null;
   visit.racing = null;
+  visit.refused = false;
   visit.narrow = false;
   visit.down = false;
   vi.spyOn(Math, 'random').mockImplementation(random);

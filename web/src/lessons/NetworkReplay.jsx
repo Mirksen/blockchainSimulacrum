@@ -88,7 +88,7 @@ function Transport({ run, dispatch, de }) {
     return () => cancelAnimationFrame(request);
   }, [playing, speed, dispatch]);
   return <div className="net-transport">
-    <div className="net-controls">
+    <div className="net-controls" role="group" aria-label={de ? 'Wiedergabe' : 'Playback'}>
       <button className="btn btn-emphasized" disabled={!last} onClick={() => dispatch({ type: 'play' })}>
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2ZM10 1H14V15H10Z' : 'M3 1L15 8L3 15Z'} /></svg>
         {playing ? 'Pause' : time >= last && last ? (de ? 'Wiederholen' : 'Replay') : (de ? 'Abspielen' : 'Play')}
