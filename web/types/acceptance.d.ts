@@ -82,6 +82,7 @@ declare var moves: {
   overlays(): string[];
   focusBehind(): string;
   busy(): boolean;
+  placeholder(): boolean;
   write(id: number): Promise<void>;
   draft(select?: boolean): { field: string, value: string, selection: string };
   inWay(): string[];

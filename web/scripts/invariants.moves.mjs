@@ -36,7 +36,7 @@ const PART = /\/assets\/[^/]+\.(?:js|css)$/;
 /** @typedef {(rule: string, where: string, detail: string) => void} Report */
 /** @typedef {MovesControl} Control */
 
-function parts(browser, base, { add, counts, before }) {
+function parts(browser, base, { add, counts, before, only }) {
   const webkit = browser.browserType().name() === 'webkit';
   const TAB = webkit ? 'Alt+Tab' : 'Tab';
   const count = (what, n = 1) => { counts[what] = (counts[what] ?? 0) + n; };
@@ -99,6 +99,11 @@ function parts(browser, base, { add, counts, before }) {
       const parts = held.splice(0);
       for (const { go } of parts) go();
       await drawn(page, frames);
+      // React shows a part up to a third of a second after it has loaded.
+      if (!held.length && await page.evaluate(() => globalThis.moves.placeholder())) {
+        await page.waitForFunction(() => !globalThis.moves.placeholder(), null, { timeout: 2000 }).catch(() => {});
+        await drawn(page, frames);
+      }
       const moved = watched && await page.evaluate(() => globalThis.moves.displaced());
       if (!moved) continue;
       const names = [...new Set(parts.map(({ name }) => name.replace(/^.*\/|-[\w-]{8}\.\w+$/g, '')))];
@@ -738,7 +743,9 @@ function parts(browser, base, { add, counts, before }) {
   return {
     // Every machine surveys the pages itself; what follows from the survey can be shared out.
     moves() {
-      const visits = [DESK, PHONE].flatMap(size => VISITS.map(visit => ({ ...visit, size })));
+      // ONLY='390 .* /#/start first' surveys only those pages: enough to look into one finding.
+      const asked = visit => LANGUAGES.some(locale => ['survey', 'sweep'].some(what => only.test(nameOf(what, visit, locale))));
+      const visits = [DESK, PHONE].flatMap(size => VISITS.map(visit => ({ ...visit, size }))).filter(asked);
       let left = visits.length, done = () => {};
       const planned = new Promise(resolve => { done = () => resolve(undefined); });
       return turns([

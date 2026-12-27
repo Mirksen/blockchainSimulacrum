@@ -46,11 +46,12 @@ const EXCEPTIONS = [
 ];
 
 const PARTS = { views, breakpoints, mining, presses, contrast,
-  moves: (browser, base) => moves(browser, base, { add: found.add, counts, before }), flows: (browser, base) => flows(browser, base, { add: found.add, counts, before }) };
+  moves: (browser, base) => moves(browser, base, { add: found.add, counts, before, only }), flows: (browser, base) => flows(browser, base, { add: found.add, counts, before, only }) };
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const before = process.env.SAVED_BEFORE ?? '9999';
+const only = new RegExp(process.env.ONLY ?? '');
 const excused = new Set();
 const isExcused = ({ rule, where, detail, at }) => {
   const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? '') && (entry.at ?? /./).test(at));
@@ -394,7 +395,6 @@ const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async (
 const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
 const started = Date.now();
 try {
-  const only = new RegExp(process.env.ONLY ?? '');
   const jobs = parts.flatMap(part => PARTS[part](browser, site.base)).filter(({ name, survey }, index) => survey || (index % shards === shard - 1 && only.test(name)));
   await runJobs(jobs, found, Number(process.env.WORKERS ?? Math.max(2, Math.min(8, availableParallelism() - 1))));
 } finally {
