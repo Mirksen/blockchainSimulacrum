@@ -27,6 +27,8 @@ jobs:
       - run: node .github/scripts/check-repo.mjs
       - run: npm --prefix web ci
       - run: npm --prefix web run lint
+      # Also covers the terminal program, which no other workflow watches.
+      - run: npm --prefix web run check:types
       - run: npm --prefix web exec -- knip --directory web --production --no-progress
       # The terminal program. This changes tracked files in node_modules/, only on this runner.
       - run: npm ci

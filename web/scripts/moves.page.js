@@ -527,6 +527,6 @@
   const focusBehind = () => (front() !== document.body && !front().contains(document.activeElement) ? where(document.activeElement) : '');
   const look = () => `${document.documentElement.lang} ${document.documentElement.dataset.theme} ${globalThis.invariants.look()}`;
 
-  globalThis.moves = { controls, look, hints, explainer, explained, bubbles: () => bubbles().map(judge), way, aim, tapped, pointed, stop, strayLine, ring, remember, gone, fresh, startOf, over, overlays, quiet, snapshot, displaced, guides, guided, tour, tone, links, shortcuts, changes, film, cut, next, busy, placeholder, focusBehind, write, draft, inWay, frames, under, uninvited,
+  globalThis.moves = { controls, look, hints, explainer, explained, bubbles: () => bubbles().map(judge), way, aim, tapped, pointed, stop, strayLine, ring, remember, gone, fresh, startOf, over, modal: () => front() !== document.body, overlays, quiet, snapshot, displaced, guides, guided, tour, tone, links, shortcuts, changes, film, cut, next, busy, placeholder, focusBehind, write, draft, inWay, frames, under, uninvited,
     contains: (outer, inner) => Boolean(byNumber[outer]?.contains(byNumber[inner])) };
 })();

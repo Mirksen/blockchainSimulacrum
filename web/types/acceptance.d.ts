@@ -79,6 +79,7 @@ declare var moves: {
   fresh(): MovesControl[];
   startOf(ids: number[]): string;
   over(): boolean;
+  modal(): boolean;
   overlays(): string[];
   focusBehind(): string;
   busy(): boolean;

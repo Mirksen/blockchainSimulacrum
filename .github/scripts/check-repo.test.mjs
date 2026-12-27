@@ -25,6 +25,7 @@ const peers = (groups) => ({
   'web/package-lock.json': JSON.stringify({ packages: { 'node_modules/react': {}, 'node_modules/react-dom': { peerDependencies: { react: '1' } } } }),
 });
 const SERVER = { 'server/src/index.js': "import { listen } from './app.js';", 'server/src/app.js': "import '../../shared/proof.mjs';", 'shared/proof.mjs': '', 'web/index.html': '' };
+const LOCAL = { 'web/.env.example': '', 'server/src/main.js': "open('blocks.sqlite');", Dockerfile: 'COPY server/src/ /app/src/\n' };
 const LABELS = { 'web/src/i18n/de/app.json': JSON.stringify({ 'Not sure yet': '', 'Mine block': '', 'Next: {title}': '', 'Sealed pages': '' }) };
 
 /** For each rule: repositories without a finding, and repositories with the finding they must give. */
@@ -48,7 +49,9 @@ const CASES = {
   },
   'inputs-are-watched': {
     good: [textRepo({ [WEB]: workflow(run('node --test shared/a.test.mjs'), { on: "pull_request:\n    paths: ['shared/**']" }), 'shared/a.test.mjs': "import './b.mjs';", 'shared/b.mjs': '' })],
-    bad: [[textRepo({ [WEB]: workflow(run('node --test web/a.test.mjs'), { on: "pull_request:\n    paths: ['web/**']" }), 'web/a.test.mjs': "import '../shared/b.mjs';", 'shared/b.mjs': '' }), /also checks shared\/b\.mjs, but/]],
+    bad: [
+      [textRepo({ [WEB]: workflow(run('node --test web/a.test.mjs'), { on: "pull_request:\n    paths: ['web/**']" }), 'web/a.test.mjs': "import '../shared/b.mjs';", 'shared/b.mjs': '' }), /also checks shared\/b\.mjs, but/],
+      [textRepo({ [WEB]: workflow(run('npm --prefix web run types'), { on: "pull_request:\n    paths: ['web/**']" }), 'web/package.json': scripts({ types: 'tsc -p tsconfig.terminal.json' }), 'web/tsconfig.terminal.json': '{ "include": ["../*.js"] }', 'main.js': '' }), /also checks main\.js, but/]],
   },
   'tests-run': {
     good: [textRepo({ [WEB]: workflow(run('node --test tests/*.test.cjs')), 'tests/a.test.cjs': '' })],
@@ -112,6 +115,14 @@ const CASES = {
   'image-contents': {
     good: [textRepo({ ...SERVER, Dockerfile: 'WORKDIR /app\nCOPY server/src ./src\nCOPY shared /shared\nCOPY --chown=node web/dist ./public\nCMD ["node", "src/index.js"]\n' })],
     bad: [[textRepo({ ...SERVER, Dockerfile: 'WORKDIR /app\nCOPY server/src ./src\nCMD ["node", "src/index.js"]\n' }), /does not copy shared\/proof\.mjs, which the server loads[\s\S]*does not copy the built site/]],
+  },
+  'local-files': {
+    good: [textRepo({ '.gitignore': '*.env\n.env.*\n!.env.example\n*.sqlite\n*.sqlite-*\n', '.dockerignore': '**\n!server/src/**\n**/*.env\n**/.env.*\n**/*.sqlite\n**/*.sqlite-*\n', ...LOCAL })],
+    bad: [
+      [textRepo({ '.gitignore': 'node_modules/\n', ...LOCAL }), /\.gitignore:1 .*web\/\.env,[\s\S]*\.env\.local[\s\S]*blocks\.sqlite,[\s\S]*blocks\.sqlite-wal/],
+      [textRepo({ '.gitignore': '*.env\n.env.*\n*.sqlite\n*.sqlite-*\n', ...LOCAL }), /\.dockerignore:1 .*lets \.env into the image when it lies in server\/src/],
+      [textRepo({ '.gitignore': '*.env\n.env.*\n*.sqlite\n*.sqlite-*\n', '.dockerignore': '*.env\n.env.*\n*.sqlite\n*.sqlite-*\n', ...LOCAL }), /lets blocks\.sqlite into the image/],
+    ],
   },
   'html-headers': {
     good: [textRepo(SITE)],

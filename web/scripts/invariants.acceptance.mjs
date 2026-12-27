@@ -1,53 +1,26 @@
 // Rules that hold for any page, state, language and window size, checked over all of them.
 // Unlike the other acceptance scripts this one names no component: pages, controls and texts come
 // from the site itself, so what is added tomorrow is checked tomorrow. The rules live in
-// page-rules.page.js; an exception needs a line with a reason in EXCEPTIONS below.
+// page-rules.page.js; an exception needs a line with a reason in invariants.exceptions.mjs.
 //
 //   npm run build:checked && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast] [moves] [flows]
 //
 // BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
-// SHARD=1/4 takes every fourth job, ONLY='sweep.*pool' the jobs with that name, OUT=file writes the findings as JSON and always succeeds.
+// SHARD=1/4 takes every fourth job, ONLY='sweep.*pool' the jobs with that name, OUT=file writes the findings as JSON and always succeeds,
+// REPORT=file writes which exceptions were met (invariants.exceptions.mjs).
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
 import { chromium, webkit } from 'playwright';
 import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, settled, SIZES, visit } from './invariants.helpers.mjs';
+import { EXCEPTIONS, PART_NAMES, unneeded } from './invariants.exceptions.mjs';
 import { FLOOR, flows, moves } from './invariants.moves.mjs';
-
-/**
- * Places where a rule does not apply, each with the reason. One that matches nothing any more is a finding.
- * @type {{ rule: string, where?: string, detail?: string, at?: RegExp, why: string }[]}
- */
-const EXCEPTIONS = [
-  { rule: 'covered', detail: 'hint-help-', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
-  { rule: 'covered', where: 'top-bar-menu-nav', detail: 'hint-layer', why: 'The entry with the focus explains itself; the bubble moves on with the next key.' },
-  { rule: 'hidden-choices', where: 'double-spend-chips', why: 'The blocks of a chain, not a choice: the picture scrolls in its own box.' },
-  { rule: 'cut-label', where: 'tx-name', why: 'A wallet name of up to twenty letters; the row opens the payment with both names.' },
-  { rule: 'cut-label', where: 'block-tx-row > small', why: 'A preview of the data; the row opens all of it.' },
-  { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },
-  { rule: 'cut-label', where: 'pan-success > strong', why: 'The visitor\'s own miner name, up to twenty letters, on the line of the strip after a found block.' },
-  { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
-  { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
-  { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
-  { rule: 'hidden-result', at: /^1512 × 860/, why: 'The lane of the third miner ends 44 px below this window. Smaller blocks from 860 px on would show it; that is a decision about the look.' },
-  { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
-  { rule: 'first-screen', at: /^[3-7]\d\d × .* asked/, why: 'In a narrow window the question about counted usage stands above the page until it is answered.' },
-  { rule: 'pushed-down', at: /^320 × 568 .* (asked|first)/, why: 'The same question on the smallest phone, where it takes four lines.' },
-  { rule: 'covered', detail: 'section.usage-consent', at: / asked: /, why: 'On the other views the question floats over the page until it is answered. It makes way for the control with the focus.' },
-  { rule: 'first-screen', where: 'pool-panel-join', why: 'The leaderboard comes first; mining starts in Panorama.' },
-  { rule: 'first-screen', at: /\/lessons\/classroom\//, why: 'Step 2 of a lesson plan: the class predicts first.' },
-  { rule: 'cut-text', where: 'next-block-hx', why: 'A running hash only has to show its start; the found one is written out in the block.' },
-  { rule: 'small-text', where: 'block-display', why: 'The display drawn on the small block; the same count runs in the lane below.' },
-  { rule: 'small-text', where: 'pan-screen', at: / first$/, why: 'The welcome card shows a small picture of the block; the block itself is readable in Panorama.' },
-  { rule: 'late-moves', where: 'pan-welcome > button.round-button.close-button', why: 'The welcome window says that it is loading and grows once when it has loaded.' },
-  { rule: 'block-jumps', where: 'while the changed blocks are mined again', why: 'Each repaired block is a race of its own: the lanes take the place of the next step, then the step after it takes theirs.' },
-  { rule: 'name-mismatch', where: 'chain-band-tile-face', why: 'The tile is a small picture of the block. Its name starts with the number written above it.' }
-];
 
 const PARTS = { views, breakpoints, mining, presses, contrast,
   moves: (browser, base) => moves(browser, base, { add: found.add, counts, before, only }), flows: (browser, base) => flows(browser, base, { add: found.add, counts, before, only }) };
-const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : PART_NAMES;
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const before = process.env.SAVED_BEFORE ?? '9999';
@@ -62,8 +35,12 @@ const found = collector(isExcused);
 const counts = { scans: 0, presses: 0, unlocked: 0, pages: 0 };
 const seen = new Set();
 
+/** The job that is running: whoever scans nothing has not checked anything. */
+const running = new AsyncLocalStorage();
+const looked = () => { counts.scans++; running.getStore().scans++; };
+
 const scan = async (page, at, only) => {
-  counts.scans++;
+  looked();
   const findings = await page.evaluate(only => globalThis.invariants(only), only);
   const open = findings.filter(finding => !isExcused({ ...finding, at }));
   if (!open.length) return;
@@ -246,7 +223,7 @@ async function startMining(page) {
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 function contrast(browser, base) {
   const audit = async (page, at, scope) => {
-    counts.scans++;
+    looked();
     found.add(await page.evaluate(async scope => (await globalThis.axe.run(scope ?? document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations
       .flatMap(({ id, help, nodes }) => nodes.map(({ target, any }) => ({ rule: `axe ${id}`, where: String(target.at(-1)).replace(/:nth-child\(\d+\)|#[\w-]+/g, ''), detail: `${help}. ${any[0]?.message ?? ''}` }))), scope), at);
   };
@@ -399,7 +376,12 @@ const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async (
 const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
 const started = Date.now();
 try {
-  const jobs = parts.flatMap(part => PARTS[part](browser, site.base)).filter(({ name, survey }, index) => survey || (index % shards === shard - 1 && only.test(name)));
+  const jobs = parts.flatMap(part => PARTS[part](browser, site.base).map(job => ({ ...job, run: () => running.run({ scans: 0 }, async () => {
+    await job.run();
+    // The others press and move: what they count is below.
+    if (['views', 'breakpoints', 'mining', 'contrast'].includes(part) && !running.getStore().scans) found.add([{ rule: 'runner', where: job.name, detail: 'looked at nothing' }], job.name);
+  }) }))).filter(({ name, survey }, index) => survey || (index % shards === shard - 1 && only.test(name)));
+  if (!jobs.length && !process.env.ONLY) found.add([{ rule: 'runner', where: parts.join(' '), detail: `there is nothing to do for part ${shard} of ${shards}` }], 'jobs');
   await runJobs(jobs, found, Number(process.env.WORKERS ?? Math.max(2, Math.min(8, availableParallelism() - 1))));
 } finally {
   await browser.close();
@@ -413,9 +395,11 @@ if (!process.env.ONLY) for (const part of parts) for (const [what, least] of Obj
   if ((counts[what] ?? 0) * share < least) found.add([{ rule: 'runner', where: `${part}: ${what}`, detail: `only ${counts[what] ?? 0}, expected at least ${Math.ceil(least / share)}` }], part);
 }
 const findings = found.list();
-// Everything ran on today's app: an exception nobody needs any more goes.
-if (shards === 1 && parts.length === Object.keys(PARTS).length && !process.env.BASE_URL && engine === chromium) {
-  for (const { rule, where = '', detail = '', why } of EXCEPTIONS.filter(entry => !excused.has(entry))) findings.push({ rule: 'unused-exception', where: `${rule} ${where}${detail}`, detail: `matches nothing: "${why}"`, times: 1, at: ['EXCEPTIONS'] });
+// Everything ran on today's app: an exception nobody needs any more goes. In CI the parts run apart, there the reports are put together.
+const report = { parts, shard, shards, met: [...excused].map(({ why }) => why) };
+if (process.env.REPORT) writeFileSync(process.env.REPORT, JSON.stringify(report));
+if (shards === 1 && parts.length === PART_NAMES.length && !process.env.BASE_URL && !process.env.ONLY && engine === chromium) {
+  for (const detail of unneeded([report], PART_NAMES)) findings.push({ rule: 'unused-exception', where: 'invariants.exceptions.mjs', detail, times: 1, at: ['EXCEPTIONS'] });
 }
 console.log(`${Object.entries(counts).filter(([, n]) => n).map(([what, n]) => `${n} ${what}`).join(', ')} in ${Math.round((Date.now() - started) / 1000)} s`);
 if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(findings, null, 1));

@@ -221,8 +221,10 @@ function inputsOf(repo, command) {
   if (words[0] === 'eslint') return repo.files.filter((file) => JS.test(file) && paths.some((dir) => inside(file, dir)));
   if (words[0] === 'stylelint') return repo.files.filter((file) => paths.some((glob) => globToRegExp(glob).test(file)));
   if (words[0] === 'tsc') {
-    const { include = [] } = JSON.parse(repo.text(`${cwd}/tsconfig.json`).replace(/^\s*\/\/.*$/gm, ''));
-    return repo.files.filter((file) => /\.[cm]?[jt]sx?$/.test(file) && include.some((dir) => inside(file, clean(posix.join(cwd, dir)))));
+    const config = clean(posix.join(cwd, optionValue(words, '-p', '--project') ?? 'tsconfig.json'));
+    const { include = [], files = [] } = JSON.parse(repo.text(config).replace(/^\s*\/\/.*$/gm, ''));
+    const wanted = some([...include, ...files], `the files of ${config}`).map((entry) => clean(posix.join(posix.dirname(config), entry)));
+    return repo.files.filter((file) => /\.[cm]?[jt]sx?$/.test(file) && wanted.some((entry) => inside(file, entry) || globToRegExp(entry).test(file)));
   }
   const tests = testsOf(repo, command);
   if (tests.length) return loadedBy(repo, tests);
@@ -356,7 +358,7 @@ export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
   'repository.yml': { repository: 3 }, 'advisories.yml': { advisories: 1 },
   'live-browser.yml': { live_browser: 6.3 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
-  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, invariants: 6, webkit: 3.7, deploy: 8 },
+  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, invariants: 6, exceptions: 0.3, webkit: 3.7, deploy: 8 },
 };
 const ROOM = 1.5;
 /** A job has a limit, and room below it: a job at its limit is cancelled although every check is green. */
@@ -459,6 +461,37 @@ export function imageContents(repo) {
     if (isDir(repo, 'web') && !has('web/dist/index.html')) missing.push('the built site (web/dist)');
     return missing.map((what) => ({ file, line: 1, message: `does not copy ${what} into the image; it would run with another version of it, or with none` }));
   });
+}
+
+/** Whether a list of patterns leaves a file out: the last line that fits decides, `!` takes the file back in. */
+function leavesOut(patterns, file, { anywhere = false } = {}) {
+  const parts = file.split('/');
+  const above = parts.map((_, index) => parts.slice(0, index + 1).join('/'));
+  let out = false;
+  for (const line of patterns.split('\n').map((text) => text.trim()).filter((text) => text && !text.startsWith('#'))) {
+    const pattern = line.replace(/^!/, '').replace(/\/$/, '');
+    // Git looks for a name without a folder everywhere, Docker only at the top.
+    const glob = globToRegExp(anywhere && !pattern.includes('/') ? `**/${pattern}` : pattern.replace(/^\//, ''));
+    if (above.some((name) => glob.test(name))) out = !line.startsWith('!');
+  }
+  return out;
+}
+/** What only exists on one machine: the files the `.example` files stand for, and databases with what SQLite writes beside them. */
+export function localFiles(repo) {
+  const listed = (file) => (repo.files.includes(file) ? repo.text(file) : '');
+  const examples = repo.files.filter((file) => file.endsWith('.example')).map((file) => file.slice(0, -'.example'.length));
+  const databases = repo.files.filter((file) => /^(server|deploy)\//.test(file) && !TEST_FILE.test(file)).flatMap((file) => repo.text(file).match(/[\w-]+\.sqlite3?\b/g) ?? []);
+  const local = [...new Set([...examples, ...examples.filter((file) => posix.basename(file) === '.env').map((file) => `${file}.local`), ...databases.flatMap((name) => ['', '-wal', '-shm'].map((end) => name + end))])];
+  const findings = some(local, 'local files').filter((file) => !leavesOut(listed('.gitignore'), file, { anywhere: true }))
+    .map((file) => ({ file: '.gitignore', line: 1, message: `does not name ${file}, which belongs to one machine; the next \`git add\` would publish it` }));
+  for (const file of repo.files.filter((name) => posix.basename(name) === 'Dockerfile')) {
+    const copied = repo.text(file).split('\n').flatMap((line) => (/^COPY\s/i.test(line) ? line.trim().split(/\s+/).slice(1, -1).filter((word) => !word.startsWith('--')) : [])).map(clean).filter((from) => isDir(repo, from) || from === 'web/dist');
+    for (const name of new Set(local.map((entry) => posix.basename(entry)))) {
+      const open = copied.filter((from) => !leavesOut(listed('.dockerignore'), posix.join(from, name)));
+      if (open.length) findings.push({ file: '.dockerignore', line: 1, message: `lets ${name} into the image when it lies in ${open.join(', ')} (${file} copies the whole folder)` });
+    }
+  }
+  return findings;
 }
 
 /** Pages whose HTML the edge may change. */
@@ -762,7 +795,7 @@ export function docReleases(repo) {
 export const RULES = {
   gitlinks, 'workflow-files': workflowFiles, 'workflow-is-checked': workflowIsChecked, 'inputs-are-watched': inputsAreWatched, 'tests-run': testsRun,
   'prepared-on-pull-requests': preparedOnPullRequests, 'published-is-read-back': publishedIsReadBack, 'job-timeouts': jobTimeouts, 'no-apt-in-jobs': noAptInJobs,
-  'node-version': nodeVersion, 'playwright-image': playwrightImage, 'production-env': productionEnv, 'same-build': sameBuild, 'image-contents': imageContents, 'html-headers': htmlHeaders,
+  'node-version': nodeVersion, 'playwright-image': playwrightImage, 'production-env': productionEnv, 'same-build': sameBuild, 'image-contents': imageContents, 'local-files': localFiles, 'html-headers': htmlHeaders,
   'first-page-imports': firstPageImports, 'unused-members': unusedMembers, 'generated-files': generatedFiles, 'logged-fields': loggedFields, 'dependabot-groups': dependabotGroups,
   'doc-paths': docPaths, 'comment-paths': commentPaths, 'doc-scripts': docScripts, 'doc-identifiers': docIdentifiers, 'doc-labels': docLabels, 'doc-numbers': docNumbers,
   'doc-languages': docLanguages, 'doc-releases': docReleases,

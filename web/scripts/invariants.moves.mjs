@@ -183,7 +183,7 @@ function parts(browser, base, { add, counts, before, only }) {
     const { report } = states.get(page);
     const toggle = await page.evaluate(() => globalThis.moves.explainer());
     // The switch belongs to the page. A dialog in front of it repeats controls of the page.
-    if (!toggle && await page.evaluate(() => globalThis.moves.over())) return;
+    if (!toggle && await page.evaluate(() => globalThis.moves.modal())) return;
     if (!toggle) { report('touch-unexplained', 'body', `${keys.length} explanations, and no way to open them with a finger`); return; }
     if (!await press(page, toggle, false)) return;
     for (const key of keys) {
@@ -192,7 +192,8 @@ function parts(browser, base, { add, counts, before, only }) {
       if (!aim) continue;
       count('explained');
       if (aim.covered) { report('touch-unexplained', place(key), `no finger reaches "${hint.label}" in explain mode: it stays behind ${aim.covered}`); continue; }
-      const look = await page.evaluate(() => globalThis.moves.look());
+      const look = () => page.evaluate(() => globalThis.moves.look());
+      const before = await look();
       await touch(page, aim);
       let bubbles = await page.evaluate(() => globalThis.moves.explained());
       // The first tap may only have closed the bubble of the last one.
@@ -202,7 +203,12 @@ function parts(browser, base, { add, counts, before, only }) {
       }
       if (!bubbles.length) report('touch-unexplained', place(key), `a tap in explain mode does not explain "${hint.label}"`);
       for (const bubble of bubbles) for (const [rule, detail] of bubble.faults) if (rule !== 'bubble-covers') report(rule, bubble.target, `the bubble of "${hint.label}" ${detail} in explain mode`);
-      if (await page.evaluate(() => globalThis.moves.look()) !== look) { report('touch-acts', place(key), `a tap in explain mode presses "${hint.label}"`); return; }
+      const after = await look();
+      if (after === before) continue;
+      // A note that ends by itself changes the page once. What a tap presses changes it with every tap, or opens a dialog.
+      if (!await page.evaluate(() => globalThis.moves.modal())) { await touch(page, aim); await page.evaluate(() => globalThis.moves.explained()); if (await look() === after) continue; }
+      report('touch-acts', place(key), `a tap in explain mode presses "${hint.label}"`);
+      return;
     }
   }
 

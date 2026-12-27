@@ -105,7 +105,8 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
       try {
         await submitProof(signature, proofOfBlock(block));
       } catch (error) {
-        if (error?.status === 410) offer.current = null;
+        // The answer may be about an old round, and a new one may have arrived since.
+        if (error?.status === 410 && offer.current?.answer.round.hash === signature.round.hash) offer.current = null;
         show({ state: 'failed', message: error?.message });
         return;
       }
