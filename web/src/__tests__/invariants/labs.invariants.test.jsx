@@ -123,9 +123,10 @@ describe('mission in a lab', () => {
   });
 
   // Nobody types a word at once. What a lab keeps from the visitor, a first text or its hash, is what
-  // was there when the visitor said so, and never the first letters on the way to it.
+  // was there when the visitor said so, and never the first letters on the way to it. The hash of
+  // "gui" starts with a zero: whoever counts each letter as a try has won by typing "guitar".
   it.each(named(LABS))('%s keeps no half-typed word', async (id, mission) => {
-    const WORD = 'zebra';
+    const WORD = 'guitar';
     const halves = Array.from({ length: WORD.length - 1 }, (_, index) => WORD.slice(0, index + 1));
     const hashes = halves.map(half => textHash(half).slice(0, 12));
     const fields = () => offered().filter(field => field.matches('textarea, input[type="text"], input:not([type])') && !field.inputMode);

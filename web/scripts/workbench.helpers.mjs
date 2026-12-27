@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect as playwrightExpect } from 'playwright/test';
 import { MISSIONS, PROGRESS_VERSION } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
@@ -153,6 +154,22 @@ export function pageIn(context) {
   return context.newPage();
 }
 
+const CHANCE = readFileSync(new URL('./chance.page.js', import.meta.url), 'utf8');
+
+/**
+ * The same keys, names and winners in every run (chance.page.js). A page that is loaded again draws
+ * others than before, or a second wallet would get the key of the first.
+ * @param {import('playwright').Page | import('playwright').BrowserContext} target
+ */
+export async function repeatChance(target) {
+  await target.addInitScript({ content: `${CHANCE}
+    if (location.protocol.startsWith('http')) {
+      const visit = Number(sessionStorage.getItem('visit') ?? 0);
+      sessionStorage.setItem('visit', String(visit + 1));
+      if (visit) seedChance('visit ' + visit);
+    }` });
+}
+
 /**
  * @template {import('playwright').Page | import('playwright').BrowserContext} T
  * @param {T} target
@@ -162,6 +179,7 @@ export function pageIn(context) {
  */
 async function prepare(target, visitor, network) {
   await isolateNetwork(target, network);
+  await repeatChance(target);
   if (visitor !== 'first') await asReturningVisitor(target, visitor);
   return target;
 }

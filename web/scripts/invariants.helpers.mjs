@@ -8,7 +8,7 @@ import { CHAIN_EXPERIMENTS, MISSIONS, STORAGE_KEY } from '../src/lib/missions.js
 import { lessonHash } from '../src/lib/learningLinks.js';
 import { bitsOfZeros } from '../../shared/bitcoin-block.mjs';
 import { START_KEY } from '../src/lib/startChoice.js';
-import { isolateNetwork, progressBefore } from './workbench.helpers.mjs';
+import { isolateNetwork, progressBefore, repeatChance } from './workbench.helpers.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
@@ -100,7 +100,7 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
     sessionStorage.setItem('seeded', '1');
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
   }, stored);
-  await context.addInitScript({ path: fileURLToPath(new URL('./chance.page.js', import.meta.url)) });
+  await repeatChance(context);
   await context.addInitScript({ path: fileURLToPath(new URL('./page-rules.page.js', import.meta.url)) });
   // eslint-disable-next-line no-restricted-properties -- the only page of the context above
   const page = await context.newPage();

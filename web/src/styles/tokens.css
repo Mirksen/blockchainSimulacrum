@@ -156,8 +156,8 @@ html[data-theme="light"] {
   --green-line: rgba(4, 120, 87, 0.35);
   --amber: #9a5800;
   --amber-bg: rgba(217, 140, 10, 0.14);
-  --red: #c42b2b;
-  --red-bg: rgba(196, 43, 43, 0.10);
+  --red: #bd2525;
+  --red-bg: rgba(189, 37, 37, 0.10);
 
   /* miners and wallets: saturated fills that carry white letters */
   --hal: #43546e;
