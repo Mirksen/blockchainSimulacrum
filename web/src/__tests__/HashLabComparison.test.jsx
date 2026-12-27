@@ -5,6 +5,7 @@ import { HashLab } from '../components/HashLab';
 import App from '../App';
 import { createTrial } from '../lib/hashLab';
 import { MISSIONS, STORAGE_KEY } from '../lib/missions';
+import { arrived } from './arrived';
 
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 
@@ -76,8 +77,7 @@ describe('measured work-lesson comparison', () => {
     localStorage.setItem('proofofwork-rail-collapsed', '0');
     history.replaceState(null, '', '/#/hash-lab');
     render(<App />);
-    await act(async () => { await vi.dynamicImportSettled(); await vi.advanceTimersByTimeAsync(0); });
-    expect(screen.getByRole('heading', { name: 'Same message. A stricter target.' })).toBeTruthy();
+    expect(await arrived(() => screen.queryByRole('heading', { name: 'Same message. A stricter target.' }))).toBeTruthy();
     await find(1);
     const first = row('One zero').textContent;
     await find(2);

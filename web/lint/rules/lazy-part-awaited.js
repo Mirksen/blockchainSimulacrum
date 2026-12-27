@@ -8,14 +8,15 @@ import { comesLater } from '../lazyParts.js';
 import { contains, functionAround, nameOf, walk } from '../ast.js';
 
 const QUERY = /^get(?:All)?By[A-Z]/;
-const PARTS = /^(?:dynamicImportSettled|find(?:All)?By[A-Z]\w*|waitFor)$/;
+// `dynamicImportSettled` alone is one round: a part that loads another part needs a second one on a slow machine.
+const PARTS = /^(?:arrived|find(?:All)?By[A-Z]\w*|waitFor)$/;
 const ACTION = /^(?:fireEvent|userEvent|render|rerender|click)$/;
 
 export default {
   meta: {
     type: 'problem',
     schema: [],
-    messages: { early: '"{{text}}" comes with a part that is loaded on demand, so it may not be there yet. Use `await screen.findBy…`, or `await act(() => vi.dynamicImportSettled())` before this line.' },
+    messages: { early: '"{{text}}" comes with a part that is loaded on demand, so it may not be there yet. Use `await screen.findBy…`, or with fake timers `await arrived(() => screen.queryBy…)` (src/__tests__/arrived.js).' },
   },
   create(context) {
     const imports = [];

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { reduce } from '../lib/missions';
+import { arrived } from './arrived';
 
 // Real App, session and chain; the search is held and released through the real hasher (as in
 // AppMining.test.jsx). `refuse` makes every tamper ask the chain for a sub-satoshi amount,
@@ -62,8 +63,7 @@ async function mineDemoBlock() {
 async function tamperFirstBlock(amount) {
   fireEvent.click(band().getAllByRole('button', { name: /^Block 1(,|$)/ })[0]);
   // Selection is immediate, but the selected card and its sections load on demand.
-  await act(async () => { await vi.dynamicImportSettled(); await vi.advanceTimersByTimeAsync(0); });
-  fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
+  fireEvent.click(await arrived(() => screen.queryByRole('button', { name: 'Tamper with this block' })));
   const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
   fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: amount } });
   fireEvent.click(within(form).getByRole('button', { name: 'Change amount' }));

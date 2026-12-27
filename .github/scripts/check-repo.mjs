@@ -357,7 +357,7 @@ export function publishedIsReadBack(repo) {
 export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
   'repository.yml': { repository: 3 }, 'advisories.yml': { advisories: 1 },
-  'live-browser.yml': { live_browser: 6.3 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
+  'live-browser.yml': { live_browser: 6.8 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
   'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, invariants: 6, exceptions: 0.3, webkit: 3.7, deploy: 8 },
 };
 const ROOM = 1.5;
@@ -837,15 +837,18 @@ function auditReports(root, repo, wanted) {
 /** The longest successful run of each job among its last ten. */
 function measuredMinutes(root, repo) {
   const gh = (route, query) => execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/${route}`, '--jq', query], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
-  return Object.fromEntries(workflowsOf(repo).map(({ file }) => {
-    const usual = {};
+  return Object.fromEntries(workflowsOf(repo).map(({ file, jobs }) => {
+    const usual = {}, ids = new Map(jobs.map(({ name, job }) => [job.name ?? name, name]));
     for (const id of gh(`workflows/${posix.basename(file)}/runs?status=success&per_page=10`, '.workflow_runs[].id')) {
-      for (const row of gh(`runs/${id}/jobs`, '.jobs[] | select(.conclusion == "success") | [.name, ((.completed_at | fromdate) - (.started_at | fromdate)) / 60] | @tsv')) {
-        const [name, minutes] = row.split('\t');
+      for (const row of gh(`runs/${id}/jobs?per_page=100`, '.jobs[] | select(.conclusion == "success") | [.name, ((.completed_at | fromdate) - (.started_at | fromdate)) / 60] | @tsv')) {
+        const [shown, minutes] = row.split('\t');
+        // The parts of one job are called "job (moves, 2/3)"; the longest of them counts.
+        const name = ids.get(shown) ?? ids.get(shown.replace(/ \(.*\)$/, '')) ?? shown;
         usual[name] = Math.max(usual[name] ?? 0, Math.round(Number(minutes) * 10) / 10);
       }
     }
-    return [posix.basename(file), usual];
+    // A job without a recent success keeps the time that is written down.
+    return [posix.basename(file), { ...USUAL_MINUTES[posix.basename(file)], ...usual }];
   }));
 }
 

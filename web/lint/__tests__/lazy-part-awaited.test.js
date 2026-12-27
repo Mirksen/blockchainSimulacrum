@@ -11,8 +11,7 @@ testRule('lazy-part-awaited', {
   good: [
     test(`async function edit() {
       fireEvent.click(tile());
-      await act(async () => { await vi.dynamicImportSettled(); });
-      fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
+      fireEvent.click(await arrived(() => screen.queryByRole('button', { name: 'Tamper with this block' })));
       expect(screen.getByLabelText('New amount')).toBeTruthy();
     }`),
     test("async function edit() { fireEvent.click(tile()); fireEvent.click(await screen.findByRole('button', { name: 'Tamper with this block' })); }"),
@@ -25,6 +24,8 @@ testRule('lazy-part-awaited', {
   bad: [
     // The block card had not been loaded yet, now and then.
     test("function edit() { fireEvent.click(tile()); fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' })); }"),
+    // One round was enough on a fast machine: the card loads its sections after itself.
+    test("async function edit() { fireEvent.click(tile()); await act(async () => { await vi.dynamicImportSettled(); }); fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' })); }"),
     test("async function edit() { await mine(); fireEvent.click(tile()); const button = screen.getByRole('button', { name: 'Tamper with this block' }); }"),
   ],
 });

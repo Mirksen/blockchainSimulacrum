@@ -7,6 +7,7 @@ import { MISSIONS, STORAGE_KEY, initialProgress } from '../lib/missions';
 import { START_KEY } from '../lib/startChoice';
 import { TOUR_KEY } from '../lib/tour';
 import { unlockMiningAudio, playMiningSuccessSound } from '../lib/sound';
+import { arrived } from './arrived';
 
 const controlled = vi.hoisted(() => ({ runs: [], config: null, walletSequence: 0 }));
 // Keep real App, controls, hook and proof verification. Hold only the search
@@ -435,8 +436,7 @@ describe('mining controls and sound in App', () => {
     expect(within(band()).getByRole('button', { name: 'Chain valid' }).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(tiles()[1]);
     // The selected card loads on demand.
-    await act(async () => { await vi.dynamicImportSettled(); await vi.advanceTimersByTimeAsync(0); });
-    fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
+    fireEvent.click(await arrived(() => screen.queryByRole('button', { name: 'Tamper with this block' })));
     const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
     fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: '9' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Change amount' }));
