@@ -41,7 +41,7 @@ function repairDisplay(check) {
 /**
  * The repair as the status line tells it. `block` is a block number.
  * @typedef {{ type: 'initial' | 'original' | 'edit' | 'reset', block?: undefined, attempts?: undefined }
- *   | { type: 'search' | 'found', block: number, attempts: number }
+ *   | { type: 'search' | 'found' | 'found-last', block: number, attempts: number }
  *   | { type: 'rewritten', block?: number, attempts?: number }
  *   | { type: 'stopped' | 'miss', block?: undefined, attempts: number }} RepairFeedback
  */
@@ -61,6 +61,8 @@ function feedbackText({ type, block, attempts }) {
     case 'found': return attempts === 1
       ? t('Block {block} re-mined in 1 attempt. Other blocks are unchanged; check the next link.', { block })
       : t('Block {block} re-mined in {n} attempts. Other blocks are unchanged; check the next link.', { block, n });
+    // The last block has no next link, and the chain is still broken before it.
+    case 'found-last': return `${attempts === 1 ? t('Block {block} re-mined in 1 attempt.', { block }) : t('Block {block} re-mined in {n} attempts.', { block, n })} ${t('An earlier block is still broken.')}`;
     case 'stopped': return attempts === 1
       ? t('Stopped after 1 attempt. No stored block was changed.')
       : t('Stopped after {n} attempts. No stored block was changed.', { n });
@@ -192,7 +194,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
         attempt_count: result.attempts });
       lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
         changedFirstBlock: next[0].data !== initialData.current });
-      setFeedback(outcome(next, { type: 'found', block: index + 1, attempts: result.attempts }));
+      setFeedback(outcome(next, { type: index === next.length - 1 ? 'found-last' : 'found', block: index + 1, attempts: result.attempts }));
     } else {
       setFeedback({ type: result.status === 'stopped' || controller.signal.aborted ? 'stopped' : 'miss', attempts: result.attempts });
     }

@@ -12,6 +12,11 @@ const FRAMES = 3;
 const visible = element => element.isConnected && element.getClientRects().length > 0 && element.checkVisibility?.({ visibilityProperty: true }) !== false;
 const usable = element => visible(element) && !element.matches(':disabled') && !element.closest('[inert]');
 
+/** The control or content this put the focus on, until the visitor does something with it. */
+let standIn = null;
+/** Nobody chose what has the focus now, so a finished action may move it to its next step. */
+export const focusIsFree = () => document.activeElement === document.body || document.activeElement === standIn;
+
 /** Watches the page until the returned function is called. */
 export function keepFocus({ content = () => document.querySelector('main') } = {}) {
   if (typeof MutationObserver !== 'function') return () => {};
@@ -30,11 +35,12 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   // A button that is switched off keeps the focus until the next frame, so look at the element first.
   const gone = () => last && !usable(last.element);
   const lost = () => last && (document.activeElement === document.body || document.activeElement === null);
+  const stand = element => { element?.focus({ preventScroll: true }); standIn = element; };
 
   function restore() {
     const { element, around } = last;
     // Switched off only for a moment: it is the same control again.
-    if (usable(element)) { element.focus({ preventScroll: true }); return; }
+    if (usable(element)) return element.focus({ preventScroll: true });
     last = null;
     // A dialog in front keeps the focus to itself.
     const front = document.querySelector('dialog[open]');
@@ -43,9 +49,9 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
       if (box === main || box.contains(main)) break;
       if (!visible(box) || (front && !front.contains(box))) continue;
       const controls = [...box.querySelectorAll(CONTROL)].filter(control => usable(control) && !control.matches(DANGER));
-      if (controls.length) { controls[Math.min(Math.max(before, 0), controls.length - 1)].focus({ preventScroll: true }); return; }
+      if (controls.length) return stand(controls[Math.min(Math.max(before, 0), controls.length - 1)]);
     }
-    if (!front) main?.focus({ preventScroll: true });
+    if (!front) stand(main);
   }
 
   function check() {
@@ -58,11 +64,16 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
     frame = requestAnimationFrame(next);
   }
 
-  const follow = event => remember(event.target);
+  const chosen = () => { standIn = null; };
+  const follow = event => { chosen(); remember(event.target); };
   document.addEventListener('focusin', follow);
+  for (const type of ['keydown', 'pointerdown']) document.addEventListener(type, chosen, true);
   // A dialog that opens with the page took the focus before this started.
   remember(document.activeElement);
   const observer = new MutationObserver(check);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'open', 'hidden', 'inert'] });
-  return () => { cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('focusin', follow); };
+  return () => { cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('focusin', follow);
+    for (const type of ['keydown', 'pointerdown']) document.removeEventListener(type, chosen, true);
+    chosen();
+  };
 }

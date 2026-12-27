@@ -56,7 +56,7 @@ function ShortHash({ hash }) {
 }
 
 function zerosText(count) {
-  return count === 1 && locale() === 'de' ? t('{count} zero', { count })
+  return count === 1 ? t('{count} zero', { count })
     : t('{count} zeros', { count });
 }
 

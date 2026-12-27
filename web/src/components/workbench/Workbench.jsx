@@ -16,6 +16,7 @@ import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { media } from '../../hooks/media';
 import { chainEventsOf, keyFiguresOf, repairOf } from './workbenchModel';
 import { rateOf } from './minerDetailsModel';
+import { focusIsFree } from '../../lib/keepFocus';
 import { KeyFigureBar, KeyFigures } from './KeyFigures';
 import { colorOf } from './minerColors';
 import './Workbench.css';
@@ -334,8 +335,8 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     requestAnimationFrame(() => {
       // WebKit can focus the workbench instead of a clicked button. Keep any later focus change.
       const focused = document.activeElement;
-      // The candidate's start button unmounts while mining, dropping focus to body.
-      if (focused !== origin && focused !== button && !(focused === document.body && !button.isConnected)) return;
+      // The candidate's start button unmounts while mining, which leaves the focus without a place.
+      if (focused !== origin && focused !== button && !(focusIsFree() && !button.isConnected)) return;
       const next = document.querySelector('[data-coach-target="workbench.new-transaction"].is-active button');
       if (!next) return;
       // Focusing alone can put the button at the bottom of a phone, with the explanation below the viewport.
@@ -379,7 +380,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   useImperativeHandle(showPayment, () => (index, txid) => {
     if (document.querySelector('dialog[open]')) return;
     const temporary = followedPayment?.blockIndex != null && document.activeElement?.closest('.mempool-card-list, .next-block-payment');
-    if (index != null || temporary || document.activeElement === document.body) paymentMarker.current?.focus({ preventScroll: index != null });
+    if (index != null || temporary || focusIsFree()) paymentMarker.current?.focus({ preventScroll: index != null });
     if (index == null || followedPayment?.txid !== txid || followedPayment.blockIndex !== index) return;
     setRepairFocus(null);
     if (panorama) panorama.inspect(index);

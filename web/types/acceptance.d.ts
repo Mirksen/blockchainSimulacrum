@@ -27,9 +27,12 @@ declare var invariants: {
   state(key: string): { url: string, size: string, scroll: number, heading: boolean, look: string, scene: string, modal: boolean, expanded: string | null,
     focus: { lost: boolean, where: string, visible?: boolean, modal?: boolean, destructive?: boolean } };
   sizes(side: 'width' | 'height'): number[];
+  corners(): [number, number][];
+  shifted(): { where: string, distance: number }[];
   choices(): { group: string, option: string, name: string }[];
   choose(choice: { group: string, option: string }): boolean;
   moving(): Promise<{ cards: number, hidden: string[], partly: string[] }>;
   count(): number;
+  rows(): Record<string, { rows: number, width: number }>;
   reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
 };

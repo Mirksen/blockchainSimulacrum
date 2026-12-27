@@ -8,6 +8,7 @@ import { canMove, enterDialog } from './motion';
 import { resizeRail } from './railMotion';
 import { returnFocus } from './returnFocus';
 import { onResize } from '../../lib/onResize';
+import { focusIsFree } from '../../lib/keepFocus';
 import './MissionRail.css';
 
 // Mission rail (web/DESIGN.md, "Mission rail").
@@ -322,7 +323,7 @@ export function MissionRail({ progress, saved = true, report, guide = activeStep
     return onWideChange(({ matches }) => {
       if (matches) return;
       onToggle?.();
-      if (document.activeElement === document.body || document.activeElement.closest('.wb-rail')) {
+      if (focusIsFree() || document.activeElement.closest('.wb-rail')) {
         document.querySelector('.mission-rail-bar')?.focus({ preventScroll: true });
       }
     });

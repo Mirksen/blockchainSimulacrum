@@ -1,3 +1,5 @@
+import { focusIsFree } from '../../lib/keepFocus';
+
 /**
  * Gives the focus back to the element that opened a dialog. WebKit can ignore focus after
  * dialog.close() while the first mission question's stylesheet loads. Stop waiting on
@@ -7,7 +9,7 @@ export function returnFocus(button) {
   if (!button) return;
   const focus = () => button.focus({ preventScroll: true });
   focus();
-  if (document.activeElement !== document.body) return;
+  if (!focusIsFree()) return;
   const pending = [.../** @type {NodeListOf<HTMLLinkElement>} */ (document.querySelectorAll('link[rel="stylesheet"]'))].filter(link => !link.sheet);
   if (!pending.length) return;
   const controller = new AbortController();

@@ -245,8 +245,15 @@ function App() {
 
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); }, [theme]);
   useEffect(() => { actions.setSigner(identity.signer); }, [identity.signer, actions]);
+  const popped = useRef(null);
   useEffect(() => {
-    const onHash = () => {
+    const onHash = event => {
+      // Browsers report one new address twice, the second time often a frame later. By then the
+      // visitor may be typing, and the focus stays with them.
+      const { hash } = globalThis.location;
+      const again = event.type === 'hashchange' && popped.current === hash;
+      popped.current = event.type === 'popstate' ? hash : null;
+      if (again) return;
       setPreviewRail(false);
       // A history entry represents a page, never the transient window above it.
       setShowSettings(false);
@@ -261,7 +268,7 @@ function App() {
       const link = learningLink(pathOfHash());
       setScene(link?.view === 'basics' ? link.id : null);
       // A followed link opens its page at the top; Back and Forward keep their own positions.
-      setFocusRequest(clickedLink.current === globalThis.location.hash ? { start: true } : null);
+      setFocusRequest(clickedLink.current === hash ? { start: true } : null);
       clickedLink.current = null;
       if (link?.view !== 'chain-lab' || !railCollapsed) setProofSource(null);
       if (link?.view === 'chain-lab') {

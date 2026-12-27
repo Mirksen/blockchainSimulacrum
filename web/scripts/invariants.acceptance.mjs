@@ -106,6 +106,7 @@ function views(browser, base) {
   return jobs;
 }
 
+const STEPS = Array.from({ length: 38 }, (_, index) => 336 + 32 * index);
 // Both sides of every breakpoint that styles something on the page: there a layout is tightest.
 // German, because its words are longer; the workbench in both languages.
 function breakpoints(browser, base) {
@@ -115,13 +116,22 @@ function breakpoints(browser, base) {
       const page = await openPage(browser, { locale, visitor, size: [390, 664], before });
       try {
         await visit(page, base + path);
-        const widths = await page.evaluate(() => globalThis.invariants.sizes('width'));
-        if (path === '/#/' && widths.length < 20) found.add([{ rule: 'runner', where: path, detail: `only ${widths.length} widths come from the breakpoints` }], 'breakpoints');
+        const edges = await page.evaluate(() => globalThis.invariants.sizes('width'));
+        if (path === '/#/' && edges.length < 20) found.add([{ rule: 'runner', where: path, detail: `only ${edges.length} widths come from the breakpoints` }], 'breakpoints');
+        // Cards that look at their own width change in between.
+        const widths = visitor === 'play' ? [...new Set([...edges, ...STEPS])].sort((a, b) => a - b) : edges;
+        const least = new Map();
         for (const width of path === '/#/' ? widths.filter((_, index) => index % 3 === share) : widths) {
           const height = width < 600 ? 664 : width < 1024 ? 1024 : 657; // phone, tablet, laptop
           await page.setViewportSize({ width, height });
           await settled(page);
           await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);
+          // The same items in a wider line never need more rows: otherwise a tight layout ends too early.
+          for (const [key, line] of Object.entries(await page.evaluate(() => globalThis.invariants.rows()))) {
+            const before = least.get(key);
+            if (before && line.width >= before.width && line.rows > before.rows) found.add([{ rule: 'wraps-when-wider', where: key.split(' | ')[0], detail: `"${key.split(' | ')[1]}" takes ${line.rows} rows in ${line.width} px, but ${before.rows} in ${before.width} px` }], `${width} × ${height} ${locale} ${path} ${visitor}`);
+            if (!before || line.rows < before.rows) least.set(key, line);
+          }
         }
       } finally { await page.context().close(); }
     } });
@@ -135,6 +145,12 @@ function breakpoints(browser, base) {
       if (heights.length < 2) found.add([{ rule: 'runner', where: path, detail: `only ${heights.length} heights come from the breakpoints` }], 'breakpoints');
       for (const height of heights.filter(height => height <= 1100)) {
         const width = height < 480 ? 844 : 1180;
+        await page.setViewportSize({ width, height });
+        await settled(page);
+        await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);
+      }
+      // Layouts for windows that are low and narrow at once: between their limits nothing fits by chance.
+      for (const [width, height] of await page.evaluate(() => globalThis.invariants.corners())) {
         await page.setViewportSize({ width, height });
         await settled(page);
         await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);
@@ -252,12 +268,18 @@ function presses(browser, base) {
     // One page presses every fourth control: the parts run side by side.
     const shares = path === '/#/' ? 4 : 1;
     for (let share = 0; share < shares; share++) jobs.push({ name: `presses ${at}`, run: async () => {
-      let page = await openPage(browser, { locale, size, visitor, before });
-      counts.pages++;
-      const crash = error => found.add([{ rule: 'page-error', where: path, detail: error.message.slice(0, 200) }], at);
-      page.on('pageerror', crash);
-      try {
+      // Parts that load on demand come late, as on a slow connection: what is there already stays in place.
+      const fresh = async () => {
+        const page = await openPage(browser, { locale, size, visitor, before });
+        counts.pages++;
+        page.on('pageerror', crash);
         await visit(page, base + path);
+        await page.route('**/assets/*.js', async route => { await new Promise(resolve => setTimeout(resolve, 700)); await route.continue().catch(() => {}); });
+        return page;
+      };
+      const crash = error => found.add([{ rule: 'page-error', where: path, detail: error.message.slice(0, 200) }], at);
+      let page = await fresh();
+      try {
         const keys = await page.evaluate(() => globalThis.invariants.controls().map(({ key }) => key));
         if (keys.length < 5) found.add([{ rule: 'runner', where: path, detail: `only ${keys.length} controls` }], at);
         let clean = await page.evaluate(() => globalThis.invariants.look());
@@ -269,10 +291,7 @@ function presses(browser, base) {
           // What did not go back by itself needs a new page.
           if (await page.evaluate(() => globalThis.invariants.look()) !== clean) {
             await page.context().close();
-            page = await openPage(browser, { locale, size, visitor, before });
-            counts.pages++;
-            page.on('pageerror', crash);
-            await visit(page, base + path);
+            page = await fresh();
             clean = await page.evaluate(() => globalThis.invariants.look());
           }
         }
@@ -290,8 +309,12 @@ async function press(page, key, at) {
   const report = (rule, detail) => found.add([{ rule, where: key.split(' | ')[0], detail }], at);
   const label = `"${key.split(' | ')[1]}"`;
   counts.presses++;
+  await page.evaluate(() => { globalThis.invariants.shifted(); });
   await page.keyboard.press('Enter');
   await settled(page);
+  for (const { where, distance } of await page.evaluate(() => globalThis.invariants.shifted())) {
+    found.add([{ rule: 'late-shift', where, detail: `moves ${distance} px when the part that ${label} opens has loaded` }], at);
+  }
   // A view that loads on demand takes the focus when it is there: give it a second.
   await page.waitForFunction(() => { const { focus } = globalThis.invariants.state(''); return !focus.lost && focus.visible; }, null, { timeout: 1000 }).catch(() => {});
   const after = await page.evaluate(key => globalThis.invariants.state(key), key);
@@ -310,11 +333,14 @@ async function press(page, key, at) {
   if (!after.modal && !(after.expanded === 'true' && control.expanded !== 'true')) return;
   // Escape closes it: the first one may close a hint bubble on top.
   let closed = after;
-  for (let turn = 0; turn < 2 && (closed.modal || closed.expanded === 'true'); turn++) {
+  let late = !after.modal;
+  for (let left = 2; left && (closed.modal || closed.expanded === 'true'); left--) {
     await page.keyboard.press('Escape');
     await settled(page);
     await page.waitForFunction(() => !globalThis.invariants.state('').focus.lost, null, { timeout: 1000 }).catch(() => {});
     closed = await page.evaluate(key => globalThis.invariants.state(key), key);
+    // A dialog that loads on demand can come after the first Escape. It gets its own two.
+    if (closed.modal && late) { late = false; left = 3; }
   }
   if (closed.modal && !control.modal) report('escape', `Escape does not close what ${label} opened`);
   if (closed.focus.lost) report('focus-lost', `closing what ${label} opened leaves the keyboard focus nowhere`);

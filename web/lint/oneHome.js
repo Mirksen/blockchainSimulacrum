@@ -31,6 +31,13 @@ export default [
     why: 'Browsers also hand out slow software renderers, and those took the frames of a block find.',
   },
   {
+    what: 'Whether the focus is free',
+    match: 'BinaryExpression[left.property.name="activeElement"][right.object.name="document"][right.property.name="body"]',
+    home: 'web/src/lib/keepFocus.js',
+    use: '`focusIsFree` from lib/keepFocus.js',
+    why: 'While a block is mined the focus waits on a control nearby, and the next step took that for the choice of the visitor.',
+  },
+  {
     what: 'An audio context',
     match: 'NewExpression[callee.name=/AudioContext$/], NewExpression[callee.property.name=/AudioContext$/]',
     home: 'web/src/lib/sound.js',

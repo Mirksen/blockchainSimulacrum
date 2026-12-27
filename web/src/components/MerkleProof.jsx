@@ -134,7 +134,8 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
     return level === top ? t('Level {level} · root', { level }) : t('Level {level}', { level });
   }
   let verdict;
-  if (result.valid) verdict = t('The computed root matches the header’s Merkle root using {hashes} from the proof.', { hashes: hashes(top) });
+  if (result.valid && !top) verdict = t('The TXID is the header’s Merkle root.');
+  else if (result.valid) verdict = t('The computed root matches the header’s Merkle root using {hashes} from the proof.', { hashes: hashes(top) });
   else if (result.malformed) {
     verdict = result.malformed.what === 'txid' ? t('The transaction ID must contain 64 hexadecimal characters.')
       : t('The sibling at level {level} is not a 64-character hash, so level {failed} cannot be computed.', { level: result.malformed.level, failed: result.failedAt });

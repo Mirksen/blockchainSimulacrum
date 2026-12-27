@@ -509,6 +509,57 @@
     return most;
   };
 
+  // How many rows each line of controls takes now.
+  const rows = () => {
+    const found = {};
+    for (const box of front().querySelectorAll('*')) {
+      const style = getComputedStyle(box);
+      if (!style.display.endsWith('flex') || style.flexWrap !== 'wrap' || style.flexDirection !== 'row' || !seen(box) || hiddenFromAll(box) || !box.querySelector('a, button, select')) continue;
+      let count = 0, bottom = -Infinity;
+      const items = [...box.children].filter(seen).map(item => item.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      for (const item of items) { if (item.top >= bottom - 1) count++; bottom = Math.max(bottom, item.bottom); }
+      const key = `${where(box)} | ${say(box).replace(/[\d.,]+/g, '#')}`;
+      if (items.length > 1) found[key] = { rows: count, width: box.clientWidth };
+    }
+    return found;
+  };
+
+  // What moved although nobody had pressed or typed anything for half a second (Chrome only).
+  const moved = [];
+  if (globalThis.PerformanceObserver?.supportedEntryTypes?.includes('layout-shift')) {
+    new PerformanceObserver(list => {
+      for (const entry of /** @type {any[]} */ (list.getEntries())) if (!entry.hadRecentInput) moved.push(...entry.sources);
+    }).observe({ type: 'layout-shift' });
+  }
+  const shifted = () => {
+    const far = new Map();
+    for (const { node, previousRect: from, currentRect: to } of moved.splice(0)) {
+      const element = node instanceof Element ? node : node?.parentElement;
+      const distance = Math.round(Math.max(Math.abs(to.top - from.top), Math.abs(to.left - from.left)));
+      if (element && seen(element) && !hiddenFromAll(element) && from.width && to.width && distance >= 8) far.set(where(element), distance);
+    }
+    return [...far].map(([where, distance]) => ({ where, distance }));
+  };
+
+  // The last size inside a media query and the first one outside, for each limit it sets.
+  const sidesOf = (query, side) => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].map(([, edge, value]) =>
+    edge.startsWith('min') || edge.includes('>') ? { inside: Math.ceil(Number(value)), outside: Math.ceil(Number(value)) - 1 } : { inside: Math.floor(Number(value)), outside: Math.floor(Number(value)) + 1 });
+  // Windows just inside and just outside each layout that asks for a width and a height.
+  const corners = () => {
+    const found = new Map();
+    const walk = rules => {
+      for (const rule of rules) {
+        if (rule instanceof CSSMediaRule) for (const query of rule.conditionText.split(',')) {
+          for (const width of sidesOf(query, 'width')) for (const height of sidesOf(query, 'height')) {
+            for (const size of [[width.inside, height.inside], [width.outside, height.inside], [width.inside, height.outside]]) found.set(String(size), size);
+          }
+        }
+        if ('cssRules' in rule) walk(/** @type {CSSGroupingRule} */ (rule).cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    return [...found.values()].filter(([width, height]) => width >= 320 && height >= 320).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  };
   // The window widths (or heights) on both sides of every breakpoint that styles something on this page.
   const sizes = side => {
     const found = new Set();
@@ -519,10 +570,7 @@
         else if ('cssRules' in rule) walk(/** @type {CSSGroupingRule} */ (rule).cssRules, rule instanceof CSSMediaRule ? [...edges, ...edgesOf(rule.conditionText)] : edges);
       }
     };
-    const edgesOf = query => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].flatMap(([, edge, value]) => {
-      const below = edge.startsWith('min') || edge.includes('>') ? Math.ceil(Number(value)) - 1 : Math.floor(Number(value));
-      return [below, below + 1];
-    });
+    const edgesOf = query => sidesOf(query, side).flatMap(({ inside, outside }) => [inside, outside]);
     for (const sheet of document.styleSheets) walk(sheet.cssRules, []);
     return [...found].filter(size => size >= 320 && size <= 2560).sort((a, b) => a - b);
   };
@@ -535,5 +583,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, sizes, choices, choose, moving, count });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, shifted, sizes, corners, choices, choose, moving, count, rows });
 })();

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { locale, t } from '../i18n.js';
 import { hint } from '../lib/hints/payment';
+import { focusIsFree } from '../lib/keepFocus';
 import { shortHash } from '../lib/shortHash';
 import './PaymentStatus.css';
 
@@ -39,7 +40,7 @@ export function PaymentStatus({ payment, onShowBlock, onPredict }) {
   // The choices disappear at the end of the round. If the learner was
   // still on one, restore a useful target without moving a reader elsewhere.
   useLayoutEffect(() => {
-    if ((blockIndex != null || decided) && choosing.current && document.activeElement === document.body) {
+    if ((blockIndex != null || decided) && choosing.current && focusIsFree()) {
       (result.current ?? showBlock.current)?.focus({ preventScroll: true });
     }
   }, [blockIndex, decided]);

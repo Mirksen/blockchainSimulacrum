@@ -333,13 +333,23 @@
   .pan-name { position: relative; min-height: 36px; }
   .pan-name::after { content: ''; position: absolute; inset: -4px -6px; }
 }
-/* Name, target and + Miner share one line on a phone, so the main action moves up. */
-@media (min-width: 350px) and (max-width: 445px) {
+@media (min-width: 350px) and (max-width: 469px) {
   .is-panorama .wb-grid:not(.is-stepped) .wb-next { --type-title: min(19px, 4.75vw); }
   .is-panorama .wb-grid:not(.is-stepped) .next-block { padding-inline: 12px; }
-  .is-panorama .wb-grid:not(.is-stepped) .wb-next .next-block-head {
+}
+/* Name, target and + Miner share one line in a narrow card, so the main action moves up. German needs it longer. */
+.wb-next { container: next / inline-size; }
+@container next (min-width: 325px) and (max-width: 446px) {
+  .is-panorama .wb-grid:not(.is-stepped) .next-block-head {
     gap: 4px;
     & :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: min(13px, 3.45vw); letter-spacing: -.03em; }
+    & .pan-target b { letter-spacing: 0; }
+  }
+}
+@container next (min-width: 446px) and (max-width: 496px) {
+  .is-panorama .wb-grid:not(.is-stepped) .next-block-head:lang(de) {
+    gap: 4px;
+    & :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: 13px; letter-spacing: -.03em; }
     & .pan-target b { letter-spacing: 0; }
   }
 }
@@ -358,4 +368,7 @@
   .is-panorama .next-block-head .pan-target-trigger {
     display: grid; padding: 0 8px; line-height: 16px; justify-items: center;
   }
+}
+@media (max-width: 401px) {
+  :lang(de) .pan-target-trigger { display: grid; line-height: 16px; justify-items: center; }
 }

@@ -99,7 +99,8 @@ describe('NodeViews', () => {
     ]);
 
     fireEvent.click(button('Replay example'));
-    expect(onLessonEvent).toHaveBeenCalledTimes(3);
+    expect(onLessonEvent).toHaveBeenCalledTimes(4);
+    expect(onLessonEvent).toHaveBeenLastCalledWith({ type: 'lesson_reset' });
     expect(status()).not.toContain('You predicted');
     expect(button('Deliver competing blocks').disabled).toBe(true);
     expect(question('tie').getAllByRole('radio').map(radio => radio.checked)).toEqual([false, false]);
@@ -116,7 +117,7 @@ describe('NodeViews', () => {
     }
   });
 
-  it('resets mid-example without an event, clears predictions and moves focus to the first question', () => {
+  it('resets mid-example with the mission, clears predictions and moves focus to the first question', () => {
     const onLessonEvent = vi.fn();
     render(<NodeViews onLessonEvent={onLessonEvent} />);
     predict('tie', '3B');
@@ -124,7 +125,8 @@ describe('NodeViews', () => {
     predict('extend', '3A');
     button('Reset node views').focus();
     fireEvent.click(button('Reset node views'));
-    expect(onLessonEvent).toHaveBeenCalledTimes(1);
+    expect(onLessonEvent).toHaveBeenCalledTimes(2);
+    expect(onLessonEvent).toHaveBeenLastCalledWith({ type: 'lesson_reset' });
     expect(button('Deliver competing blocks').disabled).toBe(true);
     expect(document.activeElement).toBe(question('tie').getByRole('radio', { name: 'Block 3A' }));
     expect(status()).not.toContain('You predicted');
