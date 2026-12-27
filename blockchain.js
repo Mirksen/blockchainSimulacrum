@@ -141,6 +141,13 @@ class Transaction {
 
 // a Block is a group of transactions from the mempool beeing verified in the mining process and appended to the blockchain
 class Block {
+  // Timing belongs to this block, but is not part of its serialized ledger data.
+  #miningSeconds;
+
+  get miningSeconds() {
+    return this.#miningSeconds;
+  }
+
   constructor(timestamp, transactions, previousHash = "") {
     // previous set to empty as standard
     this.timestamp = timestamp; // Date().toLocaleString()
@@ -161,10 +168,10 @@ class Block {
   };
 
   // Proof-of-work: to avoid tampering by cheaply recalculating the whole blockchain's hashes and therefore beeing valid again we add another security layer by extending the creation time a lot by this simple condition to match an X-amount of starting Zeros in the hash, until the desired time distances between block creation being matched. Resources in form of computing power and time have to be committed and spent
-  searchXZeroHash = (miningDifficulty) => {
+  searchXZeroHash = (miningDifficulty, height) => {
     checkDifficulty(miningDifficulty);
     this.hash = this.createHash();
-    let startTime = Date.now();
+    const startTime = Date.now();
     while (
       this.hash.substring(
         0,
@@ -175,7 +182,7 @@ class Block {
       // against a string of "0s" calculated by an empty array in the size of the diffculty+1 resulting in concatenating those empty values with "0" in zeros resulting in "0000" for diffuculty = 4 (join()method returns array as string). Iterating until the minimal amount of Zeros (mining Difficulty) beeing matched
       if (config.miningLog == true) {
         console.log(
-          `block: ${config.blockCounter + 1} nonce: ${this.nonce} hash: ${
+          `block: ${height} nonce: ${this.nonce} hash: ${
             this.hash
           }`
         );
@@ -183,36 +190,7 @@ class Block {
       this.nonce++; // nonce getting increased by 1 in while loop until the previous condition of minimal amount of starting zeros is beeing met (Bitcoin using a 2nd nonce field already, since the scale is so big, that one nounce field is not sufficient because of overflow)
       this.hash = this.createHash(); // using   hashcalculation until finding the desired X-Zero-Hash according to the loop condition
     }
-    let endTime = Date.now();
-    let timeDiff = endTime - startTime;
-    // strip the ms
-    timeDiff /= 1000;
-    timeDiff.toString();
-    config.miningTimes.push(timeDiff);
-    // start counting block numbers
-    config.blockCounter++;
-    config.blockHashes.push(this.hash);
-    console.log(
-      `\n==> #${config.blockCounter} Block mined with \nnonce: ${this.nonce} hash: ${this.hash}`
-    );
-    if (config.miningLog == true) {
-      // count block hashing attempts
-      let counter = 1;
-      console.log(`Winning nonce: ${this.nonce} · Mining time: ${timeDiff} s\n`);
-      console.log(
-        `............................................................................`
-      );
-      console.log(
-        `MINING LOG \ndifficulty: ${config.miningDifficulty} leading zeros:`
-      );
-      for (const timeDiff of config.miningTimes) {
-        console.log(`#${counter++} block mining time: ${timeDiff} s`);
-      }
-      console.log(`\nproof-of-work hashes: \n${config.blockHashes.join(`\n`)}`);
-      console.log(
-        `............................................................................`
-      );
-    }
+    this.#miningSeconds = (Date.now() - startTime) / 1000;
   };
 
   // Blockchain Security against tamper approaches
@@ -455,15 +433,47 @@ class Blockchain {
     creditReward(balances, miningRewardAddress, totalReward);
     const reward = new Transaction(null, miningRewardAddress, exactCoins(totalReward), 0, "Mining Compensation");
     const block = new Block(new Date().toISOString(), [...pending, reward], this.blockArray.at(-1).hash);
-    console.log(` Preparing block #${this.blockArray.length}:`);
+    const height = this.blockArray.length;
+    console.log(` Preparing block #${height}:`);
     console.log(`   ...appending all pending transactions: ${pending.map((tx) => tx.referenceNumber)}`);
     console.log(`   ...block subsidy: ${subsidy / COIN}; transaction fees: ${formatUnits(fees)}`);
     console.log(`   ...searching for ${this.miningDifficulty} leading zeros`);
-    block.searchXZeroHash(this.miningDifficulty);
-    this.blockArray.push(block);
+    block.searchXZeroHash(this.miningDifficulty, height);
+
+    // Keep process-wide statistics for callers, but count only committed blocks.
+    const { miningTimes, blockHashes } = config;
+    const timeCount = miningTimes.length;
+    const hashCount = blockHashes.length;
+    try {
+      miningTimes.push(block.miningSeconds);
+      blockHashes.push(block.hash);
+      this.blockArray.push(block);
+      config.blockCounter++;
+    } catch (error) {
+      if (miningTimes.length > timeCount) miningTimes.length = timeCount;
+      if (blockHashes.length > hashCount) blockHashes.length = hashCount;
+      if (this.blockArray.length > height) this.blockArray.length = height;
+      throw error;
+    }
     this.blockReward = subsidy / COIN;
     this.memPool = [];
+    this.#reportMining(block, height);
   };
+
+  #reportMining(block, height) {
+    console.log(`\n==> #${height} Block mined with \nnonce: ${block.nonce} hash: ${block.hash}`);
+    if (!config.miningLog) return;
+
+    const mined = this.blockArray.slice(1);
+    console.log(`Winning nonce: ${block.nonce} · Mining time: ${block.miningSeconds} s\n`);
+    console.log("............................................................................");
+    console.log(`MINING LOG \ndifficulty: ${this.miningDifficulty} leading zeros:`);
+    mined.forEach((entry, index) => {
+      console.log(`#${index + 1} block mining time: ${entry.miningSeconds} s`);
+    });
+    console.log(`\nproof-of-work hashes: \n${mined.map(entry => entry.hash).join("\n")}`);
+    console.log("............................................................................");
+  }
 
   // function to trigger the mining process which grabs all transactions, finds the correct hash and appends it to the blockchain
   mineNextBlock = () => {
