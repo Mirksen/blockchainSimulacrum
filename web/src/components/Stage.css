@@ -113,6 +113,8 @@ button.stage-model { cursor: pointer; }
 
 .wb-view .btn { min-height: 44px; padding: 8px 18px; border-radius: 28px; font: 600 15px/1.25 var(--ui); }
 .wb-view .btn-emphasized { min-height: 48px; font-size: 16px; font-weight: 650; box-shadow: var(--glow-action); }
+/* The main action passes from one button of a step to the next: neither of them grows. */
+.wb-view .stage-actions .btn { min-height: 48px; }
 .wb-view .btn-default { border-color: var(--line-3); color: var(--text); }
 .wb-view .btn-default:hover:not(:disabled) { background: var(--panel-3); }
 .wb-view .coach-target:has(> .btn:only-child, > .hint-wrap:only-child > .btn:only-child) { border-radius: 28px; }

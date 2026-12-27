@@ -298,7 +298,12 @@ function presses(browser, base) {
         for (const key of keys.filter((_, index) => index % shares === share)) {
           if (!isNew(size, visitor, key)) continue;
           const url = page.url();
-          await press(page, key, `${at}: ${key}`);
+          // A window that loads late can still open after the press before this one, and lie over the page.
+          if (!await press(page, key, `${at}: ${key}`)) {
+            await page.context().close();
+            page = await fresh();
+            if (!await press(page, key, `${at}: ${key}`)) found.add([{ rule: 'runner', where: key, detail: 'was there on the first page, and nobody could press it on a new one' }], at);
+          }
           if (page.url() !== url) { await page.goBack(); await settled(page, 6); }
           // What did not go back by itself needs a new page.
           if (await page.evaluate(() => globalThis.invariants.look()) !== clean) {
@@ -329,13 +334,12 @@ function presses(browser, base) {
   return jobs;
 }
 
-/** Presses one control with Enter, looks at the result and closes what it opened. */
+/** Presses one control with Enter, looks at the result and closes what it opened. False: it is not there. */
 async function press(page, key, at) {
   const control = await page.evaluate(key => globalThis.invariants.reach(key), key);
   const report = (rule, detail) => found.add([{ rule, where: key.split(' | ')[0], detail }], at);
   const label = `"${key.split(' | ')[1]}"`;
-  // A press on another control must not take it away: then the page is loaded anew.
-  if (!control) return report('runner', `${label} was there before, and nobody could press it`);
+  if (!control) return false;
   counts.presses++;
   await page.evaluate(() => { globalThis.invariants.measure(); });
   await page.keyboard.press('Enter');
@@ -358,9 +362,9 @@ async function press(page, key, at) {
   if (!seen.has(`${after.size} ${after.scene}`)) { seen.add(`${after.size} ${after.scene}`); await scan(page, at, await layoutRules(page)); }
   if (after.url !== control.url) {
     if (!after.heading && after.scroll > 0) report('starts-below', `${label} opens a page at ${Math.round(after.scroll)} px, below its heading`);
-    return;
+    return true;
   }
-  if (!after.modal && !(after.expanded === 'true' && control.expanded !== 'true')) return;
+  if (!after.modal && !(after.expanded === 'true' && control.expanded !== 'true')) return true;
   // Escape closes it: the first one may close a hint bubble on top.
   let closed = after;
   let late = !after.modal;
@@ -374,6 +378,7 @@ async function press(page, key, at) {
   }
   if (closed.modal && !control.modal) report('escape', `Escape does not close what ${label} opened`);
   if (closed.focus.lost) report('focus-lost', `closing what ${label} opened leaves the keyboard focus nowhere`);
+  return true;
 }
 
 // The notice about counted usage only comes in a build with a token, and then it lies over the page.
