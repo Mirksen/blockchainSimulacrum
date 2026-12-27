@@ -17,9 +17,9 @@ const RELEASED = JSON.parse(readFileSync(new URL('../src/__tests__/fixtures/rele
 export const LANGUAGES = ['en-US', 'de-DE'];
 
 // Window sizes of real browser windows (web/DESIGN.md, "Screen sizes"): the smallest phone, a phone,
-// the same phone on its side, tablets both ways, small and large notebooks, a very large display.
+// the same phone on its side, tablets both ways, a low window, small and large notebooks, a very large display.
 /** @type {[number, number][]} */
-export const SIZES = [[320, 568], [390, 664], [734, 343], [768, 1024], [1024, 768], [1194, 834], [1366, 657], [1512, 860], [2560, 1310]];
+export const SIZES = [[320, 568], [390, 664], [734, 343], [768, 1024], [1024, 768], [1194, 834], [1180, 560], [1366, 657], [1512, 860], [2560, 1310]];
 export const isTouch = (/** @type {[number, number]} */ [width]) => width < 1024 || width === 1194;
 
 // Every page of the site. A link to a page that is missing here is a finding (`unknown-page`),
@@ -53,10 +53,11 @@ export async function fullBoard(route) {
 /**
  * What a visitor brings along.
  * - `first`: nothing, the welcome and the usage notice are open.
+ * - `asked`: like `play`, but the notice about counted usage is still open.
  * - `play`: a saved chain, missions hidden, the notice answered.
  * - `edited`: a saved chain with a changed block, the block details pinned (Step by step).
  * - `guided`: the missions are open at the first task of the workbench.
- * @typedef {'first' | 'play' | 'edited' | 'guided'} Visitor
+ * @typedef {'first' | 'asked' | 'play' | 'edited' | 'guided'} Visitor
  */
 
 /**
@@ -72,7 +73,7 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
   if (!chain && before === '9999') throw new Error(`No released chain for the visitor "${visitor}"`);
   if (chain && zeros) Object.assign(chain, { miningDifficulty: zeros }, 'autoBits' in chain ? { autoBits: bitsOfZeros(Math.min(zeros, 5)), challenge: zeros > 5 } : {});
   const stored = visitor === 'first' ? {} : {
-    'pow.analytics.enabled': 'false',
+    ...(visitor === 'asked' ? {} : { 'pow.analytics.enabled': 'false' }),
     [START_KEY]: 'play',
     'proofofwork-panorama-intro': 'hide',
     ...(visitor === 'edited' ? { 'proofofwork-step-by-step': '1' } : {}),

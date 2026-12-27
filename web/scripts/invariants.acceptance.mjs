@@ -20,13 +20,20 @@ import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, se
  */
 const EXCEPTIONS = [
   { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
+  { rule: 'covered', where: 'top-bar-menu-nav', detail: 'hint-layer', why: 'The entry with the focus explains itself; the bubble moves on with the next key.' },
+  { rule: 'hidden-choices', where: 'double-spend-chips', why: 'The blocks of a chain, not a choice: the picture scrolls in its own box.' },
+  { rule: 'cut-label', where: 'tx-name', why: 'A wallet name of up to twenty letters; the row opens the payment with both names.' },
+  { rule: 'cut-label', where: 'block-tx-row > small', why: 'A preview of the data; the row opens all of it.' },
   { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },
   { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
   { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
   { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
+  { rule: 'first-screen', where: 'pool-panel-join', why: 'The leaderboard comes first; mining starts in Panorama.' },
+  { rule: 'first-screen', at: /\/lessons\/classroom\//, why: 'Step 2 of a lesson plan: the class predicts first.' },
   { rule: 'cut-text', where: 'next-block-hx', why: 'A running hash only has to show its start; the found one is written out in the block.' },
   { rule: 'small-text', where: 'block-display', why: 'The display drawn on the small block; the same count runs in the lane below.' },
+  { rule: 'small-text', where: 'pan-screen', at: / first$/, why: 'The welcome card shows a small picture of the block; the block itself is readable in Panorama.' },
   { rule: 'name-mismatch', where: 'chain-band-tile-face', why: 'The tile is a small picture of the block. Its name starts with the number written above it.' }
 ];
 
@@ -44,9 +51,10 @@ const scan = async (page, at, only) => {
 };
 
 // Every page in every language and window size, then with twice the text size. The workbench is
-// looked at as a new visitor, with a healthy and an edited chain, and with the missions open.
+// looked at as a new visitor, before and after the answer about counted usage, with an edited chain,
+// and with the missions open.
 const LOOKS = [
-  .../** @type {const} */ (['first', 'play', 'edited', 'guided']).map(visitor => ({ path: '/#/', visitor })),
+  .../** @type {const} */ (['first', 'asked', 'play', 'edited', 'guided']).map(visitor => ({ path: '/#/', visitor })),
   ...PAGES.filter(path => path !== '/#/').map(path => ({ path, visitor: /** @type {const} */ ('play') }))
 ];
 
@@ -98,7 +106,7 @@ function breakpoints(browser, base) {
         const widths = await page.evaluate(() => globalThis.invariants.widths());
         if (path === '/#/' && widths.length < 20) found.add([{ rule: 'runner', where: path, detail: `only ${widths.length} widths come from the breakpoints` }], 'breakpoints');
         for (const width of path === '/#/' ? widths.filter((_, index) => index % 3 === share) : widths) {
-          const height = width < 768 ? 664 : width < 1024 ? 768 : 657;
+          const height = width < 600 ? 664 : width < 1024 ? 1024 : 657; // phone, tablet, laptop
           await page.setViewportSize({ width, height });
           await settled(page);
           await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);

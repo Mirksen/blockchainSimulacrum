@@ -99,8 +99,8 @@
 .basics-person-name { font-size: 16px; font-weight: 600; }
 .basics-person-items { grid-column: 1 / -1; display: grid; align-items: center; min-height: 46px; }
 .basics-person-items.is-empty { color: var(--text-2); }
-.basics-chips { display: flex; gap: 20px; }
-.basics-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.basics-chips { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.basics-chip { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 15px; font-weight: 600; }
 .basics-icon-frame { fill: var(--bg); stroke: var(--sea); }
 .basics-icon-hill { fill: var(--sea); }
 .basics-icon-sun { fill: var(--bitcoin); }
@@ -128,7 +128,7 @@
   .basics-person .basics-person-avatar { width: 26px; height: 26px; }
   .basics-person-items { min-height: 44px; text-align: center; }
   .basics-chips { justify-content: center; gap: 6px; }
-  .basics-chip { flex-direction: column; gap: 0; white-space: nowrap; font-size: 14px; }
+  .basics-chip { flex-direction: column; gap: 0; font-size: 14px; }
   .basics-chip svg { width: 32px; height: 32px; }
 }
 

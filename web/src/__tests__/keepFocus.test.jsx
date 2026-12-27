@@ -52,6 +52,19 @@ describe('keepFocus', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading'));
   });
 
+  it('gives a button its focus back that was switched off for a moment', async () => {
+    render(<Page><button type="button">Before</button><button type="button">Mine</button></Page>);
+    const button = screen.getByRole('button', { name: 'Mine' });
+    button.focus();
+    button.disabled = true;
+    await Promise.resolve();
+    button.disabled = false;
+    button.blur(); // browsers drop the focus with the next frame, also when the button is back by then
+    expect(document.activeElement).toBe(document.body);
+    await frames();
+    expect(document.activeElement).toBe(button);
+  });
+
   it('does nothing when the visitor had no focus on what goes away', async () => {
     render(<Page><Once /></Page>);
     fireEvent.click(screen.getByRole('button'));

@@ -110,7 +110,7 @@
 }
 
 .language-switch { font: inherit; cursor: pointer; }
-.language-switch:not(.round-button) { border: 0; background: transparent; padding: 0; color: var(--blue); }
+.language-switch:not(.round-button) { min-height: 24px; border: 0; background: transparent; padding: 0; color: var(--blue); }
 .language-switch:not(.round-button):hover { text-decoration: underline; }
 .round-button.language-switch { font: 600 12px/1 var(--ui); }
 @media (max-width: 359px) {

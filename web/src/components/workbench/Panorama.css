@@ -94,7 +94,7 @@
 }
 .is-panorama .wb-grid .card-kit-head { padding-inline: 18px; }
 .is-panorama .wb-grid .wallets-card-new { margin-left: auto; }
-.is-panorama .wallets-card-list .wallets-card-row { grid-template-columns: var(--avatar-size) minmax(0,1fr) auto; gap: 9px;}
+.is-panorama .wallets-card-list .wallets-card-row { grid-template-columns: var(--avatar-size) minmax(0,1fr) auto; gap: 6px;}
 .is-panorama .wallets-card-row :is(.wallets-card-role,.wallets-card-hp) { display: none; }
 .is-panorama .wallets-card-row :is(.wallets-card-nm,.wallets-card-bal) { font-size: var(--type-body); font-weight: 600; }
 /* The three cards share one scale (web/DESIGN.md, "Foundation"); the inspector keeps its own. */

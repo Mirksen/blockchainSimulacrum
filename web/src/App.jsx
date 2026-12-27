@@ -102,9 +102,9 @@ function followedHash({ target, button, metaKey, ctrlKey, shiftKey, altKey }) {
 function StepFocus({ request }) {
   useEffect(() => {
     if (!request || document.querySelector('[data-tour-stop]')) return;
-    if (request.start) {
-      // Only a new start resets the viewport. Back and Forward restore their own positions.
-      if (!document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
+    if (request.start || request.top) {
+      // Only a new page resets the viewport. Back and Forward restore their own positions.
+      if (request.start && !document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
       if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
@@ -318,7 +318,8 @@ function App() {
   }), [session, report, railCollapsed]);
   const navigate = useCallback((next, lesson = null) => {
     setPreviewRail(false);
-    setFocusRequest(null);
+    // The control that was pressed keeps the focus where it stays, as the tabs do.
+    setFocusRequest({ top: true });
     setScene(next === 'basics' ? lesson : null);
     // A copied block belongs to this free lab visit. Switching experiments
     // preserves it until the learner leaves, starts guidance or chooses the example.

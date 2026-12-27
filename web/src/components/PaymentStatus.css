@@ -7,7 +7,7 @@
 .payment-prediction, .payment-choices, .payment-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .payment-prediction span { font-size: var(--type-meta); color: var(--text-2); }
 .payment-verdict { font-size: var(--type-meta); }
-.payment-group summary { color: var(--coach); font-size: 13px; cursor: pointer; }
+.payment-group summary { padding-block: 4px; color: var(--coach); font-size: 13px; cursor: pointer; }
 .payment-group ol { margin: var(--s-1) 0; padding-inline-start: var(--s-5); }
 .payment-group code { color: var(--text-2); font: 12px var(--mono); }
 .payment-group summary:focus-visible, .payment-verdict:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

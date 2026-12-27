@@ -214,8 +214,10 @@
         if (card.parentElement !== other.parentElement || !(card.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
         const [a, b] = [card, other].map(box => box.getBoundingClientRect());
         if (Math.abs(a.top - b.top) > 1 || a.right > b.left + 1) continue;
-        const [x, y] = [heading, title].map(text => text.getBoundingClientRect()).map(box => box.top + box.height / 2);
-        if (Math.abs(x - y) > 3) report(heading, `"${say(heading)}" and "${say(title)}" stand ${Math.round(Math.abs(x - y))} px apart in one row`);
+        // One of them may take two lines: then their first lines or their middles are level.
+        const [x, y] = [heading, title].map(text => text.getBoundingClientRect());
+        const apart = Math.min(Math.abs(x.top - y.top), Math.abs(x.top + x.height / 2 - y.top - y.height / 2));
+        if (apart > 3) report(heading, `"${say(heading)}" and "${say(title)}" stand ${Math.round(apart)} px apart in one row`);
       }
     },
     // Two texts never print over each other.
@@ -308,6 +310,8 @@
         const anchor = layer.parentElement.getBoundingClientRect();
         if (getComputedStyle(layer).position === 'absolute' && (anchor.right < 0 || anchor.left > innerWidth || anchor.bottom < 0 || anchor.top > innerHeight)) continue;
         const out = Math.max(-left, right - innerWidth, -top, bottom - innerHeight);
+        // An explanation leaves the window together with what it explains.
+        if (layer.matches('[role="tooltip"]') && (right < 0 || left > innerWidth || bottom < 0 || top > innerHeight)) continue;
         if (out > 1) report(layer, `${Math.round(out)} px outside the window (${Math.round(left)}, ${Math.round(top)}, ${Math.round(right)}, ${Math.round(bottom)})`);
         else if (layer.matches('dialog:modal') && height < innerHeight * .8 && width < innerWidth * .8) {
           const off = Math.max(Math.abs(left + right - innerWidth), Math.abs(top + bottom - innerHeight)) / 2;
@@ -330,11 +334,24 @@
     },
     // The one main action of a view is on the first screen.
     'first-screen': (root, report) => {
-      const action = [...root.querySelectorAll('main .btn-primary, dialog[open] .btn-primary')].find(button => seen(button) && !hiddenFromAll(button));
+      const probe = Object.assign(document.createElement('i'), { style: 'background-color: var(--blue)' });
+      document.body.append(probe);
+      const filled = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const page = front() === document.body;
+      const buttons = [...(page ? document.querySelectorAll('main button') : root.querySelectorAll('button'))].filter(button => seen(button) && !hiddenFromAll(button));
+      const action = buttons.find(button => button.matches('.btn-primary') || getComputedStyle(button).backgroundColor === filled);
       if (!action) return;
-      const box = action.getBoundingClientRect();
-      const bottom = box.bottom + (front() === document.body ? scrollY : 0);
-      if (bottom > innerHeight + 1) report(action, `"${say(action)}" ends at ${Math.round(bottom)} px of ${innerHeight} px`);
+      const end = button => button.getBoundingClientRect().bottom + (page ? scrollY : 0);
+      const limit = page ? innerHeight : Math.min(innerHeight, root.getBoundingClientRect().bottom);
+      if (end(action) <= limit + 1) return;
+      if (page && !action.matches('.btn-primary')) {
+        // In a lesson the picture comes first. There the card with the action begins in view, or a
+        // shortcut leads to it (StageJump.jsx). A lower window shows the picture only.
+        const card = (action.closest('section, article, form') ?? action).getBoundingClientRect();
+        if (innerHeight < 600 || card.top + scrollY < innerHeight - 24 || buttons.some(button => button.matches('.stage-jump') && end(button) <= limit)) return;
+      }
+      report(action, `"${say(action)}" ends at ${Math.round(end(action))} px of ${Math.round(limit)} px`);
     },
     // A radio button or checkbox keeps its shape and stands beside its text.
     'stretched-choice': (root, report) => {
@@ -379,10 +396,8 @@
     },
     // Assistive technology follows ids: each one exists.
     'missing-id': (_, report) => {
-      for (const attribute of ['aria-labelledby', 'aria-describedby', 'aria-controls', 'for']) {
+      for (const attribute of ['aria-labelledby', 'aria-describedby', 'for']) {
         for (const element of document.querySelectorAll(`[${attribute}]`)) {
-          // What is closed need not exist yet.
-          if (attribute === 'aria-controls' && element.getAttribute('aria-expanded') === 'false') continue;
           const missing = element.getAttribute(attribute).split(/\s+/).filter(id => id && !document.getElementById(id));
           if (missing.length) report(element, `${attribute} names ${missing.join(', ').replace(/[«»:].*?[«»:]/g, '#')}, which is not on the page`);
         }

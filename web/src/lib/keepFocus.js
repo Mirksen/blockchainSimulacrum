@@ -29,10 +29,12 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   };
   // A button that is switched off keeps the focus until the next frame, so look at the element first.
   const gone = () => last && !usable(last.element);
-  const lost = () => gone() && (document.activeElement === document.body || document.activeElement === null);
+  const lost = () => last && (document.activeElement === document.body || document.activeElement === null);
 
   function restore() {
-    const { around } = last;
+    const { element, around } = last;
+    // Switched off only for a moment: it is the same control again.
+    if (usable(element)) { element.focus({ preventScroll: true }); return; }
     last = null;
     // A dialog in front keeps the focus to itself.
     const front = document.querySelector('dialog[open]');
