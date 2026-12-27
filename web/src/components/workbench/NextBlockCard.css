@@ -192,6 +192,10 @@
   .next-block-repair-head { flex-wrap: wrap; row-gap: 6px; }
   .next-block-order { margin-left: 0; }
   .next-block-repair-row { flex-direction: column; align-items: stretch; }
+  /* One row, also with the numbers of a search in it: the card keeps its height. The text says what the bar shows. */
+  .next-block-foot { flex-wrap: nowrap; white-space: nowrap; }
+  .next-block-foot > span:first-child:not(.next-block-end) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .next-block-timebar { display: none; }
 }
 
 /* Joined controls: Repeat is tinted when on, never filled; an inset seam keeps it apart from Play. */

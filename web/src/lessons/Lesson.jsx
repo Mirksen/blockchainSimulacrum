@@ -42,7 +42,7 @@ export function Lesson({ lang, page, onLanguage }) {
         history.pushState(null, '', url(next, page));
         onLanguage(next);
       }}>{next === 'de' ? 'Deutsch' : 'English'}</a></header>
-    <main><h1>{title}</h1><p>{intro}</p>
+    <main tabIndex={-1}><h1>{title}</h1><p>{intro}</p>
       {hint && <details><summary>{hintLabel}</summary><p>{hint}</p></details>}
       {question && <h2>{question}</h2>}
       <div id="exercise"><Exercise lang={lang} page={page} /></div>

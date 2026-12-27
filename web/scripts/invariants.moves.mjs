@@ -63,7 +63,8 @@ function parts(browser, base, { add, counts, before }) {
     page.on('pageerror', error => state.report('page-error', 'page', error.message.slice(0, 200)));
     await page.context().route(PART, async route => {
       const name = new URL(route.request().url()).pathname;
-      if ((await eager).has(name)) return route.continue();
+      // A worker brings results, not a part of the page.
+      if ((await eager).has(name) || name.includes('.worker-')) return route.continue();
       if (state.lost) return route.fulfill({ status: 404, body: '' });
       if (!state.late) return route.continue();
       state.held.push({ name, go: () => { void route.continue(); } });
@@ -320,7 +321,11 @@ function parts(browser, base, { add, counts, before }) {
     const { report } = states.get(page);
     // Whatever says that it opens something shows it.
     const start = async (control, entries) => {
-      const fault = control.opener && await page.evaluate(ids => globalThis.moves.startOf(ids), entries.map(({ id }) => id));
+      if (!control.opener) return;
+      const hidden = entries => page.evaluate(ids => globalThis.moves.startOf(ids), entries.map(({ id }) => id));
+      let fault = await hidden(entries);
+      // React shows two parts that arrive together one after the other, up to 300 ms apart.
+      for (let turn = 0; fault && turn < 5; turn++) { await rest(page, 6); fault = await hidden(await page.evaluate(() => globalThis.moves.fresh())); }
       if (fault) report('opens-hidden', place(control.key), `what "${control.label}" opens ${fault}`);
     };
     count('opened');
@@ -753,7 +758,7 @@ function parts(browser, base, { add, counts, before }) {
         ...MISSIONS.map((mission, index) => locale => guide(mission, index % 2 ? PHONE : DESK, locale)),
         ...[DESK, PHONE].flatMap(size => [locale => tour(size, locale), ...LANGUAGES.map(locale => () => block(size, locale))]),
         ...['light', 'dark'].map(theme => locale => themes(theme, locale)),
-        ...(/** @type {const} */ (['play', 'edited'])).map(visitor => locale => keys(visitor, locale)),
+        ...(/** @type {const} */ (['play', 'guided'])).map(visitor => locale => keys(visitor, locale)),
         ...[...views.values()].map(path => locale => lost(path, locale)),
         locale => lost('/#/hash-lab', locale, true)
       ]);

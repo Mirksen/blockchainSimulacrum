@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { Lesson } from './Lesson.jsx';
 import { catalog, url } from './catalog.js';
 import { rememberLanguage } from '../i18n/preference.js';
+import { keepFocus } from '../lib/keepFocus.js';
 import '../styles/tokens.css';
 import '../index.css';
 import './lessons.css';
@@ -38,3 +39,4 @@ function render(lang, persist = false) {
 }
 window.addEventListener('popstate', () => render(location.pathname === url('de', page) ? 'de' : 'en', true));
 render(document.documentElement.lang);
+keepFocus();

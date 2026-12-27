@@ -2,7 +2,7 @@
   width: min(100% - 32px, 920px); margin: 0 auto; padding-bottom: 48px;
   font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-#lesson :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+#lesson :focus-visible:not(main) { outline: 2px solid var(--focus); outline-offset: 3px; }
 #lesson header, #lesson .actions, #lesson label, .prediction, .measure {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
 }

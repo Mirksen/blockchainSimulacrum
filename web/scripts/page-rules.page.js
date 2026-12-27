@@ -239,8 +239,11 @@
           // A bar, sheet or bubble with its own surface may lie over the page.
           if (!layer && style.position !== 'static' && style.position !== 'relative' && paints(style)) layer = parent;
         }
+        // A large number with a tight line: the box of its font reaches past the line, its digits do not.
+        const line = parseFloat(getComputedStyle(element).lineHeight);
         for (const rect of range.getClientRects()) {
-          const box = { left: Math.max(rect.left, frame.left), top: Math.max(rect.top, frame.top), right: Math.min(rect.right, frame.right), bottom: Math.min(rect.bottom, frame.bottom) };
+          const trim = Math.max(0, (rect.height - line) / 2 || 0);
+          const box = { left: Math.max(rect.left, frame.left), top: Math.max(rect.top + trim, frame.top), right: Math.min(rect.right, frame.right), bottom: Math.min(rect.bottom - trim, frame.bottom) };
           if (box.right - box.left > 2 && box.bottom - box.top > 2) boxes.push({ ...box, element, layer });
         }
       }

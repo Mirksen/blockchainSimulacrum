@@ -577,7 +577,7 @@ decision, 2026-10-27):
   exact next payout including fees, previous hashes, gaps between blocks and
   tile pace bars. Both controls share the same pill dimensions. During mining,
   Details also shows the live round explanation, attempts, elapsed time, target
-  bar and All streams. Keep the lanes visible either way, with status above the
+  bar and All streams (one row without the bar on a narrow card). Keep the lanes visible either way, with status above the
   hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Starting or ending a
   search moves nothing: the line with All streams stays and is switched off without a
   search, and between Auto rounds the lanes keep the last result (`flows` in

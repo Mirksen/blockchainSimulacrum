@@ -31,7 +31,7 @@ const EXCEPTIONS = [
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
   { rule: 'hidden-result', at: /^1512 × 860/, why: 'The lane of the third miner ends 44 px below this window. Smaller blocks from 860 px on would show it; that is a decision about the look.' },
   { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
-  { rule: 'first-screen', at: /^[3-5]\d\d × .* asked/, why: 'On a phone the question about counted usage stands above the page until it is answered.' },
+  { rule: 'first-screen', at: /^[3-7]\d\d × .* asked/, why: 'In a narrow window the question about counted usage stands above the page until it is answered.' },
   { rule: 'pushed-down', at: /^320 × 568 .* asked/, why: 'The same question on the smallest phone, where it takes four lines.' },
   { rule: 'covered', detail: 'section.usage-consent', at: / asked: /, why: 'On the other views the question floats over the page until it is answered. It makes way for the control with the focus.' },
   { rule: 'first-screen', where: 'pool-panel-join', why: 'The leaderboard comes first; mining starts in Panorama.' },
