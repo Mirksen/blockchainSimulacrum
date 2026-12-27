@@ -170,7 +170,7 @@
 .next-block-ob.is-done i { background: var(--green-bg); color: var(--green); }
 .next-block-repair-row {
   position: relative; display: flex; align-items: center; gap: var(--s-3); margin-top: 10px; padding: var(--s-2);
-  border-radius: var(--r-md); background: var(--lane-bg); border: 1px solid var(--line);
+  border-radius: var(--r-md); border: 1px solid var(--line);
 }
 .next-block-repair-row .btn-primary {
   height: auto; min-height: 44px; padding: 8px 14px; border-radius: 22px; white-space: normal; text-wrap: balance; line-height: 1.28;

@@ -243,17 +243,6 @@
   vertical-align: middle;
   overflow: hidden;
 }
-.block-tx-row {
-  grid-template-columns: fit-content(66%) minmax(0, 1fr) max-content;
-}
-.block-tx-row b {
-  min-width: 0;
-}
-@container block-tx (max-width:420px) {
-  .block-tx-row {
-    grid-template-columns: minmax(0, 1fr) max-content;
-  }
-}
 @container mempool-card (max-width:520px) {
   .mempool-card-what {
     align-items: center;

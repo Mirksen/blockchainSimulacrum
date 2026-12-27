@@ -18,6 +18,7 @@
   .is-panorama #pan-controls { margin-left: 0; }
   .is-panorama .pan-identity { max-width: 22ch; margin-right: 6px; }
   .app-shell .mission-rail-bar { height: 34px; }
+  /* stylelint-disable-next-line pow/viewport-width-needs-limit -- the menu floats over the page (TopBar.css) */
   .top-bar .top-bar-menu { width: min(600px, 100vw - 24px); max-height: calc(100dvh - 60px); display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
   .top-bar-menu-section + .top-bar-menu-section:nth-child(2) { border-top: 0; }
 
