@@ -1380,6 +1380,11 @@ column names the source and the check; “review” means hands-on review.
   plus the skip link, dialog focus return and shortcut preference. The skip link
   focuses the current view without changing experiments. Explaining bubbles remain
   hoverable; Escape dismisses chain explanations while preserving keyboard position.
+- `scripts/invariants.acceptance.mjs` holds every page to the same rules in both languages, at
+  phone, tablet and desktop sizes and on both sides of every breakpoint: nothing is cut off,
+  covered or outside the window, targets are large enough, the main action is on the first
+  screen, a row never needs more lines when it gets wider, and Escape and focus lead back.
+  A deliberate exception stands in `EXCEPTIONS` with its reason (`docs/guards.md`).
 - Accent labels use dark ink on orange in dark mode and white on graphite in
   light mode. Changing the theme updates Panorama and all learning views and survives
   a reload where storage is available (`App.jsx`, `scripts/panorama.acceptance.mjs`).

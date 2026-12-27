@@ -23,6 +23,7 @@ out of code, commits, issues and PRs.
   `test:webkit`; for text changes `build`, then `test:languages`.
 - Server: `npm --prefix server test`. For `shared/`, run the server and web checks.
 - Workflows, releases, dependencies and documents: `node .github/scripts/check-repo.mjs`.
+- After a bug, add a guard for its kind, not only a test of the one place: `docs/guards.md`.
 - If tests time out on a busy machine, retry with
   `npm --prefix web test -- --maxWorkers=4` before calling it a regression.
 - Never mine on the live site: every block lands on the real leaderboard.

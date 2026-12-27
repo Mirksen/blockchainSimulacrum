@@ -1,24 +1,70 @@
 # Guards
 
 Checks that keep a class of past breakages from coming back. They run on every pull request.
+Each one describes what always holds and finds its subjects by itself, so a new page, mission,
+control or workflow is covered from its first day.
 
-- **Lint** (`web/lint/`): one configuration for the whole repository. Our own rules live in
-  `web/lint/rules/` and `web/lint/css/`, one file each, named after the rule; the file says which breakage it is there
-  for. Every rule needs a test in `web/lint/__tests__/` and has to be on.
-- **Repository rules** (`.github/scripts/check-repo.mjs`): workflows, releases, dependencies and
-  documents. A rule finds its subjects in the repository and is an error when it finds none.
-  `.github/scripts/check-repo.test.mjs` shows each mistake a rule is there for.
-- **Terminal program** (`tests/terminal-invariants.test.cjs`): what always holds, tried with
-  random steps, a failure at every point and every field changed.
-- **Unused code** (`web/knip.json`): exports that only tests use.
+| What | Where | Finds |
+|---|---|---|
+| Types | `web/tsconfig*.json`, JSDoc in plain JavaScript | Wrong arguments, forgotten cases, coins used as satoshis, zeros used as a target |
+| Lint | `web/lint/` | Patterns that broke before: a stale value after `await`, a second home for one rule, text glued together |
+| Unit invariants | `web/src/__tests__/invariants/` | Rules of the chain, saving, missions, labs, dialogs and events, tried with generated steps |
+| Pages in the browser | `web/scripts/invariants.acceptance.mjs` | Layout, focus, reachability and contrast on every page, in both languages and themes |
+| Repository | `.github/scripts/check-repo.mjs` | Workflows, releases, dependencies and documents |
+| Terminal program | `tests/terminal-invariants.test.cjs` | What always holds there, with random steps and a failure at every point |
+| Unused code | `web/knip.json` | Exports that only tests use |
 
-Markers in documents:
+## Adding one
+
+Fix the bug, then ask what kind of mistake it was. Take the first line of the table that can see
+that kind. A test of the one place that broke is useful, but it does not find the next place.
+
+Show that the guard works: put the old mistake back, see it turn red, take it out again. A guard
+that never saw a mistake may look at nothing. For that reason the guards also fail when they find
+no subjects.
+
+- **Types.** `tsconfig.strict.json` covers `src/lib`, `src/hooks`, `types`, `shared` and the server.
+  Units have their own types: `Coins`, `Satoshis`, `Bits`, `Zeros`, `Seconds`. Convert with the
+  functions beside them instead of casting.
+- **Lint.** One rule per file in `lint/rules/` or `lint/css/`, with the breakage it stands for in
+  its first comment and a test in `lint/__tests__/`. If something may only happen in one place, it
+  is a row in `lint/oneHome.js`, not a new rule.
+- **Unit invariants.** `world.js`, `mining.js`, `visit.jsx` and `learner.js` build chains, sessions
+  and visits. Random steps start from a fixed seed; a failure prints the steps that led to it.
+- **Pages.** A rule in `scripts/page-rules.page.js` looks at the open page and names no component.
+- **Repository.** A rule in `check-repo.mjs` needs its mistake in `check-repo.test.mjs`.
+
+## When one is red
+
+Read the message first: it names the place and usually the way out. Then decide:
+
+- **The code is wrong:** fix it.
+- **The rule is too narrow:** change the rule, and keep the case it was made for red.
+- **This one case is meant to be so:** write an exception with the reason. In code that is
+  `eslint-disable-next-line <rule> -- <reason>`, for a page an entry in `EXCEPTIONS`
+  (`invariants.acceptance.mjs`). An exception that no longer matches anything is reported too.
+
+Do not run a red browser check again and again until it is green. Several of the past breakages
+were real faults that only a slow machine showed.
+
+## Running them
+
+| Command | Time on GitHub |
+|---|---|
+| `npm --prefix web run check` | about 4 minutes |
+| `node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast]` in `web`, after a build | 1 to 2 minutes for each part |
+| `node .github/scripts/check-repo.mjs` | under a minute |
+
+`BROWSER=webkit` looks with Safari's engine. `SHARD=1/4` runs a part of the jobs. `OUT=file.json`
+writes the findings to a file.
+
+## Markers in documents
 
 - `215 KiB <!-- = web/scripts/check-bundle.mjs: sizes.js <= # * 1024 -->`: the number stands in
   that file, where `#` is.
 - `twenty missions <!-- = web/src/lib/missions.js, count: chapter: ' -->`: how often that text
   stands in the file.
-- `<!-- describes .github/workflows/web.yml deploy 1a2b3c4d -->`: the sentence describes that job. When the job
-  changes, read the sentence again and write the new value the check prints.
+- `<!-- describes .github/workflows/web.yml deploy 1a2b3c4d -->`: the sentence describes that job.
+  When the job changes, read the sentence again and write the new value the check prints.
 
 `check-repo.mjs --write-hashes` accepts pictures and clips as current after you have looked at them.
