@@ -5,5 +5,5 @@ export const UNIT_TESTS = ['web/src/**/__tests__/**', 'web/lint/__tests__/**'];
 export const SCRIPTS = ['web/scripts/**/*.mjs'];
 export const PAGE_SCRIPTS = ['web/scripts/**/*.page.js'];
 export const SERVER = ['server/**/*.{js,mjs}', 'shared/**/*.mjs'];
-export const TERMINAL = ['*.js', 'tests/**/*.cjs'];
+export const TERMINAL = ['*.js', '*.cjs', 'tests/**/*.cjs'];
 export const NODE = ['web/*.js', 'web/lint/**/*.js', '.github/**/*.mjs', 'deploy/**/*.{js,mjs,cjs}', '*.mjs'];

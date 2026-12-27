@@ -2,7 +2,7 @@
 import globals from 'globals';
 import { TERMINAL } from '../files.js';
 
-const PROGRAM = TERMINAL.filter((glob) => !glob.startsWith('tests/'));
+const PROGRAM = TERMINAL.filter((glob) => glob.endsWith('.js'));
 
 export default [
   { files: TERMINAL, languageOptions: { sourceType: 'commonjs', globals: globals.node } },

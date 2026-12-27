@@ -20,6 +20,23 @@
 const { Blockchain } = require("./blockchain");
 const config = require("./config");
 
+// Check the whole timeline before mining. The ledger validates each payment's values.
+if (!Array.isArray(config.transactions)) {
+  throw new Error("config.transactions must be an array of blocks.");
+}
+for (const [block, payments] of config.transactions.entries()) {
+  if (!Array.isArray(payments)) {
+    throw new Error(`config.transactions[${block}] must be an array of payments. Use [] for an empty block.`);
+  }
+  for (const [index, payment] of payments.entries()) {
+    if (!Array.isArray(payment) || payment.length !== 6 || payment.includes(undefined)) {
+      throw new Error(
+        `config.transactions[${block}][${index}] must be [signer, sender, recipient, amount, fee, reference].`
+      );
+    }
+  }
+}
+
 // initialazing a new Blockchain instance
 const kryptoCurrency = new Blockchain(
   config.name,
@@ -38,15 +55,11 @@ kryptoCurrency.setMiner(...miners);
 // iterate through the blockchain to get the balance for the participants
 kryptoCurrency.calculateBalanceAll();
 
-// iterate through all different phases of calculation enrichment of the blockchain: every defined array in config.js creates a new block which is a simple representation of aggregated transactions at a time
-for (const transactionArray of config.transactions) {
-  // create Transactions with Signer, Sender, Recipient, Amount & Reference and add them to the mempool as first transactions
-  for (const transaction in transactionArray) {
-    kryptoCurrency.createTx(...transactionArray[transaction]);
+for (const payments of config.transactions) {
+  for (const payment of payments) {
+    kryptoCurrency.createTx(...payment);
   }
-  // trigger the mining process which grabs all  sent transactions from the mempool, finds the next valid block hash (aka mining) and appends it to the existing blockchain after the last valid block
   kryptoCurrency.mineNextBlock();
-  // iterate through the blockchain again to get the new balance after the transactions went through
   kryptoCurrency.calculateBalanceAll();
 }
 

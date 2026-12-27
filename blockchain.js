@@ -23,14 +23,26 @@ const ec = new EC("secp256k1"); // we pick Elliptic:secp256k1 - it refers to the
 const config = require("./config");
 
 // Use integer smallest units for validation, balances and fee accounting.
-const COIN = 100000000;
+const DECIMALS = 8;
+const COIN = 10 ** DECIMALS;
 function moneyUnits(value, label = "Transaction amount") {
-  const units = Math.round(value * COIN);
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 ||
-      !Number.isSafeInteger(units) || units / COIN !== value) {
-    throw new Error(`${label} must be a finite, nonnegative number with up to 8 decimal places.`);
+  if (Number.isFinite(value) && value >= 0) {
+    // Shift the decimal spelling (including 1e-8). Multiplying the binary
+    // approximation of 40000000.00000019 by COIN rounds up half a unit.
+    const [digits, exponent = "0"] = value.toString().split("e");
+    const units = Number(`${digits}e${Number(exponent) + DECIMALS}`);
+    if (Number.isSafeInteger(units) && units / COIN === value) return units;
   }
-  return units;
+  throw new Error(`${label} must be a finite, nonnegative number with up to ${DECIMALS} decimal places.`);
+}
+function exactCoins(units) {
+  const coins = units / COIN;
+  if (moneyUnits(coins) !== units) throw new Error("Cannot represent this amount exactly in coins.");
+  return coins;
+}
+function formatUnits(units) {
+  const digits = String(units).padStart(DECIMALS + 1, "0");
+  return `${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`;
 }
 function checkDifficulty(value) {
   if (!Number.isInteger(value) || value < 0 || value > 64) {
@@ -41,6 +53,11 @@ function safeSum(a, b) {
   const result = a + b;
   if (!Number.isSafeInteger(result)) throw new Error("Money exceeds the safe numeric range.");
   return result;
+}
+function creditReward(balances, recipient, units) {
+  balances.set(recipient, safeSum(balances.get(recipient), units));
+  // Wallets expose numbers in coins. Only final balances need to round-trip.
+  for (const balance of balances.values()) exactCoins(balance);
 }
 function copyTransaction(tx) {
   const copy = new Transaction(tx.sender, tx.recipient, tx.amount, tx.transactionFee, tx.referenceNumber);
@@ -124,6 +141,13 @@ class Transaction {
 
 // a Block is a group of transactions from the mempool being verified in the mining process and appended to the blockchain
 class Block {
+  // Timing belongs to this block, but is not part of its serialized ledger data.
+  #miningSeconds;
+
+  get miningSeconds() {
+    return this.#miningSeconds;
+  }
+
   constructor(timestamp, transactions, previousHash = "") {
     // previous set to empty as standard
     this.timestamp = timestamp; // Date().toLocaleString()
@@ -141,10 +165,10 @@ class Block {
   };
 
   // Proof-of-work: to avoid tampering by cheaply recalculating the whole blockchain's hashes and therefore being valid again we add another security layer by extending the creation time a lot by this simple condition to match an X-amount of starting Zeros in the hash, until the desired time distances between block creation being matched. Resources in form of computing power and time have to be committed and spent
-  searchXZeroHash = (miningDifficulty) => {
+  searchXZeroHash = (miningDifficulty, height) => {
     checkDifficulty(miningDifficulty);
     this.hash = this.createHash();
-    let startTime = Date.now();
+    const startTime = Date.now();
     while (
       this.hash.substring(
         0,
@@ -155,7 +179,7 @@ class Block {
       // against a string of "0s" calculated by an empty array in the size of the difficulty+1 resulting in concatenating those empty values with "0" in zeros resulting in "0000" for difficulty = 4 (join()method returns array as string). Iterating until the minimal amount of Zeros (mining Difficulty) being matched
       if (config.miningLog == true) {
         console.log(
-          `block: ${config.blockCounter + 1} nonce: ${this.nonce} hash: ${
+          `block: ${height} nonce: ${this.nonce} hash: ${
             this.hash
           }`
         );
@@ -163,36 +187,7 @@ class Block {
       this.nonce++; // nonce getting increased by 1 in while loop until the previous condition of minimal amount of starting zeros is being met (Bitcoin using a 2nd nonce field already, since the scale is so big, that one nounce field is not sufficient because of overflow)
       this.hash = this.createHash(); // using   hashcalculation until finding the desired X-Zero-Hash according to the loop condition
     }
-    let endTime = Date.now();
-    let timeDiff = endTime - startTime;
-    // strip the ms
-    timeDiff /= 1000;
-    timeDiff.toString();
-    config.miningTimes.push(timeDiff);
-    // start counting block numbers
-    config.blockCounter++;
-    config.blockHashes.push(this.hash);
-    console.log(
-      `\n==> #${config.blockCounter} Block mined with \nnonce: ${this.nonce} hash: ${this.hash}`
-    );
-    if (config.miningLog == true) {
-      // count block hashing attempts
-      let counter = 1;
-      console.log(`Winning nonce: ${this.nonce} · Mining time: ${timeDiff} s\n`);
-      console.log(
-        `............................................................................`
-      );
-      console.log(
-        `MINING LOG \ndifficulty: ${config.miningDifficulty} leading zeros:`
-      );
-      for (const timeDiff of config.miningTimes) {
-        console.log(`#${counter++} block mining time: ${timeDiff} s`);
-      }
-      console.log(`\nproof-of-work hashes: \n${config.blockHashes.join(`\n`)}`);
-      console.log(
-        `............................................................................`
-      );
-    }
+    this.#miningSeconds = (Date.now() - startTime) / 1000;
   };
 
   // Blockchain Security against tamper approaches
@@ -340,9 +335,7 @@ class Blockchain {
         this.transactionCounter
       }:\n     "${sender}" is sending - ${amount} ${
         this.name
-      } - to "${recipient}"\n     Reference: ${referenceNumber}\n     transaction fee: ${transactionFee.toFixed(
-        8
-      )} ${this.name}\n     ==>transaction signature verified`
+      } - to "${recipient}"\n     Reference: ${referenceNumber}\n     transaction fee: ${formatUnits(moneyUnits(transactionFee))} ${this.name}\n     ==>transaction signature verified`
     );
     console.log(
       `..................................................................................................................................................................`
@@ -405,7 +398,7 @@ class Blockchain {
           moneyUnits(reward.amount) !== safeSum(this.subsidyUnits(height), fees)) {
         throw new Error("Invalid mining reward.");
       }
-      balances.set(reward.recipient, safeSum(balances.get(reward.recipient), moneyUnits(reward.amount)));
+      creditReward(balances, reward.recipient, moneyUnits(reward.amount));
     }
     return { balances, seen };
   };
@@ -434,18 +427,50 @@ class Blockchain {
     }
     const subsidy = this.subsidyUnits(this.blockArray.length);
     const totalReward = safeSum(subsidy, fees);
-    safeSum(balances.get(miningRewardAddress), totalReward);
-    const reward = new Transaction(null, miningRewardAddress, totalReward / COIN, 0, "Mining Compensation");
+    creditReward(balances, miningRewardAddress, totalReward);
+    const reward = new Transaction(null, miningRewardAddress, exactCoins(totalReward), 0, "Mining Compensation");
     const block = new Block(new Date().toISOString(), [...pending, reward], this.blockArray.at(-1).hash);
-    console.log(` Preparing block #${this.blockArray.length}:`);
+    const height = this.blockArray.length;
+    console.log(` Preparing block #${height}:`);
     console.log(`   ...appending all pending transactions: ${pending.map((tx) => tx.referenceNumber)}`);
-    console.log(`   ...block subsidy: ${subsidy / COIN}; transaction fees: ${(fees / COIN).toFixed(8)}`);
+    console.log(`   ...block subsidy: ${subsidy / COIN}; transaction fees: ${formatUnits(fees)}`);
     console.log(`   ...searching for ${this.miningDifficulty} leading zeros`);
-    block.searchXZeroHash(this.miningDifficulty);
-    this.blockArray.push(block);
+    block.searchXZeroHash(this.miningDifficulty, height);
+
+    // Keep process-wide statistics for callers, but count only committed blocks.
+    const { miningTimes, blockHashes } = config;
+    const timeCount = miningTimes.length;
+    const hashCount = blockHashes.length;
+    try {
+      miningTimes.push(block.miningSeconds);
+      blockHashes.push(block.hash);
+      this.blockArray.push(block);
+      config.blockCounter++;
+    } catch (error) {
+      if (miningTimes.length > timeCount) miningTimes.length = timeCount;
+      if (blockHashes.length > hashCount) blockHashes.length = hashCount;
+      if (this.blockArray.length > height) this.blockArray.length = height;
+      throw error;
+    }
     this.blockReward = subsidy / COIN;
     this.memPool = [];
+    this.#reportMining(block, height);
   };
+
+  #reportMining(block, height) {
+    console.log(`\n==> #${height} Block mined with \nnonce: ${block.nonce} hash: ${block.hash}`);
+    if (!config.miningLog) return;
+
+    const mined = this.blockArray.slice(1);
+    console.log(`Winning nonce: ${block.nonce} · Mining time: ${block.miningSeconds} s\n`);
+    console.log("............................................................................");
+    console.log(`MINING LOG \ndifficulty: ${this.miningDifficulty} leading zeros:`);
+    mined.forEach((entry, index) => {
+      console.log(`#${index + 1} block mining time: ${entry.miningSeconds} s`);
+    });
+    console.log(`\nproof-of-work hashes: \n${mined.map(entry => entry.hash).join("\n")}`);
+    console.log("............................................................................");
+  }
 
   // function to trigger the mining process which grabs all transactions, finds the correct hash and appends it to the blockchain
   mineNextBlock = () => {

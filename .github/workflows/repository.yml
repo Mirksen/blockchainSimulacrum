@@ -30,4 +30,4 @@ jobs:
       - run: npm --prefix web exec -- knip --directory web --production --no-progress
       # The terminal program. This changes tracked files in node_modules/, only on this runner.
       - run: npm ci
-      - run: node --test tests/terminal-*.test.cjs
+      - run: npm test
