@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { meetsTarget } from '../../../../shared/bitcoin-block.mjs';
 import { CoachMark } from './CoachMark';
-import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, statusKind, statusLabel, zerosOf } from './blockView';
+import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, personName, statusKind, statusLabel, zerosOf } from './blockView';
 import { Avatar, CheckIcon, CopyButton } from './blockParts';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
@@ -55,7 +55,7 @@ const UndoIcon = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7a4 4 0 1 0 1.2-2.9M2.5 2v2.3h2.3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-const txLabel = tx => `${tx.from ?? 'Coinbase'} → ${tx.to ?? t('unknown')}`;
+const txLabel = tx => `${personName(tx.from ?? 'Coinbase')} → ${personName(tx.to ?? 'Unknown')}`;
 const MAX_MONEY = 21000000;
 
 // Today's blocks need only the time. An older block, such as Genesis, also needs its date.

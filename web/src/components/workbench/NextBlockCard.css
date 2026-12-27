@@ -194,6 +194,7 @@
   .next-block-repair-row { flex-direction: column; align-items: stretch; }
   /* One row, also with the numbers of a search in it: the card keeps its height. The text says what the bar shows. */
   .next-block-foot { flex-wrap: nowrap; white-space: nowrap; }
+  .next-block-foot.is-note { white-space: normal; }
   .next-block-foot > span:first-child:not(.next-block-end) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .next-block-timebar { display: none; }
   /* The text of a running search takes a line more than the last result. */

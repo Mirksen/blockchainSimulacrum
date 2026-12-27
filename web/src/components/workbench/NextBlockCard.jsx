@@ -10,7 +10,7 @@ import { usePeakHold } from '../../hooks/usePeakHold';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import './cardKit.css';
 import './NextBlockCard.css';
-import { formatAmount, issueText, shortHash } from './blockView';
+import { formatAmount, issueText, personName, shortHash } from './blockView';
 import { Avatar as Initial } from './blockParts';
 import { fixed, minerColor } from './minerDetailsModel';
 import { SLOW_MS } from '../../lib/powSearch';
@@ -353,8 +353,8 @@ function LastRound({ panorama, showDetails, payment, miners, lastRound, race, di
 const PaymentNote = ({ payment }) => (
   <div className="next-block-payment" role="status">
     <span>{payment.blockIndex === null
-      ? t('Your payment to {to} is still waiting in the mempool.', { to: payment.to })
-      : t('Your payment to {to} is in block #{index}.', { to: payment.to, index: payment.blockIndex })}</span>
+      ? t('Your payment to {to} is still waiting in the mempool.', { to: personName(payment.to) })
+      : t('Your payment to {to} is in block #{index}.', { to: personName(payment.to), index: payment.blockIndex })}</span>
     {payment.open && <button type="button" className="card-kit-link" {...hint('next.payment')} onClick={payment.open}>{t('View transaction')}</button>}
   </div>
 );
@@ -474,7 +474,7 @@ function RepairBody({ repair, difficulty, target, button, goOn, onRemine, coach 
             <small>{t('Finds a new nonce so the hash of #{next} starts with {target} again.', { next, target })}{then}</small>
           </div>
         </CoachMark>}
-      {!repair?.undoOnly && <div className="next-block-foot">
+      {!repair?.undoOnly && <div className="next-block-foot is-note">
         <span>{t('Each re-mine is a full race at difficulty {difficulty}.', { difficulty })}</span>
       </div>}
     </div>

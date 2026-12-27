@@ -32,7 +32,7 @@
   "Prove a payment": "Zahlung nachweisen",
   "Sealed": "Versiegelt",
   "Invalid nonce": "Ungültige Nonce",
-  "Hash mismatch": "Hash stimmt nicht überein",
+  "Hash mismatch": "Hash passt nicht",
   "Target missed": "Ziel verfehlt",
   "Built on a broken block": "Auf ungültigem Block",
   "Double spend": "Doppelausgabe",

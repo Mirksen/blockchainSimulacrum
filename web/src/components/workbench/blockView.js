@@ -46,6 +46,9 @@ export function localDecimal(/** @type {string} */ text) {
   return locale() === 'de' ? text.replace('.', ',') : text;
 }
 
+// describeTransaction reports a lost sender or receiver as the English word.
+export const personName = (/** @type {string} */ name) => (name === 'Unknown' ? t('Unknown') : name);
+
 // A coin amount with at least two decimals and at most eight: "2.00", "0.125".
 export function formatAmount(/** @type {Coins | number | null | undefined} */ value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return String(value ?? '');

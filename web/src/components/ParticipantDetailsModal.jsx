@@ -8,7 +8,7 @@ import { Avatar, CopyButton } from './workbench/blockParts';
 import { hint, term } from '../lib/hints/details';
 import { t } from '../i18n.js';
 import { CloseButton } from './CloseButton';
-import { formatAmount, localDecimal } from './workbench/blockView';
+import { formatAmount, localDecimal, personName } from './workbench/blockView';
 import { DEFAULT_COIN_NAME } from '../lib/coinName';
 import { sumOf } from '../lib/money';
 import { percentText } from '../lib/percentText';
@@ -187,7 +187,7 @@ export function ParticipantDetailsModal({
                             {txHistory.length === 0 && <div className="details-modal-empty">{t('No transactions yet')}</div>}
                             {txHistory.map(item => {
                                 const title = item.isMiningReward ? t('Mining reward (block #{p0})', { p0: item.blockIndex })
-                                    : item.isIncoming ? t('From: {p0}', { p0: item.view.from }) : t('To: {p0}', { p0: item.view.to });
+                                    : item.isIncoming ? t('From: {p0}', { p0: personName(item.view.from) }) : t('To: {p0}', { p0: personName(item.view.to) });
                                 const amount = formatAmount(item.amount);
                                 return <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
                                     className="details-modal-row" onClick={() => setSelectedTransaction(item)}

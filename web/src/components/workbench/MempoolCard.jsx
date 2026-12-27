@@ -9,7 +9,7 @@ import { MAX_MEMO_BYTES } from '../../lib/tx/script';
 import { CoachMark } from './CoachMark';
 import { RepeatToggle } from './RepeatToggle';
 import { ReplayIcon } from './blockParts';
-import { formatAmount } from './blockView';
+import { formatAmount, personName } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './MempoolCard.css';
@@ -358,7 +358,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
             <span className="mempool-card-what">
               {onOpenTransaction && tx.tx
                 ? <button type="button" className="mempool-card-open" aria-current={tx.id && tx.id === followed?.payment.txid ? 'true' : undefined}
-                    aria-label={t('Details of {p0} to {p1}, {p2}', { p0: tx.from, p1: tx.to, p2: formatAmount(tx.amount) })}
+                    aria-label={t('Details of {p0} to {p1}, {p2}', { p0: personName(tx.from), p1: personName(tx.to), p2: formatAmount(tx.amount) })}
                     {...hint(settled ? 'mempool.receipt' : 'mempool.tx')} onClick={event => {
                       const node = event.currentTarget.closest('li').querySelector('.mempool-card-amt');
                       onOpenTransaction(tx.tx, { node, box: visibleBox(node) });
