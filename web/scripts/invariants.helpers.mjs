@@ -105,7 +105,7 @@ export const settled = (page, frames = 3) => page.evaluate(frames => new Promise
 /** Opens a page and waits for its content, not for the network: parts load one after the other. */
 export async function visit(page, url) {
   await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('h1')?.textContent && !document.querySelector('[aria-busy="true"]'));
+  await page.waitForFunction(() => [...document.querySelectorAll('h1, h2')].some(heading => heading.textContent) && !document.querySelector('[aria-busy="true"]'));
   await settled(page, 10);
 }
 

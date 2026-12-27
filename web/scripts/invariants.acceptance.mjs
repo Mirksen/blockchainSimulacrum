@@ -3,11 +3,12 @@
 // from the site itself, so what is added tomorrow is checked tomorrow. The rules live in
 // page-rules.page.js; an exception needs a line with a reason in EXCEPTIONS below.
 //
-//   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses]
+//   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast]
 //
 // BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
 // OUT=file writes the findings as JSON and always succeeds.
 import { writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
 import { chromium, webkit } from 'playwright';
@@ -20,7 +21,7 @@ const EXCEPTIONS = [
   { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' }
 ];
 
-const PARTS = { views, breakpoints, mining, presses };
+const PARTS = { views, breakpoints, mining, presses, contrast };
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const before = process.env.SAVED_BEFORE ?? '9999';
@@ -114,6 +115,11 @@ function mining(browser, base) {
           await page.setViewportSize({ width, height });
           await settled(page, 1);
           await scan(page, `${width} × ${height} ${locale} while mining`);
+          const { moving, seen } = await page.evaluate(() => globalThis.invariants.moving());
+          const at = `${width} × ${height} ${locale} while mining`;
+          if (!moving) found.add([{ rule: 'runner', where: 'mining', detail: 'nothing moves while a search runs' }], at);
+          // From a tablet on the whole search is in view, on a phone at least a part of it.
+          else if (!seen || (width >= 1024 && seen < moving)) found.add([{ rule: 'hidden-result', where: 'mining', detail: `${moving - seen} of ${moving} running numbers are outside the window` }], at);
         }
       } finally { await page.context().close(); }
     } });
@@ -138,9 +144,39 @@ function mining(browser, base) {
 /** Presses the control that announces the key M (web/DESIGN.md, "Key M"). */
 async function startMining(page) {
   const mine = page.locator('[aria-keyshortcuts="M"]:visible').first();
+  // Releases before the key M are only replayed: there the button goes by its name.
+  if (process.env.SAVED_BEFORE && !await mine.count()) { await page.getByRole('button', { name: /^(Mine block|Mine|Block \S+ finden|Block minen)/ }).first().click(); await settled(page); return; }
   const label = await mine.textContent();
   await mine.click();
   await page.waitForFunction(label => { const mine = document.querySelector('[aria-keyshortcuts="M"]'); return mine?.textContent !== label || mine.matches(':disabled'); }, label);
+}
+
+// Both themes through axe: contrast, names, roles. Every choice of a group is looked at while it is
+// the chosen one, because only then it has the colors of a chosen one.
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+function contrast(browser, base) {
+  const audit = async (page, at, scope) => {
+    counts.scans++;
+    found.add(await page.evaluate(async scope => (await globalThis.axe.run(scope ?? document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations
+      .flatMap(({ id, help, nodes }) => nodes.map(({ target, any }) => ({ rule: `axe ${id}`, where: String(target.at(-1)).replace(/:nth-child\(\d+\)|#[\w-]+/g, ''), detail: `${help}. ${any[0]?.message ?? ''}` }))), scope), at);
+  };
+  return LOOKS.flatMap(({ path, visitor }, index) => /** @type {const} */ (['dark', 'light']).map((theme, turn) => ({ name: `contrast ${path} ${theme}`, run: async () => {
+    // Languages and sizes take turns: colors depend on neither.
+    const locale = LANGUAGES[(index + turn) % 2], size = SIZES[(index + turn) % 2 ? 1 : 7];
+    const page = await openPage(browser, { locale, visitor, theme, size, before });
+    try {
+      await page.addInitScript({ path: AXE });
+      await visit(page, base + path);
+      const at = `${size.join(' × ')} ${locale} ${path} ${visitor} ${theme}`;
+      await audit(page, at);
+      const groups = await page.evaluate(() => globalThis.invariants.choices());
+      for (const choice of groups) {
+        if (!await page.evaluate(choice => globalThis.invariants.choose(choice), choice)) continue;
+        await settled(page);
+        await audit(page, `${at}, "${choice.name}" chosen`, `[data-invariants="${choice.group}"]`);
+      }
+    } finally { await page.context().close(); }
+  } })));
 }
 
 // Every control a visitor can reach, pressed with the keyboard on a fresh page; then what it opened
@@ -250,6 +286,10 @@ const findings = found.list().filter(({ rule, where, detail }) => {
   if (exception) excused.add(exception);
   return !exception;
 });
+// Everything ran on today's app: an exception nobody needs any more goes.
+if (parts.length === Object.keys(PARTS).length && !process.env.BASE_URL && engine === chromium) {
+  for (const { rule, where = '', detail = '', why } of EXCEPTIONS.filter(entry => !excused.has(entry))) findings.push({ rule: 'unused-exception', where: `${rule} ${where}${detail}`, detail: `matches nothing: "${why}"`, times: 1, at: ['EXCEPTIONS'] });
+}
 console.log(`${counts.scans} scans, ${counts.presses} presses, ${counts.pages} pages in ${Math.round((Date.now() - started) / 1000)} s`);
 if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(findings, null, 1));
 for (const { rule, where, detail, times, at } of findings) console.log(`${rule}: ${where}\n    ${detail}\n    ${times} ×, for example ${at.slice(0, 2).join('; ')}`);

@@ -27,5 +27,8 @@ declare var invariants: {
   state(key: string): { url: string, size: string, scroll: number, heading: boolean, look: string, modal: boolean, expanded: string | null,
     focus: { lost: boolean, where: string, visible?: boolean, modal?: boolean, destructive?: boolean } };
   widths(): number[];
+  choices(): { group: string, option: string, name: string }[];
+  choose(choice: { group: string, option: string }): boolean;
+  moving(): Promise<{ moving: number, seen: number, where: string[] }>;
   reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
 };

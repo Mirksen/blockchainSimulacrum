@@ -30,6 +30,8 @@
   const scrolls = value => value === 'auto' || value === 'scroll';
   // Text for screen readers only: a 1 px box or an empty clip.
   const srOnly = (element, style = getComputedStyle(element)) => {
+    // A wrapper without a box of its own hides nothing.
+    if (style.display === 'contents') return false;
     const { width, height } = element.getBoundingClientRect();
     return (width <= 2 && height <= 2) || style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)';
   };
@@ -435,6 +437,30 @@
     return { ...state(key), destructive: control.matches(DESTRUCTIVE), field: control.matches('input, select, textarea') || !control.matches('a, button, summary, [role]'), leaves: href !== null && !href.startsWith('#') };
   };
 
+  // Every option of a group that is not the chosen one now; choose() picks it.
+  const choices = () => [...document.querySelectorAll('[role="radiogroup"], [role="tablist"], [role="group"], fieldset')].filter(group => seen(group) && !hiddenFromAll(group)).flatMap((group, index) => {
+    const options = [...group.querySelectorAll('input[type="radio"]:not(:checked, :disabled), [role="radio"][aria-checked="false"], [role="tab"][aria-selected="false"], button[aria-pressed="false"]:not(:disabled)')];
+    if (options.length) group.setAttribute('data-invariants', String(index));
+    return options.map((option, n) => { option.setAttribute('data-invariants-option', `${index} ${n}`); return { group: String(index), option: `${index} ${n}`, name: say(option.closest('label') ?? option) }; });
+  });
+  const choose = ({ group, option }) => {
+    const element = document.querySelector(`[data-invariants-option="${option}"]`);
+    if (!element || !document.querySelector(`[data-invariants="${group}"]`)) return false;
+    /** @type {HTMLElement} */ (element).click();
+    return true;
+  };
+  // The texts that change by themselves within a second, and how many of them are in the window.
+  const moving = async () => {
+    const changed = new Set();
+    const observer = new MutationObserver(records => { for (const { target } of records) if (target.nodeType === Node.TEXT_NODE) changed.add(target.parentElement); });
+    observer.observe(document.querySelector('main') ?? document.body, { characterData: true, subtree: true });
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    observer.disconnect();
+    const live = [...changed].filter(element => element?.isConnected && seen(element) && !hiddenFromAll(element) && !element.closest('[aria-live], [role="status"]'));
+    const inWindow = live.filter(element => { const { top, bottom } = element.getBoundingClientRect(); return top + scrollY >= 0 && bottom + scrollY <= innerHeight; });
+    return { moving: live.length, seen: inWindow.length, where: live.filter(element => !inWindow.includes(element)).map(where) };
+  };
+
   // The window widths on both sides of every breakpoint that styles something on this page.
   const widths = () => {
     const found = new Set();
@@ -461,5 +487,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, widths });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, widths, choices, choose, moving });
 })();
