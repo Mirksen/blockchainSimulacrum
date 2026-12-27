@@ -544,6 +544,15 @@
     return [...far].map(([where, distance]) => ({ where, distance }));
   };
 
+  // The controls that a press leaves as they are keep their height: a button that only becomes the
+  // main one is no reason for the rows around it to move.
+  /** @type {Map<Element, { text: string, height: number }>} */
+  let heights = new Map();
+  const heightOf = element => element.getBoundingClientRect().height;
+  const measure = () => { heights = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: say(element), height: heightOf(element) }])); };
+  const resized = () => [...heights].filter(([element, { text, height }]) => element.isConnected && seen(element) && say(element) === text && Math.abs(heightOf(element) - height) > 1)
+    .map(([element, { text, height }]) => ({ where: where(element), text, from: Math.round(height), to: Math.round(heightOf(element)) }));
+
   // The last size inside a media query and the first one outside, for each limit it sets.
   const sidesOf = (query, side) => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].map(([, edge, value]) =>
     edge.startsWith('min') || edge.includes('>') ? { inside: Math.ceil(Number(value)), outside: Math.ceil(Number(value)) - 1 } : { inside: Math.floor(Number(value)), outside: Math.floor(Number(value)) + 1 });
@@ -586,5 +595,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, shifted, sizes, corners, choices, choose, moving, count, rows });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, shifted, measure, resized, sizes, corners, choices, choose, moving, count, rows });
 })();

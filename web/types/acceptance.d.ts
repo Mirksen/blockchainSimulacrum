@@ -29,6 +29,8 @@ declare var invariants: {
   sizes(side: 'width' | 'height'): number[];
   corners(): [number, number][];
   shifted(): { where: string, distance: number }[];
+  measure(): void;
+  resized(): { where: string, text: string, from: number, to: number }[];
   choices(): { group: string, option: string, name: string }[];
   choose(choice: { group: string, option: string }): boolean;
   moving(): Promise<{ cards: number, hidden: string[], partly: string[] }>;

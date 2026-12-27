@@ -313,11 +313,14 @@ async function press(page, key, at) {
   const report = (rule, detail) => found.add([{ rule, where: key.split(' | ')[0], detail }], at);
   const label = `"${key.split(' | ')[1]}"`;
   counts.presses++;
-  await page.evaluate(() => { globalThis.invariants.shifted(); });
+  await page.evaluate(() => { globalThis.invariants.shifted(); globalThis.invariants.measure(); });
   await page.keyboard.press('Enter');
   await settled(page);
   for (const { where, distance } of await page.evaluate(() => globalThis.invariants.shifted())) {
     found.add([{ rule: 'late-shift', where, detail: `moves ${distance} px when the part that ${label} opens has loaded` }], at);
+  }
+  for (const { where, text, from, to } of await page.evaluate(() => globalThis.invariants.resized())) {
+    found.add([{ rule: 'control-grows', where, detail: `"${text}" is ${to} px high instead of ${from} px after a press on ${label}` }], at);
   }
   // A view that loads on demand takes the focus when it is there: give it a second.
   await page.waitForFunction(() => { const { focus } = globalThis.invariants.state(''); return !focus.lost && focus.visible; }, null, { timeout: 1000 }).catch(() => {});
