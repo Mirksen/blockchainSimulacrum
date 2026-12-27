@@ -127,20 +127,22 @@
     return { id: numberOf(bubble), where: where(bubble), target: where(target), side: bubble instanceof HTMLElement ? bubble.dataset.side ?? '' : '', box: boxOf(bubble), faults };
   };
 
-  // The straight way of the pointer from a control onto its bubble: the first place that belongs to neither, or the bubble.
+  // The straight way of the pointer from a control onto its bubble: the places it is seen at, first the one that belongs to neither.
+  /** @returns {[number, number][]} */
   const way = (id, number) => {
     const bubble = byNumber[number], from = face(byNumber[id]).getClientRects()[0], to = bubble.getBoundingClientRect();
     const start = [from.left + from.width / 2, from.top + from.height / 2];
     // Well inside: the round corners of a bubble are not part of it.
     const inset = Math.min(24, to.width / 2);
+    /** @type {[number, number]} */
     const end = [Math.max(to.left + inset, Math.min(start[0], to.right - inset)), Math.max(to.top + 6, Math.min(start[1], to.bottom - 6))];
     const target = targetOf(bubble), length = Math.max(Math.abs(end[0] - start[0]), Math.abs(end[1] - start[1])) * 2;
     for (let n = 0; n < length; n++) {
       const [x, y] = start.map((from, axis) => from + (end[axis] - from) * n / length);
       const hit = document.elementFromPoint(x, y);
-      if (!target.contains(hit) && !bubble.contains(hit)) return { x, y, gap: true };
+      if (!target.contains(hit) && !bubble.contains(hit)) return [[x, y], end];
     }
-    return { x: end[0], y: end[1], gap: false };
+    return [end];
   };
 
   // Scrolls a control into the middle and says where a pointer would press it.

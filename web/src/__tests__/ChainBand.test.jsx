@@ -305,6 +305,19 @@ describe('ChainBand full-hash tooltip', () => {
     expect(dismissed(), 'the pointer really came back').toBe(false);
   });
 
+  it('closes under a resting pointer too, wherever the focus is', () => {
+    renderBand();
+    const [first, second] = [2, 1].map(n => tile(n).closest('.chain-band-tile'));
+    fireEvent.pointerEnter(first);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(first.classList.contains('is-tip-dismissed')).toBe(true);
+    expect(second.classList.contains('is-tip-dismissed'), 'only what the pointer rests on').toBe(false);
+    fireEvent.pointerLeave(first);
+    fireEvent.pointerEnter(first);
+    fireEvent.pointerMove(first);
+    expect(first.classList.contains('is-tip-dismissed'), 'the pointer came back').toBe(false);
+  });
+
   it('dismisses a full-hash group and a link explanation with Escape without losing position', () => {
     renderBand();
     const face = tile(2);

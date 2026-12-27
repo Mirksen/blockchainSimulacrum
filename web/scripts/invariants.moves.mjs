@@ -17,6 +17,9 @@ import { progressBefore } from './workbench.helpers.mjs';
 
 /** @type {[number, number]} */
 const DESK = [1366, 657];
+// Here a panel fits below its button. In the low window it lies elsewhere, and the pointer does something else.
+/** @type {[number, number]} */
+const HIGH = [1512, 860];
 /** @type {[number, number]} */
 const PHONE = [390, 664];
 // One window on each side of every breakpoint (web/DESIGN.md, "Screen sizes").
@@ -32,6 +35,7 @@ const GERMAN = Object.assign({}, ...readdirSync(new URL('../src/i18n/de/', impor
 // Somebody who has answered the notices that lie over the first page.
 const SETTLED = { 'pow.analytics.enabled': 'false', 'proofofwork-panorama-intro': 'hide', [TOUR_KEY]: '1' };
 const PART = /\/assets\/[^/]+\.(?:js|css)$/;
+const FENCE = '/no-part-of-the-page';
 
 /** @typedef {(rule: string, where: string, detail: string) => void} Report */
 /** @typedef {MovesControl} Control */
@@ -57,9 +61,10 @@ function parts(browser, base, { add, counts, before, only }) {
     const page = await openPage(browser, { before, ...look });
     const state = { report: (rule, where, detail) => add([{ rule, where, detail }], at), loading: 0, held: [], late: true, lost: false, quiet: true };
     states.set(page, state);
-    page.on('request', () => { state.loading++; });
-    page.on('requestfinished', () => { state.loading--; });
-    page.on('requestfailed', () => { state.loading--; });
+    const counted = request => (request.url().endsWith(FENCE) ? 0 : 1);
+    page.on('request', request => { state.loading += counted(request); });
+    page.on('requestfinished', request => { state.loading -= counted(request); });
+    page.on('requestfailed', request => { state.loading -= counted(request); });
     page.on('pageerror', error => state.report('page-error', 'page', error.message.slice(0, 200)));
     await page.context().route(PART, async route => {
       const name = new URL(route.request().url()).pathname;
@@ -69,6 +74,7 @@ function parts(browser, base, { add, counts, before, only }) {
       if (!state.late) return route.continue();
       state.held.push({ name, go: () => { void route.continue(); } });
     });
+    await page.context().route(`**${FENCE}`, route => route.fulfill({ status: 204 }));
     await page.addInitScript(storage => {
       if (sessionStorage.getItem('moved')) return;
       sessionStorage.setItem('moved', '1');
@@ -85,6 +91,8 @@ function parts(browser, base, { add, counts, before, only }) {
     do {
       while (state.loading > state.held.length && Date.now() < until) await new Promise(resolve => { setTimeout(resolve, 5); });
       state.quiet = await page.evaluate(frames => globalThis.moves.quiet(frames), frames);
+      // On a busy machine the page has asked for a part and nobody here knows: what it asks for now comes after that.
+      await page.evaluate(fence => fetch(fence).catch(() => {}), FENCE);
     } while (state.loading > state.held.length && Date.now() < until);
   }
   // Lets the late parts arrive, wave by wave. What somebody already sees on a page that opens stays where
@@ -159,10 +167,11 @@ function parts(browser, base, { add, counts, before, only }) {
       const stays = async () => (await page.evaluate(() => globalThis.moves.bubbles())).some(({ where, target }) => where === bubble.where && target === bubble.target);
       // What fails twice in a row fails: once may be a busy machine.
       const twice = async step => { for (let turn = 0; turn < 2; turn++) if (await step()) return; else await onto(aim); return true; };
-      // The pointer may move onto the bubble to read it, however slowly, and Escape closes it.
+      // The pointer may move onto the bubble to read it, and Escape closes it. It does not rest in a gap: there a
+      // bubble may wait for it a moment only, and how long this machine takes says nothing about the page.
       const way = await page.evaluate(([id, bubble]) => globalThis.moves.way(id, bubble), [control.id, bubble.id]);
-      if (await twice(async () => { await page.mouse.move(way.x, way.y); await page.evaluate(() => globalThis.moves.frames(3)); return stays(); })) {
-        report('bubble-flees', bubble.where, `the bubble of "${control.label}" closes when the pointer moves onto it${way.gap ? ', across a gap' : ''}`);
+      if (await twice(async () => { for (const [x, y] of way) await page.mouse.move(x, y); await page.evaluate(() => globalThis.moves.frames(3)); return stays(); })) {
+        report('bubble-flees', bubble.where, `the bubble of "${control.label}" closes when the pointer moves onto it${way.length > 1 ? ', across a gap' : ''}`);
       }
       // In a dialog Escape closes the dialog too.
       if (control.page && await twice(async () => { await page.keyboard.press('Escape'); await page.evaluate(() => globalThis.moves.frames(3)); return !await stays(); })) {
@@ -301,6 +310,7 @@ function parts(browser, base, { add, counts, before, only }) {
     if (hidden) states.get(page).report('bubble-typing', place(field.key), `the explanation stays open while somebody types and covers "${hidden}"`);
     const say = ({ field, value, selection }) => `${field} "${value}" ${selection}`;
     const draft = say(await page.evaluate(() => globalThis.moves.draft(true)));
+    const own = page.viewportSize() ?? { width: DESK[0], height: DESK[1] };
     for (const [width, height] of [...WIDTHS, DESK]) {
       await page.setViewportSize({ width, height });
       await rest(page, 1);
@@ -310,7 +320,7 @@ function parts(browser, base, { add, counts, before, only }) {
       states.get(page).report('resize-loses', place(field.key), `${draft} becomes ${now} at ${width} × ${height}`);
       break;
     }
-    await page.setViewportSize({ width: DESK[0], height: DESK[1] });
+    await page.setViewportSize(own);
     await rest(page, 1);
   }
 
@@ -348,9 +358,10 @@ function parts(browser, base, { add, counts, before, only }) {
     let behind = await page.evaluate(() => globalThis.moves.focusBehind());
     for (let turn = 0; behind && turn < 5; turn++) { await rest(page, 6); behind = await page.evaluate(() => globalThis.moves.focusBehind()); }
     if (behind) report('focus-behind', place(control.key), `"${control.label}" opens a dialog, but the focus stays on ${behind}`);
+    // The pointer first: a panel may close when Tab has left it.
+    if (mouse) for (const entry of few(entries, 2)) await hover(page, entry, kinds);
     await arrows(page, entries);
     await walk(page, kinds, new Set(entries.map(({ id }) => id)));
-    if (mouse) for (const entry of few(entries, 2)) await hover(page, entry, kinds);
     for (const entry of entries.filter(entry => entry.opener)) {
       if (!await press(page, entry, mouse)) continue;
       const more = await page.evaluate(() => globalThis.moves.fresh());
@@ -677,20 +688,30 @@ function parts(browser, base, { add, counts, before, only }) {
           const here = (await page.evaluate(() => globalThis.moves.shortcuts())).find(({ key }) => key === control.key);
           const over = here && (await page.evaluate(() => globalThis.moves.controls())).filter(({ opener, page }) => opener && !page);
           for (const opener of over ?? []) {
-            if (!await press(page, opener, true)) continue;
-            if (!await page.evaluate(() => globalThis.moves.over())) continue;
-            // Twice in a row: what opened may still be drawing when the key comes.
-            let acts = true;
+            // What opened may still be drawing when the key comes: a fault shows on a second page too. Not twice
+            // on the same one, because a key that starts something is often switched off while that runs.
+            let acts = true, opened = false;
             for (let turn = 0; acts && turn < 2; turn++) {
+              if (turn) { await page.context().close(); page = await fresh(); }
+              const now = await find(page, opener.key);
+              opened = Boolean(now && await press(page, now, true) && await page.evaluate(() => globalThis.moves.over()));
+              if (!opened) break;
+              await rest(page, 4);
               const before = await page.evaluate(() => globalThis.invariants.look());
               await page.keyboard.press(control.shortcut);
               await drawn(page, 4);
               acts = await page.evaluate(() => globalThis.invariants.look()) !== before;
             }
+            if (!opened) continue;
             count('shortcuts');
-            if (acts) report('shortcut-behind', place(control.key), `${control.shortcut} acts behind what "${opener.label}" opened`);
-            await page.keyboard.press('Escape');
-            await rest(page);
+            if (acts) {
+              report('shortcut-behind', place(control.key), `${control.shortcut} acts behind what "${opener.label}" opened`);
+              await page.context().close();
+              page = await fresh();
+            } else {
+              await page.keyboard.press('Escape');
+              await rest(page);
+            }
           }
           await page.keyboard.press(control.shortcut);
           const byKey = await page.evaluate(([key, label]) => globalThis.moves.changes(key, label), [control.key, control.label]);
@@ -754,7 +775,7 @@ function parts(browser, base, { add, counts, before, only }) {
     moves() {
       // ONLY='390 .* /#/start first' surveys only those pages: enough to look into one finding.
       const asked = visit => LANGUAGES.some(locale => ['survey', 'sweep'].some(what => only.test(nameOf(what, visit, locale))));
-      const visits = [DESK, PHONE].flatMap(size => VISITS.map(visit => ({ ...visit, size }))).filter(asked);
+      const visits = [...[DESK, PHONE].flatMap(size => VISITS.map(visit => ({ ...visit, size }))), { ...VISITS[0], size: HIGH }].filter(asked);
       let left = visits.length, done = () => {};
       const planned = new Promise(resolve => { done = () => resolve(undefined); });
       return turns([

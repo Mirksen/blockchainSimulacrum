@@ -2,7 +2,7 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, startTransition, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
@@ -39,7 +39,9 @@ function miningFailure(error) {
 
 // Panorama needs the editor only in Welcome, the name dialog or Step by step.
 const MinerName = lazy(() => import('./MinerName').then(module => ({ default: module.MinerName })));
-const ChainEvidence = lazy(() => import('./ChainEvidence'));
+let evidenceLoaded = false;
+const loadEvidence = () => import('./ChainEvidence').then(part => { evidenceLoaded = true; return part; });
+const ChainEvidence = lazy(loadEvidence);
 const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module => ({ default: module.SelectedBlockCard })));
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
 const BlockHeader = lazy(() => import('./BlockHeader'));
@@ -384,9 +386,14 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     open(index, kind) {
       if (!index || !views[index]) return;
       if (!document.activeElement?.closest('.chain-evidence')) origin.current = document.activeElement;
-      if (pinned && selected !== index) inspect(index);
-      setHealthOpen(true);
-      setInspection({ index, kind, focus: true });
+      // Nobody knows how high the evidence is before it is there. So the page makes room once, for all of it.
+      const show = () => startTransition(() => {
+        if (pinned && selected !== index) inspect(index);
+        setHealthOpen(true);
+        setInspection({ index, kind, focus: true });
+      });
+      if (evidenceLoaded) show();
+      else loadEvidence().then(show, show);
     },
     payment(tx) {
       const blockIndex = checked.index;

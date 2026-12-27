@@ -14,6 +14,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
 // The saves of today are full (busyChains.test.js); a replay of an old state gets the saves of its time.
 const BUSY = JSON.parse(readFileSync(new URL('../src/__tests__/fixtures/busy-chains.json', import.meta.url), 'utf8'));
+// No finding waits for a date: the visitor always comes back at the same time after the last block. Fifty
+// minutes is the widest age a block can have in a row; who comes back after months sees whole dates.
+const AWAY = { usual: 50 * 60_000, edited: 300 * 86_400_000 };
 const RELEASED = JSON.parse(readFileSync(new URL('../src/__tests__/fixtures/released-chains.json', import.meta.url), 'utf8'));
 
 export const LANGUAGES = ['en-US', 'de-DE'];
@@ -100,6 +103,10 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
     sessionStorage.setItem('seeded', '1');
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
   }, stored);
+  if (chain && before === '9999') await context.addInitScript(ahead => {
+    const real = Date, now = () => real.now() + ahead;
+    globalThis.Date = new Proxy(real, { get: (date, key) => (key === 'now' ? now : Reflect.get(date, key)), construct: (date, given) => Reflect.construct(date, given.length ? given : [now()]) });
+  }, chain.blocks.at(-1).time * 1000 + (visitor === 'edited' ? AWAY.edited : AWAY.usual) - Date.now());
   await repeatChance(context);
   await context.addInitScript({ path: fileURLToPath(new URL('./page-rules.page.js', import.meta.url)) });
   // eslint-disable-next-line no-restricted-properties -- the only page of the context above

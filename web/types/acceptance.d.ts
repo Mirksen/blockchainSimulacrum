@@ -63,7 +63,7 @@ declare var moves: {
   pointed(id: number, before: MovesBox, panel?: number): Promise<{ moved: number, grown: number, bubbles: MovesBubble[] }>;
   bubbles(): MovesBubble[];
   explained(): Promise<MovesBubble[]>;
-  way(control: number, bubble: number): { x: number, y: number, gap: boolean };
+  way(control: number, bubble: number): [number, number][];
   under(x: number, y: number): { id: number, hint: boolean };
   uninvited(x: number, y: number): Promise<string>;
   contains(outer: number, inner: number): boolean;

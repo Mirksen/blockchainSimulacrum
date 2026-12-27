@@ -74,10 +74,15 @@
 .chain-timeline-who { width: 80px; flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); }
 .chain-timeline-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chain-timeline-tx { width: 40px; flex: none; }
-.chain-timeline-t, .chain-timeline-age { width: 44px; flex: none; }
+.chain-timeline-t { width: 44px; flex: none; }
+/* The widest age is "59 min ago". */
+.chain-timeline-age { width: 66px; flex: none; }
 .chain-timeline-sum:has(.chain-timeline-extra) { height: auto; flex-wrap: wrap; row-gap: 0; padding-block: 7px; }
 .chain-timeline-extra { order: 1; flex-basis: 100%; color: var(--text-3); font-size: 12px; white-space: normal; }
-@container chain-timeline (max-width: 359px) {
+@container chain-timeline (max-width: 389.98px) {
+  .chain-timeline-sum:has(.chain-timeline-age) .chain-timeline-tx { display: none; }
+}
+@container chain-timeline (max-width: 345.98px) {
   .chain-timeline-sum:has(.chain-timeline-age) .chain-timeline-h { display: none; }
 }
 .chain-timeline-status {

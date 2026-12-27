@@ -476,6 +476,16 @@ describe('NextBlockCard M key', () => {
     pressM(document.body, { key: 'M' });
     expect(onMine).toHaveBeenCalledTimes(2);
   });
+  it.each(['top-bar-menu', 'hint-help-banner'])('does nothing behind an open %s', kind => {
+    const onMine = vi.fn();
+    const card = <NextBlockCard {...base} mode="idle" lastRound={lastRound} onMine={onMine} />;
+    const { rerender } = render(<>{card}<aside className={kind}><button type="button">Beside it</button></aside></>);
+    pressM(screen.getByRole('button', { name: 'Beside it' }));
+    expect(onMine).not.toHaveBeenCalled();
+    rerender(card);
+    pressM();
+    expect(onMine).toHaveBeenCalledTimes(1);
+  });
   it('re-mines the next block of a repair', () => {
     const onRemine = vi.fn();
     const onMine = vi.fn();

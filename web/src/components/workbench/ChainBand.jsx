@@ -114,12 +114,21 @@ function FullHash({ hash, miss = 0 }) {
   );
 }
 
-// Escape closes a tooltip until the pointer comes back or focus returns. A layout shift can
-// slide the block under a resting pointer: that enters (2) but only a real move reopens (0).
+// Escape closes a tooltip until the pointer comes back or focus returns, wherever the focus is while
+// the pointer rests here. A layout shift can slide the block under a resting pointer: that enters (2)
+// but only a real move reopens (0).
 function useTipDismissal(face = undefined) {
   const [dismissed, setDismissed] = useState(0);
+  const [pointed, setPointed] = useState(false);
+  useEffect(() => {
+    if (!pointed) return;
+    const close = event => { if (event.key === 'Escape') setDismissed(1); };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [pointed]);
   return /** @type {const} */ ([dismissed, {
-    onPointerEnter: () => setDismissed(now => now && 2),
+    onPointerEnter: () => { setPointed(true); setDismissed(now => now && 2); },
+    onPointerLeave: () => setPointed(false),
     onPointerMove: () => setDismissed(now => now === 2 ? 0 : now),
     onFocus: () => setDismissed(0),
     onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); face?.current?.focus(); setDismissed(1); } },
