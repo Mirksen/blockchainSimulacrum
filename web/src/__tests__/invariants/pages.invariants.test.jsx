@@ -2,11 +2,12 @@
 //
 // What looking around must not do, on every page. What broke before: explain mode that still
 // pressed the focused button on Enter or answered a tap with nothing, tabs and experiments that
-// threw away what was typed, and a list that started the missions by being opened.
+// threw away what was typed, a list that started the missions by being opened, and a part that
+// stayed empty after one failed request.
 // The pages come from the addresses the app links to, the controls from the rendered page.
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { FIELDS, RAIL_KEY, click, closeBrowser, controls, escape, goTo, loadParts, main, nameOf, open, openBrowser, press, returning, textOf, type, visible,
+import { FIELDS, RAIL_KEY, click, closeBrowser, controls, escape, forget, goTo, loadParts, main, nameOf, open, openBrowser, press, returning, textOf, type, visible,
   visit, wait } from './visit';
 import { PAGES, changed, lab, offered } from './learner';
 import { desktop, plain, windows } from './windows';
@@ -220,4 +221,35 @@ describe('a field', () => {
     expect(differ, differ.join('\n')).toEqual([]);
     expect(tried, 'fields').toBeGreaterThan(5);
   });
+});
+
+describe('a part whose data did not come', () => {
+  const asked = () => [...new Set(visit.requests.map(({ path }) => path).filter(path => path.startsWith('/api/')))];
+  let parts = 0;
+
+  it.each(PAGES)('of %s gets it on request or by itself once the server answers again', async page => {
+    returning();
+    await open(page);
+    await wait(100);
+    const usual = controls(main()).map(nameOf);
+    const needed = asked();
+    if (!needed.length) return;
+    closeBrowser();
+    openBrowser();
+    returning();
+    visit.down = true;
+    await open(page);
+    await wait(100);
+    visit.down = false;
+    forget();
+    // What is only there after a failure is the way out of it.
+    const offered = controls(main()).filter(control => !usual.includes(nameOf(control)));
+    for (const control of offered) if (control.isConnected) await click(control);
+    await wait(120_000);
+    const missing = needed.filter(path => !asked().includes(path));
+    expect(missing, `${page} never asks for this again; offered: ${offered.map(nameOf).join(', ') || 'nothing'}`).toEqual([]);
+    expect(document.activeElement, 'the focus after the way out').not.toBe(offered.length ? document.body : null);
+    parts += needed.length;
+  });
+  it('asks the server for something', () => { expect(parts).toBeGreaterThanOrEqual(3); });
 });

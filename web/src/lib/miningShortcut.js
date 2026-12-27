@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import { SHORTCUT_KEY } from './storedFlags';
 
-const KEY = 'proofofwork-mining-shortcut';
 /** @type {Set<() => void>} */
 const listeners = new Set();
 let fallback = true;
@@ -8,7 +8,7 @@ let fallback = true;
 let volatile = null;
 const read = () => {
   if (volatile !== null) return volatile;
-  try { return globalThis.localStorage ? localStorage.getItem(KEY) !== '0' : fallback; }
+  try { return globalThis.localStorage ? localStorage.getItem(SHORTCUT_KEY) !== '0' : fallback; }
   catch { return fallback; }
 };
 const subscribe = (/** @type {() => void} */ notify) => {
@@ -18,7 +18,7 @@ const subscribe = (/** @type {() => void} */ notify) => {
 };
 export function setMiningShortcut(/** @type {boolean} */ enabled) {
   fallback = Boolean(enabled);
-  try { globalThis.localStorage?.setItem(KEY, enabled ? '1' : '0'); volatile = null; }
+  try { globalThis.localStorage?.setItem(SHORTCUT_KEY, enabled ? '1' : '0'); volatile = null; }
   catch { volatile = fallback; }
   for (const notify of listeners) notify();
 }

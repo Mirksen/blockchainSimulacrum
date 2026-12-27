@@ -11,6 +11,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { MISSIONS, STORAGE_KEY } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
+import { RAIL_KEY, SHORTCUT_KEY } from '../src/lib/storedFlags.js';
 import { TOUR_KEY } from '../src/lib/tour.js';
 import { HTML_PAGES, isTouch, LANGUAGES, openPage, PAGES } from './invariants.helpers.mjs';
 import { progressBefore } from './workbench.helpers.mjs';
@@ -28,7 +29,6 @@ export const FLOOR = {
   flows: { guided: 20, stopsLate: 6, blocks: 12, themed: 10, shortcuts: 4, lost: 6 }
 };
 const GERMAN = Object.assign({}, ...readdirSync(new URL('../src/i18n/de/', import.meta.url)).map(file => JSON.parse(readFileSync(new URL(`../src/i18n/de/${file}`, import.meta.url), 'utf8'))));
-const RAIL_KEY = 'proofofwork-rail-collapsed';
 // Somebody who has answered the notices that lie over the first page.
 const SETTLED = { 'pow.analytics.enabled': 'false', 'proofofwork-panorama-intro': 'hide', [TOUR_KEY]: '1' };
 const PART = /\/assets\/[^/]+\.(?:js|css)$/;
@@ -621,14 +621,16 @@ function parts(browser, base, { add, counts, before }) {
     } };
   }
 
-  // A key that a control announces does what the control does, and nothing while something lies over the page.
+  // A key that a control announces does what the control does, nothing while something lies over the page,
+  // and nothing for somebody who switched keys of one letter off: speech input types them by accident.
   function keys(visitor, locale) {
     const at = `keys ${locale} /#/ ${visitor}`;
     return { name: at, run: async () => {
       const fresh = async () => { const page = await open(at, { locale, size: DESK, visitor }); states.get(page).late = false; await arrive(page, `${base}/#/`); return page; };
       let page = await fresh();
       try {
-        for (const control of await page.evaluate(() => globalThis.moves.shortcuts())) {
+        const announced = await page.evaluate(() => globalThis.moves.shortcuts());
+        for (const control of announced) {
           const { report } = states.get(page);
           const here = (await page.evaluate(() => globalThis.moves.shortcuts())).find(({ key }) => key === control.key);
           const over = here && (await page.evaluate(() => globalThis.moves.controls())).filter(({ opener, page }) => opener && !page);
@@ -653,6 +655,16 @@ function parts(browser, base, { add, counts, before }) {
           if (await page.evaluate(([key, label]) => globalThis.moves.changes(key, label), [control.key, control.label]) && !byKey) report('shortcut-dead', place(control.key), `"${control.label}" announces ${control.shortcut}, but the key does nothing`);
           await page.context().close();
           page = await fresh();
+        }
+        await page.context().close();
+        page = await open(at, { locale, size: DESK, visitor, storage: { [SHORTCUT_KEY]: '0' } });
+        states.get(page).late = false;
+        await arrive(page, `${base}/#/`);
+        for (const { key, label, shortcut } of announced) {
+          await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
+          await page.keyboard.press(shortcut);
+          count('shortcuts');
+          if (await page.evaluate(([key, label]) => globalThis.moves.changes(key, label), [key, label])) states.get(page).report('shortcut-stays', place(key), `${shortcut} still presses "${label}" although the visitor switched the key off`);
         }
       } finally { await page.context().close(); }
     } };

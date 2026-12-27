@@ -287,7 +287,7 @@ export async function verifyPanorama(browser, baseURL, output) {
         };
         return [
           ['.next-block-title', '.mempool-card .card-kit-title', '.wallets-card .card-kit-title'].map(box),
-          ['.pan-target-trigger', '.next-block-create-wrap button', '.mempool-card-action .btn-tinted', '.wallets-card-new'].map(box),
+          ['.pan-target-trigger', '.next-block-head .next-block-end button', '.mempool-card-action .btn-tinted', '.wallets-card-new'].map(box),
         ];
       });
       for (const [first, ...others] of headers) {

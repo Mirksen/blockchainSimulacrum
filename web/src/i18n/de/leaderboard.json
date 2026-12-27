@@ -94,6 +94,7 @@
   "Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.": "Jede Runde gehört zu einem echten Bitcoin-Block und bleibt {p0} Bitcoin-Blöcke lang offen, etwa einen Tag. Diese Runden sind beendet. Es zählen nur Einträge, die noch gespeichert sind.",
   "Loading finished rounds…": "Beendete Runden werden geladen…",
   "Round history is unavailable right now.": "Der Rundenverlauf ist gerade nicht verfügbar.",
+  "Reload finished rounds": "Beendete Runden neu laden",
   "No finished rounds with retained blocks yet.": "Noch keine beendeten Runden mit gespeicherten Blöcken.",
   "Finished round results": "Ergebnisse beendeter Runden",
   "Winner": "Gewinner",

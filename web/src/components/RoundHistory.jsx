@@ -1,6 +1,6 @@
 import { locale, t } from '../i18n.js';
 import { shortHash } from '../lib/shortHash';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { getRounds, minerProfileHash } from '../lib/poolApi';
 import { hint, term } from '../lib/hints/pool';
@@ -8,21 +8,30 @@ import { hint, term } from '../lib/hints/pool';
 // The list opens with its ten latest rounds.
 const FIRST_ROWS = 10;
 export function RoundHistory({ refreshKey = 0 }) {
-  const [loaded, setLoaded] = useState(/** @type {{ state: 'loading' | 'ready' | 'unavailable', rounds: import('../../../shared/pool-proof.mjs').FinishedRound[] }} */ ({ state: 'loading', rounds: [] }));
+  const [loaded, setLoaded] = useState(/** @type {{ state: 'loading' | 'ready' | 'unavailable' | 'retrying', rounds: import('../../../shared/pool-proof.mjs').FinishedRound[] }} */ ({ state: 'loading', rounds: [] }));
   const [all, setAll] = useState(false);
+  const [tries, setTries] = useState(0);
+  const heading = useRef(null);
+  const retry = useRef(null);
   const shown = all ? loaded.rounds : loaded.rounds.slice(0, FIRST_ROWS);
   useEffect(() => {
     const controller = new AbortController();
     getRounds({ signal: controller.signal }).then(rounds => {
-      if (!controller.signal.aborted) setLoaded({ state: 'ready', rounds });
+      if (controller.signal.aborted) return;
+      // The button goes with the message: whoever pressed it continues at the heading.
+      if (retry.current && retry.current === document.activeElement) heading.current.focus({ preventScroll: true });
+      setLoaded({ state: 'ready', rounds });
     }).catch(() => { if (!controller.signal.aborted) setLoaded({ state: 'unavailable', rounds: [] }); });
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, tries]);
+  const failed = loaded.state === 'unavailable';
   return <section className="stage-card pool-panel-board pool-panel-rounds" data-state={loaded.state} aria-labelledby="finished-rounds-title">
-    <h3 id="finished-rounds-title" tabIndex={-1}><span {...term('pool.finished-rounds')}>{t('Finished rounds')}</span></h3>
+    <h3 id="finished-rounds-title" tabIndex={-1} ref={heading}><span {...term('pool.finished-rounds')}>{t('Finished rounds')}</span></h3>
     <p>{t('Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.', { p0: ROUND_WINDOW })}</p>
-    {loaded.state === 'loading' && <p>{t('Loading finished rounds…')}</p>}
-    {loaded.state === 'unavailable' && <p>{t('Round history is unavailable right now.')}</p>}
+    {(loaded.state === 'loading' || loaded.state === 'retrying') && <p>{t('Loading finished rounds…')}</p>}
+    {failed && <p>{t('Round history is unavailable right now.')}</p>}
+    {(failed || loaded.state === 'retrying') && <button type="button" className="btn btn-default pool-panel-more" ref={retry} aria-disabled={!failed}
+      onClick={() => { if (failed) { setLoaded({ state: 'retrying', rounds: [] }); setTries(tries + 1); } }}>{t('Reload finished rounds')}</button>}
     {loaded.state === 'ready' && loaded.rounds.length === 0 && <p>{t('No finished rounds with retained blocks yet.')}</p>}
     {loaded.rounds.length > 0 && <div className="pool-panel-table" role="region" aria-label={t('Finished round results')} tabIndex={0}>
       <table role="table">

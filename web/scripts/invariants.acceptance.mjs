@@ -3,11 +3,11 @@
 // from the site itself, so what is added tomorrow is checked tomorrow. The rules live in
 // page-rules.page.js; an exception needs a line with a reason in EXCEPTIONS below.
 //
-//   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast] [moves] [flows]
+//   npm run build:checked && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast] [moves] [flows]
 //
 // BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
 // SHARD=1/4 takes every fourth job, ONLY='sweep.*pool' the jobs with that name, OUT=file writes the findings as JSON and always succeeds.
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
@@ -350,6 +350,11 @@ async function press(page, key, at) {
   if (closed.focus.lost) report('focus-lost', `closing what ${label} opened leaves the keyboard focus nowhere`);
 }
 
+// The notice about counted usage only comes in a build with a token, and then it lies over the page.
+if (!process.env.BASE_URL) {
+  const assets = new URL('../dist/assets/', import.meta.url);
+  if (!readdirSync(assets).some(file => file.endsWith('.js') && /['"`]phc_\w+['"`]/.test(readFileSync(new URL(file, assets), 'utf8')))) throw new Error('This build never shows the usage notice. Build with: npm run build:checked');
+}
 const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async () => {} } : await serveBuild();
 const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
 const started = Date.now();

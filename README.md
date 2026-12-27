@@ -125,10 +125,10 @@ The transport uses the [PostHog Capture API](https://posthog.com/docs/api/captur
 
 Wallet keys, seed words, participant names, payment text, query strings, and arbitrary messages are excluded. Mining results are sent at operation boundaries. App starts count document loads and re-enabling sharing. Re-enabling also counts the visible view, experiment and active guidance under the new ID. Exclude events marked `synthetic_probe` from product reporting. Daily active people and journeys across reloads cannot be derived from this data.
 
-The browser check intercepts PostHog requests; it never sends test data to a real dataset. CI supplies a synthetic public token and requires the default-on notice, the opt-out and the opt-in path. To run that path locally:
+The browser check intercepts PostHog requests; it never sends test data to a real dataset. The script builds the site with a synthetic public token and requires the default-on notice, the opt-out and the opt-in path. To run that path locally:
 
 ```sh
-VITE_POSTHOG_PROJECT_TOKEN=phc_syntheticproject EXPECT_POSTHOG=1 npm --prefix web run test:browser
+npm --prefix web run test:browser
 ```
 
 This produces a test build. Before release, rebuild through the normal production command with the real public project token. Actual acceptance also requires locating a uniquely generated synthetic event in the correct EU project's stored events; a successful capture response alone is insufficient. Authentication and that live evidence remain separate from mock coverage and CI.

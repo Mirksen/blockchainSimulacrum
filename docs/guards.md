@@ -10,6 +10,7 @@ control or workflow is covered from its first day.
 | Lint | `web/lint/` | Patterns that broke before: a stale value after `await`, a second home for one rule, text glued together |
 | Unit invariants | `web/src/__tests__/invariants/` | Rules of the chain, saving, missions, labs, dialogs and events, tried with generated steps |
 | Pages in the browser | `web/scripts/invariants.acceptance.mjs` | Layout, focus, reachability and contrast on every page, in both languages and themes |
+| Use of the pages | `web/scripts/invariants.moves.mjs` | What pointer, keys, finger, Back, a new window size and late parts do; one block after the other |
 | Repository | `.github/scripts/check-repo.mjs` | Workflows, releases, dependencies and documents |
 | Terminal program | `tests/terminal-invariants.test.cjs` | What always holds there, with random steps and a failure at every point |
 | Unused code | `web/knip.json` | Exports that only tests use |
@@ -32,6 +33,7 @@ no subjects.
 - **Unit invariants.** `world.js`, `mining.js`, `visit.jsx` and `learner.js` build chains, sessions
   and visits. Random steps start from a fixed seed; a failure prints the steps that led to it.
 - **Pages.** A rule in `scripts/page-rules.page.js` looks at the open page and names no component.
+  What needs a hand, such as hovering or tabbing, is in `scripts/moves.page.js`.
 - **Repository.** A rule in `check-repo.mjs` needs its mistake in `check-repo.test.mjs`.
 
 ## When one is red
@@ -52,11 +54,12 @@ were real faults that only a slow machine showed.
 | Command | Time on GitHub |
 |---|---|
 | `npm --prefix web run check` | about 4 minutes |
-| `node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast]` in `web`, after a build | 1 to 2 minutes for each part |
+| `npm --prefix web run test:invariants`, or `node scripts/invariants.acceptance.mjs <part>` in `web` after `npm run build:checked` | 1 to 3 minutes for each part |
 | `node .github/scripts/check-repo.mjs` | under a minute |
 
-`BROWSER=webkit` looks with Safari's engine. `SHARD=1/4` runs a part of the jobs. `OUT=file.json`
-writes the findings to a file.
+The parts are `views`, `breakpoints`, `mining`, `presses`, `contrast`, `moves` and `flows`.
+`BROWSER=webkit` looks with Safari's engine. `ONLY='pool'` runs the jobs with that in their name,
+`SHARD=1/4` every fourth one. `OUT=file.json` writes the findings to a file.
 
 ## Markers in documents
 

@@ -105,6 +105,10 @@ const CASES = {
       [textRepo({ 'web/src/a.js': 'const token = import.meta.env.VITE_TOKEN;', [WEB]: workflow(run('node a.mjs')), 'web/package.json': scripts({ 'deploy:production': 'npm run build && wrangler deploy --env production' }) }), /"deploy:production" publishes the site without checking VITE_TOKEN/],
     ],
   },
+  'same-build': {
+    good: [textRepo({ [WEB]: workflow(['run: npm run build\n        env:\n          VITE_TOKEN: ${{ secrets.TOKEN }}\n          OUT: dist']) })],
+    bad: [[textRepo({ [WEB]: workflow(['run: npm run test:browser\n        env:\n          VITE_TOKEN: phc_synthetic']) }), /web\.yml:\d+ .*sets a fixed VITE_TOKEN/]],
+  },
   'image-contents': {
     good: [textRepo({ ...SERVER, Dockerfile: 'WORKDIR /app\nCOPY server/src ./src\nCOPY shared /shared\nCOPY --chown=node web/dist ./public\nCMD ["node", "src/index.js"]\n' })],
     bad: [[textRepo({ ...SERVER, Dockerfile: 'WORKDIR /app\nCOPY server/src ./src\nCMD ["node", "src/index.js"]\n' }), /does not copy shared\/proof\.mjs, which the server loads[\s\S]*does not copy the built site/]],

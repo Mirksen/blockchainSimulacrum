@@ -332,7 +332,8 @@ decision, 2026-10-27):
   On your own profile a new name stays a draft until **Start mining** gets an
   accepted response. Escape and Cancel restore the current name. The profile
   link keeps its original name. Keep a failed request distinct from a name
-  with no blocks and offer **Reload profile** on the failed profile. When the round
+  with no blocks and offer **Reload profile** on the failed profile and
+  **Reload finished rounds** in the failed list of rounds. When the round
   table stacks, label Zeros, Rarity and Blocks beside their values
   (`MinerProfile.jsx`, `MinerProfile.css`, `PoolPanel.jsx`, checked by
   `MinerProfile.test.jsx`, `PoolPanel.test.jsx` and `scripts/leaderboard-growth.acceptance.mjs`).

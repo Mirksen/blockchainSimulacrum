@@ -251,7 +251,7 @@ async function changeMiner(page, reduced) {
 export async function verifyArrivals(page, width, reduced) {
   await receipt(page, reduced);
   await create(page, '.wallets-card-new', 'Nova', reduced);
-  await create(page, '.next-block-create-wrap button', 'Vega', reduced);
+  await create(page, '.next-block-head .next-block-end button', 'Vega', reduced);
   await page.locator('.next-block-lane[data-miner=Vega]').waitFor();
   if (width >= 1280) await changeMiner(page, reduced);
 

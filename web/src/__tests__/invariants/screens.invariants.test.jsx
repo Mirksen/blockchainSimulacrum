@@ -273,6 +273,22 @@ describe('the tamper form', () => {
   });
 });
 
+describe('the words of a recovery phrase', () => {
+  // A German page with the English word "this" in a recovery phrase looked untranslated, at random.
+  it('are marked as English on a German page', async () => {
+    const chain = createBlockchain({ miningDifficulty: 1, participants: ['MinerA'], miners: ['MinerA'] });
+    const { blocks, participants: [participant], balances, describeTx } = createWorkbenchSession({ chain }).getSnapshot();
+    try {
+      await setLanguage('de', false);
+      render(<ParticipantDetailsModal participant={participant} balance={balances[0]} blocks={blocks} validHeight={0} describeTx={describeTx} onClose={() => {}} />);
+      const words = participant.seedPhrase.split(' ');
+      const shown = [...document.querySelectorAll('dialog *, [role="dialog"] *')].filter(element => !element.children.length && words.includes(element.textContent) && !/^\d+$/.test(element.textContent));
+      expect(shown.length, 'words on the page').toBeGreaterThanOrEqual(3);
+      for (const word of shown) expect(word.closest('[lang]')?.getAttribute('lang'), word.textContent).toBe('en');
+    } finally { await setLanguage('en', false); }
+  });
+});
+
 describe('an amount', () => {
   it('loses nothing in its text, in every language', async () => {
     const random = seeded(5);

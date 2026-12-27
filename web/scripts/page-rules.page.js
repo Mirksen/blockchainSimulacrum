@@ -8,6 +8,9 @@
   const CONTROL = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [tabindex="0"]';
   // Whatever deletes something says so in its look (DESIGN.md).
   const DESTRUCTIVE = '.btn-danger, .is-danger, .is-destructive, [data-destructive]';
+  // Or in its words, in both languages.
+  const DELETES = /^(?:reset|restart|start over|delete|remove|clear|discard|erase)\b|\b(?:zurücksetzen|neu starten|löschen|entfernen|verwerfen|leeren)$/i;
+  const deletes = element => element.matches(DESTRUCTIVE) || (element.matches('button, [role="button"], [role="menuitem"]') && DELETES.test(say(element)));
   const seen = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const name = element => {
     const classes = [...element.classList].filter(name => !/^(is|has)-/.test(name)).slice(0, 2);
@@ -440,7 +443,7 @@
     // A radio button drawn by its label shows the focus there.
     const shown = element.matches('input') && !seen(element) ? element.closest('label') ?? element : element;
     const box = shown.getClientRects()[0];
-    return { lost: false, where: where(element), visible: Boolean(box && seen(shown)), modal: Boolean(element.closest('dialog[open], [role="dialog"]')), destructive: element.matches(DESTRUCTIVE) };
+    return { lost: false, where: where(element), visible: Boolean(box && seen(shown)), modal: Boolean(element.closest('dialog[open], [role="dialog"]')), destructive: deletes(element) };
   };
   // A rough picture of the page: what is there and open, without texts that change by themselves.
   const look = () => `${location.href} ${document.querySelectorAll('dialog[open], [role="dialog"]').length} ${[...document.querySelectorAll('[aria-expanded], [aria-pressed], [aria-checked], [aria-current]')].filter(seen).map(node => ['expanded', 'pressed', 'checked', 'current'].map(name => node.getAttribute(`aria-${name}`) ?? '').join('')).join('|')} ${document.querySelectorAll('main *').length}`;
@@ -463,7 +466,7 @@
     control.scrollIntoView({ block: 'center', behavior: 'instant' });
     /** @type {HTMLElement} */ (control).focus();
     const href = control.getAttribute('href');
-    return { ...state(key), destructive: control.matches(DESTRUCTIVE), field: control.matches('input, select, textarea') || !control.matches('a, button, summary, [role]'), leaves: href !== null && !href.startsWith('#') };
+    return { ...state(key), destructive: deletes(control), field: control.matches('input, select, textarea') || !control.matches('a, button, summary, [role]'), leaves: href !== null && !href.startsWith('#') };
   };
 
   // Every option of a group that is not the chosen one now; choose() picks it.

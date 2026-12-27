@@ -9,7 +9,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const visit = vi.hoisted(() => {
   vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_invariants');
-  return { wallets: 0, session: null, requests: [], events: [], tracked: [], luck: null, draws: 0, racing: null, narrow: false };
+  return { wallets: 0, session: null, requests: [], events: [], tracked: [], luck: null, draws: 0, racing: null, narrow: false, down: false };
 });
 
 vi.mock('../../lib/wallet', async importOriginal => ({ ...await importOriginal(), deriveWallet: phrase => {
@@ -84,6 +84,7 @@ async function answer(input, init = {}) {
     visit.events.push({ event, properties });
     return new Response('{}');
   }
+  if (visit.down) throw new TypeError('Failed to fetch');
   const body = url.origin === new URL(POOL_API).origin && ANSWERS[url.pathname];
   return body ? new Response(JSON.stringify(body(url))) : new Response('{}', { status: 404 });
 }
@@ -129,6 +130,7 @@ export function openBrowser({ now = Date.UTC(2026, 0, 15, 12), seed = 1 } = {}) 
   visit.luck = null;
   visit.racing = null;
   visit.narrow = false;
+  visit.down = false;
   vi.spyOn(Math, 'random').mockImplementation(random);
   vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(array => {
     const size = 2 ** (8 * array.BYTES_PER_ELEMENT);

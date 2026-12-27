@@ -440,6 +440,13 @@ export function productionEnv(repo) {
     .map((name) => ({ file, line: deploy.line, message: `${script ? `"${script}"` : 'the job'} publishes the site without checking ${name}, which the source reads; the feature behind it would be off without a word` })));
 }
 
+/** The site that is checked on GitHub is the one anybody can build: a fixed value for it stands in the npm script. */
+export function sameBuild(repo) {
+  const steps = workflowsOf(repo).flatMap(({ file, data, jobs }) => jobs.flatMap(({ job, steps }) => [data, job, ...steps].flatMap((part) => Object.entries(part.env ?? {}).map(([name, value]) => ({ file, part, name, value: String(value) })))));
+  return some(steps, 'variables in workflows').filter(({ name, value }) => name.startsWith('VITE_') && !value.includes('${{'))
+    .map(({ file, part, name }) => ({ file, line: lineOf(part.env, name), message: `sets a fixed ${name}, so only GitHub checks this version of the site; set it in the npm script that builds it` }));
+}
+
 /** The image holds everything the server loads, and the site built from the same commit. */
 export function imageContents(repo) {
   return some(repo.files.filter((file) => posix.basename(file) === 'Dockerfile'), 'Dockerfiles').flatMap((file) => {
@@ -755,7 +762,7 @@ export function docReleases(repo) {
 export const RULES = {
   gitlinks, 'workflow-files': workflowFiles, 'workflow-is-checked': workflowIsChecked, 'inputs-are-watched': inputsAreWatched, 'tests-run': testsRun,
   'prepared-on-pull-requests': preparedOnPullRequests, 'published-is-read-back': publishedIsReadBack, 'job-timeouts': jobTimeouts, 'no-apt-in-jobs': noAptInJobs,
-  'node-version': nodeVersion, 'playwright-image': playwrightImage, 'production-env': productionEnv, 'image-contents': imageContents, 'html-headers': htmlHeaders,
+  'node-version': nodeVersion, 'playwright-image': playwrightImage, 'production-env': productionEnv, 'same-build': sameBuild, 'image-contents': imageContents, 'html-headers': htmlHeaders,
   'first-page-imports': firstPageImports, 'unused-members': unusedMembers, 'generated-files': generatedFiles, 'logged-fields': loggedFields, 'dependabot-groups': dependabotGroups,
   'doc-paths': docPaths, 'comment-paths': commentPaths, 'doc-scripts': docScripts, 'doc-identifiers': docIdentifiers, 'doc-labels': docLabels, 'doc-numbers': docNumbers,
   'doc-languages': docLanguages, 'doc-releases': docReleases,

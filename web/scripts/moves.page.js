@@ -459,9 +459,9 @@
     do await frames(1); while (there() && performance.now() < until);
     return !there();
   };
-  // Films controls, rows and headings frame by frame while the page works on its own. Places count
+  // Films controls, rows, headings and pictures frame by frame while the page works on its own. Places count
   // from the card that holds them: what a card above pushes down is that card's fault.
-  /** @type {Map<string, { place: string, card: string, label: string, control: boolean, shots: { box: ReturnType<typeof boxOf>, from: number, to: number, time: number }[] }>} */
+  /** @type {Map<string, { place: string, card: string, label: string, control: boolean, picture: boolean, shots: { box: ReturnType<typeof boxOf>, from: number, to: number, start: number, time: number }[] }>} */
   let tracks = new Map();
   let filming = 0;
   const cardOf = element => { let card = null; for (let node = element; node && !node.matches('main'); node = node.parentElement) if (node.matches('section')) card = node; return card; };
@@ -471,20 +471,22 @@
     const shoot = frame => {
       if (reel !== filming) return;
       const count = new Map(), cards = new Map();
-      for (const element of document.querySelectorAll('main :is(section, button, input, select, a[href], summary, li, tr, h2, h3)')) {
-        const target = face(element), card = cardOf(element);
+      for (const element of document.querySelectorAll('main :is(section, button, input, select, a[href], summary, li, tr, h2, h3, svg, img, canvas)')) {
+        const target = face(element), card = cardOf(element), picture = element.matches('svg, img, canvas');
+        // An icon belongs to its text or control, and a part of a drawing to the drawing.
+        if (picture && (element.parentElement.closest('svg') || target.getBoundingClientRect().width < 20)) continue;
         if (!card || !seen(target) || hidden(target) || (element.matches('section') && element !== card)) continue;
         if (!cards.has(card)) cards.set(card, spot(card));
-        const place = where(element), label = element === card ? '' : say(element).replace(/[\d.,]+/g, '#'), control = element.matches(CONTROL);
+        const place = where(element), label = element === card ? '' : say(element).replace(/[\d.,]+/g, '#'), control = element.matches(CONTROL) || picture;
         const { x, y } = spot(target), { width, height } = target.getBoundingClientRect(), box = { left: x - cards.get(card).x, top: y - cards.get(card).y, width, height };
         // A control is the same one when its text changes; a row is what it says.
         for (const name of control ? [place, `${place} | ${label}`] : [`${place} | ${label}`]) {
           const n = count.get(name) ?? 0;
           count.set(name, n + 1);
-          const track = tracks.get(`${name} ${n}`) ?? { place, card: where(card), label, control: name === place, shots: [] }, last = track.shots.at(-1);
+          const track = tracks.get(`${name} ${n}`) ?? { place, card: where(card), label, control: name === place, picture, shots: [] }, last = track.shots.at(-1);
           tracks.set(`${name} ${n}`, track);
           if (last?.to === frame - 1 && !shift(last.box, box)) { last.to = frame; last.time = performance.now(); }
-          else track.shots.push({ box, from: frame, to: frame, time: performance.now() });
+          else track.shots.push({ box, from: frame, to: frame, start: performance.now(), time: performance.now() });
         }
       }
       requestAnimationFrame(() => shoot(frame + 1));
@@ -496,9 +498,10 @@
   const cut = alone => {
     filming++;
     const jumps = new Map(), flashes = new Map();
-    for (const { place, card, label, control, shots } of tracks.values()) for (const [index, shot] of shots.entries()) {
-      const before = shots[index - 1], first = shots[index - 2];
-      if (alone && control && before && shot.from > before.to + 1 && shot.time - before.time < 5000) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
+    for (const { place, card, label, control, picture, shots } of tracks.values()) for (const [index, shot] of shots.entries()) {
+      const before = shots[index - 1], first = shots[index - 2], gone = before ? shot.start - before.time : 0;
+      // A picture may come for a moment, like a spark. One that stands there must not leave for a moment.
+      if (alone && control && before && shot.from > before.to + 1 && gone < (picture ? (before.time - before.start) / 2 : 5000)) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
       const by = !control && first && !shift(first.box, shot.box) ? shift(first.box, before.box) : 0;
       if (by > (jumps.get(card)?.by ?? 0)) jumps.set(card, { by, fault: ['jumps', card, `${label ? `"${label}" moves or grows` : 'the card grows or shrinks'} by ${by} px for a moment and goes back`] });
     }
