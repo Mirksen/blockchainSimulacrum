@@ -79,3 +79,19 @@ for (const stage of ['miningTimes', 'blockHashes', 'blockArray']) {
     assert.equal(chain.areBlocksValid() && chain.areTxValid(), true);
   });
 }
+
+test('a new miner selection changes the default without disabling explicit mining', t => {
+  setup(t);
+  const chain = network('Demo');
+  const miner = chain.participant('Miner').publicKey;
+  const sender = chain.participant('Sender').publicKey;
+  chain.mineNextBlock();
+  chain.setMiner('Sender');
+  assert.throws(() => chain.setMiner('Miner', 'Missing'), /Unknown participant/);
+  chain.mineNextBlock();
+  chain.miningProcess(miner);
+  chain.mineNextBlock();
+  assert.deepEqual(chain.blockArray.slice(1).map(block => block.transactions.at(-1).recipient),
+    [miner, sender, miner, sender]);
+  assert.equal(chain.areTxValid(), true);
+});
