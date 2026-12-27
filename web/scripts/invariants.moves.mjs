@@ -139,16 +139,17 @@ function parts(browser, base, { add, counts, before, only }) {
     count('hovers');
     const onto = async aim => {
       await page.mouse.move(aim.x, aim.y);
-      return page.evaluate(([id, box]) => globalThis.moves.pointed(id, box), /** @type {const} */ ([control.id, aim.box]));
+      return page.evaluate(([id, box, panel]) => globalThis.moves.pointed(id, box, panel), /** @type {const} */ ([control.id, aim.box, aim.panel]));
     };
     let now = await onto(aim);
-    if (now.moved) {
+    if (now.moved || now.grown) {
       // Once more from a neutral place: what moves twice moves because of the pointer.
       await page.mouse.move(1, 1);
       await rest(page, 6);
       const again = await page.evaluate(id => globalThis.moves.aim(id), control.id);
       if (again) now = await onto(again);
       if (again && now.moved) report('hover-moves', place(control.key), `"${control.label}" moves under the pointer by ${now.moved} px`);
+      else if (again && now.grown) report('hover-moves', place(control.key), `the panel around "${control.label}" changes its height by ${now.grown} px under the pointer`);
     }
     for (const bubble of now.bubbles) {
       for (const [rule, detail] of bubble.faults) report(rule, bubble.target, `the bubble of "${control.label}" ${detail}`);

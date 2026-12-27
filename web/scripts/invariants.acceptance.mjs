@@ -53,23 +53,26 @@ const scan = async (page, at, only) => {
 /** All rules but the one about the first screen. */
 const layoutRules = page => page.evaluate(() => globalThis.invariants.rules.filter(rule => rule !== 'first-screen'));
 
-// Every page in every language and window size, then with twice the text size. The workbench is
-// looked at as a new visitor, before and after the answer about counted usage, with an edited chain,
-// and with the missions open.
+// Every page in every language and window size, then on a phone with twice the text size. The workbench is
+// looked at as a new visitor, before and after the answer about counted usage, with an edited chain
+// as a row and as a list, and with the missions open.
 const LOOKS = [
-  .../** @type {const} */ (['first', 'asked', 'play', 'edited', 'guided']).map(visitor => ({ path: '/#/', visitor })),
+  .../** @type {const} */ (['first', 'asked', 'play', 'edited', 'listed', 'guided']).map(visitor => ({ path: '/#/', visitor })),
   ...PAGES.filter(path => path !== '/#/').map(path => ({ path, visitor: /** @type {const} */ ('play') }))
 ];
+
+/** A wide window has no list. */
+const shows = visitor => (/** @type {[number, number]} */ [width]) => visitor !== 'listed' || width < 1024;
 
 function views(browser, base) {
   const titles = new Map();
   /** @type {Map<string, { share: number, at: string }>} */
   const drawings = new Map();
   const jobs = [];
-  for (const locale of LANGUAGES) for (const { path, visitor } of LOOKS) for (const touch of [true, false]) {
+  for (const locale of LANGUAGES) for (const { path, visitor } of LOOKS) for (const touch of visitor === 'listed' ? [true] : [true, false]) {
     const at = `${locale} ${path}${path === '/#/' ? ` ${visitor}` : ''}`;
     jobs.push({ name: `views ${at}`, run: async () => {
-      const sizes = SIZES.filter(size => isTouch(size) === touch);
+      const sizes = SIZES.filter(size => isTouch(size) === touch).filter(shows(visitor));
       // A phone that was on its side and stands again.
       if (touch) sizes.push([844, 390], [390, 844]);
       const page = await openPage(browser, { locale, visitor, size: sizes[0], before });
@@ -96,9 +99,11 @@ function views(browser, base) {
         titles.set(title, path);
         if (touch) {
           await page.setViewportSize({ width: 390, height: 664 });
-          await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+          // A page to read is read by people who enlarge its text. The app sets its sizes in pixels and
+          // grows with the zoom, which the small windows above stand for.
+          await page.evaluate(app => { if (app) document.documentElement.style.fontSize = '200%'; else globalThis.invariants.enlarge(); }, path.startsWith('/#/'));
           await settled(page);
-          await scan(page, `390 × 664 ${at} with 200 % text`, ['page-width', 'cut-text', 'spill']);
+          await scan(page, `390 × 664 ${at} with 200 % text`, ['page-width', 'cut-text', 'spill', 'choice-apart']);
         }
       } finally { await page.context().close(); }
     } });
@@ -116,10 +121,10 @@ function breakpoints(browser, base) {
       const page = await openPage(browser, { locale, visitor, size: [390, 664], before });
       try {
         await visit(page, base + path);
-        const edges = await page.evaluate(() => globalThis.invariants.sizes('width'));
-        if (path === '/#/' && edges.length < 20) found.add([{ rule: 'runner', where: path, detail: `only ${edges.length} widths come from the breakpoints` }], 'breakpoints');
+        const edges = (await page.evaluate(() => globalThis.invariants.sizes('width'))).filter(width => shows(visitor)([width, 0]));
+        if (path === '/#/' && edges.length < 15) found.add([{ rule: 'runner', where: path, detail: `only ${edges.length} widths come from the breakpoints` }], 'breakpoints');
         // Cards that look at their own width change in between.
-        const widths = visitor === 'play' ? [...new Set([...edges, ...STEPS])].sort((a, b) => a - b) : edges;
+        const widths = ['play', 'edited'].includes(visitor) ? [...new Set([...edges, ...STEPS])].sort((a, b) => a - b) : edges;
         const least = new Map();
         for (const width of path === '/#/' ? widths.filter((_, index) => index % 3 === share) : widths) {
           const height = width < 600 ? 664 : width < 1024 ? 1024 : 657; // phone, tablet, laptop
@@ -138,7 +143,7 @@ function breakpoints(browser, base) {
     } });
   }
   // Low windows: a phone on its side and a small notebook.
-  for (const { path, visitor } of LOOKS.filter(({ path }) => path === '/#/')) for (const locale of LANGUAGES) jobs.push({ name: `heights ${locale} ${visitor}`, run: async () => {
+  for (const { path, visitor } of LOOKS.filter(({ path, visitor }) => path === '/#/' && visitor !== 'listed')) for (const locale of LANGUAGES) jobs.push({ name: `heights ${locale} ${visitor}`, run: async () => {
     const page = await openPage(browser, { locale, visitor, size: [1180, 657], before });
     try {
       await visit(page, base + path);
@@ -229,7 +234,7 @@ function contrast(browser, base) {
   };
   return LOOKS.flatMap(({ path, visitor }, index) => /** @type {const} */ (['dark', 'light']).map((theme, turn) => ({ name: `contrast ${path} ${theme}`, run: async () => {
     // Languages and sizes take turns: colors depend on neither.
-    const locale = LANGUAGES[(index + turn) % 2], size = SIZES[(index + turn) % 2 ? 1 : 7];
+    const locale = LANGUAGES[(index + turn) % 2], size = SIZES[(index + turn) % 2 || visitor === 'listed' ? 1 : 7];
     const page = await openPage(browser, { locale, visitor, theme, size, before });
     try {
       await page.addInitScript({ path: AXE });
@@ -265,7 +270,7 @@ function presses(browser, base) {
     return true;
   };
   let turn = 0;
-  for (const { path, visitor } of LOOKS) for (const size of path === '/#/' ? [TIGHTEST, ...PRESS_SIZES] : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
+  for (const { path, visitor } of LOOKS) for (const size of path === '/#/' ? [TIGHTEST, ...PRESS_SIZES].filter(shows(visitor)) : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
     // The two languages take turns; the views above look at both everywhere.
     const locale = size === TIGHTEST ? 'de-DE' : LANGUAGES[turn++ % LANGUAGES.length];
     const at = `${size.join(' × ')} ${locale} ${path} ${visitor}`;

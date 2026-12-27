@@ -12,6 +12,8 @@ import { isolateNetwork, progressBefore } from './workbench.helpers.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
+// The saves of today are full (busyChains.test.js); a replay of an old state gets the saves of its time.
+const BUSY = JSON.parse(readFileSync(new URL('../src/__tests__/fixtures/busy-chains.json', import.meta.url), 'utf8'));
 const RELEASED = JSON.parse(readFileSync(new URL('../src/__tests__/fixtures/released-chains.json', import.meta.url), 'utf8'));
 
 export const LANGUAGES = ['en-US', 'de-DE'];
@@ -59,8 +61,9 @@ const LONGEST_NAME = 'Grace-Hopper-1234567';
  * - `asked`: like `play`, but the notice about counted usage is still open.
  * - `play`: a saved chain, missions hidden, the notice answered.
  * - `edited`: a saved chain with a changed block, the block details pinned (Step by step).
+ * - `listed`: the same chain as a list (below 1024 px), and its newest block does not fit its seal any more.
  * - `guided`: the missions are open at the first task of the workbench.
- * @typedef {'first' | 'asked' | 'play' | 'edited' | 'guided'} Visitor
+ * @typedef {'first' | 'asked' | 'play' | 'edited' | 'listed' | 'guided'} Visitor
  */
 
 /**
@@ -73,9 +76,11 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
   // eslint-disable-next-line no-restricted-properties -- this is the opener of the invariants; it states the visitor and cuts the network off below
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, locale, reducedMotion: motion, hasTouch: isTouch(size), colorScheme: theme });
   await isolateNetwork(context, { pool: board === 'full' ? fullBoard : undefined });
-  const chain = RELEASED.filter(({ date, saved }) => date <= before && saved.historyEdited === (visitor === 'edited')).map(({ saved }) => ({ ...saved })).at(-1);
-  if (!chain && before === '9999') throw new Error(`No released chain for the visitor "${visitor}"`);
+  const edited = ['edited', 'listed'].includes(visitor);
+  const chain = before === '9999' ? { ...BUSY[edited ? 'edited' : 'untouched'] } : RELEASED.filter(({ date, saved }) => date <= before && saved.historyEdited === edited).map(({ saved }) => ({ ...saved })).at(-1);
   if (chain && zeros) Object.assign(chain, { miningDifficulty: zeros }, 'autoBits' in chain ? { autoBits: bitsOfZeros(Math.min(zeros, 5)), challenge: zeros > 5 } : {});
+  // Changed after it was sealed: both of its hashes stand in the details, the longest rows there are.
+  if (chain && visitor === 'listed') chain.blocks = chain.blocks.map((block, index, all) => index < all.length - 1 ? block : { ...block, nonce: block.nonce + 1 });
   // The simulator is dark until somebody chooses; the lessons follow the system.
   /** @type {Record<string, string>} */
   const light = theme === 'light' ? { 'proofofwork-light': '1' } : {};
@@ -86,6 +91,7 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
     [START_KEY]: 'play',
     'proofofwork-panorama-intro': 'hide',
     ...(visitor === 'edited' ? { 'proofofwork-step-by-step': '1' } : {}),
+    ...(visitor === 'listed' ? { 'proofofwork-chain-view': 'list' } : {}),
     ...(visitor === 'guided' ? { [STORAGE_KEY]: JSON.stringify(progressBefore('send-first-coin')), 'proofofwork-rail-collapsed': '0' } : {}),
     ...(chain ? { 'proofofwork-chain': JSON.stringify(chain) } : {})
   };

@@ -10,6 +10,7 @@ import { FIELDS, answerQuestion, click, closeBrowser, controls, goTo, loadParts,
   visit } from './visit';
 import { addressOf, begin, changed, finished, lab, learner, marked, offered, place } from './learner';
 import { MISSIONS, textOf as wordsOf } from '../../lib/missions';
+import { textHash } from '../../lib/textHash';
 
 beforeAll(loadParts);
 beforeEach(() => openBrowser());
@@ -21,6 +22,7 @@ const named = list => list.map(mission => [mission.id, mission]);
 describe('mission in a lab', () => {
   let kept = 0;
   let begun = 0;
+  let typed = 0;
   // What a learner has produced: values typed, hashes made, rows of a table of results.
   const produced = () => [...controls(lab(), FIELDS).map(field => field.value), ...textOf(lab()).match(/[0-9a-f]{12,}/g) ?? [],
     ...[...lab().querySelectorAll('tbody tr')].map(textOf)].filter(Boolean);
@@ -119,6 +121,25 @@ describe('mission in a lab', () => {
     }
     if (mission.view === 'basics') expect(names.length, `${id} has a reset control`).toBeGreaterThan(0);
   });
+
+  // Nobody types a word at once. What a lab keeps from the visitor, a first text or its hash, is what
+  // was there when the visitor said so, and never the first letters on the way to it.
+  it.each(named(LABS))('%s keeps no half-typed word', async (id, mission) => {
+    const WORD = 'zebra';
+    const halves = Array.from({ length: WORD.length - 1 }, (_, index) => WORD.slice(0, index + 1));
+    const hashes = halves.map(half => textHash(half).slice(0, 12));
+    const fields = () => offered().filter(field => field.matches('textarea, input[type="text"], input:not([type])') && !field.inputMode);
+    await begin(mission);
+    for (let at = 0; at < fields().length; at++) {
+      const name = nameOf(fields()[at]);
+      for (let end = 1; end <= WORD.length; end++) await type(fields()[at], WORD.slice(0, end));
+      const shown = [...lab().querySelectorAll('*')].map(element => ({ element, text: element.textContent.trim() }));
+      expect(shown.filter(({ text }) => halves.includes(text)).map(({ element }) => element.outerHTML.slice(0, 120)), `${id}: a piece of "${WORD}" typed into "${name}"`).toEqual([]);
+      expect(shown.filter(({ element, text }) => !element.children.length && hashes.some(hash => text.replace(/\s/g, '').startsWith(hash))).map(({ text }) => text.slice(0, 80)), `${id}: the hash of a piece of "${WORD}" typed into "${name}"`).toEqual([]);
+      typed++;
+    }
+  });
+  it('has words to type', () => { expect(typed).toBeGreaterThan(5); });
 
   // A step whose words ask for one character: two of them are another experiment.
   const ONE = MISSIONS.flatMap(mission => mission.steps.map((step, index) => [step.id, index, mission])

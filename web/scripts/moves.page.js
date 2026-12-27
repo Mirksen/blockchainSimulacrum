@@ -144,6 +144,12 @@
   };
 
   // Scrolls a control into the middle and says where a pointer would press it.
+  // The panel a control stands in, when it floats over the page: whoever makes it taller moves it.
+  const panelOf = element => {
+    for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) if (/absolute|fixed/.test(getComputedStyle(box).position) && box.querySelectorAll('a, button, input, select').length > 1) return box;
+    return null;
+  };
+  const heightOf = element => Math.round(panelOf(element)?.getBoundingClientRect().height ?? 0);
   const aim = async id => {
     const element = byNumber[id];
     if (!element?.isConnected || !seen(element)) return null;
@@ -154,7 +160,7 @@
     if (!box?.width || !box.height) return null;
     const x = box.left + box.width / 2, y = box.top + box.height / 2;
     const hit = document.elementFromPoint(x, y);
-    return { x, y, free: Boolean(hit && (face(element).contains(hit) || hit.contains(element))), box: boxOf(face(element)) };
+    return { x, y, free: Boolean(hit && (face(element).contains(hit) || hit.contains(element))), box: boxOf(face(element)), panel: heightOf(element) };
   };
   // In explain mode a clear layer lies over the page. A finger finds what is not behind something else on it.
   const tapped = async id => {
@@ -183,12 +189,12 @@
     return bubbles().map(judge);
   };
   // What the pointer on a control changed. A bubble opens after a delay: wait for it, not for the clock.
-  const pointed = async (id, before, wait = 700) => {
+  const pointed = async (id, before, panel = 0, wait = 700) => {
     const element = byNumber[id];
     const until = performance.now() + wait;
     await frames(1);
     if (element.closest('[data-hint], [aria-describedby]')) while (!bubbles().length && performance.now() < until) await frames(1);
-    return { moved: element.isConnected ? shift(before, boxOf(face(element))) : 0, bubbles: bubbles().map(judge) };
+    return { moved: element.isConnected ? shift(before, boxOf(face(element))) : 0, grown: element.isConnected && panel ? heightOf(element) - panel : 0, bubbles: bubbles().map(judge) };
   };
 
   // Whether somebody can see a control: what is wrong with its place, or nothing.

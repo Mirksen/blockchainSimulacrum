@@ -289,6 +289,8 @@
         if (!seen(group) || group.querySelectorAll('button, a, input, [role="tab"]').length < 2) continue;
         for (const box of [group, ...group.querySelectorAll('ul, ol, div')]) {
           if (box !== group && box.querySelectorAll('button, a, input, [role="tab"]').length < 2) continue;
+          // A numbered list with a name of its own is a sequence, like the blocks of a chain: nothing to choose from.
+          if (box.matches('ol[aria-labelledby], ol[aria-label]') && !box.closest('nav')) continue;
           if (scrolls(getComputedStyle(box).overflowX) && box.scrollWidth > box.clientWidth + 2 && seen(box)) report(box, `${box.scrollWidth} px of choices in ${box.clientWidth} px`);
         }
       }
@@ -300,6 +302,17 @@
           const out = control.getBoundingClientRect().right - parent.getBoundingClientRect().right;
           if (out > 2) report(control, `"${say(control)}" starts ${Math.round(out)} px behind the edge of ${name(parent)}`);
         }
+      }
+    },
+    // The words of a choice stand beside its button or box: below it they belong to nothing.
+    'choice-apart': (root, report) => {
+      for (const input of root.querySelectorAll('label input:is([type="radio"], [type="checkbox"])')) {
+        const label = input.closest('label'), box = input.getBoundingClientRect();
+        if (!seen(input) || box.width < 8) continue;
+        const [first] = texts(label);
+        if (!first) continue;
+        const [line] = first.range.getClientRects();
+        if (line && (line.top >= box.bottom || line.bottom <= box.top)) report(label, `"${say(label).slice(0, 60)}" starts ${Math.round(line.top >= box.bottom ? line.top - box.top : box.top - line.top)} px away from its button`);
       }
     },
     // WCAG 2.2, 2.5.8: a target is at least 24 px, or has that much room around it.
@@ -616,6 +629,16 @@
     return parts;
   };
 
+  // Text twice as large, the way a phone enlarges it: every text, whatever unit its size has.
+  const enlarge = () => {
+    const sizes = [...document.querySelectorAll('body *')].map(element => ({ element, ...pick(getComputedStyle(element)) }));
+    for (const { element, size, line } of sizes) {
+      /** @type {HTMLElement} */ (element).style.fontSize = `${size * 2}px`;
+      if (line) /** @type {HTMLElement} */ (element).style.lineHeight = `${line * 2}px`;
+    }
+  };
+  const pick = ({ fontSize, lineHeight }) => ({ size: parseFloat(fontSize), line: parseFloat(lineHeight) || 0 });
+
   // The largest number among the texts that changed since the last call.
   const before = new WeakMap();
   const count = () => {
@@ -696,5 +719,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows, menus, drawn });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows, menus, drawn, enlarge });
 })();

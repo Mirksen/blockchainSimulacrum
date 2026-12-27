@@ -162,6 +162,30 @@ describe('mission rules', () => {
   // What a run of chance decides. A mission may show it, but must never wait for it.
   const LUCK = { block_mined: ['backedWon'], draw_finished: ['winner', 'rolls'], work_found: ['attempts'], manual_hash_found: [],
     seals_repaired: ['hashes'], double_spend_run: ['reversed'], nodes_revealed: ['correct'], fingerprints_compared: ['changed'] };
+
+  // A view answers yes or no because the words of the step ask for it. Whoever did the opposite has
+  // done something else: the step must not go on as if nothing were missing.
+  it('take no for no', () => {
+    const FREE = [...Object.entries(LUCK).flatMap(([type, facts]) => facts.map(fact => `${type}: ${fact}`)),
+      'fork_round: reorganized']; // Follows from the work of both chains, which the same event tells.
+    const wrong = [];
+    let asked = 0;
+    for (const mission of MISSIONS) {
+      let at = from(mission);
+      for (const event of evidence(mission)) {
+        const after = reduce(at, event);
+        for (const [fact, value] of Object.entries(event)) {
+          if (typeof value !== 'boolean' || FREE.includes(`${event.type}: ${fact}`)) continue;
+          asked++;
+          if (JSON.stringify(reduce(at, { ...event, [fact]: !value })) === JSON.stringify(after)) wrong.push(`${mission.id}, step ${at.step + 1}: ${event.type} counts the same with ${fact} = ${!value}`);
+        }
+        at = after;
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(asked).toBeGreaterThan(30);
+  });
+
   it.each(named(MISSIONS))('%s never waits for luck', (id, mission) => {
     const events = evidence(mission);
     let checked = 0;

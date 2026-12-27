@@ -38,6 +38,7 @@ declare var invariants: {
   answer(): void;
   menus(): Promise<{ rule: string, where: string, detail: string }[]>;
   drawn(): Record<string, number>;
+  enlarge(): void;
   moving(): Promise<{ cards: number, hidden: string[], partly: string[] }>;
   count(): number;
   rows(): Record<string, { rows: number, width: number }>;
@@ -58,9 +59,9 @@ declare var moves: {
   frames(count: number): Promise<void>;
   /** Resolves with false when the page never stands still. */
   quiet(frames?: number, most?: number): Promise<boolean>;
-  aim(id: number): Promise<{ x: number, y: number, free: boolean, box: MovesBox } | null>;
+  aim(id: number): Promise<{ x: number, y: number, free: boolean, box: MovesBox, panel: number } | null>;
   tapped(id: number): Promise<{ x: number, y: number, covered: string } | null>;
-  pointed(id: number, before: MovesBox): Promise<{ moved: number, bubbles: MovesBubble[] }>;
+  pointed(id: number, before: MovesBox, panel?: number): Promise<{ moved: number, grown: number, bubbles: MovesBubble[] }>;
   bubbles(): MovesBubble[];
   explained(): Promise<MovesBubble[]>;
   way(control: number, bubble: number): { x: number, y: number, gap: boolean };

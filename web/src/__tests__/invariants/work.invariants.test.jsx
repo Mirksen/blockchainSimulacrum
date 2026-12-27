@@ -9,7 +9,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { Blockchain, createBlockchain } from '../../lib/blockchain';
-import { selectPayments } from '../../lib/blockTemplate';
+import { BLOCK_SPACE, selectPayments } from '../../lib/blockTemplate';
 import { CHAIN_KEY, serializeChain } from '../../lib/chainStore';
 import { runSearch } from '../../lib/powSearch';
 import { Transaction } from '../../lib/tx/transaction';
@@ -201,6 +201,22 @@ describe('payments that spend each other', () => {
     });
     const { included, waiting } = selectPayments(payments);
     expect([included.length, waiting.length]).toEqual([2 * PAIRS, 0]);
+  });
+
+  // One long chain of payments, of which only the first few fit into the block: whoever walks back
+  // to the start for each of them takes four times as many steps for twice as many payments.
+  it.each([1, 5])('twice as many of them behind each other are twice the work, with room for %i', room => {
+    const steps = count => {
+      let reads = 0;
+      const size = Math.floor(BLOCK_SPACE / room);
+      const payments = Array.from({ length: count }, (_, index) => ({ size, fee: 1, valid: true, parents: new Proxy(index ? [index - 1] : [], { get: (list, key) => { if (key === '0') reads++; return Reflect.get(list, key); } }) }));
+      const { included, waiting } = selectPayments(payments);
+      expect([included.length, waiting.length]).toEqual([room, count - room]);
+      return reads;
+    };
+    const few = steps(120);
+    expect(few).toBeGreaterThan(0);
+    expect(steps(240)).toBeLessThanOrEqual(2.2 * few + 10);
   });
 });
 
