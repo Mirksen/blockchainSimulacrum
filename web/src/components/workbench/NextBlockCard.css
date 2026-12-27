@@ -83,6 +83,7 @@
 .next-block-nm > * { overflow: hidden; text-overflow: ellipsis; }
 .next-block-nm b { font-size: var(--type-body); font-weight: 600; }
 .next-block-nm small { font-size: var(--type-meta); letter-spacing: -.012em; color: var(--text-3); }
+.next-block-lane:not(.is-live) .next-block-nm small { white-space: normal; }
 .next-block-nm em { font-style: normal; }
 .next-block-nm em.is-win { color: var(--proof-color); }
 .next-block-nm em.is-backed { color: var(--coach); }

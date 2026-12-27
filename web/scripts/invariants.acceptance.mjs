@@ -14,11 +14,19 @@ import process from 'node:process';
 import { chromium, webkit } from 'playwright';
 import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, settled, SIZES, visit } from './invariants.helpers.mjs';
 
-/** Places where a rule does not apply, each with the reason. One that matches nothing any more is a finding. */
+/**
+ * Places where a rule does not apply, each with the reason. One that matches nothing any more is a finding.
+ * @type {{ rule: string, where?: string, detail?: string, at?: RegExp, why: string }[]}
+ */
 const EXCEPTIONS = [
   { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
   { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },
-  { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' }
+  { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
+  { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
+  { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
+  { rule: 'cut-text', where: 'next-block-hx', why: 'A running hash only has to show its start; the found one is written out in the block.' },
+  { rule: 'small-text', where: 'block-display', why: 'The display drawn on the small block; the same count runs in the lane below.' },
+  { rule: 'name-mismatch', where: 'chain-band-tile-face', why: 'The tile is a small picture of the block. Its name starts with the number written above it.' }
 ];
 
 const PARTS = { views, breakpoints, mining, presses, contrast };
@@ -115,11 +123,11 @@ function mining(browser, base) {
           await page.setViewportSize({ width, height });
           await settled(page, 1);
           await scan(page, `${width} × ${height} ${locale} while mining`);
-          const { moving, seen } = await page.evaluate(() => globalThis.invariants.moving());
+          const { cards, hidden } = await page.evaluate(() => globalThis.invariants.moving());
           const at = `${width} × ${height} ${locale} while mining`;
-          if (!moving) found.add([{ rule: 'runner', where: 'mining', detail: 'nothing moves while a search runs' }], at);
-          // From a tablet on the whole search is in view, on a phone at least a part of it.
-          else if (!seen || (width >= 1024 && seen < moving)) found.add([{ rule: 'hidden-result', where: 'mining', detail: `${moving - seen} of ${moving} running numbers are outside the window` }], at);
+          if (!cards) found.add([{ rule: 'runner', where: 'mining', detail: 'nothing moves while a search runs' }], at);
+          // On a phone one card is enough, on larger windows each one that runs shows a part of it.
+          else if (hidden.length === cards || width >= 1024) found.add(hidden.map(where => ({ rule: 'hidden-result', where, detail: 'numbers run here, but all of them are outside the window' })), at);
         }
       } finally { await page.context().close(); }
     } });
@@ -281,8 +289,8 @@ try {
 }
 
 const excused = new Set();
-const findings = found.list().filter(({ rule, where, detail }) => {
-  const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? ''));
+const findings = found.list().filter(({ rule, where, detail, at }) => {
+  const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? '') && at.every(place => (entry.at ?? /./).test(place)));
   if (exception) excused.add(exception);
   return !exception;
 });

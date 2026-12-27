@@ -110,7 +110,8 @@
     'small-text': (root, report) => {
       for (const { element } of texts(root)) {
         const size = sizeOf(element) * scaleOf(element);
-        if (size > 0 && size < 9.5) report(element, `${Math.round(size * 10) / 10} px: "${say(element)}"`);
+        // One letter in a colored tile is a picture of its owner.
+        if (size > 0 && size < 9.5 && element.textContent.trim().length > 1) report(element, `${Math.round(size * 10) / 10} px: "${say(element)}"`);
       }
     },
     // Whoever sees a control can press it: nothing lies on top of it.
@@ -182,7 +183,7 @@
     },
     // An icon keeps its size when the text beside it grows.
     'shrunk-icon': (root, report) => {
-      for (const icon of root.querySelectorAll(':is(button, a, summary) svg')) {
+      for (const icon of root.querySelectorAll(':is(button, a, summary) svg:not(svg svg)')) {
         if (!seen(icon) || hiddenFromAll(icon)) continue;
         // The laid out size: artwork may be tilted by a transform.
         const { width, height } = Object.fromEntries(['width', 'height'].map(side => [side, parseFloat(getComputedStyle(icon)[side])]));
@@ -302,6 +303,9 @@
         if (!seen(layer) || hiddenFromAll(layer)) continue;
         const { left, top, right, bottom, width, height } = layer.getBoundingClientRect();
         if (!width || !height) continue;
+        // A bubble of something that is scrolled out of sight is out of sight with it.
+        const anchor = layer.parentElement.getBoundingClientRect();
+        if (getComputedStyle(layer).position === 'absolute' && (anchor.right < 0 || anchor.left > innerWidth || anchor.bottom < 0 || anchor.top > innerHeight)) continue;
         const out = Math.max(-left, right - innerWidth, -top, bottom - innerHeight);
         if (out > 1) report(layer, `${Math.round(out)} px outside the window (${Math.round(left)}, ${Math.round(top)}, ${Math.round(right)}, ${Math.round(bottom)})`);
         else if (layer.matches('dialog:modal') && height < innerHeight * .8 && width < innerWidth * .8) {
@@ -395,9 +399,10 @@
         const label = control.getAttribute('aria-label') ?? control.getAttribute('aria-labelledby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent ?? '').join(' ');
         if (!label || control.matches('input, select, textarea') || !seen(control) || hiddenFromAll(control)) continue;
         const shown = plain([...texts(control)].filter(({ element }) => !element.closest('[aria-hidden="true"]')).map(({ node }) => node.data).join(' '));
-        // Names and short labels only; pieces of a hash are not spoken.
+        // Names and short labels only; pieces of a hash are not spoken. The first word is what people
+        // say; numbers and states behind it may change all the time.
         const words = shown.split(' ').filter(word => !(/\d/.test(word) && /^[\da-f]{3,}$/.test(word)));
-        if (shown && words.length <= 3 && !words.every(word => plain(label).split(' ').includes(word))) report(control, `shows "${shown}", is called "${label.slice(0, 60)}"`);
+        if (words.length && words.length <= 3 && !plain(label).split(' ').includes(words[0])) report(control, `shows "${shown}", is called "${label.slice(0, 60)}"`);
       }
     }
   };
@@ -449,16 +454,21 @@
     /** @type {HTMLElement} */ (element).click();
     return true;
   };
-  // The texts that change by themselves within a second, and how many of them are in the window.
+  // The cards in which texts change by themselves within a second, and those that show none of it.
   const moving = async () => {
     const changed = new Set();
     const observer = new MutationObserver(records => { for (const { target } of records) if (target.nodeType === Node.TEXT_NODE) changed.add(target.parentElement); });
     observer.observe(document.querySelector('main') ?? document.body, { characterData: true, subtree: true });
     await new Promise(resolve => setTimeout(resolve, 1000));
     observer.disconnect();
-    const live = [...changed].filter(element => element?.isConnected && seen(element) && !hiddenFromAll(element) && !element.closest('[aria-live], [role="status"]'));
-    const inWindow = live.filter(element => { const { top, bottom } = element.getBoundingClientRect(); return top + scrollY >= 0 && bottom + scrollY <= innerHeight; });
-    return { moving: live.length, seen: inWindow.length, where: live.filter(element => !inWindow.includes(element)).map(where) };
+    const cards = new Map();
+    for (const element of changed) {
+      if (!element?.isConnected || !seen(element) || hiddenFromAll(element)) continue;
+      const { top, bottom } = element.getBoundingClientRect();
+      const card = element.closest('section, article, [role="region"]') ?? document.body;
+      cards.set(card, cards.get(card) || (top + scrollY >= 0 && bottom + scrollY <= innerHeight));
+    }
+    return { cards: cards.size, hidden: [...cards].filter(([, visible]) => !visible).map(([card]) => where(card)) };
   };
 
   // The window widths on both sides of every breakpoint that styles something on this page.

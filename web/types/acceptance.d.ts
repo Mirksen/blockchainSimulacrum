@@ -29,6 +29,6 @@ declare var invariants: {
   widths(): number[];
   choices(): { group: string, option: string, name: string }[];
   choose(choice: { group: string, option: string }): boolean;
-  moving(): Promise<{ moving: number, seen: number, where: string[] }>;
+  moving(): Promise<{ cards: number, hidden: string[] }>;
   reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
 };
