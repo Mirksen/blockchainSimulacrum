@@ -273,6 +273,9 @@ function contrast(browser, base) {
 // is closed again. Nothing may be lost on the way: the focus, the way back, the layout.
 /** @type {[number, number][]} */
 const PRESS_SIZES = [[390, 664], [734, 343], [1366, 657]];
+/** The least room there is, for the language with the longest words.
+ * @type {[number, number]} */
+const TIGHTEST = [320, 568];
 
 function presses(browser, base) {
   const jobs = [];
@@ -284,9 +287,10 @@ function presses(browser, base) {
     pressed.add(once);
     return true;
   };
-  for (const { path, visitor } of LOOKS) for (const size of path === '/#/' ? PRESS_SIZES : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
+  let turn = 0;
+  for (const { path, visitor } of LOOKS) for (const size of path === '/#/' ? [TIGHTEST, ...PRESS_SIZES] : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
     // The two languages take turns; the views above look at both everywhere.
-    const locale = LANGUAGES[jobs.length % LANGUAGES.length];
+    const locale = size === TIGHTEST ? 'de-DE' : LANGUAGES[turn++ % LANGUAGES.length];
     const at = `${size.join(' × ')} ${locale} ${path} ${visitor}`;
     // One page presses every fourth control: the parts run side by side.
     const shares = path === '/#/' ? 4 : 1;
