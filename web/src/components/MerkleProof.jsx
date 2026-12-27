@@ -3,6 +3,7 @@ import { locale, t } from '../i18n.js';
 import { BLOCK_SIZES, LISTED_LIMIT, sampleBlock, txidOf, verifyProof } from '../lib/merkleLab';
 import { HeaderBytes } from './HeaderBytes';
 import { hint, term } from '../lib/hints/labs';
+import { localDecimal } from './workbench/blockView';
 import { CoachMark } from './workbench/CoachMark';
 import { LabReplay } from './LabReplay';
 import { useLabReplay } from './useLabReplay';
@@ -144,7 +145,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   const review = <LabReplay onShow={replay}>{result.valid
     ? t('Transaction {index} matches the header.', { index })
     : t('First mismatch at level {level}.', { level: result.failedAt })}</LabReplay>;
-  const describe = position => `${t('Tx {n}', { n: position })} ${source ? block.texts[position] : paymentSummary(block.texts[position])}`;
+  const describe = position => `${t('Tx {n}', { n: position })} ${source ? localDecimal(block.texts[position]) : paymentSummary(block.texts[position])}`;
   const max = (size - 1).toLocaleString(locale());
 
   return <section onChangeCapture={finish} className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
@@ -198,7 +199,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
             <label htmlFor={`${id}-index`}>{t('Transaction number (0–{max})', { max })}</label>
             <input id={`${id}-index`} inputMode="numeric" value={indexInput} aria-invalid={indexInvalid} {...hint('lab.merkle.pick')}
               aria-describedby={indexInvalid ? `${id}-index-error` : undefined} onChange={event => typeIndex(event.target.value)} />
-            {indexInvalid && <p id={`${id}-index-error`} className="is-negative">{t('Enter a whole number from 0 to {max}. The proof still shows transaction {index}.', { max, index })}</p>}
+            {indexInvalid && <p id={`${id}-index-error`} className="is-negative" role="alert">{t('Enter a whole number from 0 to {max}. The proof still shows transaction {index}.', { max, index })}</p>}
           </div>
         </CoachMark>
         {source ? <div className="stage-field">
@@ -235,6 +236,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
             const siblingInvalid = result.malformed?.what === 'sibling' && result.malformed.level === step.level;
             return <li key={step.level} className={`merkle-proof-level${failed ? ' is-failed' : ''}`} aria-label={levelName(step.level)}>
               <strong>{levelName(step.level)}</strong>
+              {/* eslint-disable-next-line pow/announced-outcome -- the verdict above, role="status", says the result */}
               {failed && <span className="is-negative">{!step.hash ? t('Cannot be computed here') : source && step.level === top && step.hash === source.treeRoot && source.treeRoot !== source.root ? t('Does not match the mined header’s root') : t('Differs from the block’s tree here')}</span>}
               <p className="merkle-proof-formula">{step.level === 0
                 ? (source ? t('txid = SHA-256d(raw transaction bytes)') : t('txid = SHA-256d(payment text)'))
@@ -250,7 +252,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
                 <input id={`${id}-sibling-${step.level}`} className="merkle-proof-hash-input" spellCheck={false} value={sibling.hash} {...hint('lab.merkle.sibling', sibling.side)}
                   aria-invalid={siblingInvalid} aria-describedby={siblingInvalid ? `${id}-sibling-${step.level}-error` : undefined}
                   onChange={event => editSibling(step.level, event.target.value)} />
-                {siblingInvalid && <p id={`${id}-sibling-${step.level}-error`} className="is-negative">{t('Enter 64 hexadecimal characters.')}</p>}
+                {siblingInvalid && <p id={`${id}-sibling-${step.level}-error`} className="is-negative" role="alert">{t('Enter 64 hexadecimal characters.')}</p>}
                 {siblings[step.level] !== undefined && (result.failedAt === step.level + 1 ? <LabReplay onShow={replay} /> : review)}
               </div></CoachMark>}
             </li>;

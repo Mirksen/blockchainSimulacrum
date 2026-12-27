@@ -6,6 +6,8 @@ import { Modal } from './Modal';
 import { hint, term } from '../lib/hints/details';
 import { t, locale } from '../i18n.js';
 import { CloseButton } from './CloseButton';
+import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { shortHash } from '../lib/shortHash';
 
 const OUTPUT_KINDS = {
     payment: () => t('Payment'),
@@ -14,8 +16,6 @@ const OUTPUT_KINDS = {
     reward: () => t('Reward'),
     commitment: () => t('Leaderboard')
 };
-const shortId = id => `${id.slice(0, 8)}…${id.slice(-4)}`;
-const shortAddress = address => (address ? `${address.slice(0, 6)}…${address.slice(-4)}` : null);
 const coins = value => locale() === 'de' ? value.toFixed(8).replace('.', ',') : value.toFixed(8);
 
 function InputRow({ input }) {
@@ -28,7 +28,7 @@ function InputRow({ input }) {
                     : <span className="details-modal-flow-missing">{t('output no longer exists')}</span>}
             </div>
             <div className="details-modal-flow-meta" title={`${input.txid}:${input.vout}`}>
-                {shortId(input.txid)}:{input.vout}{input.blockIndex !== null
+                {shortHash(input.txid, 8)}:{input.vout}{input.blockIndex !== null
                     ? <> · {t('block #{n}', { n: input.blockIndex })}</>
                     : input.value !== null ? <> · {t('pending')}</> : null}
             </div>
@@ -51,7 +51,7 @@ function OutputRow({ output }) {
                 <b>{output.kind === 'memo' || output.kind === 'commitment' ? '' : (output.owner ?? t('Unknown'))}</b>
                 <span className="details-modal-row-amount">{coins(output.value)}</span>
             </div>
-            <div className="details-modal-flow-meta">{[shortAddress(output.address), state].filter(Boolean).join(' · ')}</div>
+            <div className="details-modal-flow-meta">{[shortHash(output.address), state].filter(Boolean).join(' · ')}</div>
         </li>
     );
 }
@@ -66,7 +66,7 @@ function ScriptRow({ label, kind, asm }) {
 }
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded = undefined, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin',
+export function TransactionDetailsModal({ expanded = undefined, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = DEFAULT_COIN_NAME,
     followed = undefined, onShowBlock = undefined, onPredict = undefined, origin = undefined }) {
     const value = useRef(null);
     useLayoutEffect(() => enterReceipt(value.current, origin), [origin]);
@@ -79,18 +79,19 @@ export function TransactionDetailsModal({ expanded = undefined, height, transact
         : signed
             ? { text: t('The owner’s signature fits every input'), short: t('Valid'), tone: 'is-ok' }
             : { text: t('A signature does not fit, or a spent coin no longer exists'), short: t('Invalid'), tone: 'is-err' };
+    const confirmations = height - blockIndex + 1;
     const inputTotal = inputs.reduce((sum, input) => sum + (input.value ?? 0), 0);
     const outputTotal = outputs.reduce((sum, output) => sum + output.value, 0);
 
     return (
         <Modal onClose={onClose} label={t('Transaction details')}>
-            <div className="details-modal transaction-details-modal" onClick={e => e.stopPropagation()}>
+            <div className="details-modal transaction-details-modal">
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
                         {coinbase ? t('Mining reward') : t('Transaction details')}
                         <span className={`details-modal-pill${blockIndex != null && !chainValid ? ' is-err' : ''}`} {...term('details.confirmations')}>
                             {blockIndex == null ? t('Unconfirmed') : !chainValid ? t('Not valid') : height == null ? `Block #${blockIndex}`
-                                : height === blockIndex ? t('1 confirmation') : t('{p0} confirmations', { p0: height - blockIndex + 1 })}
+                                : confirmations === 1 ? t('1 confirmation') : t('{p0} confirmations', { p0: confirmations })}
                         </span>
                     </h2>
                     <CloseButton className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose} />

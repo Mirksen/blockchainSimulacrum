@@ -137,14 +137,15 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
   const n = attempts.toLocaleString(locale());
   let feedback = targetMet ? t('Match: this hash starts with {target}.', { target: '0'.repeat(difficulty) })
     : t('Change one letter or the nonce. See how much of the fingerprint changes.');
-  if (status === 'searching') feedback = t('Searching… {n} candidates checked.', { n });
+  if (status === 'searching') feedback = attempts === 1 ? t('Searching… 1 candidate checked.') : t('Searching… {n} candidates checked.', { n });
   if (status === 'stopping') feedback = t('Stopping search…');
   if (status === 'found') feedback = attempts === 1
     ? t('Valid hash found after {n} attempt in this search.', { n })
     : t('Valid hash found after {n} attempts in this search.', { n });
   if (status === 'stopped') feedback = attempts === 1 ? t('Stopped after one attempt. You can keep experimenting.')
     : t('Stopped after {n} attempts. You can keep experimenting.', { n });
-  if (status === 'exhausted') feedback = t('No match in {n} attempts. Try another message or require fewer zeros.', { n });
+  if (status === 'exhausted') feedback = attempts === 1 ? t('No match in 1 attempt. Try another message or require fewer zeros.')
+    : t('No match in {n} attempts. Try another message or require fewer zeros.', { n });
 
   const work = lesson === 'work';
   return <section className="hash-lab" aria-labelledby="hash-lab-title">

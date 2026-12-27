@@ -29,9 +29,11 @@ export function ForkPicture({ branches, shared, check, names, arrivals, columns 
   const summary = BRANCHES.map((id, index) => {
     const { valid, work } = check.branches[id];
     const total = branches[id].length;
+    // eslint-disable-next-line pow/plural-by-count -- every block adds 16 units
     return t('{p0}, {p1} {p2}, {p3} work units, {p4}{p5}.', { p0: names[index], p1: total, p2: total === 1 ? t('block') : t('blocks'), p3: work, p4: valid ? t('valid') : t('invalid'), p5: check.selected === id ? t(', selected') : '' });
   }).join(' ');
 
+  // eslint-disable-next-line pow/plural-by-count -- every block adds 16 units
   const workLabel = (id, index) => tails[index].length ? t('{n} work units', { n: check.branches[id].work }) : t('Awaiting block');
   return <div className="fork-picture" role="region" aria-label={label} tabIndex={0} ref={view}>
     <div className="fork-picture-paths" style={{ '--cols': count, '--shared': shared.length || 1 }} role="group" aria-label={`${ancestry} ${summary}${check.tied ? t(' Work is tied.') : ''}`}>
@@ -52,6 +54,7 @@ export function ForkPicture({ branches, shared, check, names, arrivals, columns 
       })}
     </div>
     <div className="fork-picture-totals" aria-hidden="true">
+      {/* eslint-disable-next-line pow/plural-by-count -- every block adds 16 units */}
       {check.tied && tails.every(tail => tail.length) ? t('Tie: {n} work units each.', { n: check.branches.original.work })
         : BRANCHES.map((id, index) => <div key={id}>{names[index]}: {workLabel(id, index)}</div>)}
     </div>

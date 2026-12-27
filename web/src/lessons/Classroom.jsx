@@ -37,7 +37,7 @@ export function Challenge({ lang }) {
       <Prediction lesson={lesson} de={de} letters="AB" firstChoice={firstChoice} submit={i => setCode(code + 'AB'[i])} />
     </section> : <section>
       <h2 tabIndex={-1} ref={heading}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
-      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" aria-label={code.split('').join(' ')}>{code}</code></p>
+      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" role="img" aria-label={code.split('').join(' ')}>{code}</code></p>
       <p>{de ? 'Ein Buchstabe pro Frage: A ist die erste Antwort, B die zweite. Lies den Code vor oder zeige ihn der Lehrkraft. Er ist kein geprüfter Punktestand.' : 'One letter per question: A is the first choice, B the second. Read the code aloud or show your teacher. This is not a verified score.'}</p>
       {topics.map((id, i) => <details key={id}><summary>{catalog[lang][id].name} · {result[i] ? (de ? 'richtig' : 'correct') : (de ? 'noch einmal ansehen' : 'review')}</summary>
         <p>{catalog[lang][id].why}</p><a href={url(lang, id)}>{catalog[lang][id].title}</a>

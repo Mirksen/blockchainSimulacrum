@@ -6,8 +6,11 @@ import { Participant } from '../lib/blockchain';
 import { WALLET_DERIVATION_PATH } from '../lib/wallet';
 import { Avatar, CopyButton } from './workbench/blockParts';
 import { hint, term } from '../lib/hints/details';
-import { t, locale } from '../i18n.js';
+import { t } from '../i18n.js';
 import { CloseButton } from './CloseButton';
+import { formatAmount, localDecimal } from './workbench/blockView';
+import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { shortHash } from '../lib/shortHash';
 
 // Mined block: a small cube.
 const RewardIcon = () => (
@@ -23,8 +26,7 @@ const ChevronIcon = () => (
     <svg className="details-modal-row-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-const shortTxid = txid => `${txid.slice(0, 8)}…${txid.slice(-4)}`;
-const amountText = value => locale() === 'de' ? String(value).replace('.', ',') : String(value);
+const amountText = value => localDecimal(String(value));
 
 // Only the wallet's initial travels. Links without a visible row use a short fade.
 function enterWallet(panel, name) {
@@ -62,7 +64,7 @@ export function ParticipantDetailsModal({
     share = null,
     onOpenMiner,
     isMining,
-    coinName = 'powfyicoin'
+    coinName = DEFAULT_COIN_NAME
 }) {
     const [selectedTransaction, setSelectedTransaction] = useState(null);
     const [recoveryResult, setRecoveryResult] = useState(null);
@@ -116,7 +118,7 @@ export function ParticipantDetailsModal({
 
     return (
         <Modal onClose={onClose} label={t('Participant details')}>
-            <div ref={panel} className="details-modal participant-details-modal" onClick={e => e.stopPropagation()}>
+            <div ref={panel} className="details-modal participant-details-modal">
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
                         <Avatar name={participant.name} colorKey={participant.colorKey} className="details-modal-av" />
@@ -141,20 +143,20 @@ export function ParticipantDetailsModal({
                     <div className="details-modal-stats">
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                +{amountText(totalReceived.toFixed(4))}
+                                +{formatAmount(totalReceived)}
                             </div>
                             <div className="details-modal-stat-label" {...term('details.received')}>{t('Total received')}</div>
                         </div>
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                -{amountText(totalSent.toFixed(4))}
+                                -{formatAmount(totalSent)}
                             </div>
                             <div className="details-modal-stat-label" {...term('details.sent')}>{t('Total sent')}</div>
                         </div>
                         {participant.isMiner && (
                             <div className="details-modal-stat">
                                 <div className="details-modal-stat-value">
-                                    {amountText(miningRewards.toFixed(4))}
+                                    {formatAmount(miningRewards)}
                                 </div>
                                 <div className="details-modal-stat-label" {...term('details.rewards')}>{t('Mining rewards')}</div>
                             </div>
@@ -174,7 +176,7 @@ export function ParticipantDetailsModal({
                             {txHistory.map(item => (
                                 <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
                                     className="details-modal-row" onClick={() => setSelectedTransaction(item)}
-                                    aria-label={t('Transaction in block {p0}: {p1}', { p0: item.blockIndex, p1: item.amount })}
+                                    aria-label={t('Transaction in block {p0}: {p1}', { p0: item.blockIndex, p1: formatAmount(item.amount) })}
                                     {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}>
                                     <span className="details-modal-row-icon">
                                         {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
@@ -189,7 +191,7 @@ export function ParticipantDetailsModal({
                                         )}
                                     </span>
                                     <span className="details-modal-row-amount">
-                                        {item.isIncoming ? '+' : '-'}{amountText(item.amount.toFixed(4))}
+                                        {item.isIncoming ? '+' : '-'}{formatAmount(item.amount)}
                                     </span>
                                     <ChevronIcon />
                                 </button>
@@ -243,7 +245,7 @@ export function ParticipantDetailsModal({
                             <ul className="details-modal-coins" aria-label={t('Unspent outputs')}>
                                 {coins.map(coin => (
                                     <li key={`${coin.txid}:${coin.vout}`} className="details-modal-coin">
-                                        <span className="details-modal-coin-ref" title={`${coin.txid}:${coin.vout}`}>{shortTxid(coin.txid)}:{coin.vout}</span>
+                                        <span className="details-modal-coin-ref" title={`${coin.txid}:${coin.vout}`}>{shortHash(coin.txid, 8)}:{coin.vout}</span>
                                         <span className="details-modal-coin-block">{t('block #{n}', { n: coin.blockIndex })}</span>
                                         <span className="details-modal-row-amount">{amountText((coin.value / 1e8).toFixed(8))}</span>
                                     </li>

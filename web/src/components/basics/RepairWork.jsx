@@ -21,6 +21,7 @@ export function RepairWork({ repair, children }) {
       <h3>{t('How much work did that edit take?')}</h3>
       <div className="stage-seg" role="group" aria-label={t('Compare the same edit')}>
         {GUESSING.map(n => <button key={n} type="button"
+          // eslint-disable-next-line pow/plural-by-count -- GUESSING has 0, 2 and 3
           aria-pressed={sample.zeros === n} onClick={() => choose(n)}>{n ? t('{p0} zeros', { p0: n }) : t('Off')}</button>)}
       </div>
     </header>

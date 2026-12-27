@@ -55,7 +55,9 @@ function feedbackText({ type, block, attempts }) {
       + t('Your chain is valid again. But other computers still have the original and keep it, unless your chain has more work.');
     case 'edit': return t('Input changed. Re-mine the block to update its stored hash and link.');
     case 'reset': return t('Example restored. Change the first block to start again.');
-    case 'search': return t('Re-mining Block {block}… {n} candidates checked.', { block, n });
+    case 'search': return attempts === 1
+      ? t('Re-mining Block {block}… 1 candidate checked.', { block })
+      : t('Re-mining Block {block}… {n} candidates checked.', { block, n });
     case 'found': return attempts === 1
       ? t('Block {block} re-mined in 1 attempt. Other blocks are unchanged; check the next link.', { block })
       : t('Block {block} re-mined in {n} attempts. Other blocks are unchanged; check the next link.', { block, n });
