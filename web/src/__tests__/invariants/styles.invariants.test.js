@@ -239,7 +239,7 @@ describe('the published CSS', () => {
       .filter((prop) => !written.get(index)?.some((name) => covers(name, prop)))
       .map((prop) => `${place} loses ${prop}`));
     expect(lost).toEqual([]);
-  }, 60_000);
+  });
 });
 
 // --- Patterns of the built-in rules ------------------------------------------------------------

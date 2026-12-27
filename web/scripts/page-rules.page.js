@@ -328,6 +328,14 @@
         if (width < 24 || height < 24) report(control, `${Math.round(width)} × ${Math.round(height)} px: "${say(control)}"`);
       }
     },
+    // Safari draws a menu in the look of the system at its own height, 23 px, whatever `min-height` says.
+    // Only a Mac shows that, but every browser knows that the two do not go together.
+    'height-ignored': (root, report) => {
+      for (const menu of root.querySelectorAll('select:not([multiple])')) {
+        const { appearance, minHeight } = getComputedStyle(menu);
+        if (seen(menu) && appearance !== 'none' && parseFloat(minHeight) > 0) report(menu, `min-height ${minHeight} needs appearance: none, or Safari ignores it`);
+      }
+    },
     // A card, button or bubble holds its text: nothing runs over its edge. A box without a frame
     // may let it run into free room, but not onto what stands there.
     spill: (root, report) => {

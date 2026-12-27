@@ -2,8 +2,8 @@
 //
 // Every dialog, sheet and drawer of the app. What broke before: a dialog that kept a half-typed
 // entry although it was left with Escape, a wrong entry that vanished on Done, a window that was
-// thrown away and built again when its subject changed or a block arrived, and a mode that only
-// one drawer can switch off and that outlived it.
+// thrown away and built again when its subject changed or a block arrived, a mode that only one
+// drawer can switch off and that outlived it, and a window that Back left open over another page.
 // windows.js finds the windows by pressing every button once, so a new one is included.
 import { fireEvent } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -115,6 +115,17 @@ describe('window', () => {
     });
     expect(count, 'windows left without a choice').toBeGreaterThanOrEqual(15);
     expect(fields, 'fields that wait for a confirming button').toBeGreaterThanOrEqual(2);
+  });
+
+  // An address stands for a page: Back used to change the page under Settings and leave them open.
+  it('does not outlive its page, and is not back with it', async () => {
+    const count = await each(async (_window, { title, opener, place }) => {
+      await goTo('#/hash-lab');
+      expect(windows().map(titleOf), `"${title}" (from "${opener}") is open over the page before`).toEqual([]);
+      await goTo(place);
+      expect(windows().map(titleOf), `"${title}" (from "${opener}") is open again after coming back`).toEqual([]);
+    });
+    expect(count, 'windows left with Back').toBeGreaterThanOrEqual(15);
   });
 
   it('keeps a wrong entry with its message until it is put right', async () => {

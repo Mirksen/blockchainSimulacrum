@@ -28,8 +28,6 @@ vi.mock('../../lib/wallet', async original => {
 });
 vi.mock('../../lib/secp256k1', async original => (await import('./random')).remembered(await original()));
 vi.mock('../../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
-// A slow machine may take its time: nothing here depends on speed.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const settled = () => act(async () => { await vi.dynamicImportSettled(); await new Promise(resolve => setTimeout(resolve, 0)); });
 const click = async element => { fireEvent.click(element); await settled(); };

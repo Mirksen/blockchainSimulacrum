@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
     react(),
     { ...lessonPages(), apply: 'serve' },
   ],
-  test: { setupFiles: ['./src/__tests__/chance.js'] },
+  // A minute for each test: no test is about speed, and a busy machine only needs more patience.
+  test: { setupFiles: ['./src/__tests__/chance.js'], testTimeout: 60_000, hookTimeout: 60_000 },
   }
 })

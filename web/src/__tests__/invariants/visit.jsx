@@ -4,8 +4,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { vi } from 'vitest';
 
-// The clock of the page is not the clock of the machine: a slow one only needs more patience.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const visit = vi.hoisted(() => {
   vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_invariants');
@@ -212,6 +210,7 @@ export async function goTo(address) {
   await act(async () => {
     history.pushState(null, '', `/${address}`);
     globalThis.dispatchEvent(new PopStateEvent('popstate'));
+    globalThis.dispatchEvent(new HashChangeEvent('hashchange'));
   });
   await wait(20); // The next frame moves the focus.
 }

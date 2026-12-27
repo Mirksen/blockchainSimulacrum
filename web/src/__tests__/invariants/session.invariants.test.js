@@ -22,8 +22,6 @@ vi.mock('../../lib/wallet', async original => {
   return { ...real, deriveWallet: (await import('./random')).walletsLike(real.deriveWallet) };
 });
 vi.mock('../../lib/secp256k1', async original => (await import('./random')).remembered(await original()));
-// A slow machine may take its time: nothing here depends on speed.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const FIRST_REWARD = 312_500_000; // satoshis
 const sum = numbers => numbers.reduce((total, number) => total + number, 0);

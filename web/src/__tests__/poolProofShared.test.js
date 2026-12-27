@@ -11,7 +11,7 @@ import { search } from '../lib/powSearch';
 let vectors;
 beforeAll(async () => {
   vectors = await makePoolVectors({ poolCandidate, signatureOf, proofOfBlock, Blockchain, Participant, search });
-}, 60_000);
+});
 
 const commitmentFor = (v, name = v.name) => proofCommitment(v.genesisHash, v.round, name);
 const built = builder => vectors.filter(v => v.builder === builder);

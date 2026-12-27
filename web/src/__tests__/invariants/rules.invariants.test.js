@@ -20,8 +20,6 @@ import { changedAt, differences, fieldsOf, leavesOf, ODD_NUMBERS, seeded } from 
 
 vi.mock('../../lib/wallet', async original => ({ ...await original(), deriveWallet: (await import('./random')).quickWallet }));
 vi.mock('../../lib/secp256k1', async original => (await import('./random')).remembered(await original()));
-// A slow machine may take its time: nothing here depends on speed.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const sum = numbers => numbers.reduce((total, number) => total + number, 0);
 const sha256 = text => createHash('sha256').update(text).digest('hex');
