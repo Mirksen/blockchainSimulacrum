@@ -26,7 +26,8 @@ config.participants = ["Mirksen", "Kate", "Bill", "Chris", "Minas"];
 //declare the amount of miners. Coinbase transaction will be exclusively awarded to the first miner right now.
 config.miners = ["Minas"];
 
-//place to add an amount of transactions to the corresponding upcoming block to simulate a time line
+// Each array represents one block. Use [] for a block with only the mining reward.
+// Each payment is [signer, sender, recipient, amount, fee, reference].
 config.transactions = [
   //FIRST BLOCK you can put n transactions here formated as an array to be included in the first block
   // create Transactions with Signer, Sender, Recipient, Amount & Reference and add them to the mempool as first transactions
