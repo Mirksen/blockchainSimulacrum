@@ -34,8 +34,8 @@ export const UNKNOWN_MINER_MESSAGE = 'No blocks for this name yet.';
 // What the leaderboard views say while the server cannot answer.
 export const POOL_UNAVAILABLE_MESSAGE = 'The leaderboard server is unavailable right now. The simulator keeps working.';
 
-const messageFor = status => MESSAGES[status] ||
-  (status >= 500 ? 'The leaderboard server is unavailable right now.' : 'The leaderboard answered with an unexpected error.');
+const messageFor = status => (Object.hasOwn(MESSAGES, status) ? MESSAGES[status]
+  : status >= 500 ? 'The leaderboard server is unavailable right now.' : 'The leaderboard answered with an unexpected error.');
 
 // The `code` of a pool answer (POOL_ERRORS) decides; the `error` text is for people.
 const errorCodeOf = body => (typeof body?.code === 'string' ? body.code : null);

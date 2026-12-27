@@ -211,7 +211,7 @@ export function TopBar({
             <div className="top-bar-menu-section top-bar-session">
               <div>
                 <p className="top-bar-menu-coin">{coinLabel}</p>
-                {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]()}</p>}
+                {Object.hasOwn(SAVE_NOTES, saveState) && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]()}</p>}
               </div>
               <button type="button" className="top-bar-item" {...hint('menu.reset')} onClick={() => { close(); onReset?.(); }}>
                 {Icon.reset}<span>{t('Restart chain')}</span>

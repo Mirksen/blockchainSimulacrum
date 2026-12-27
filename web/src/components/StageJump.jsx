@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { onResize } from '../lib/onResize';
 
 // A free-play card needs its start in view, a single button its full height.
 // Measure without the shortcut's own height so resizing cannot make it stick.
@@ -16,10 +17,9 @@ export function StageJump({ target, children }) {
       setNeeded(task.matches('button') ? bottom > fold : top >= fold);
     }
     measure();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    observer?.observe(link.closest('.stage-view'));
+    const stop = onResize([link.closest('.stage-view')], measure);
     window.addEventListener('resize', measure);
-    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+    return () => { stop(); window.removeEventListener('resize', measure); };
   }, [target]);
   return <button ref={button} className="btn btn-default stage-jump" type="button" hidden={!needed} onClick={() => {
     const task = target.current;

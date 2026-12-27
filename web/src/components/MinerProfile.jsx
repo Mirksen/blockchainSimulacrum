@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
+import { copyText } from '../lib/clipboard';
 import { getMiner, isValidPoolName, minerProfileHash, POOL_HASH } from '../lib/poolApi';
 import { leadingZeros, verifyRow } from '../lib/poolProof';
 import { hint, term } from '../lib/hints/pool';
@@ -92,6 +93,7 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
 
   const heading = useRef(null);
   const retry = useRef(null);
+  const asked = useRef(null);
   let state = loaded.name === name ? loaded.state : 'loading';
   const unavailable = state === 'unavailable';
 
@@ -122,14 +124,16 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
   const best = miner?.summary?.allTime.bestHash ?? listedBest;
   const sent = miner?.summary?.allTime.proofs ?? blocks.reduce((total, block) => total + block.proofs, 0);
 
-  async function copyLink() {
+  // Only the newest of two requests says how it ended.
+  async function answer(pending) {
+    const request = {};
+    asked.current = request;
+    const result = await pending;
+    if (asked.current === request) setCopied(result);
+  }
+  function copyLink() {
     const { origin, pathname, search } = globalThis.location;
-    try {
-      await globalThis.navigator.clipboard.writeText(`${origin}${pathname}${search}${minerProfileHash(name)}`);
-      setCopied('link-copied');
-    } catch {
-      setCopied('link-failed');
-    }
+    void answer(copyText(`${origin}${pathname}${search}${minerProfileHash(name)}`).then(copied => (copied ? 'link-copied' : 'link-failed')));
   }
 
   return <div className="miner-profile">
@@ -163,8 +167,8 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
           <h3><span {...term('pool.profile-best')}>{t('Best hash')}</span></h3>
           <p className="miner-profile-zeros"><span {...term('pool.zeros')}>{zerosLabel(leadingZeros(best))}</span></p>
           <FullHash hash={best} />
-          <button type="button" className="btn btn-default" {...hint('pool.share-find')} onClick={async () => {
-            setCopied(await shareFindResult({ name, bestHash: best }));
+          <button type="button" className="btn btn-default" {...hint('pool.share-find')} onClick={() => {
+            void answer(shareFindResult({ name, bestHash: best }));
           }}>{t('Share best find')}</button>
         </div>
       </div></div>}

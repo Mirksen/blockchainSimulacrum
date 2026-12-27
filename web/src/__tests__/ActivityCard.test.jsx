@@ -18,9 +18,9 @@ describe('ActivityCard', () => {
     const list = screen.getByRole('list', { name: 'Recent confirmed transactions' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toBe('#4Coinbase → Lars1.5625');
-    expect(rows[1].textContent).toBe('#2Lars → Minas0.60');
-    expect(rows[2].textContent).toBe('#24 transfers0.60 each');
+    expect(rows.map(row => [...row.children].map(part => part.textContent))).toEqual([
+      ['#4', 'Coinbase → Lars', '1.5625'], ['#2', 'Lars → Minas', '0.60'], ['#2', '4 transfers', '0.60 each']
+    ]);
     expect(screen.getByRole('region', { name: 'Activity' }).textContent).toContain('last 2 blocks');
   });
 

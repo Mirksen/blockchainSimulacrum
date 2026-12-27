@@ -164,7 +164,7 @@ export const DETAILS_HINTS = {
     title: t('Outputs'),
     text: t('The new coins this transaction creates, each locked to a recipient. Unspent outputs are what wallets own; a later payment spends them as its inputs.')
   }; },
-  'details.output-kind': kind => (OUTPUT_KIND_TEXT[kind] ?? OUTPUT_KIND_TEXT.payment)(),
+  'details.output-kind': kind => (Object.hasOwn(OUTPUT_KIND_TEXT, kind) ? OUTPUT_KIND_TEXT[kind] : OUTPUT_KIND_TEXT.payment)(),
   get 'details.confirmations'() { return {
     title: t('Confirmations'),
     text: t('Count the block containing this payment and each block after it, stopping before the first invalid block. A valid signature alone does not confirm a payment.')
@@ -185,7 +185,7 @@ export const DETAILS_HINTS = {
     title: t('Scripts'),
     text: t('Show the small programs that lock and unlock coins: each output’s script says who may spend it, each input’s script provides the signature and public key that unlock the coin it spends.')
   }; },
-  'details.script': kind => SCRIPT_TEXT[kind]?.(),
+  'details.script': kind => (Object.hasOwn(SCRIPT_TEXT, kind) ? SCRIPT_TEXT[kind]() : undefined),
   get 'details.raw'() { return {
     title: t('Raw bytes'),
     text: t('Show the transaction exactly as it is stored and hashed: version, inputs, outputs and lock time as hexadecimal bytes. Its double SHA-256 is the TXID.')

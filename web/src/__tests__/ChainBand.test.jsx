@@ -1,6 +1,7 @@
 import { ChainEventNotes } from '../components/workbench/ChangeNotes';
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainBand } from '../components/workbench/ChainBand';
 import { buildBlockViews } from '../components/workbench/blockView';
@@ -323,7 +324,7 @@ describe('ChainBand full-hash tooltip', () => {
     const { onSelect } = renderBand();
     const copy = screen.getByRole('button', { name: 'Copy full hash of block 2' });
     const tip = copy.closest('[role="group"]');
-    expect(tip.querySelector('.chain-band-tip-head').textContent).toBe('HashCopy');
+    expect([...tip.querySelector('.chain-band-tip-head').childNodes].map(part => part.textContent)).toEqual(['Hash', 'Copy']);
     expect(tip.querySelector('.chain-band-tip-meta')).toBeNull();
     expect([...tip.querySelectorAll('dt,dd')].map(el => el.textContent)).toEqual([
       'Nonce', '2', 'Volume incl. coinbase', '3.125', 'Total fees', '0.00'

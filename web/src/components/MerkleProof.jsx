@@ -61,13 +61,13 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   const id = useId();
   const [exampleSize, setSize] = useState(DEFAULT_SIZE);
   const size = source?.size ?? exampleSize;
-  const [index, setIndex] = useState(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE));
+  const [index, setIndex] = useState(() => source?.initialIndex ?? defaultIndex(DEFAULT_SIZE));
   const [text, setText] = useState(null); // null: the block's own payment text.
   const [changedTxid, setChangedTxid] = useState(null);
   const [siblings, setSiblings] = useState({}); // level -> edited sibling hash.
   const [selection, setSelection] = useState(null);
   const { picture, replay, finish } = useLabReplay(selection, traceProof);
-  const [indexInput, setIndexInput] = useState(String(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE)));
+  const [indexInput, setIndexInput] = useState(() => String(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE)));
 
   const block = source ?? sampleBlock(size);
   const proof = block.proofFor(index);

@@ -6,6 +6,8 @@ import { CloseButton } from '../CloseButton';
 import { media } from '../../hooks/media';
 import { canMove, enterDialog } from './motion';
 import { resizeRail } from './railMotion';
+import { returnFocus } from './returnFocus';
+import { onResize } from '../../lib/onResize';
 import './MissionRail.css';
 
 // Mission rail (web/DESIGN.md, "Mission rail").
@@ -166,20 +168,8 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
       pane.scrollTop += progress.review || !step ? item.top - box.top : Math.max(start - box.top, step.bottom - box.bottom);
     };
     reveal();
-    if (typeof ResizeObserver === 'undefined') return;
-    // A lazy question can resize both the mission and its scroll pane in one
-    // layout pass. Scroll once after delivery, not inside WebKit's resize loop.
-    let frame;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(reveal);
-    });
-    observer.observe(pane);
-    observer.observe(active);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
+    // A lazy question can resize both the mission and its scroll pane in one layout pass.
+    return onResize([pane, active], reveal);
   }, [info.index, info.stepsDone, info.current?.target, tone, progress.review]);
 
   return (
@@ -259,27 +249,6 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
   );
 }
 
-// WebKit can ignore focus after dialog.close() while the first mission
-// question's stylesheet loads. Stop waiting on navigation or a new focus.
-function restoreSheetFocus(button) {
-  if (!button) return;
-  const focus = () => button.focus({ preventScroll: true });
-  focus();
-  if (document.activeElement !== document.body) return;
-  const pending = [.../** @type {NodeListOf<HTMLLinkElement>} */ (document.querySelectorAll('link[rel="stylesheet"]'))].filter(link => !link.sheet);
-  if (!pending.length) return;
-  const controller = new AbortController();
-  const stop = () => controller.abort();
-  const options = { once: true, signal: controller.signal };
-  document.addEventListener('focusin', stop, options);
-  window.addEventListener('hashchange', stop, options);
-  for (const link of pending) {
-    link.addEventListener('load', focus, options);
-    link.addEventListener('error', focus, options);
-  }
-  return stop;
-}
-
 function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onToggle, touring }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
@@ -289,7 +258,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
       // Restore focus after the dialog is removed and the new layout is committed.
       const button = returnTo.current;
       returnTo.current = null;
-      return restoreSheetFocus(button);
+      return returnFocus(button);
     }
     returnTo.current = trigger.current;
     // A native dialog in the hidden mobile bar would leave the desktop inert.

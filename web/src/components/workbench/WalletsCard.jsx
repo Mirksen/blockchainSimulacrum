@@ -4,6 +4,7 @@ import { locale, t } from '../../i18n.js';
 import { CreateNameForm } from './CreateNameForm';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
+import { focusVisible } from '../../lib/focusVisible';
 import './WalletsCard.css';
 import { Avatar, ReplayIcon } from './blockParts';
 import { localDecimal } from './blockView';
@@ -47,7 +48,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
               title={incoming?.get(wallet.name)?.description} data-won={wallet.won || undefined}
               onPointerEnter={e => { if (e.pointerType === 'mouse') trace?.(wallet.name); }}
               onPointerLeave={() => trace?.(null)}
-              onFocus={e => { if (e.currentTarget.matches(':focus-visible')) trace?.(wallet.name); }}
+              onFocus={e => { if (focusVisible(e.currentTarget)) trace?.(wallet.name); }}
               onBlur={() => trace?.(null)}
               data-flow={wallet.shift ? (wallet.shift > 0 ? 'in' : 'out') : undefined}
               onClick={() => onOpenWallet?.(wallet.name)} {...hint('wallets.row', wallet.name, wallet.isMiner)}

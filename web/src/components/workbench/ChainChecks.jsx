@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { t } from '../../i18n.js';
 import { brokenBefore, linkInto, stateOf, statusLabel } from './blockView';
 import { BandGap, CheckIcon, ChevronIcon } from './blockParts';
+import { onResize } from '../../lib/onResize';
 import './ChainChecks.css';
 
 // The pulse describes an intact history, not just a pair of equal strings.
@@ -98,11 +99,7 @@ function usePair(stripRef, index) {
       if (right > box.right || right - pair < box.left) el.scrollLeft += right - box.right + (box.width - pair) / 2;
     }
     reveal();
-    if (!globalThis.ResizeObserver) return;
-    const observer = new ResizeObserver(reveal);
-    observer.observe(el);
-    observer.observe(tile);
-    return () => observer.disconnect();
+    return onResize([el, tile], reveal);
   }, [stripRef, index]);
 }
 

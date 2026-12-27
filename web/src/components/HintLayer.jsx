@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { locale, t } from '../i18n.js';
+import { focusVisible } from '../lib/focusVisible';
 import { setHelpMode, useHelpMode } from '../lib/hints/helpMode';
 import './HintLayer.css';
 
@@ -38,9 +39,6 @@ function hintUnder(x, y) {
   return node ? targetOf(node) : null;
 }
 const supportsPopover = () => typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
-function focusVisible(node) {
-  try { return node.matches(':focus-visible'); } catch { return true; }
-}
 function addToken(node, attr, token) {
   const tokens = (node.getAttribute(attr) ?? '').split(/\s+/).filter(Boolean);
   if (!tokens.includes(token)) node.setAttribute(attr, [...tokens, token].join(' '));

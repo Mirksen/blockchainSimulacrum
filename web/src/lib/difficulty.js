@@ -32,14 +32,20 @@ export function checkWindowStart(checkHeight) {
   return Math.max(1, checkHeight - CHECK_EVERY);
 }
 
+/** Seconds from block `first` to block `second` (header times), or null without two times. */
+export function secondsBetween(first, second) {
+  const seconds = second?.time - first?.time;
+  return Number.isFinite(seconds) ? seconds : null;
+}
+
 /**
  * Average seconds per block from block `from` to block `to` (header times), or null
  * when the range holds no interval.
  */
 export function averagePace(blocks, from, to) {
   if (to <= from || !blocks[from] || !blocks[to]) return null;
-  const seconds = (blocks[to].time - blocks[from].time) / (to - from);
-  return Number.isFinite(seconds) ? seconds : null;
+  const seconds = secondsBetween(blocks[from], blocks[to]);
+  return seconds === null ? null : seconds / (to - from);
 }
 
 /** The difficulty after a check that measured `seconds` per block. */

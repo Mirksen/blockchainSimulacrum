@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import './fixtures/patience';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -241,7 +242,7 @@ describe('returning visitors land on the workbench', () => {
   it('offers the next unfinished scene on a guided return without changing skips', async () => {
     localStorage.setItem(START_KEY, 'new');
     localStorage.setItem(RAIL, '0');
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, 3) }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, BASICS.indexOf('change-fingerprint')) }));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
@@ -249,7 +250,7 @@ describe('returning visitors land on the workbench', () => {
     expect(counted('start_chosen')).toEqual([{ choice: 'resume' }]);
     await findCourse();
     expect(course.props.coach.mission).toBe('change-fingerprint');
-    expect(stored().completed).toEqual(BASICS.slice(0, 3));
+    expect(stored().completed).toEqual(BASICS.slice(0, BASICS.indexOf('change-fingerprint')));
     expect(stored().skipped).toEqual([]);
   });
 

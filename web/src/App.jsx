@@ -498,6 +498,7 @@ function App() {
           </div>}
           {view === 'page-challenge' && <div className="wb-view"><PageChallenge /></div>}
           {view === 'hash-lab' && <div className="wb-view">
+            {/* eslint-disable-next-line pow/identity-key -- the lesson opens with its own first step; what was found stays in workComparison */}
             <HashLab key={hashLesson ?? 'free'} lesson={hashLesson} onLessonEvent={hashLesson ? report : undefined}
               coach={hashLesson ? coach : null} onClose={() => navigate('workbench')}
               workComparison={workComparison} onWorkComparison={setWorkComparison} />

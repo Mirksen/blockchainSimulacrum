@@ -88,6 +88,7 @@ function RepairInspector({ block, check, lifted, origin, index, onEdit, onClose 
       <label htmlFor={`chain-nonce-${index}`} {...term('lab.chain.nonce')}>{t('Block {number} nonce', { number: block.number })}</label>
       <input id={`chain-nonce-${index}`} inputMode="numeric" value={block.nonce}
         aria-invalid={!!check.error} aria-describedby={check.error ? `chain-error-${index}` : undefined} {...hint('lab.chain.nonce')}
+        // eslint-disable-next-line pow/checked-input -- the lab keeps the unfinished nonce and says what is wrong with it
         onChange={event => onEdit({ nonce: event.target.value })} />
       {check.error && <p id={`chain-error-${index}`} className="is-negative" role="alert">{t('Enter a whole number from 0 to {max}.', { max: MAX_NONCE })}</p>}
       <dl>

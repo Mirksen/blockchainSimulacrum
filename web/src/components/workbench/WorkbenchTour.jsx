@@ -1,7 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n.js';
 import { PHONE } from '../../hooks/media';
+import { onResize } from '../../lib/onResize';
 import { stopsFor } from '../../lib/tour';
+import { scrollBehavior } from './motion';
 import './cardKit.css';
 import './WorkbenchTour.css';
 
@@ -81,7 +83,7 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
     const top = region.getBoundingClientRect().top;
     if (!phone || top < 0 || top > window.innerHeight / 2) {
       region.scrollIntoView?.({ block: phone ? 'start' : 'nearest', inline: 'nearest',
-        behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        behavior: scrollBehavior() });
     }
     cardRef.current?.focus({ preventScroll: true });
   }, [stopId]);
@@ -116,14 +118,12 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
     place();
     window.addEventListener('scroll', schedule, true);
     window.addEventListener('resize', schedule);
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
-    observer?.observe(region);
-    observer?.observe(card);
+    const stopSizes = onResize([region, card], place);
     return () => {
       cancelFrame(frame);
       window.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);
-      observer?.disconnect();
+      stopSizes();
     };
   }, [stopId, docked]);
 

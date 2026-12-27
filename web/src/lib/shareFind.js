@@ -1,4 +1,5 @@
 import { locale, t } from '../i18n.js';
+import { copyText } from './clipboard';
 import { minerProfileHash } from './poolApi';
 import { formatDifficulty, leadingZeros } from './poolProof';
 
@@ -37,10 +38,5 @@ export async function shareFindResult({ name, bestHash }, { navigator = globalTh
       if (error?.name === 'AbortError') return 'cancelled';
     }
   }
-  try {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    return 'copied';
-  } catch {
-    return 'failed';
-  }
+  return await copyText(`${text}\n${url}`, navigator) ? 'copied' : 'failed';
 }

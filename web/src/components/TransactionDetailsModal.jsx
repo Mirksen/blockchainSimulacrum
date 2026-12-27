@@ -47,7 +47,7 @@ function OutputRow({ output }) {
     return (
         <li className="details-modal-coin is-flow">
             <div className="details-modal-flow-main">
-                <span className="details-modal-pill" {...term('details.output-kind', output.kind)}>{OUTPUT_KINDS[output.kind]?.()}</span>
+                <span className="details-modal-pill" {...term('details.output-kind', output.kind)}>{Object.hasOwn(OUTPUT_KINDS, output.kind) && OUTPUT_KINDS[output.kind]()}</span>
                 <b>{output.kind === 'memo' || output.kind === 'commitment' ? '' : (output.owner ?? t('Unknown'))}</b>
                 <span className="details-modal-row-amount">{coins(output.value)}</span>
             </div>

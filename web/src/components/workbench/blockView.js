@@ -7,6 +7,7 @@ import GENESIS from '../../../../shared/genesis.json';
 import { locale, t } from '../../i18n.js';
 import { colorKeyOf } from './minerColors';
 import { shortHash } from '../../lib/shortHash';
+import { secondsBetween } from '../../lib/difficulty';
 
 export { shortHash };
 
@@ -106,8 +107,7 @@ export function buildBlockViews({ blocks = [], blockStatus = [], participants = 
     const previous = blocks[index - 1];
     // The race measured how long this block took. A block without that measure (`seconds`
     // undefined) has only header times, and Genesis a fixed launch time.
-    const seconds = block.seconds !== undefined ? block.seconds : index > 1 && Number.isFinite(block.time) && Number.isFinite(previous?.time)
-      ? block.time - previous.time : null;
+    const seconds = block.seconds !== undefined ? block.seconds : index > 1 ? secondsBetween(previous, block) : null;
     const storedHash = check.storedHash ?? block.hash ?? '';
     const computedHash = check.computedHash ?? storedHash;
     const difficulty = Number.isFinite(block.difficulty) ? block.difficulty : 0;

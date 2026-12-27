@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
 import { formatAge, formatAmount, shortHash, zerosOf } from './blockView';
 import { colorFor } from './minerDetailsModel';
+import { copyText } from '../../lib/clipboard';
 import { hint } from '../../lib/hints';
 
 // One clock for the row and list. Subscribe to the formatted value so older
@@ -77,7 +78,7 @@ export function CopyButton(props) {
 function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('Copied'), look = 'band', className = '', hintKey = null }) {
   const [copied, setCopied] = useState(null);
   const latestRequest = useRef(null);
-  const style = COPY_LOOKS[look] ?? COPY_LOOKS.band;
+  const style = look === 'card' ? COPY_LOOKS.card : COPY_LOOKS.band;
   useEffect(() => () => { latestRequest.current = null; }, []);
   useEffect(() => {
     if (!copied) return undefined;
@@ -89,14 +90,8 @@ function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('C
     const request = {};
     latestRequest.current = request;
     setCopied(null);
-    try {
-      const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
-      if (!clipboard || typeof clipboard.writeText !== 'function') return;
-      await clipboard.writeText(text);
-      if (latestRequest.current === request) setCopied(request);
-    } catch {
-      // Clipboard refused (permissions, insecure context): the label stays "Copy".
-    }
+    // Without a clipboard, or when it refuses (permissions, insecure context), the label stays "Copy".
+    if (await copyText(text) && latestRequest.current === request) setCopied(request);
   };
   return (
     <button type="button" className={`${style.className} ${className}`.trim()} onClick={copy} aria-label={copied ? copiedLabel : label}

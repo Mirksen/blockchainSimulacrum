@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StartChoice } from '../components/StartChoice';
 
@@ -30,10 +31,10 @@ describe('StartChoice', () => {
     render(<StartChoice onChoose={() => {}} />);
     expect(screen.getByRole('region', { name: 'Where do you want to start?' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Where do you want to start?' })).toBeTruthy();
-    expect(options().map(button => button.querySelector('.start-choice-title').textContent + button.querySelector('.start-choice-text').textContent)).toEqual([
-      'Bitcoin is new to meStart with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.',
-      'I know what a hash isStart with the copy problem, then skip the two fingerprint exercises.',
-      'Just let me playMine blocks and send coins in Panorama without mission guidance.'
+    expect(options().map(button => ['.start-choice-title', '.start-choice-text'].map(part => button.querySelector(part).textContent))).toEqual([
+      ['Bitcoin is new to me', 'Start with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.'],
+      ['I know what a hash is', 'Start with the copy problem, then skip the two fingerprint exercises.'],
+      ['Just let me play', 'Mine blocks and send coins in Panorama without mission guidance.']
     ]);
     expect(screen.getByText('To choose again, open Starting point in the menu.')).toBeTruthy();
   });

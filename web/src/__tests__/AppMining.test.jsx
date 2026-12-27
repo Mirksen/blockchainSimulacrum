@@ -413,6 +413,8 @@ describe('mining controls and sound in App', () => {
     const checks = () => within(band()).queryByRole('list', { name: 'Checks per block' });
     expect(within(band()).getByRole('button', { name: 'Chain valid' }).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(tiles()[1]);
+    // The selected card loads on demand.
+    await act(async () => { await vi.dynamicImportSettled(); await vi.advanceTimersByTimeAsync(0); });
     fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
     const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
     fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: '9' } });

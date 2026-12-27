@@ -13,5 +13,5 @@ export function learningLink(path) {
 }
 
 export function lessonHash(view, id) {
-  return '#/' + view + (id && lessons[view]?.includes(id) ? '/' + id : '');
+  return '#/' + view + (id && Object.hasOwn(lessons, view) && lessons[view].includes(id) ? '/' + id : '');
 }

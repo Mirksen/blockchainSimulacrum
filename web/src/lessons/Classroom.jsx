@@ -1,17 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useCopy } from '../hooks/useCopy.js';
 import { answer, mark, topics } from './models.js';
 import { catalog, url } from './catalog.js';
 import { Prediction } from './Experiment.jsx';
 
 export function CopyLink({ path, de }) {
-  const [status, setStatus] = useState('');
   const link = new URL(path, window.location.origin).href;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setStatus('copied');
-    } catch { setStatus('manual'); }
-  }
+  const [status, copy] = useCopy(link);
   return <div className="actions"><button className="btn" onClick={copy}>
     {de ? 'Link zur Aufgabe kopieren' : 'Copy exercise link'}
   </button><span role="status">{status === 'copied' ? (de ? 'Link kopiert' : 'Link copied') : status ? link : ''}</span></div>;

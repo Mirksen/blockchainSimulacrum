@@ -171,8 +171,9 @@ describe('skipped missions', () => {
 });
 
 describe('tone', () => {
-  const guess = at(4); // Guess a fingerprint: its step text has both variants.
-  const step = MISSIONS[3].steps[0].text;
+  const place = MISSIONS.findIndex(mission => mission.id === 'change-fingerprint');
+  const guess = at(place + 1); // Guess a fingerprint: its step text has both variants.
+  const step = MISSIONS[place].steps[0].text;
 
   it('defaults to the technical texts', () => {
     render(<MissionRail progress={guess} onShowMe={() => {}} />);
@@ -242,7 +243,8 @@ describe('mission bar', () => {
     const onShowMe = vi.fn();
     render(<MissionRail progress={MISSION_11} variant="bar" onShowMe={onShowMe} />);
     const bar = screen.getByRole('button', { name: 'Mission 11, Change a miner’s payout, 1 of 3 steps. Open missions' });
-    expect(bar.textContent).toBe('11Mission 11 · Change a miner’s payout · 1 of 3 steps');
+    expect([...bar.children].slice(0, 2).map(part => part.textContent)).toEqual(['11', 'Mission 11 · Change a miner’s payout · 1 of 3 steps']);
+    expect([...bar.children].slice(2).map(part => part.textContent)).toEqual(['', '']);
     expect(bar.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(bar);
     const sheet = screen.getByRole('dialog', { name: 'Missions' });

@@ -10,6 +10,8 @@ import {
 } from './blockView';
 import { Age, BandGap, BlockFacts, CandidateStart, CopyButton, DownIcon, HashText, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
+import { onResize } from '../../lib/onResize';
+import { scrollBehavior } from './motion';
 import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
 import './ChainBand.css';
 
@@ -352,7 +354,7 @@ export function ChainBand({
     if (!el || typeof el.scrollTo !== 'function') return;
     atEnd.current = true;
     following.current = true;
-    el.scrollTo({ left: el.scrollWidth, behavior: smooth && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'smooth' : 'auto' });
+    el.scrollTo({ left: el.scrollWidth, behavior: scrollBehavior(smooth) });
   };
   const mounted = useRef(false);
   // A new block, or letting go of a held one, brings the newest end into view.
@@ -364,22 +366,15 @@ export function ChainBand({
   // A resize moves the row's end; a row that was following stays on the newest block.
   useEffect(() => {
     const el = scrollRef.current;
-    if (pinned || checking || !el || typeof ResizeObserver !== 'function') return undefined;
-    // A turn while styles load can report a zero-sized row in WebKit. Reading
-    // clientWidth during delivery forces layout again, so measure in the frame too.
+    if (pinned || checking || !el) return undefined;
+    // A turn while styles load can report a zero-sized row in WebKit.
     let width = el.clientWidth;
-    let frame;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const next = el.clientWidth;
-        if (!next || next === width) return; // opening checks changes only the height
-        width = next;
-        if (atEnd.current) toEnd(false);
-      });
+    return onResize([el], () => {
+      const next = el.clientWidth;
+      if (!next || next === width) return; // opening checks changes only the height
+      width = next;
+      if (atEnd.current) toEnd(false);
     });
-    observer.observe(el);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [pinned, checking]);
   // A held or repaired block that sits outside the view scrolls in.
   useLayoutEffect(() => {
@@ -389,7 +384,7 @@ export function ChainBand({
     if (!el || !tile || typeof el.scrollTo !== 'function') return;
     const left = tile.offsetLeft;
     const right = left + tile.offsetWidth;
-    const behavior = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+    const behavior = scrollBehavior();
     if (left < el.scrollLeft) el.scrollTo({ left: left - END_SLACK, behavior });
     else if (right > el.scrollLeft + el.clientWidth) el.scrollTo({ left: right - el.clientWidth + END_SLACK, behavior });
   }, [selectedIndex, pinned, repairOrder.length, checking]);

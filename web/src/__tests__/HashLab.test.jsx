@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BlockHeaderLab as HashLab } from '../components/HashLab';
 

@@ -79,6 +79,7 @@ export function AttemptStream({ miner, stream, difficulty, rows = 24, winnerNonc
       <div role="rowgroup">
         {list.length === 0 && <div role="row" className="miner-stream-row is-empty"><span role="cell">{t('No attempts yet. Mine a block to watch {name} guess.', { name: miner.name })}</span></div>}
         {list.map(attempt => {
+          // eslint-disable-next-line pow/one-home -- the race named the winner; this only skips an equal nonce under an older header
           const win = attempt.zeros >= difficulty && attempt.nonce === winnerNonce;
           const cls = win ? ' is-win' : attempt.zeros >= difficulty - 1 && attempt.zeros > 0 ? ' is-close' : attempt.zeros >= 2 ? ' is-some' : '';
           return (
@@ -116,6 +117,7 @@ export function ZeroHistogram({ counts = [], difficulty }) {
         })).join('; ')
       })}>
         {columns.map(c => (
+          // eslint-disable-next-line pow/one-home -- marks a column of whole zeros, no hash wins here
           <div key={c.zeros} className={`miner-hist-col${c.zeros >= difficulty ? ' is-goal' : ''}`}>
             <span className="miner-hist-n">{count(c.n)}</span>
             <span className="miner-hist-bar" style={{ height: `${height(c.n)}%` }} />

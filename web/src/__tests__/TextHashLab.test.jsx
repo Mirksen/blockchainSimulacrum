@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { createHash } from 'node:crypto';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HashLab } from '../components/HashLab';
 
