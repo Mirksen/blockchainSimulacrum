@@ -72,7 +72,8 @@ jobs:
         include:
           - { parts: views, shard: 1/2 }
           - { parts: views, shard: 2/2 }
-          - { parts: breakpoints mining, shard: 1/1 }
+          - { parts: breakpoints mining, shard: 1/2 }
+          - { parts: breakpoints mining, shard: 2/2 }
           - { parts: contrast, shard: 1/1 }
           - { parts: presses, shard: 1/4 }
           - { parts: presses, shard: 2/4 }

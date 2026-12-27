@@ -667,15 +667,15 @@
   };
 
   // The controls that a press leaves as they are keep their height: a button that only becomes the
-  // main one is no reason for the rows around it to move. A tile may stretch and a text may wrap:
+  // main one is no reason for the rows around it to move. A tile may stretch and a text may wrap or get longer:
   // only a new frame counts, and only when the control really is taller or lower.
   /** @type {Map<Element, { text: string, frame: number, height: number }>} */
   let frames = new Map();
   const frameOf = element => { const style = getComputedStyle(element); return [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth].reduce((sum, value) => sum + parseFloat(value), 0); };
-  const measure = () => { frames = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: say(element), frame: frameOf(element), height: element.getBoundingClientRect().height }])); };
-  const resized = () => [...frames].filter(([element, { text, frame, height }]) => element.isConnected && seen(element) && say(element) === text
+  const measure = () => { frames = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: element.textContent, frame: frameOf(element), height: element.getBoundingClientRect().height }])); };
+  const resized = () => [...frames].filter(([element, { text, frame, height }]) => element.isConnected && seen(element) && element.textContent === text
     && Math.abs(frameOf(element) - frame) > 1 && Math.abs(element.getBoundingClientRect().height - height) > 1)
-    .map(([element, { text, frame }]) => ({ where: where(element), text, from: Math.round(frame), to: Math.round(frameOf(element)) }));
+    .map(([element, { frame }]) => ({ where: where(element), text: say(element).slice(0, 60), from: Math.round(frame), to: Math.round(frameOf(element)) }));
 
   // The last size inside a media query and the first one outside, for each limit it sets.
   const sidesOf = (query, side) => [...query.matchAll(new RegExp(`(max-${side}:|min-${side}:|${side}\\s*[<>]=?)\\s*([\\d.]+)px`, 'g'))].map(([, edge, value]) =>
