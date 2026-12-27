@@ -1,0 +1,15 @@
+# Only the inputs copied by deploy/lab/proofofwork/Dockerfile.
+**
+!server/package.json
+!server/src/**
+!server/data/*-names.txt
+!shared/**
+!web/dist/**
+
+# Local files can also sit inside a copied directory.
+**/*.env
+**/.env.*
+**/*.sqlite
+**/*.sqlite-*
+**/.DS_Store
+**/node_modules
