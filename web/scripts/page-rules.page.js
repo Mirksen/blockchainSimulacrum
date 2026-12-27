@@ -432,11 +432,17 @@
     // Numbers are written the way the language around them writes them. A version has two dots, a
     // date too, and a thousand has three digits behind the mark.
     'number-format': (root, report) => {
-      const FOREIGN = { de: /(?<![\d.,\p{L}-])\d+\.(?!\d{3}(?!\d))\d+(?![\d.\p{L}])/u, en: /(?<![\d.,\p{L}-])\d+,(?!\d{3}(?!\d))\d+(?![\d,\p{L}])/u };
-      for (const { node, element } of texts(root)) {
-        if (element.closest('code, pre, [translate="no"]')) continue;
-        const foreign = FOREIGN[element.closest('[lang]')?.lang.slice(0, 2)]?.exec(node.data);
-        if (foreign) report(element, `"${foreign[0]}" is written like in another language: "${say(element)}"`);
+      const FOREIGN = { de: /(?<![\d.,\p{L}-])(?:0\.\d+|\d+\.(?!\d{3}(?!\d))\d+)(?![\d.\p{L}])/u, en: /(?<![\d.,\p{L}-])(?:0,\d+|\d+,(?!\d{3}(?!\d))\d+)(?![\d,\p{L}])/u };
+      const judge = (element, text) => {
+        if (element.closest('code, pre, [translate="no"]')) return;
+        const foreign = FOREIGN[element.closest('[lang]')?.lang.slice(0, 2)]?.exec(text);
+        if (foreign) report(element, `"${foreign[0]}" is written like in another language: "${text.trim().slice(0, 60)}"`);
+      };
+      for (const { node, element } of texts(root)) judge(element, node.data);
+      // Text that the style sheet writes from an attribute, such as the change beside a balance.
+      for (const element of root.querySelectorAll('*')) for (const part of ['::before', '::after']) {
+        const [, attribute, text] = /^(?:attr\(([\w-]+)\)|"(.*)")$/.exec(getComputedStyle(element, part).content) ?? [];
+        if (attribute || text) judge(element, text ?? element.getAttribute(attribute) ?? '');
       }
     },
     // Text stands out from what it lies on, in every state: WCAG 1.4.3. On a gradient the best of its
