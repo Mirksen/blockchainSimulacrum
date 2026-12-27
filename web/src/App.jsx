@@ -500,7 +500,7 @@ function App() {
               }}
               onOpen={open} onNavigate={navigate} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
               theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted} />}
-          <Suspense fallback={<p role="status">{t('Loading')} {VIEW_LABELS[view]}…</p>}>
+          <Suspense fallback={<p role="status" data-loading>{t('Loading')} {VIEW_LABELS[view]}…</p>}>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
             resume={resume ? missions.textOf(activeMission.title, tone) : null} onResume={showMe} /></div>}
           {view === 'basics' && <div className="wb-view">
@@ -545,14 +545,14 @@ function App() {
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} /></Suspense>}
-      <Suspense fallback={<p role="status" className="card-kit-sr">{t('Loading transaction…')}</p>}>
+      <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading transaction…')}</p>}>
         {watching && <TransactionDetailsModal expanded={false} origin={openPayment.origin} height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
           followed={followed} chainValid={followed.valid} onPredict={actions.predictPayment} onShowBlock={closePayment}
           onClose={() => closePayment()} onExplain={explainFailure} coinName={coinName} />}
         {blockTx && <TransactionDetailsModal expanded={atDesk} height={validHeight} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={blockTx.blockIndex <= validHeight} onExplain={explainFailure}
           onClose={() => setBlockTx(null)} coinName={coinName} />}
       </Suspense>
-      {wallet && <Suspense fallback={<p role="status" className="card-kit-sr">{t('Loading wallet details…')}</p>}><ParticipantDetailsModal participant={wallet}
+      {wallet && <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading wallet details…')}</p>}><ParticipantDetailsModal participant={wallet}
         balance={balances.find(b => b.name === wallet.name)} blocks={blocks} validHeight={validHeight} onExplain={explainFailure} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}

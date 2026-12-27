@@ -34,7 +34,9 @@ no subjects.
   and visits. Random steps start from a fixed seed; a failure prints the steps that led to it.
 - **Pages.** A rule in `scripts/page-rules.page.js` looks at the open page and names no component.
   What needs a hand, such as hovering or tabbing, is in `scripts/moves.page.js`.
-- **Repository.** A rule in `check-repo.mjs` needs its mistake in `check-repo.test.mjs`.
+  A part that loads on demand has a placeholder with `data-loading`; the checks wait until it is gone.
+- **Repository.** A rule in `check-repo.mjs` needs its mistake in `check-repo.test.mjs`. Spelling
+  is checked by `typos`; a word it does not know goes into `_typos.toml`.
 
 ## When one is red
 
@@ -47,7 +49,8 @@ Read the message first: it names the place and usually the way out. Then decide:
   (`invariants.acceptance.mjs`). An exception that no longer matches anything is reported too.
 
 Do not run a red browser check again and again until it is green. Several of the past breakages
-were real faults that only a slow machine showed.
+were real faults that only a slow machine showed. The page rules look a second time by themselves,
+once the page has come to rest, and report only what is still there.
 
 ## Running them
 

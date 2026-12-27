@@ -179,7 +179,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     {welcome && <Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />
-        <Suspense fallback={<p role="status">{t('Loading Panorama…')}</p>}>
+        <Suspense fallback={<p role="status" data-loading>{t('Loading Panorama…')}</p>}>
           <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
             onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
         </Suspense>

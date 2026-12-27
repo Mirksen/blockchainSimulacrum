@@ -470,14 +470,14 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     <>
     {error && <div role="alert" className="wb-error">{miningFailure(error)}</div>}
     {network && <Activity mode={network}>
-      <Suspense fallback={<p role="status" className="card-kit-sr">{t('Loading network…')}</p>}>
+      <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading network…')}</p>}>
         <NetworkReplay panorama demo de={locale() === 'de'} languageSwitch={<LanguageSwitch />} close={() => setNetwork('hidden')} />
       </Suspense>
     </Activity>}
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
-        <Suspense fallback={<p role="status">{t('Loading blocks…')}</p>}><ChainTimeline numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <Suspense fallback={<p role="status" data-loading>{t('Loading blocks…')}</p>}><ChainTimeline numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={bandTools} /></Suspense>
       ) : (
@@ -514,7 +514,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>
       {!panorama && <div className="wb-selected" data-tour="block">
-        <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>{selection}</Suspense>
+        <Suspense fallback={<p role="status" data-loading>{t('Loading block details…')}</p>}>{selection}</Suspense>
       </div>}
       {!panorama && <div className="wb-activity">
         <Suspense fallback={null}><ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} /></Suspense>

@@ -112,8 +112,9 @@ export async function settled(page, frames = 3) {
     if (!loading.get(page)?.size && await page.evaluate(arrived)) return;
   }
 }
-// What a control has opened is there. React may show a part that has loaded a moment later.
-const arrived = () => [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].every(opener => document.getElementById(opener.getAttribute('aria-controls')));
+// What a control has opened is there, and nothing stands in for a part any more: React shows a part up
+// to a third of a second after it has loaded.
+const arrived = () => !document.querySelector('[data-loading]') && [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].every(opener => document.getElementById(opener.getAttribute('aria-controls')));
 const quiet = (page, frames) => page.evaluate(frames => new Promise(resolve => {
   let quiet = 0, last = '';
   const look = () => {

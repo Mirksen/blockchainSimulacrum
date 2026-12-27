@@ -9,7 +9,7 @@ function Exercise({ lang, page }) {
   const de = lang === 'de';
   if (page === 'challenge') return <Challenge lang={lang} />;
   if (page === 'classroom') return <Classroom lang={lang} />;
-  if (page === 'fee-boost') return <Suspense fallback={<p role="status">{de ? 'Aufgabe wird geladen…' : 'Loading exercise…'}</p>}>
+  if (page === 'fee-boost') return <Suspense fallback={<p role="status" data-loading>{de ? 'Aufgabe wird geladen…' : 'Loading exercise…'}</p>}>
     <PackageChallenge lang={lang} lesson={catalog[lang][page]} />
     <CopyLink key={lang} path={url(lang, page)} de={de} />
   </Suspense>;

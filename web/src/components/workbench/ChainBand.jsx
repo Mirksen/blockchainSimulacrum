@@ -440,7 +440,7 @@ export function ChainBand({
                 return (
                   <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${found ? ' is-found' : ''}`} data-index={view.index}
                     data-pair={checking && (view.index === checks.index || view.index === checks.index - 1) || undefined}>
-                    {!view.isGenesis && (healthOpen ? <Suspense fallback={<span className="chain-band-link" />}>
+                    {!view.isGenesis && (healthOpen ? <Suspense fallback={<span data-loading className="chain-band-link" />}>
                       <PulseLink view={view} previous={views[view.index - 1]} checks={checks} epoch={!condensed && Boolean(events[view.index]?.length)} />
                     </Suspense> : <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
                     {compact

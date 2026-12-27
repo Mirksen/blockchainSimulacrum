@@ -354,6 +354,8 @@ async function press(page, key, at) {
   }
   // A view that loads on demand takes the focus when it is there: give it a second.
   await page.waitForFunction(() => { const { focus } = globalThis.invariants.state(''); return !focus.lost && focus.visible; }, null, { timeout: 1000 }).catch(() => {});
+  // On a busy machine the answer to a press can take longer than a quiet moment.
+  if (control.expanded !== null) await page.waitForFunction(([key, expanded, look]) => { const now = globalThis.invariants.state(key); return now.expanded !== expanded || now.look !== look; }, [key, control.expanded, control.look], { timeout: 1000 }).catch(() => {});
   const after = await page.evaluate(key => globalThis.invariants.state(key), key);
   if (after.focus.lost) report('focus-lost', `Enter on ${label} leaves the keyboard focus nowhere`);
   else if (!after.focus.visible) report('focus-hidden', `Enter on ${label} puts the focus on ${after.focus.where}, which nobody sees`);
