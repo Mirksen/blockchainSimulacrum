@@ -8,7 +8,8 @@ import { comesLater } from '../lazyParts.js';
 import { contains, functionAround, nameOf, walk } from '../ast.js';
 
 const QUERY = /^get(?:All)?By[A-Z]/;
-// `dynamicImportSettled` alone is one round: a part that loads another part needs a second one on a slow machine.
+// One round only: a part that loads another part needs a second one on a slow machine.
+const ONE_ROUND = /^dynamicImportSettled$/;
 const PARTS = /^(?:arrived|find(?:All)?By[A-Z]\w*|waitFor)$/;
 const ACTION = /^(?:fireEvent|userEvent|render|rerender|click)$/;
 
@@ -50,8 +51,9 @@ function acts(fn, query) {
   walk(fn.body, node => {
     if (node.range[1] > query.range[0]) return node.range[0] < query.range[0];
     if (node.type === 'AwaitExpression') {
-      acted = false;
-      arrived = arrived || contains(node, part => part.type === 'ImportExpression' || PARTS.test(nameOf(part.callee) ?? ''));
+      const has = names => contains(node, part => part.type === 'CallExpression' && names.test(nameOf(part.callee) ?? ''));
+      arrived = arrived || has(PARTS) || contains(node, part => part.type === 'ImportExpression');
+      if (!has(ONE_ROUND)) acted = false;
       return false;
     }
     const { callee } = node;
