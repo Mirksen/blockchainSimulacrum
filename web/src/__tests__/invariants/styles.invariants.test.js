@@ -412,6 +412,28 @@ describe('motion', () => {
     expect(lost).toEqual([]);
   });
 
+  // The fingerprint on a found block turned by half a turn, stayed there, and jumped back when the
+  // block lost its state: the resting style knows nothing of the turn.
+  it('that holds its end ends in the resting style', () => {
+    const plain = (value) => squash(value).replace(/\b0\./g, '.');
+    const isStill = (value) => /^(none|0|1|0(px|deg|turn|%)?( 0(px|%)?)?)$/.test(value) || /^translate[XY]?\(-?[012]px\)$/.test(value);
+    /** What the elements with this class keep when no animation runs. */
+    const rests = (name, prop, value) => rules.some(({ rule, own }) => new RegExp(`\\.${name}(?![-\\w])`).test(rule.selector) && own.some((node) => node.prop === prop && plain(node.value) === value));
+    const holding = rules.flatMap(({ file, rule, own }) => own.filter(({ prop }) => prop === 'animation')
+      .flatMap(({ value }) => split(value, ',')).filter((item) => /\b(both|forwards)\b/.test(item))
+      .map((item) => ({ file, rule, frames: keyframes.get(split(item, ' ').find((part) => keyframes.has(part))) })));
+    const jumps = holding.flatMap(({ file, rule, frames }) => {
+      const end = [];
+      frames?.walkRules((frame) => { if (/(^|,\s*)(to|100%)/.test(frame.selector)) end.push(...frame.nodes.filter((node) => node.type === 'decl')); });
+      if (end.some(isHidden)) return [];
+      const names = rule.selectors.flatMap((selector) => squash(selector).match(/\.(?!is-)[\w-]+/g)?.at(-1)?.slice(1) ?? []);
+      return end.filter(({ prop, value }) => /^(transform|translate|rotate|scale)$/.test(prop) && !isStill(plain(value)) && !names.some((name) => rests(name, prop, plain(value))))
+        .map(({ prop, value }) => `${at(file, rule)} ${squash(rule.selector)}: ${frames.params} ends with ${prop}: ${value}`);
+    });
+    expect(holding.length).toBeGreaterThan(20);
+    expect(jumps).toEqual([]);
+  });
+
   // An animation replaces the whole `transform`, so a box centred with `translate(-50%, …)` jumps
   // aside while it runs. Centre with one of `translate` and `transform` and animate the other.
   it('keeps what is centred in its place', () => {

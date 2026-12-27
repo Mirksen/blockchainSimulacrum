@@ -707,8 +707,10 @@ decision, 2026-10-27):
   the Target pill (stepper in Step by step), and the last round as one lane per miner (Hal, Dorian, Laszlo by default)
   with "Back Hal / Back Dorian / Back Laszlo". While mining it becomes the **live race** in
   place. The header names no predecessor and the stepper no `bits` (Mirko, 2026-11-03).
-  In Step by step the state ("Ready", "Mining…") stands in a row of its own under the title at every
+  In Step by step the state ("Paused", "Mining block #13…") stands in a row of its own under the title at every
   width, so that "+ Miner" and the stepper keep their place when it changes (`Panorama.css`).
+  The lanes of the last round have the same rows as those of a running one, so a search does not
+  change the height of the card.
 - **Key M** (Mirko, 2026-11-03) presses the button that announces it (`aria-keyshortcuts="M"`):
   "Mine block" between races, "Re-mine block #K" during a repair. Nothing else: not "Start demo",
   not during a race or a repeating run, not while typing, with Cmd/Ctrl/Alt, on key repeat or

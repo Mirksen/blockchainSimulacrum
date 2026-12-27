@@ -185,7 +185,7 @@ function App() {
       const found = recordOf(ownRow(lastRows.current, signingName.current), ownRow(rows, signingName.current));
       if (found) {
         setRecord({ ...found, name: signingName.current, id: Date.now() });
-        playRecordSound(soundEnabled.current);
+        void playRecordSound(soundEnabled.current);
       }
     }
     if (rows) lastRows.current = rows;
@@ -294,7 +294,7 @@ function App() {
       void telemetry.track('tour_ended', { reason: tourTracking.current.reason });
     }
   }, [touring]);
-  useEffect(() => { if (tourSeen) tour.markSeen(browserStorage()); }, [tourSeen]);
+  useEffect(() => { if (tourSeen) void tour.markSeen(browserStorage()); }, [tourSeen]);
   useEffect(() => {
     if (!winner) return;
     const timer = setTimeout(() => setWinner(null), 2400);
@@ -307,7 +307,7 @@ function App() {
     for (const event of events) {
       if (event.type === 'block-accepted' || event.type === 'block-remined') {
         setWinner({ name: event.winner, id: event.block.hash });
-        playMiningSuccessSound(soundEnabled.current);
+        void playMiningSuccessSound(soundEnabled.current);
       }
       if (event.type === 'reset') { setWinner(null); setOpenPayment(null); }
       // A manual lowering waits for the learner to confirm the new chain (ADR 0004).
@@ -393,7 +393,7 @@ function App() {
   // The answer to the start question: remembered, its skips replace those of an earlier
   // answer, and the learner lands on the first scene of the course or on the workbench.
   const chooseStart = next => {
-    startChoice.save(browserStorage(), next);
+    void startChoice.save(browserStorage(), next);
     setChoice(next);
     void telemetry.track('start_chosen', { choice: next });
     choose(next);

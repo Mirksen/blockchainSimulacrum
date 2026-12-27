@@ -481,6 +481,14 @@
     /** @type {HTMLElement} */ (element).click();
     return true;
   };
+  // Picks the first option of every question that has no answer yet.
+  const answer = () => {
+    const GROUP = '[role="radiogroup"], [role="group"], fieldset', OPTION = 'input[type="radio"], [role="radio"], button[aria-pressed]';
+    for (const group of document.querySelectorAll(GROUP)) {
+      const options = [...group.querySelectorAll(OPTION)].filter(option => option.closest(GROUP) === group && !option.matches(':disabled'));
+      if (seen(group) && options.length > 1 && !options.some(option => option.matches(':checked, [aria-checked="true"], [aria-pressed="true"]'))) /** @type {HTMLElement} */ (options[0]).click();
+    }
+  };
   // The cards in which texts change by themselves within a second, and those that show none of it.
   const moving = async () => {
     const changed = new Set();
@@ -527,13 +535,15 @@
     return found;
   };
 
-  // The controls that a press leaves as they are keep their frame: a button that only becomes the
-  // main one is no reason for the rows around it to move. A tile may stretch and a text may wrap.
-  /** @type {Map<Element, { text: string, frame: number }>} */
+  // The controls that a press leaves as they are keep their height: a button that only becomes the
+  // main one is no reason for the rows around it to move. A tile may stretch and a text may wrap:
+  // only a new frame counts, and only when the control really is taller or lower.
+  /** @type {Map<Element, { text: string, frame: number, height: number }>} */
   let frames = new Map();
   const frameOf = element => { const style = getComputedStyle(element); return [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth].reduce((sum, value) => sum + parseFloat(value), 0); };
-  const measure = () => { frames = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: say(element), frame: frameOf(element) }])); };
-  const resized = () => [...frames].filter(([element, { text, frame }]) => element.isConnected && seen(element) && say(element) === text && Math.abs(frameOf(element) - frame) > 1)
+  const measure = () => { frames = new Map([...document.querySelectorAll('button, a[href], select')].filter(seen).map(element => [element, { text: say(element), frame: frameOf(element), height: element.getBoundingClientRect().height }])); };
+  const resized = () => [...frames].filter(([element, { text, frame, height }]) => element.isConnected && seen(element) && say(element) === text
+    && Math.abs(frameOf(element) - frame) > 1 && Math.abs(element.getBoundingClientRect().height - height) > 1)
     .map(([element, { text, frame }]) => ({ where: where(element), text, from: Math.round(frame), to: Math.round(frameOf(element)) }));
 
   // The last size inside a media query and the first one outside, for each limit it sets.
@@ -578,5 +588,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, moving, count, rows });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows });
 })();

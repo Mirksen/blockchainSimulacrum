@@ -321,11 +321,12 @@ function LastRound({ panorama, showDetails, payment, miners, lastRound, race, di
                   <button type="button" className="next-block-who is-button" aria-expanded={open} {...hint('next.miner', miner.name)}
                     aria-label={t('{name}: hashpower, attempts and name', { name: miner.name })} onClick={() => onOpenMiner(open ? null : miner.name)}>{who}</button>
                 ) : <div className="next-block-who">{who}</div>}
-                {panorama ? <div className="next-block-live">
+                {/* The same two rows as in a live lane: the card keeps its height when a search starts and ends. */}
+                <div className="next-block-live">
                   <CheckedHash hash={result?.hash} difficulty={d} />
-                  <Track zeros={zeros} difficulty={d} label={t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d })} />
-                </div> : <Track zeros={zeros} difficulty={d} hintProps={hint('next.progress')}
-                  label={result ? t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d }) : t('{p0} has not raced yet', { p0: miner.name })} />}
+                  <Track zeros={zeros} difficulty={d} hintProps={panorama ? undefined : hint('next.progress')}
+                    label={result ? t('{p0} reached {p1} of {p2} leading zeros', { p0: miner.name, p1: zeros, p2: d }) : t('{p0} has not raced yet', { p0: miner.name })} />
+                </div>
                 <div className="next-block-lane-end">
                   <button type="button" className="card-kit-btn"
                     aria-pressed={backed ? 'true' : 'false'} {...hint('next.back', miner.name, backed)} onClick={event => {

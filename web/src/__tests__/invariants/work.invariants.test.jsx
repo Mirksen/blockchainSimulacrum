@@ -9,6 +9,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { Blockchain, createBlockchain } from '../../lib/blockchain';
+import { selectPayments } from '../../lib/blockTemplate';
 import { CHAIN_KEY, serializeChain } from '../../lib/chainStore';
 import { runSearch } from '../../lib/powSearch';
 import { Transaction } from '../../lib/tx/transaction';
@@ -162,6 +163,21 @@ describe('a view of the whole chain', () => {
     const [few, many] = [readsAt(40, 6), readsAt(80, 12)];
     expect(many.elements).toBeGreaterThan(1.8 * few.elements);
     expect(many.reads).toBeLessThanOrEqual(2.2 * few.reads + 10);
+  });
+});
+
+describe('payments that spend each other', () => {
+  // Each pair spends both payments of the pair before it: twenty pairs are a million ways back to
+  // the first one. Whoever remembers where it has been takes forty steps.
+  it('the choice for the next block visits each of them once', () => {
+    const PAIRS = 20;
+    let reads = 0;
+    const payments = Array.from({ length: 2 * PAIRS }, (_, index) => {
+      const pair = 2 * Math.floor(index / 2), parents = pair ? [pair - 2, pair - 1] : [];
+      return { size: 1, fee: index + 1, valid: true, get parents() { return new Proxy(parents, { get: (list, key) => { reads++; if (reads > 1e5) throw new Error('more than 100,000 steps'); return Reflect.get(list, key); } }); } };
+    });
+    const { included, waiting } = selectPayments(payments);
+    expect([included.length, waiting.length]).toEqual([2 * PAIRS, 0]);
   });
 });
 

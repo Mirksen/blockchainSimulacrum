@@ -24,6 +24,7 @@ const PHONE = [390, 664];
 const WIDTHS = [[1194, 834], [1024, 768], [900, 700], [734, 343], [390, 664]];
 // Less than this means that a rule lost its subjects, not that the app has no faults.
 export const FLOOR = {
+  presses: { presses: 400, unlocked: 16 },
   moves: { pages: 60, controls: 250, hovers: 100, presses: 100, stops: 600, explained: 60, late: 60, resizes: 30 },
   flows: { guided: 20, stopsLate: 6, blocks: 12, themed: 10, shortcuts: 4, lost: 6 }
 };
@@ -85,18 +86,22 @@ function parts(browser, base, { add, counts, before }) {
       state.quiet = await page.evaluate(frames => globalThis.moves.quiet(frames), frames);
     } while (state.loading > state.held.length && Date.now() < until);
   }
-  // Lets the late parts arrive, wave by wave. What somebody already sees stays where it is then: a press
-  // that opens something in the page makes room for it at once, not when its code is there.
-  async function rest(page, frames = 2, does = '') {
+  // Lets the late parts arrive, wave by wave. What somebody already sees on a page that opens stays where
+  // it is then. A press may move the page once: at once, or when its part is there, but not both.
+  async function rest(page, frames = 2, does = '', pressed = '') {
     const { held, report } = states.get(page);
     await drawn(page, frames);
+    const watched = does && (!pressed || (held.length > 0 && await page.evaluate(() => globalThis.moves.displaced()) !== null));
     while (held.length) {
       count('late', held.length);
-      if (does) await page.evaluate(pressed => globalThis.moves.snapshot(pressed), does === 'presses');
-      for (const { go } of held.splice(0)) go();
+      if (watched) await page.evaluate(pressed => globalThis.moves.snapshot(pressed), Boolean(pressed));
+      const parts = held.splice(0);
+      for (const { go } of parts) go();
       await drawn(page, frames);
-      const moved = does && await page.evaluate(() => globalThis.moves.displaced());
-      if (moved) report('late-moves', moved.where, moved.detail);
+      const moved = watched && await page.evaluate(() => globalThis.moves.displaced());
+      if (!moved) continue;
+      const names = [...new Set(parts.map(({ name }) => name.replace(/^.*\/|-[\w-]{8}\.\w+$/g, '')))];
+      report('late-moves', moved.where, `${moved.detail} when ${names.slice(0, 4).join(', ')} arrives late${pressed ? `; the press on "${pressed}" had already moved the page` : ''}`);
     }
   }
   // Old states of the app have no h1: any heading shows that the content is there.
@@ -304,9 +309,9 @@ function parts(browser, base, { add, counts, before }) {
     const aim = await page.evaluate(id => globalThis.moves.aim(id), control.id);
     if (!aim?.free) return null;
     count('presses');
-    await page.evaluate(() => globalThis.moves.remember());
+    await page.evaluate(() => { globalThis.moves.remember(); globalThis.moves.snapshot(); });
     await touch(page, aim, mouse);
-    await rest(page, 2, 'presses');
+    await rest(page, 2, 'presses', control.label || place(control.key));
     return aim;
   }
 
@@ -644,6 +649,8 @@ function parts(browser, base, { add, counts, before }) {
       const fresh = async () => { const page = await open(at, { locale, size: DESK, visitor }); states.get(page).late = false; await arrive(page, `${base}/#/`); return page; };
       let page = await fresh();
       try {
+        // The button that announces a key may stand in a part of its own.
+        await page.waitForFunction(() => globalThis.moves.shortcuts().length > 0);
         const announced = await page.evaluate(() => globalThis.moves.shortcuts());
         for (const control of announced) {
           const { report } = states.get(page);

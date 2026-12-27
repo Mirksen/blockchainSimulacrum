@@ -423,7 +423,7 @@
     moved.sort((a, b) => (a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     if (!moved.length) return null;
     const [{ element, by }] = moved;
-    return { where: where(element), detail: `"${say(element)}"${moved.length > 1 ? ` and ${moved.length - 1} more` : ''} moves by ${by} px when a part arrives late` };
+    return { where: where(element), detail: `"${say(element)}"${moved.length > 1 ? ` and ${moved.length - 1} more` : ''} moves by ${by} px` };
   };
   // The guide of the missions marks a control ([data-coach-target].is-active) and names the step beside it.
   const marks = () => [...document.querySelectorAll('[data-coach-target].is-active')].filter(visible);

@@ -32,6 +32,7 @@ declare var invariants: {
   resized(): { where: string, text: string, from: number, to: number }[];
   choices(): { group: string, option: string, name: string }[];
   choose(choice: { group: string, option: string }): boolean;
+  answer(): void;
   moving(): Promise<{ cards: number, hidden: string[], partly: string[] }>;
   count(): number;
   rows(): Record<string, { rows: number, width: number }>;

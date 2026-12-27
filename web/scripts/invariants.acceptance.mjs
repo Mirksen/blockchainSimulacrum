@@ -31,7 +31,7 @@ const EXCEPTIONS = [
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
   { rule: 'hidden-result', at: /^1512 × 860/, why: 'The lane of the third miner ends 44 px below this window. Smaller blocks from 860 px on would show it; that is a decision about the look.' },
   { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
-  { rule: 'first-screen', at: /^(?:320|3[2-9]\d|390) × .* asked/, why: 'On a phone the question about counted usage stands above the page until it is answered.' },
+  { rule: 'first-screen', at: /^[3-5]\d\d × .* asked/, why: 'On a phone the question about counted usage stands above the page until it is answered.' },
   { rule: 'pushed-down', at: /^320 × 568 .* asked/, why: 'The same question on the smallest phone, where it takes four lines.' },
   { rule: 'covered', detail: 'section.usage-consent', at: / asked: /, why: 'On the other views the question floats over the page until it is answered. It makes way for the control with the focus.' },
   { rule: 'first-screen', where: 'pool-panel-join', why: 'The leaderboard comes first; mining starts in Panorama.' },
@@ -56,7 +56,7 @@ const found = collector(({ rule, where, detail, at }) => {
   if (exception) excused.add(exception);
   return Boolean(exception);
 });
-const counts = { scans: 0, presses: 0, pages: 0 };
+const counts = { scans: 0, presses: 0, unlocked: 0, pages: 0 };
 const seen = new Set();
 
 const scan = async (page, at, only) => {
@@ -254,7 +254,6 @@ function contrast(browser, base) {
 
 // Every control a visitor can reach, pressed with the keyboard on a fresh page; then what it opened
 // is closed again. Nothing may be lost on the way: the focus, the way back, the layout.
-const PRESSED = LOOKS.filter(({ path }) => path.startsWith('/#/'));
 /** @type {[number, number][]} */
 const PRESS_SIZES = [[390, 664], [734, 343], [1366, 657]];
 
@@ -268,7 +267,7 @@ function presses(browser, base) {
     pressed.add(once);
     return true;
   };
-  for (const { path, visitor } of PRESSED) for (const size of path === '/#/' ? PRESS_SIZES : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
+  for (const { path, visitor } of LOOKS) for (const size of path === '/#/' ? PRESS_SIZES : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
     // The two languages take turns; the views above look at both everywhere.
     const locale = LANGUAGES[jobs.length % LANGUAGES.length];
     const at = `${size.join(' × ')} ${locale} ${path} ${visitor}`;
@@ -286,7 +285,8 @@ function presses(browser, base) {
       let page = await fresh();
       try {
         const keys = await page.evaluate(() => globalThis.invariants.controls().map(({ key }) => key));
-        if (keys.length < 5) found.add([{ rule: 'runner', where: path, detail: `only ${keys.length} controls` }], at);
+        if (keys.length < 5 && path.startsWith('/#/')) found.add([{ rule: 'runner', where: path, detail: `only ${keys.length} controls` }], at);
+        const exercise = share === 0 && await page.locator('main :is(button, fieldset):disabled').count() > 0;
         let clean = await page.evaluate(() => globalThis.invariants.look());
         for (const key of keys.filter((_, index) => index % shares === share)) {
           if (!isNew(size, visitor, key)) continue;
@@ -299,6 +299,22 @@ function presses(browser, base) {
             page = await fresh();
             clean = await page.evaluate(() => globalThis.invariants.look());
           }
+        }
+        if (!exercise) return;
+        // An exercise unlocks one step after the other: every question gets an answer, then each
+        // control that was not there before is pressed, until nothing new comes.
+        await page.context().close();
+        page = await fresh();
+        await page.evaluate(() => globalThis.invariants.answer());
+        for (const field of await page.locator('main :is(textarea, input[type="text"]):visible').all()) if (!await field.inputValue()) await field.fill('because');
+        await settled(page);
+        const known = new Set(keys), url = page.url();
+        for (let step = 0; step < 20 && page.url() === url; step++) {
+          const next = (await page.evaluate(() => globalThis.invariants.controls().map(({ key }) => key))).find(key => !known.has(key));
+          if (!next) break;
+          known.add(next);
+          counts.unlocked++;
+          await press(page, next, `${at}, answered: ${next}`);
         }
       } finally { await page.context().close(); }
     } });
