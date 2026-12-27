@@ -1,0 +1,389 @@
+// Runs inside the page. Every rule here holds for ANY view, state, size and language, so a new
+// component is covered the day it ships: subjects come from the document, never from a list of
+// selectors. The runner is invariants.acceptance.mjs.
+//
+// Each finding is { rule, where, detail }. `where` is a short path that survives new content
+// (tag and classes, no texts or indexes), so an exception can name a place with a reason.
+(() => {
+  const CONTROL = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [tabindex="0"]';
+  // Whatever deletes something says so in its look (DESIGN.md).
+  const DESTRUCTIVE = '.btn-danger, .is-danger, .is-destructive, [data-destructive]';
+  const seen = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const name = element => {
+    const classes = [...element.classList].filter(name => !/^(is|has)-/.test(name)).slice(0, 2);
+    return element.tagName.toLowerCase() + classes.map(name => `.${name}`).join('');
+  };
+  const where = element => {
+    const path = [];
+    for (let node = element; node && node !== document.body && path.length < 3; node = node.parentElement) {
+      path.unshift(name(node));
+    }
+    return path.join(' > ');
+  };
+  const say = element => (element.getAttribute('aria-label') || element.textContent || element.value || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  const sizeOf = element => parseFloat(getComputedStyle(element).fontSize);
+  // How much transforms shrink or grow an element on the way to the screen.
+  const scaleOf = element => { for (let node = element; node; node = node.parentElement) if (node.offsetWidth) return node.getBoundingClientRect().width / node.offsetWidth; return 1; };
+  // Whether an element shows as a surface of its own.
+  const paints = style => !/^rgba\(\d+, \d+, \d+, 0\)$|transparent/.test(style.backgroundColor) || (parseFloat(style.borderLeftWidth) > 0 && style.borderLeftStyle !== 'none');
+  const clips = value => value === 'hidden' || value === 'clip';
+  const scrolls = value => value === 'auto' || value === 'scroll';
+  // Text for screen readers only: a 1 px box or an empty clip.
+  const srOnly = (element, style = getComputedStyle(element)) => {
+    const { width, height } = element.getBoundingClientRect();
+    return (width <= 2 && height <= 2) || style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)';
+  };
+  const hiddenFromAll = element => {
+    for (let node = element; node; node = node.parentElement) {
+      if (srOnly(node)) return true;
+      if (Number(getComputedStyle(node).opacity) < .1) return true;
+    }
+    return false;
+  };
+  // The modal in front, if any: what lies behind it is out of reach on purpose.
+  const front = () => [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')].filter(seen).at(-1) ?? document.body;
+
+  // Every text a sighted visitor can read, with a range around it.
+  function* texts(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (walker.nextNode()) {
+      const node = /** @type {Text} */ (walker.currentNode), element = node.parentElement;
+      if (!node.data.trim() || element.closest('svg, script, style, noscript') || !seen(element) || hiddenFromAll(element)) continue;
+      range.selectNodeContents(node);
+      const { width, height } = range.getBoundingClientRect();
+      if (width && height) yield { node, element, range };
+    }
+  }
+
+  const rules = {
+    // The page never scrolls sideways.
+    'page-width': (_, report) => {
+      const { scrollWidth } = document.documentElement;
+      if (scrollWidth > innerWidth + 1) {
+        const wide = [...document.body.querySelectorAll('*')].filter(node => node.getBoundingClientRect().right > innerWidth + 1 && seen(node)).at(-1);
+        report(wide ?? document.body, `${scrollWidth} px in a window of ${innerWidth} px`);
+      }
+    },
+    // Text is readable in full: nothing cuts it off except a declared ellipsis.
+    'cut-text': (root, report) => {
+      const cut = (element, box, content, slack) => {
+        for (let parent = element; parent && parent !== document.body; parent = parent.parentElement) {
+          const style = getComputedStyle(parent);
+          if (scrolls(style.overflowX) || scrolls(style.overflowY) || style.position === 'fixed') return;
+          if (!clips(style.overflowX) && !clips(style.overflowY)) continue;
+          if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') return;
+          const frame = parent.getBoundingClientRect();
+          const x = Math.max(frame.left - box.left, box.right - frame.right);
+          const y = Math.max(frame.top - box.top, box.bottom - frame.bottom);
+          // What lies outside as a whole is hidden, not cut: a closed drawer, the next entry of a strip.
+          const inside = Math.min(box.right, frame.right) - Math.max(box.left, frame.left) > 1 && Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top) > 1;
+          if (inside && ((clips(style.overflowX) && x > 2) || (clips(style.overflowY) && y > slack))) {
+            report(element, `${content} is cut by ${name(parent)}: ${Math.round(Math.max(x, y))} px`);
+            return;
+          }
+        }
+      };
+      // A glyph box is taller than the glyph: a line may stick out by a part of its size.
+      for (const { node, element, range } of texts(root)) cut(element, range.getBoundingClientRect(), `"${node.data.trim().slice(0, 50)}"`, sizeOf(element) * .3);
+      for (const icon of root.querySelectorAll(':is(button, a, summary) svg')) {
+        const box = icon.getBoundingClientRect();
+        if (box.width && box.height && seen(icon) && !hiddenFromAll(icon)) cut(icon, box, `The icon in "${say(icon.closest('button, a, summary'))}"`, 2);
+      }
+    },
+    // Letters stay legible. Size 0 is an icon button that keeps its name for assistive technology.
+    'small-text': (root, report) => {
+      for (const { element } of texts(root)) {
+        const size = sizeOf(element) * scaleOf(element);
+        if (size > 0 && size < 9.5) report(element, `${Math.round(size * 10) / 10} px: "${say(element)}"`);
+      }
+    },
+    // Whoever sees a control can press it: nothing lies on top of it.
+    covered: (root, report) => {
+      const places = [document.scrollingElement, ...root.querySelectorAll('*')].filter(box => box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth).map(box => [box, box.scrollLeft, box.scrollTop]);
+      for (const control of root.querySelectorAll(CONTROL)) {
+        if (control.matches(':disabled') || control.closest('[inert], [aria-hidden="true"]') || !seen(control) || hiddenFromAll(control)) continue;
+        control.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+        const target = control.matches('input') && srOnly(control) ? control.closest('label') ?? control : control;
+        // A link that wraps has several boxes; its first one is enough.
+        const box = target.getClientRects()[0];
+        if (!box || !box.width || !box.height) continue;
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        // A skip link waits above the page until it has the focus.
+        if (y < 0 && control.matches('a[href^="#"]') && getComputedStyle(control).position !== 'static') continue;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
+          report(control, `"${say(control)}" cannot be scrolled into view: ${Math.round(x)}, ${Math.round(y)}`);
+          continue;
+        }
+        const hit = document.elementFromPoint(x, y);
+        const label = control.labels?.[0];
+        if (hit && (target.contains(hit) || hit.contains(target) || label?.contains(hit) || hit.closest('label')?.contains(control))) continue;
+        // A bubble that explains the focused control may lie over its surroundings, not over the
+        // other entries of the same menu or dialog.
+        const bubble = hit?.closest('[role="tooltip"], .hint-layer');
+        const group = 'dialog, [role="dialog"], [role="menu"], [role="group"], nav';
+        if (bubble && !(document.activeElement?.closest(group) && document.activeElement.closest(group) === control.closest(group))) continue;
+        report(control, `"${say(control)}" is covered by ${hit ? where(hit) : 'nothing'}`);
+      }
+      for (const [box, left, top] of places) box.scrollTo({ left, top, behavior: 'instant' });
+    },
+    // Safari on iPhone zooms the page into a field with smaller type (DESIGN.md, "Touch").
+    'field-zoom': (root, report) => {
+      if (!matchMedia('(pointer: coarse)').matches) return;
+      for (const field of root.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea')) {
+        const size = parseFloat(getComputedStyle(field).fontSize);
+        if (seen(field) && size < 16) report(field, `${size} px`);
+      }
+    },
+    // A word stays on one line. Hashes, keys and code wrap anywhere on purpose.
+    'broken-word': (root, report) => {
+      const letter = document.createRange();
+      for (const { node, element } of texts(root)) {
+        if (element.closest('code, pre') || getComputedStyle(element).hyphens === 'auto') continue;
+        for (const { 0: word, index } of node.data.matchAll(/[A-Za-zÄÖÜäöüß]{4,}/g)) {
+          if (/^[a-f]+$/.test(word) || /^(.)\1+$/.test(word)) continue;
+          // The first and the last letter: a soft hyphen before the word belongs to the line above.
+          const [first, last] = [0, word.length - 1].map(offset => {
+            letter.setStart(node, index + offset);
+            letter.setEnd(node, index + offset + 1);
+            return [...letter.getClientRects()].findLast(rect => rect.width > 0);
+          });
+          if (first && last && last.top > first.top + first.height / 2) { report(element, `"${word}" is broken across lines`); break; }
+        }
+      }
+    },
+    // A control says what it does in full; only names and hashes of the user may end in "…".
+    'cut-label': (root, report) => {
+      for (const control of root.querySelectorAll('button, summary, [role="button"], [role="tab"], a[href]')) {
+        if (!seen(control) || hiddenFromAll(control)) continue;
+        for (const part of [control, ...control.querySelectorAll('*')]) {
+          const style = getComputedStyle(part);
+          if (style.textOverflow === 'ellipsis' && clips(style.overflowX) && part.scrollWidth > part.clientWidth + 1 && seen(part)) report(part, `"${say(part)}" ends in an ellipsis`);
+        }
+      }
+    },
+    // An icon keeps its size when the text beside it grows.
+    'shrunk-icon': (root, report) => {
+      for (const icon of root.querySelectorAll(':is(button, a, summary) svg')) {
+        if (!seen(icon) || hiddenFromAll(icon)) continue;
+        // The laid out size: artwork may be tilted by a transform.
+        const { width, height } = Object.fromEntries(['width', 'height'].map(side => [side, parseFloat(getComputedStyle(icon)[side])]));
+        const box = icon.viewBox?.baseVal;
+        if (!width || !height || (box?.width && Math.abs(width / height - box.width / box.height) > .35 * box.width / box.height)) {
+          report(icon, `${Math.round(width)} × ${Math.round(height)} px in "${say(icon.closest('button, a, summary'))}"`);
+        }
+      }
+    },
+    // Two texts never print over each other.
+    overlap: (root, report) => {
+      const boxes = [];
+      for (const { element, range } of texts(root)) {
+        // Only what its scroll or clip containers let through counts.
+        let frame = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }, layer = null;
+        for (let parent = element; parent && parent !== document.body; parent = parent.parentElement) {
+          const style = getComputedStyle(parent);
+          if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+            const { left, top, right, bottom } = parent.getBoundingClientRect();
+            frame = { left: Math.max(frame.left, left), top: Math.max(frame.top, top), right: Math.min(frame.right, right), bottom: Math.min(frame.bottom, bottom) };
+          }
+          // A bar, sheet or bubble with its own surface may lie over the page.
+          if (!layer && style.position !== 'static' && style.position !== 'relative' && paints(style)) layer = parent;
+        }
+        for (const rect of range.getClientRects()) {
+          const box = { left: Math.max(rect.left, frame.left), top: Math.max(rect.top, frame.top), right: Math.min(rect.right, frame.right), bottom: Math.min(rect.bottom, frame.bottom) };
+          if (box.right - box.left > 2 && box.bottom - box.top > 2) boxes.push({ ...box, element, layer });
+        }
+      }
+      boxes.sort((a, b) => a.top - b.top);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].top < boxes[i].bottom; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (a.layer !== b.layer || a.element === b.element) continue;
+        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (x > 3 && y > Math.min(a.bottom - a.top, b.bottom - b.top) * .45) report(a.element, `"${say(a.element)}" and "${say(b.element)}" (${where(b.element)}) overlap by ${Math.round(x)} × ${Math.round(y)} px`);
+      }
+    },
+    // Every choice of a group is in view: a row that scrolls sideways hides the rest.
+    'hidden-choices': (root, report) => {
+      for (const group of root.querySelectorAll('nav, [role="radiogroup"], [role="tablist"], [role="group"], fieldset')) {
+        if (!seen(group) || group.querySelectorAll('button, a, input, [role="tab"]').length < 2) continue;
+        for (const box of [group, ...group.querySelectorAll('ul, ol, div')]) {
+          if (scrolls(getComputedStyle(box).overflowX) && box.scrollWidth > box.clientWidth + 2 && seen(box)) report(box, `${box.scrollWidth} px of choices in ${box.clientWidth} px`);
+        }
+      }
+    },
+    // WCAG 2.2, 2.5.8: a target is at least 24 px, or has that much room around it.
+    'target-size': (root, report) => {
+      for (const control of root.querySelectorAll('button, select, summary, [role="button"], [role="tab"]')) {
+        if (!seen(control) || hiddenFromAll(control) || control.closest('[aria-hidden="true"]')) continue;
+        const { width, height } = control.getBoundingClientRect();
+        if (width < 24 || height < 24) report(control, `${Math.round(width)} × ${Math.round(height)} px: "${say(control)}"`);
+      }
+    },
+    // A card, button or bubble holds its text: nothing runs over its edge.
+    spill: (root, report) => {
+      for (const { element, range } of texts(root)) {
+        const box = range.getBoundingClientRect();
+        for (let parent = element; parent && parent !== document.body; parent = parent.parentElement) {
+          const style = getComputedStyle(parent);
+          if (style.overflowX !== 'visible' || style.overflowY !== 'visible') break;
+          if (style.display.startsWith('inline') && !/inline-(flex|block|grid)/.test(style.display)) continue;
+          if (!paints(style)) { if (['fixed', 'absolute'].includes(style.position)) break; continue; }
+          const frame = parent.getBoundingClientRect();
+          const x = Math.max(frame.left - box.left, box.right - frame.right);
+          const y = Math.max(frame.top - box.top, box.bottom - frame.bottom);
+          const slack = sizeOf(element) * .3;
+          if (x > 2 || y > slack) report(element, `"${say(element)}" runs ${Math.round(Math.max(x, y))} px out of ${name(parent)}`);
+          break;
+        }
+      }
+    },
+    // What opens on top of the page lies inside the window.
+    'outside-window': (_, report) => {
+      for (const layer of document.querySelectorAll('dialog[open], [role="dialog"], [role="menu"], [role="tooltip"], [popover]:popover-open, [aria-expanded="true"] + [class*="menu"]')) {
+        if (!seen(layer) || hiddenFromAll(layer)) continue;
+        const { left, top, right, bottom, width, height } = layer.getBoundingClientRect();
+        if (!width || !height) continue;
+        const out = Math.max(-left, right - innerWidth, -top, bottom - innerHeight);
+        if (out > 1) report(layer, `${Math.round(out)} px outside the window (${Math.round(left)}, ${Math.round(top)}, ${Math.round(right)}, ${Math.round(bottom)})`);
+        else if (layer.matches('dialog:modal') && height < innerHeight * .8 && width < innerWidth * .8) {
+          const off = Math.max(Math.abs(left + right - innerWidth), Math.abs(top + bottom - innerHeight)) / 2;
+          if (off > 24) report(layer, `${Math.round(off)} px off the middle of the window`);
+        }
+      }
+    },
+    // Bars and notices leave the window to the content.
+    'pushed-down': (_, report) => {
+      const main = document.querySelector('main');
+      if (!main || front() !== document.body) return;
+      const start = main.getBoundingClientRect().top + scrollY;
+      if (start > innerHeight * .5) report(main, `the content starts at ${Math.round(start)} px of ${innerHeight} px`);
+      for (const bar of document.body.querySelectorAll('*')) {
+        const { position } = getComputedStyle(bar);
+        if ((position !== 'fixed' && position !== 'sticky') || !seen(bar) || bar.matches('dialog, [role="dialog"], [role="tooltip"], [aria-hidden="true"]') || hiddenFromAll(bar)) continue;
+        const { width, height } = bar.getBoundingClientRect();
+        if (width > innerWidth * .5 && height > innerHeight * .34 && bar.contains(document.elementFromPoint(innerWidth / 2, bar.getBoundingClientRect().top + height / 2))) report(bar, `stays in front with ${Math.round(height)} px of ${innerHeight} px`);
+      }
+    },
+    // The one main action of a view is on the first screen.
+    'first-screen': (root, report) => {
+      const action = [...root.querySelectorAll('main .btn-primary, dialog[open] .btn-primary')].find(button => seen(button) && !hiddenFromAll(button));
+      if (!action) return;
+      const box = action.getBoundingClientRect();
+      const bottom = box.bottom + (front() === document.body ? scrollY : 0);
+      if (bottom > innerHeight + 1) report(action, `"${say(action)}" ends at ${Math.round(bottom)} px of ${innerHeight} px`);
+    },
+    // A radio button or checkbox keeps its shape and stands beside its text.
+    'stretched-choice': (root, report) => {
+      for (const choice of root.querySelectorAll('input[type="radio"], input[type="checkbox"]')) {
+        if (!seen(choice) || hiddenFromAll(choice)) continue;
+        const { width, height } = choice.getBoundingClientRect();
+        if (getComputedStyle(choice).appearance !== 'none' && (width > height * 1.6 || height > width * 1.6)) report(choice, `${Math.round(width)} × ${Math.round(height)} px`);
+      }
+    },
+    // The current entry of a list or course is in view when the list opens.
+    'current-hidden': (root, report) => {
+      for (const current of root.querySelectorAll('[aria-current]:not([aria-current="false"])')) {
+        if (!seen(current) || hiddenFromAll(current)) continue;
+        const box = current.getBoundingClientRect();
+        for (let parent = current.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+          const style = getComputedStyle(parent);
+          if (!scrolls(style.overflowX) && !scrolls(style.overflowY)) continue;
+          const frame = parent.getBoundingClientRect();
+          if (box.top > frame.bottom - 8 || box.bottom < frame.top + 8 || box.left > frame.right - 8 || box.right < frame.left + 8) report(current, `"${say(current)}" is scrolled out of ${name(parent)}`);
+        }
+      }
+    },
+    // What overflows can be scrolled with a finger.
+    'dead-scroller': (root, report) => {
+      if (!matchMedia('(pointer: coarse)').matches) return;
+      for (const box of root.querySelectorAll('*')) {
+        const style = getComputedStyle(box);
+        if (scrolls(style.overflowX) && box.scrollWidth > box.clientWidth + 2 && style.pointerEvents === 'none' && seen(box)) report(box, `${box.scrollWidth} px in ${box.clientWidth} px, but it takes no touch`);
+      }
+    },
+    // The buttons of one group stand in one row, or in even rows.
+    'broken-group': (root, report) => {
+      for (const group of root.querySelectorAll('[role="group"], [role="radiogroup"], [role="tablist"], [role="toolbar"], fieldset')) {
+        if (!seen(group) || hiddenFromAll(group)) continue;
+        const items = [...group.children].flatMap(child => child.matches('button, label') ? [child] : child.matches('div, span') ? [...child.children].filter(item => item.matches('button, label')) : []).filter(seen);
+        if (items.length < 2 || getComputedStyle(items[0].parentElement).display.includes('grid')) continue;
+        const rows = new Map();
+        for (const item of items) { const middle = Math.round((item.getBoundingClientRect().top + item.getBoundingClientRect().bottom) / 16); rows.set(middle, (rows.get(middle) ?? 0) + 1); }
+        const counts = [...rows.values()];
+        if (counts.length > 1 && Math.max(...counts) > 1 && counts.at(-1) === 1) report(group, `${items.length} choices in rows of ${counts.join(' and ')}`);
+      }
+    },
+    // Assistive technology follows ids: each one exists.
+    'missing-id': (_, report) => {
+      for (const attribute of ['aria-labelledby', 'aria-describedby', 'aria-controls', 'for']) {
+        for (const element of document.querySelectorAll(`[${attribute}]`)) {
+          const missing = element.getAttribute(attribute).split(/\s+/).filter(id => id && !document.getElementById(id));
+          if (missing.length) report(element, `${attribute} names ${missing.join(', ').replace(/[«»:].*?[«»:]/g, '#')}, which is not on the page`);
+        }
+      }
+    },
+    // One main heading names the page.
+    'one-h1': (_, report) => {
+      const headings = [...document.querySelectorAll('h1')].filter(heading => heading.checkVisibility() && heading.textContent.trim());
+      if (headings.length !== 1) report(document.querySelector('main') ?? document.body, `${headings.length} main headings`);
+    },
+    // Voice control finds a control by the words it shows.
+    'name-mismatch': (root, report) => {
+      const plain = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      for (const control of root.querySelectorAll(CONTROL)) {
+        const label = control.getAttribute('aria-label') ?? control.getAttribute('aria-labelledby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent ?? '').join(' ');
+        if (!label || control.matches('input, select, textarea') || !seen(control) || hiddenFromAll(control)) continue;
+        const shown = plain([...texts(control)].map(({ node }) => node.data).join(' '));
+        // Names and short labels only; pieces of a hash are not spoken.
+        const words = shown.split(' ').filter(word => !(/\d/.test(word) && /^[\da-f]{3,}$/.test(word)));
+        if (shown && words.length <= 3 && !words.every(word => plain(label).split(' ').includes(word))) report(control, `shows "${shown}", is called "${label.slice(0, 60)}"`);
+      }
+    }
+  };
+
+  // Every control a visitor can use now, with a key that finds it again after a render.
+  const controls = () => {
+    const count = new Map();
+    return [...front().querySelectorAll(CONTROL)].filter(control => !control.matches(':disabled') && !control.closest('[inert], [aria-hidden="true"]') && seen(control) && !hiddenFromAll(control)).map(element => {
+      const base = `${where(element)} | ${(element.getAttribute('aria-label') || element.textContent || element.getAttribute('name') || '').trim().replace(/\d+/g, '#').replace(/\s+/g, ' ').slice(0, 40)}`;
+      const n = count.get(base) ?? 0;
+      count.set(base, n + 1);
+      return { key: n ? `${base} (${n})` : base, element };
+    });
+  };
+  // Where the keyboard is, and whether the visitor can see it.
+  const focus = () => {
+    const element = document.activeElement;
+    if (!element || element === document.body || element === document.documentElement) return { lost: true, where: 'body' };
+    const box = element.getClientRects()[0];
+    return { lost: false, where: where(element), visible: Boolean(box && seen(element)), modal: Boolean(element.closest('dialog[open], [role="dialog"]')), destructive: element.matches(DESTRUCTIVE) };
+  };
+  // A rough picture of the page: what is there and open, without texts that change by themselves.
+  const look = () => `${location.href} ${document.querySelectorAll('dialog[open], [role="dialog"]').length} ${[...document.querySelectorAll('[aria-expanded], [aria-pressed], [aria-checked], [aria-current]')].filter(seen).map(node => ['expanded', 'pressed', 'checked', 'current'].map(name => node.getAttribute(`aria-${name}`) ?? '').join('')).join('|')} ${document.querySelectorAll('main *').length}`;
+  // What the page is like for whoever pressed the control with this key.
+  const state = key => {
+    const control = controls().find(entry => entry.key === key)?.element;
+    const heading = [...document.querySelectorAll('main h1, main h2')].find(node => seen(node) && !hiddenFromAll(node))?.getBoundingClientRect();
+    return { url: location.href, heading: !heading || (heading.top >= -1 && heading.bottom <= innerHeight), size: `${innerWidth} ${document.documentElement.lang}`, scroll: scrollY, look: look(), modal: front() !== document.body, focus: focus(), expanded: control?.getAttribute('aria-expanded') ?? null };
+  };
+  // Puts the focus on a control the way a keyboard user finds it.
+  const reach = key => {
+    const control = controls().find(entry => entry.key === key)?.element;
+    if (!control) return null;
+    control.scrollIntoView({ block: 'center', behavior: 'instant' });
+    /** @type {HTMLElement} */ (control).focus();
+    const href = control.getAttribute('href');
+    return { ...state(key), destructive: control.matches(DESTRUCTIVE), field: control.matches('input, select, textarea') || !control.matches('a, button, summary, [role]'), leaves: href !== null && !href.startsWith('#') };
+  };
+
+  const invariants = (only = Object.keys(rules)) => {
+    const findings = [];
+    const root = front();
+    for (const rule of only) {
+      rules[rule](root, (element, detail) => findings.push({ rule, where: where(element), detail }));
+    }
+    return findings;
+  };
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach });
+})();

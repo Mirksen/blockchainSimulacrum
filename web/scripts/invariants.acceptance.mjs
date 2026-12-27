@@ -1,0 +1,182 @@
+// Rules that hold for any page, state, language and window size, checked over all of them.
+// Unlike the other acceptance scripts this one names no component: pages, controls and texts come
+// from the site itself, so what is added tomorrow is checked tomorrow. The rules live in
+// page-rules.page.js; an exception needs a line with a reason in EXCEPTIONS below.
+//
+//   npm run build && node scripts/invariants.acceptance.mjs [views] [presses]
+//
+// BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
+// OUT=file writes the findings as JSON and always succeeds.
+import { writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import process from 'node:process';
+import { chromium, webkit } from 'playwright';
+import { collector, isTouch, LANGUAGES, openPage, PAGES, runJobs, serveBuild, settled, SIZES, visit } from './invariants.helpers.mjs';
+
+/** Places where a rule does not apply, each with the reason. One that matches nothing any more is a finding. */
+const EXCEPTIONS = [
+  { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' }
+];
+
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['views', 'presses'];
+const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
+const before = process.env.SAVED_BEFORE ?? '9999';
+const found = collector();
+const counts = { scans: 0, presses: 0, pages: 0 };
+const seen = new Set();
+
+const scan = async (page, at, only) => {
+  counts.scans++;
+  found.add(await page.evaluate(only => globalThis.invariants(only), only), at);
+};
+
+// Every page in every language and window size, then with twice the text size.
+function views(browser, base) {
+  const titles = new Map();
+  const jobs = [];
+  for (const locale of LANGUAGES) for (const path of PAGES) for (const touch of [true, false]) {
+    jobs.push({ name: `views ${locale} ${path}`, run: async () => {
+      const sizes = SIZES.filter(size => isTouch(size) === touch);
+      const page = await openPage(browser, { locale, size: sizes[0], before });
+      try {
+        await visit(page, base + path);
+        for (const [width, height] of sizes) {
+          await page.setViewportSize({ width, height });
+          await settled(page);
+          await scan(page, `${width} × ${height} ${locale} ${path}`);
+        }
+        const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(link => /** @type {HTMLAnchorElement} */ (link)).filter(link => link.origin === location.origin).map(link => link.pathname.replace(/^\/$/, '/') + link.hash));
+        for (const link of links) {
+          const target = link.startsWith('/#/') ? link : link.replace(/#.*/, '').replace(/index\.html$/, '');
+          // A view without an id opens its current or first entry.
+          if (target !== '/' && !target.startsWith('/#/pool/') && !PAGES.some(known => known === target || known.startsWith(`${target}/`))) found.add([{ rule: 'unknown-page', where: target, detail: 'linked from the site, but not in PAGES (invariants.helpers.mjs)' }], path);
+        }
+        const title = `${locale} ${await page.title()}`;
+        if (titles.has(title) && titles.get(title) !== path) found.add([{ rule: 'same-title', where: path, detail: `"${title}" is also the title of ${titles.get(title)}` }], locale);
+        titles.set(title, path);
+        if (touch) {
+          await page.setViewportSize({ width: 390, height: 664 });
+          await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+          await settled(page);
+          await scan(page, `390 × 664 ${locale} ${path} with 200 % text`, ['page-width', 'cut-text', 'spill']);
+        }
+      } finally { await page.context().close(); }
+    } });
+  }
+  return jobs;
+}
+
+// Every control a visitor can reach, pressed with the keyboard on a fresh page; then what it opened
+// is closed again. Nothing may be lost on the way: the focus, the way back, the layout.
+const PRESSED = [
+  .../** @type {const} */ (['first', 'play', 'edited', 'guided']).map(visitor => ({ path: '/#/', visitor })),
+  ...PAGES.filter(path => path.startsWith('/#/') && path !== '/#/').map(path => ({ path, visitor: /** @type {const} */ ('play') }))
+];
+/** @type {[number, number][]} */
+const PRESS_SIZES = [[390, 664], [734, 343], [1366, 657]];
+
+function presses(browser, base) {
+  const jobs = [];
+  // The bars around the pages are the same everywhere: one press per window size is enough.
+  const pressed = new Set();
+  const isNew = (size, visitor, key) => {
+    const once = `${size} ${visitor} ${key}`;
+    if (pressed.has(once)) return false;
+    pressed.add(once);
+    return true;
+  };
+  for (const { path, visitor } of PRESSED) for (const size of path === '/#/' ? PRESS_SIZES : [PRESS_SIZES[0], PRESS_SIZES.at(-1)]) {
+    // The two languages take turns; the views above look at both everywhere.
+    const locale = LANGUAGES[jobs.length % LANGUAGES.length];
+    const at = `${size.join(' × ')} ${locale} ${path} ${visitor}`;
+    // One page presses every fourth control: the parts run side by side.
+    const shares = path === '/#/' ? 4 : 1;
+    for (let share = 0; share < shares; share++) jobs.push({ name: `presses ${at}`, run: async () => {
+      let page = await openPage(browser, { locale, size, visitor, before });
+      counts.pages++;
+      const crash = error => found.add([{ rule: 'page-error', where: path, detail: error.message.slice(0, 200) }], at);
+      page.on('pageerror', crash);
+      try {
+        await visit(page, base + path);
+        const keys = await page.evaluate(() => globalThis.invariants.controls().map(({ key }) => key));
+        if (keys.length < 5) found.add([{ rule: 'runner', where: path, detail: `only ${keys.length} controls` }], at);
+        let clean = await page.evaluate(() => globalThis.invariants.look());
+        for (const key of keys.filter((_, index) => index % shares === share)) {
+          if (!isNew(size, visitor, key)) continue;
+          const url = page.url();
+          await press(page, key, `${at}: ${key}`);
+          if (page.url() !== url) { await page.goBack(); await settled(page, 6); }
+          // What did not go back by itself needs a new page.
+          if (await page.evaluate(() => globalThis.invariants.look()) !== clean) {
+            await page.context().close();
+            page = await openPage(browser, { locale, size, visitor, before });
+            counts.pages++;
+            page.on('pageerror', crash);
+            await visit(page, base + path);
+            clean = await page.evaluate(() => globalThis.invariants.look());
+          }
+        }
+      } finally { await page.context().close(); }
+    } });
+  }
+  return jobs;
+}
+
+/** Presses one control with Enter, looks at the result and closes what it opened. */
+async function press(page, key, at) {
+  const control = await page.evaluate(key => globalThis.invariants.reach(key), key);
+  // Fields are typed into, not pressed; a link that leaves the app is somebody else's page.
+  if (!control || control.field || control.leaves) return;
+  const report = (rule, detail) => found.add([{ rule, where: key.split(' | ')[0], detail }], at);
+  const label = `"${key.split(' | ')[1]}"`;
+  counts.presses++;
+  await page.keyboard.press('Enter');
+  await settled(page);
+  // A view that loads on demand takes the focus when it is there: give it a second.
+  await page.waitForFunction(() => { const { focus } = globalThis.invariants.state(''); return !focus.lost && focus.visible; }, null, { timeout: 1000 }).catch(() => {});
+  const after = await page.evaluate(key => globalThis.invariants.state(key), key);
+  if (after.focus.lost) report('focus-lost', `Enter on ${label} leaves the keyboard focus nowhere`);
+  else if (!after.focus.visible) report('focus-hidden', `Enter on ${label} puts the focus on ${after.focus.where}, which nobody sees`);
+  else if (after.modal && !after.focus.modal) report('focus-behind', `${label} opens a dialog, but the focus stays behind it on ${after.focus.where}`);
+  if (after.focus.destructive && !control.destructive) report('focus-danger', `${label} puts the focus on ${after.focus.where}, which deletes something`);
+  if (control.expanded !== null && after.expanded === control.expanded && after.look === control.look) report('dead-toggle', `${label} says it opens or closes something, but nothing changes`);
+  // The same picture needs one scan, whichever control led to it.
+  if (!seen.has(`${after.size} ${after.look}`)) { seen.add(`${after.size} ${after.look}`); await scan(page, at); }
+  if (after.url !== control.url) {
+    if (!after.heading) report('starts-below', `${label} opens a page at ${Math.round(after.scroll)} px, below its heading`);
+    return;
+  }
+  if (!after.modal && !(after.expanded === 'true' && control.expanded !== 'true')) return;
+  // Escape closes it: the first one may close a hint bubble on top.
+  let closed = after;
+  for (let turn = 0; turn < 2 && (closed.modal || closed.expanded === 'true'); turn++) {
+    await page.keyboard.press('Escape');
+    await settled(page);
+    await page.waitForFunction(() => !globalThis.invariants.state('').focus.lost, null, { timeout: 1000 }).catch(() => {});
+    closed = await page.evaluate(key => globalThis.invariants.state(key), key);
+  }
+  if (closed.modal && !control.modal) report('escape', `Escape does not close what ${label} opened`);
+  if (closed.focus.lost) report('focus-lost', `closing what ${label} opened leaves the keyboard focus nowhere`);
+}
+
+const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async () => {} } : await serveBuild();
+const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
+const started = Date.now();
+try {
+  const jobs = [...(parts.includes('presses') ? presses(browser, site.base) : []), ...(parts.includes('views') ? views(browser, site.base) : [])];
+  await runJobs(jobs, found, Number(process.env.WORKERS ?? Math.max(2, Math.min(8, availableParallelism() - 1))));
+} finally {
+  await browser.close();
+  await site.close();
+}
+
+const excused = new Set();
+const findings = found.list().filter(({ rule, where, detail }) => {
+  const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? ''));
+  if (exception) excused.add(exception);
+  return !exception;
+});
+console.log(`${counts.scans} scans, ${counts.presses} presses, ${counts.pages} pages in ${Math.round((Date.now() - started) / 1000)} s`);
+if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(findings, null, 1));
+for (const { rule, where, detail, times, at } of findings) console.log(`${rule}: ${where}\n    ${detail}\n    ${times} ×, for example ${at.slice(0, 2).join('; ')}`);
+if (findings.length && !process.env.OUT) process.exitCode = 1;

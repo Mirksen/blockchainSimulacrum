@@ -17,3 +17,14 @@ interface Window {
   /** panorama-arrivals.acceptance.mjs: holds the animations of matching elements at their start. */
   motion: { selector: string, effects: ElementAnimation[] } | null;
 }
+
+/** page-rules.page.js: the rules that hold for any page, and what the runner asks about it. */
+declare var invariants: {
+  (only?: string[]): { rule: string, where: string, detail: string }[];
+  rules: string[];
+  controls(): { key: string, element: Element }[];
+  look(): string;
+  state(key: string): { url: string, size: string, scroll: number, heading: boolean, look: string, modal: boolean, expanded: string | null,
+    focus: { lost: boolean, where: string, visible?: boolean, modal?: boolean, destructive?: boolean } };
+  reach(key: string): ReturnType<typeof invariants.state> & { destructive: boolean, field: boolean, leaves: boolean } | null;
+};

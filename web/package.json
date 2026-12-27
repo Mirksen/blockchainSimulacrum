@@ -20,7 +20,8 @@
     "deploy:production": "npm run build && wrangler deploy --env production",
     "test:browser": "npm run build && node scripts/acceptance.mjs",
     "test:webkit": "npm run build && node scripts/webkit-layout.mjs",
-    "check:types": "tsc"
+    "check:types": "tsc",
+    "test:invariants": "npm run build && node scripts/invariants.acceptance.mjs"
   },
   "dependencies": {
     "@noble/curves": "2.5.0",
