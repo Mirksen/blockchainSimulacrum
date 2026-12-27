@@ -23,14 +23,26 @@ const ec = new EC("secp256k1"); // we pick Elliptic:secp256k1 - it refers to the
 const config = require("./config");
 
 // Use integer smallest units for validation, balances and fee accounting.
-const COIN = 100000000;
+const DECIMALS = 8;
+const COIN = 10 ** DECIMALS;
 function moneyUnits(value, label = "Transaction amount") {
-  const units = Math.round(value * COIN);
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 ||
-      !Number.isSafeInteger(units) || units / COIN !== value) {
-    throw new Error(`${label} must be a finite, nonnegative number with up to 8 decimal places.`);
+  if (Number.isFinite(value) && value >= 0) {
+    // Shift the decimal spelling (including 1e-8). Multiplying the binary
+    // approximation of 40000000.00000019 by COIN rounds up half a unit.
+    const [digits, exponent = "0"] = value.toString().split("e");
+    const units = Number(`${digits}e${Number(exponent) + DECIMALS}`);
+    if (Number.isSafeInteger(units) && units / COIN === value) return units;
   }
-  return units;
+  throw new Error(`${label} must be a finite, nonnegative number with up to ${DECIMALS} decimal places.`);
+}
+function exactCoins(units) {
+  const coins = units / COIN;
+  if (moneyUnits(coins) !== units) throw new Error("Cannot represent this amount exactly in coins.");
+  return coins;
+}
+function formatUnits(units) {
+  const digits = String(units).padStart(DECIMALS + 1, "0");
+  return `${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`;
 }
 function checkDifficulty(value) {
   if (!Number.isInteger(value) || value < 0 || value > 64) {
@@ -41,6 +53,11 @@ function safeSum(a, b) {
   const result = a + b;
   if (!Number.isSafeInteger(result)) throw new Error("Money exceeds the safe numeric range.");
   return result;
+}
+function creditReward(balances, recipient, units) {
+  balances.set(recipient, safeSum(balances.get(recipient), units));
+  // Wallets expose numbers in coins. Only final balances need to round-trip.
+  for (const balance of balances.values()) exactCoins(balance);
 }
 function copyTransaction(tx) {
   const copy = new Transaction(tx.sender, tx.recipient, tx.amount, tx.transactionFee, tx.referenceNumber);
@@ -343,9 +360,7 @@ class Blockchain {
         this.transactionCounter
       }:\n     "${sender}" is sending - ${amount} ${
         this.name
-      } - to "${recipient}"\n     Reference: ${referenceNumber}\n     transaction fee: ${transactionFee.toFixed(
-        8
-      )} ${this.name}\n     ==>transaction signature verified`
+      } - to "${recipient}"\n     Reference: ${referenceNumber}\n     transaction fee: ${formatUnits(moneyUnits(transactionFee))} ${this.name}\n     ==>transaction signature verified`
     );
     console.log(
       `..................................................................................................................................................................`
@@ -408,7 +423,7 @@ class Blockchain {
           moneyUnits(reward.amount) !== safeSum(this.subsidyUnits(height), fees)) {
         throw new Error("Invalid mining reward.");
       }
-      balances.set(reward.recipient, safeSum(balances.get(reward.recipient), moneyUnits(reward.amount)));
+      creditReward(balances, reward.recipient, moneyUnits(reward.amount));
     }
     return { balances, seen };
   };
@@ -437,12 +452,12 @@ class Blockchain {
     }
     const subsidy = this.subsidyUnits(this.blockArray.length);
     const totalReward = safeSum(subsidy, fees);
-    safeSum(balances.get(miningRewardAddress), totalReward);
-    const reward = new Transaction(null, miningRewardAddress, totalReward / COIN, 0, "Mining Compensation");
+    creditReward(balances, miningRewardAddress, totalReward);
+    const reward = new Transaction(null, miningRewardAddress, exactCoins(totalReward), 0, "Mining Compensation");
     const block = new Block(new Date().toISOString(), [...pending, reward], this.blockArray.at(-1).hash);
     console.log(` Preparing block #${this.blockArray.length}:`);
     console.log(`   ...appending all pending transactions: ${pending.map((tx) => tx.referenceNumber)}`);
-    console.log(`   ...block subsidy: ${subsidy / COIN}; transaction fees: ${(fees / COIN).toFixed(8)}`);
+    console.log(`   ...block subsidy: ${subsidy / COIN}; transaction fees: ${formatUnits(fees)}`);
     console.log(`   ...searching for ${this.miningDifficulty} leading zeros`);
     block.searchXZeroHash(this.miningDifficulty);
     this.blockArray.push(block);
