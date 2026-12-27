@@ -110,12 +110,16 @@ export async function visit(page, url) {
   await settled(page, 10);
 }
 
-/** Collects findings; the same finding in many places and sizes counts once and keeps a few examples. */
-export function collector() {
+/**
+ * Collects findings; the same finding in many places and sizes counts once and keeps a few examples.
+ * `excuse` answers for each single one whether it is allowed there.
+ */
+export function collector(excuse) {
   const all = new Map();
   return {
     add(findings, at) {
       for (const { rule, where, detail } of findings) {
+        if (excuse({ rule, where, detail, at })) continue;
         const key = `${rule} | ${where}`;
         const entry = all.get(key) ?? { rule, where, detail, times: 0, at: [] };
         entry.times++;

@@ -6,7 +6,7 @@
 //   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses] [contrast]
 //
 // BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
-// OUT=file writes the findings as JSON and always succeeds.
+// SHARD=1/4 takes every fourth job, OUT=file writes the findings as JSON and always succeeds.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
@@ -40,8 +40,14 @@ const EXCEPTIONS = [
 const PARTS = { views, breakpoints, mining, presses, contrast };
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
+const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const before = process.env.SAVED_BEFORE ?? '9999';
-const found = collector();
+const excused = new Set();
+const found = collector(({ rule, where, detail, at }) => {
+  const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? '') && (entry.at ?? /./).test(at));
+  if (exception) excused.add(exception);
+  return Boolean(exception);
+});
 const counts = { scans: 0, presses: 0, pages: 0 };
 const seen = new Set();
 
@@ -291,21 +297,16 @@ const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async (
 const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
 const started = Date.now();
 try {
-  const jobs = parts.flatMap(part => PARTS[part](browser, site.base));
+  const jobs = parts.flatMap(part => PARTS[part](browser, site.base)).filter((_, index) => index % shards === shard - 1);
   await runJobs(jobs, found, Number(process.env.WORKERS ?? Math.max(2, Math.min(8, availableParallelism() - 1))));
 } finally {
   await browser.close();
   await site.close();
 }
 
-const excused = new Set();
-const findings = found.list().filter(({ rule, where, detail, at }) => {
-  const exception = EXCEPTIONS.find(entry => entry.rule === rule && where.includes(entry.where ?? '') && detail.includes(entry.detail ?? '') && at.every(place => (entry.at ?? /./).test(place)));
-  if (exception) excused.add(exception);
-  return !exception;
-});
+const findings = found.list();
 // Everything ran on today's app: an exception nobody needs any more goes.
-if (parts.length === Object.keys(PARTS).length && !process.env.BASE_URL && engine === chromium) {
+if (shards === 1 && parts.length === Object.keys(PARTS).length && !process.env.BASE_URL && engine === chromium) {
   for (const { rule, where = '', detail = '', why } of EXCEPTIONS.filter(entry => !excused.has(entry))) findings.push({ rule: 'unused-exception', where: `${rule} ${where}${detail}`, detail: `matches nothing: "${why}"`, times: 1, at: ['EXCEPTIONS'] });
 }
 console.log(`${counts.scans} scans, ${counts.presses} presses, ${counts.pages} pages in ${Math.round((Date.now() - started) / 1000)} s`);
