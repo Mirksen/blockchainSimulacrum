@@ -16,9 +16,28 @@
 // *Valentic, Mirko  24.07.2021    implemented audit functionality to be controlled by config.js parameter
 */
 
+const usage = `Usage: node main.js [difficulty] [log]
+  difficulty   Integer from 0 to 64 (default 3)
+  log          true, false, 1 or 0 (default false)
+Example: node main.js 3 true`;
+
+if (require.main === module && process.argv.slice(2).some(arg => arg === "--help" || arg === "-h")) {
+  console.log(usage);
+  process.exit(0);
+}
+
+let config;
+try {
+  config = require("./config");
+} catch (error) {
+  if (require.main !== module || error.code !== "ERR_CLI_OPTION") throw error;
+  console.error(error.message);
+  console.error(usage);
+  process.exit(1);
+}
+
 // declaring dependencie on own library
 const { Blockchain } = require("./blockchain");
-const config = require("./config");
 
 // Spreading a single name would treat each letter as a separate participant or miner.
 if (!Array.isArray(config.participants)) {
