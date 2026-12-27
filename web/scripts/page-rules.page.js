@@ -377,6 +377,24 @@
     return { ...state(key), destructive: control.matches(DESTRUCTIVE), field: control.matches('input, select, textarea') || !control.matches('a, button, summary, [role]'), leaves: href !== null && !href.startsWith('#') };
   };
 
+  // The window widths on both sides of every breakpoint that styles something on this page.
+  const widths = () => {
+    const found = new Set();
+    const used = selector => { try { return Boolean(document.querySelector(selector.replace(/::?[\w-]+(\([^)]*\))?/g, '') || '*')); } catch { return true; } };
+    const walk = (rules, edges) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule) { if (edges.length && used(rule.selectorText)) for (const edge of edges) found.add(edge); }
+        else if ('cssRules' in rule) walk(/** @type {CSSGroupingRule} */ (rule).cssRules, rule instanceof CSSMediaRule ? [...edges, ...edgesOf(rule.conditionText)] : edges);
+      }
+    };
+    const edgesOf = query => [...query.matchAll(/(max-width:|min-width:|width\s*[<>]=?)\s*([\d.]+)px/g)].flatMap(([, edge, value]) => {
+      const below = edge.startsWith('min') || edge.includes('>') ? Math.ceil(Number(value)) - 1 : Math.floor(Number(value));
+      return [below, below + 1];
+    });
+    for (const sheet of document.styleSheets) walk(sheet.cssRules, []);
+    return [...found].filter(width => width >= 320 && width <= 2560).sort((a, b) => a - b);
+  };
+
   const invariants = (only = Object.keys(rules)) => {
     const findings = [];
     const root = front();
@@ -385,5 +403,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, widths });
 })();

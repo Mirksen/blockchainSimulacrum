@@ -3,7 +3,7 @@
 // from the site itself, so what is added tomorrow is checked tomorrow. The rules live in
 // page-rules.page.js; an exception needs a line with a reason in EXCEPTIONS below.
 //
-//   npm run build && node scripts/invariants.acceptance.mjs [views] [presses]
+//   npm run build && node scripts/invariants.acceptance.mjs [views] [breakpoints] [mining] [presses]
 //
 // BASE_URL checks a running site instead of dist/, BROWSER=webkit uses Safari's engine,
 // OUT=file writes the findings as JSON and always succeeds.
@@ -18,7 +18,8 @@ const EXCEPTIONS = [
   { rule: 'covered', detail: 'hint-help-catch', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' }
 ];
 
-const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['views', 'presses'];
+const PARTS = { views, breakpoints, mining, presses };
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const before = process.env.SAVED_BEFORE ?? '9999';
 const found = collector();
@@ -30,22 +31,29 @@ const scan = async (page, at, only) => {
   found.add(await page.evaluate(only => globalThis.invariants(only), only), at);
 };
 
-// Every page in every language and window size, then with twice the text size.
+// Every page in every language and window size, then with twice the text size. The workbench is
+// looked at as a new visitor, with a healthy and an edited chain, and with the missions open.
+const LOOKS = [
+  .../** @type {const} */ (['first', 'play', 'edited', 'guided']).map(visitor => ({ path: '/#/', visitor })),
+  ...PAGES.filter(path => path !== '/#/').map(path => ({ path, visitor: /** @type {const} */ ('play') }))
+];
+
 function views(browser, base) {
   const titles = new Map();
   const jobs = [];
-  for (const locale of LANGUAGES) for (const path of PAGES) for (const touch of [true, false]) {
-    jobs.push({ name: `views ${locale} ${path}`, run: async () => {
+  for (const locale of LANGUAGES) for (const { path, visitor } of LOOKS) for (const touch of [true, false]) {
+    const at = `${locale} ${path}${path === '/#/' ? ` ${visitor}` : ''}`;
+    jobs.push({ name: `views ${at}`, run: async () => {
       const sizes = SIZES.filter(size => isTouch(size) === touch);
-      const page = await openPage(browser, { locale, size: sizes[0], before });
+      const page = await openPage(browser, { locale, visitor, size: sizes[0], before });
       try {
         await visit(page, base + path);
         for (const [width, height] of sizes) {
           await page.setViewportSize({ width, height });
           await settled(page);
-          await scan(page, `${width} × ${height} ${locale} ${path}`);
+          await scan(page, `${width} × ${height} ${at}`);
         }
-        const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(link => /** @type {HTMLAnchorElement} */ (link)).filter(link => link.origin === location.origin).map(link => link.pathname.replace(/^\/$/, '/') + link.hash));
+        const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(link => /** @type {HTMLAnchorElement} */ (link)).filter(link => link.origin === location.origin).map(link => link.pathname + link.hash));
         for (const link of links) {
           const target = link.startsWith('/#/') ? link : link.replace(/#.*/, '').replace(/index\.html$/, '');
           // A view without an id opens its current or first entry.
@@ -58,7 +66,7 @@ function views(browser, base) {
           await page.setViewportSize({ width: 390, height: 664 });
           await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
           await settled(page);
-          await scan(page, `390 × 664 ${locale} ${path} with 200 % text`, ['page-width', 'cut-text', 'spill']);
+          await scan(page, `390 × 664 ${at} with 200 % text`, ['page-width', 'cut-text', 'spill']);
         }
       } finally { await page.context().close(); }
     } });
@@ -66,12 +74,76 @@ function views(browser, base) {
   return jobs;
 }
 
+// Both sides of every breakpoint that styles something on the page: there a layout is tightest.
+// German, because its words are longer; the workbench in both languages.
+function breakpoints(browser, base) {
+  const jobs = [];
+  for (const { path, visitor } of LOOKS) for (const locale of path === '/#/' ? LANGUAGES : ['de-DE']) for (const share of path === '/#/' ? [0, 1, 2] : [0]) {
+    jobs.push({ name: `breakpoints ${locale} ${path} ${visitor}`, run: async () => {
+      const page = await openPage(browser, { locale, visitor, size: [390, 664], before });
+      try {
+        await visit(page, base + path);
+        const widths = await page.evaluate(() => globalThis.invariants.widths());
+        if (path === '/#/' && widths.length < 20) found.add([{ rule: 'runner', where: path, detail: `only ${widths.length} widths come from the breakpoints` }], 'breakpoints');
+        for (const width of path === '/#/' ? widths.filter((_, index) => index % 3 === share) : widths) {
+          const height = width < 768 ? 664 : width < 1024 ? 768 : 657;
+          await page.setViewportSize({ width, height });
+          await settled(page);
+          await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);
+        }
+      } finally { await page.context().close(); }
+    } });
+  }
+  return jobs;
+}
+
+// The workbench while a search runs and right after a block was found.
+function mining(browser, base) {
+  const jobs = [];
+  for (const locale of LANGUAGES) for (const touch of [true, false]) {
+    const sizes = SIZES.filter(size => isTouch(size) === touch);
+    // The hardest challenge: the search is still running after the last scan.
+    jobs.push({ name: `mining ${locale} search`, run: async () => {
+      const page = await openPage(browser, { locale, size: sizes[0], zeros: 10, before });
+      try {
+        await visit(page, `${base}/#/`);
+        await startMining(page);
+        for (const [width, height] of sizes) {
+          await page.setViewportSize({ width, height });
+          await settled(page, 1);
+          await scan(page, `${width} × ${height} ${locale} while mining`);
+        }
+      } finally { await page.context().close(); }
+    } });
+    for (const size of sizes) jobs.push({ name: `mining ${locale} ${size} found`, run: async () => {
+      const page = await openPage(browser, { locale, size, zeros: 1, before });
+      try {
+        await visit(page, `${base}/#/`);
+        const blocks = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-index]')].map(tile => Number(tile.getAttribute('data-index')))));
+        const height = await blocks();
+        await startMining(page);
+        await page.waitForFunction(height => document.querySelector(`[data-index="${height + 1}"]`), height);
+        for (const moment of ['found', 'a moment after']) {
+          await scan(page, `${size.join(' × ')} ${locale} ${moment}`);
+          await settled(page, 6);
+        }
+      } finally { await page.context().close(); }
+    } });
+  }
+  return jobs;
+}
+
+/** Presses the control that announces the key M (web/DESIGN.md, "Key M"). */
+async function startMining(page) {
+  const mine = page.locator('[aria-keyshortcuts="M"]:visible').first();
+  const label = await mine.textContent();
+  await mine.click();
+  await page.waitForFunction(label => { const mine = document.querySelector('[aria-keyshortcuts="M"]'); return mine?.textContent !== label || mine.matches(':disabled'); }, label);
+}
+
 // Every control a visitor can reach, pressed with the keyboard on a fresh page; then what it opened
 // is closed again. Nothing may be lost on the way: the focus, the way back, the layout.
-const PRESSED = [
-  .../** @type {const} */ (['first', 'play', 'edited', 'guided']).map(visitor => ({ path: '/#/', visitor })),
-  ...PAGES.filter(path => path.startsWith('/#/') && path !== '/#/').map(path => ({ path, visitor: /** @type {const} */ ('play') }))
-];
+const PRESSED = LOOKS.filter(({ path }) => path.startsWith('/#/'));
 /** @type {[number, number][]} */
 const PRESS_SIZES = [[390, 664], [734, 343], [1366, 657]];
 
@@ -163,7 +235,7 @@ const site = process.env.BASE_URL ? { base: process.env.BASE_URL, close: async (
 const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
 const started = Date.now();
 try {
-  const jobs = [...(parts.includes('presses') ? presses(browser, site.base) : []), ...(parts.includes('views') ? views(browser, site.base) : [])];
+  const jobs = parts.flatMap(part => PARTS[part](browser, site.base));
   await runJobs(jobs, found, Number(process.env.WORKERS ?? Math.max(2, Math.min(8, availableParallelism() - 1))));
 } finally {
   await browser.close();

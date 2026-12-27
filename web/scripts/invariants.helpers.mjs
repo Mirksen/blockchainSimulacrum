@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { CHAIN_EXPERIMENTS, MISSIONS, STORAGE_KEY } from '../src/lib/missions.js';
 import { lessonHash } from '../src/lib/learningLinks.js';
+import { bitsOfZeros } from '../../shared/bitcoin-block.mjs';
 import { START_KEY } from '../src/lib/startChoice.js';
 import { isolateNetwork, progressBefore } from './workbench.helpers.mjs';
 
@@ -60,14 +61,16 @@ export async function fullBoard(route) {
 
 /**
  * @param {import('playwright').Browser} browser
- * @param {{ locale?: string, size?: [number, number], visitor?: Visitor, theme?: 'dark' | 'light', board?: 'full' | 'down', motion?: 'reduce' | 'no-preference', before?: string }} [look]
+ * @param {{ locale?: string, size?: [number, number], visitor?: Visitor, theme?: 'dark' | 'light', board?: 'full' | 'down', motion?: 'reduce' | 'no-preference', zeros?: number, before?: string }} [look]
+ *   `zeros`: how hard mining is, 1 (done at once) to 10 (practically never done).
  *   `before`: only saves of releases up to this date, to look at an old state of the app.
  */
-export async function openPage(browser, { locale = 'en-US', size = [1512, 860], visitor = 'play', theme = 'dark', board = 'full', motion = 'reduce', before = '9999' } = {}) {
+export async function openPage(browser, { locale = 'en-US', size = [1512, 860], visitor = 'play', theme = 'dark', board = 'full', motion = 'reduce', zeros = undefined, before = '9999' } = {}) {
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, locale, reducedMotion: motion, hasTouch: isTouch(size), colorScheme: theme });
   await isolateNetwork(context, { pool: board === 'full' ? fullBoard : undefined });
-  const chain = RELEASED.filter(({ date, saved }) => date <= before && saved.historyEdited === (visitor === 'edited')).at(-1)?.saved;
+  const chain = RELEASED.filter(({ date, saved }) => date <= before && saved.historyEdited === (visitor === 'edited')).map(({ saved }) => ({ ...saved })).at(-1);
   if (!chain && before === '9999') throw new Error(`No released chain for the visitor "${visitor}"`);
+  if (chain && zeros) Object.assign(chain, { miningDifficulty: zeros }, 'autoBits' in chain ? { autoBits: bitsOfZeros(Math.min(zeros, 5)), challenge: zeros > 5 } : {});
   const stored = visitor === 'first' ? {} : {
     'pow.analytics.enabled': 'false',
     [START_KEY]: 'play',
