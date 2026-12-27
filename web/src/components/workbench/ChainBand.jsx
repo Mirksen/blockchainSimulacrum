@@ -455,7 +455,8 @@ export function ChainBand({
                 <span className="chain-band-depth" aria-hidden="true" />
               </div>
             </div>
-            {healthOpen && <Suspense fallback={null}>
+            {/* The room of the strip: its row of 30 px, 8 px padding and 6 px gap (ChainChecks.css). */}
+            {healthOpen && <Suspense fallback={<div data-loading style={{ height: 44 }} />}>
               <BandChecks id={stripId} views={views} slots={slots} candidate={cand} checks={checks} />
             </Suspense>}
           </div>

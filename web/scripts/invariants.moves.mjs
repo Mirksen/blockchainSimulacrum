@@ -182,6 +182,8 @@ function parts(browser, base, { add, counts, before, only }) {
   async function explain(page, keys) {
     const { report } = states.get(page);
     const toggle = await page.evaluate(() => globalThis.moves.explainer());
+    // The switch belongs to the page. A dialog in front of it repeats controls of the page.
+    if (!toggle && await page.evaluate(() => globalThis.moves.over())) return;
     if (!toggle) { report('touch-unexplained', 'body', `${keys.length} explanations, and no way to open them with a finger`); return; }
     if (!await press(page, toggle, false)) return;
     for (const key of keys) {

@@ -93,7 +93,8 @@ function Rows({ rows, finds, hidden = undefined, ownName }) {
 }
 
 export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refreshMs = TICKER_REFRESH_MS, ownName = null }) {
-  const [board, setBoard] = useState(null);
+  // undefined: the first answer is still to come, null: the server is unavailable.
+  const [board, setBoard] = useState(/** @type {Awaited<ReturnType<typeof getLeaderboard>> | null | undefined} */ (undefined));
   const [hidden, setHidden] = useState(tickerHidden);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -117,6 +118,8 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
     return () => { alive = false; controller.abort(); clearInterval(timer); };
   }, [onBoard, refreshKey, refreshMs]);
 
+  // The band keeps its place while the board loads, so nothing below it moves when it comes.
+  if (board === undefined) return <div className="leaderboard-ticker" aria-hidden="true" />;
   if (!board) return null;
 
   function toggle() {

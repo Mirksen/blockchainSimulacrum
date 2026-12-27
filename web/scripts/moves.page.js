@@ -131,7 +131,9 @@
   const way = (id, number) => {
     const bubble = byNumber[number], from = face(byNumber[id]).getClientRects()[0], to = bubble.getBoundingClientRect();
     const start = [from.left + from.width / 2, from.top + from.height / 2];
-    const end = [Math.max(to.left + 6, Math.min(start[0], to.right - 6)), Math.max(to.top + 6, Math.min(start[1], to.bottom - 6))];
+    // Well inside: the round corners of a bubble are not part of it.
+    const inset = Math.min(24, to.width / 2);
+    const end = [Math.max(to.left + inset, Math.min(start[0], to.right - inset)), Math.max(to.top + 6, Math.min(start[1], to.bottom - 6))];
     const target = targetOf(bubble), length = Math.max(Math.abs(end[0] - start[0]), Math.abs(end[1] - start[1])) * 2;
     for (let n = 0; n < length; n++) {
       const [x, y] = start.map((from, axis) => from + (end[axis] - from) * n / length);

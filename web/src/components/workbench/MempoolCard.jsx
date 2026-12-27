@@ -293,6 +293,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   const pending = transactions.length;
   const suggestFollowing = pending > 0 && onOpenTransaction && !settled && !paused && !open &&
     !firstPaymentReady && coach?.target !== 'workbench.new-transaction';
+  const suggestion = suggestFollowing && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>;
   const beforeReward = nextIndex === 1 && pending === 0;
   const selecting = mining;
   const included = space?.included ?? transactions.filter(tx => !tx.waits).length;
@@ -325,13 +326,14 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
           <RepeatToggle name={t('Auto-transact')} pressed={autoTransact} onToggle={onAutoTransact} hint={hint('mempool.auto', autoTransact)} />
         </div>
       </div>
-      {followed ? <Suspense fallback={null}><FollowedPayment {...followed}
+      {/* The hint stays until the followed payment takes its place: the list below moves once. */}
+      {followed ? <Suspense fallback={<div data-loading>{suggestion}</div>}><FollowedPayment {...followed}
         onStop={() => {
           stop.current = prepareStop(trigger.current.closest('.mempool-card'));
           followed.onStop();
           trigger.current.focus({ preventScroll: !!stop.current });
         }} /></Suspense>
-        : suggestFollowing && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>}
+        : suggestion}
       {firstPaymentReady && <p id={demoRecapId} className="mempool-card-demo-recap">
         {t('Block #1 is on the chain. The winner earned coins and sent them to the other wallets. Those payments are waiting for the next block. You can queue your own payment now.')}
       </p>}
