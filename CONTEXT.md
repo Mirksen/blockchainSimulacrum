@@ -134,8 +134,11 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   target block time), or when an unedited chain no longer validates by the one validity rule
   (**Block status**: every status `valid`, targets included). The sole exception to the setter ranges
   is the factory-default halving interval of `210000` blocks, which is accepted based on the stored
-  value alone. A refused save is dropped and the simulator starts fresh; an edited save still loads
-  while invalid, exactly as it was left. Saved after every change; Restart chain replaces it.
+  value alone. The simulator then starts fresh, reports the refusal and saves nothing until Restart
+  chain: the refused save stays, because this version may be the one at fault (a bad release, a
+  rollback) and the next one reads it again. An edited save still loads while invalid, exactly as it
+  was left. Saved after every change; Restart chain replaces it. Saves written by released versions
+  are kept as test data in `web/src/__tests__/fixtures/released-chains.json`.
 
 ## Search
 

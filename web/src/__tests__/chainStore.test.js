@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { candidateHash, createBlockchain } from '../lib/blockchain';
 import { CHAIN_KEY, deserializeChain, loadChain, LONG_MARKER, MAX_SAVED_CHARS, prepareChain, saveChain, serializeChain, watchSaves } from '../lib/chainStore';
+import { telemetry } from '../lib/telemetry';
 import { Transaction } from '../lib/tx/transaction';
+import released from './fixtures/released-chains.json';
 import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
 
 function mineNext(chain, miner = chain.getActiveMiner()) {
@@ -79,7 +81,7 @@ describe('chain store', () => {
     badPhrase.participants[0].seedPhrase = 'not a phrase';
     expect(() => deserializeChain(badPhrase)).toThrow();
   });
-  it('saves and loads through storage, and drops a save it cannot use', () => {
+  it('saves and loads through storage, and drops text no version can read', () => {
     const storage = memoryStorage();
     const chain = playedChain();
     expect(saveChain(storage, chain)).toBe('saved');
@@ -88,6 +90,26 @@ describe('chain store', () => {
     expect(loadChain(storage)).toBeNull();
     expect(storage.items.has(CHAIN_KEY)).toBe(false);
     expect(loadChain(storage)).toBeNull();
+  });
+  // A bad release or a rollback refuses good saves: it must neither delete them nor save over them.
+  it('keeps and reports a save it refuses, until the learner restarts the chain', () => {
+    const report = vi.spyOn(telemetry, 'reportError');
+    try {
+      const storage = memoryStorage();
+      const newer = JSON.stringify({ ...serializeChain(playedChain()), targetSeconds: 1e6 });
+      storage.setItem(CHAIN_KEY, newer);
+      expect(loadChain(storage)).toBeNull();
+      expect(report).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: 'Saved chain refused: settings' }), 'saved-chain', true);
+      const fresh = playedChain();
+      expect(saveChain(storage, fresh)).toBe('unavailable');
+      mineNext(fresh);
+      expect(saveChain(storage, fresh)).toBe('unavailable');
+      expect(storage.getItem(CHAIN_KEY)).toBe(newer);
+      // Restart chain is the learner's own decision.
+      const restarted = playedChain();
+      expect(saveChain(storage, restarted)).toBe('saved');
+      expect(view(loadChain(storage))).toEqual(view(restarted));
+    } finally { report.mockRestore(); }
   });
   it('reports a blocked storage', () => {
     const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} };
@@ -123,6 +145,28 @@ describe('chain store', () => {
   it('saves only the blocks after a height', () => {
     const chain = playedChain();
     expect(serializeChain(chain, 1).blocks).toEqual(serializeChain(chain).blocks.slice(1));
+  });
+});
+
+// Saves written by the released versions' own code, with what they showed then. A returning
+// visitor brings any of them: a change that refuses or misreads one loses their chain. Add the
+// save of a release here when the saved form changes; never edit an older one.
+describe('saves of released versions', () => {
+  it.each(released)('loads one of $release ($date) as it was', ({ saved, shows }) => {
+    const chain = deserializeChain(structuredClone(saved));
+    expect({
+      statuses: chain.inspectBlocks().map(check => check.status), valid: chain.isChainValid(),
+      balances: chain.getAllBalances().map(({ name, balance }) => [name, balance]),
+      mempool: chain.memPool.map(tx => tx.createHash()), keys: chain.participants.map(p => [p.name, p.publicKey]),
+      reward: chain.blockReward, edits: chain.getTamperedEdits()
+    }).toEqual(shows);
+    const { blocks, participants, ...settings } = serializeChain(chain);
+    expect(blocks.map(block => block.hash)).toEqual(saved.blocks.map(block => block.hash));
+    expect(blocks.map(block => block.transactions)).toEqual(saved.blocks.map(block => block.transactions));
+    // Created wallets got new colors on 21 December, on purpose.
+    const people = list => list.map(person => ({ ...person, colorKey: null }));
+    expect(people(participants)).toEqual(people(saved.participants));
+    expect(settings).toMatchObject({ miningDifficulty: saved.miningDifficulty, halvingEvent: saved.halvingEvent, historyEdited: saved.historyEdited });
   });
 });
 
