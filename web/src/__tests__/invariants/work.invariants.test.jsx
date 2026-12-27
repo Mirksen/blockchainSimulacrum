@@ -45,6 +45,34 @@ const signatures = vi.spyOn(Transaction.prototype, 'verifyInput');
 afterAll(() => { compressions.mockRestore(); signatures.mockRestore(); });
 const counted = (spy, work) => { const before = spy.mock.calls.length; work(); return spy.mock.calls.length - before; };
 
+// Counts how often somebody reads the payments of a block that is already in the chain.
+function visitsTo(chain) {
+  let visits = 0;
+  for (const block of chain.blockArray) {
+    const { transactions } = block;
+    Object.defineProperty(block, 'transactions', { configurable: true, enumerable: true, get() { visits++; return transactions; } });
+  }
+  return () => visits;
+}
+
+describe('a question about coins', () => {
+  // The coins are known after the first answer: nobody walks the chain for the next one.
+  const ASKED = {
+    ledger: () => [], coinsOf: key => [key], calculateBalance: key => [key], calculateConfirmedBalance: key => [key], getAllBalances: () => [], largestSpend: key => [key],
+    previewTransaction: () => ['MinerA', 0.02], planAtRate: () => ['MinerA', 0.02], createTransactionAtRate: () => ['MinerA', 'Wallet1', 0.02, 5], createTransaction: () => ['MinerA', 'Wallet1', 0.02, 0.0001], blockTemplate: () => []
+  };
+
+  it.each(Object.entries(ASKED))('%s reads no block again', (name, args) => {
+    const chain = chainOf(SHORT);
+    chain.ledger();
+    const visits = visitsTo(chain), pending = chain.memPool.length;
+    const answer = chain[name](...args(chain.participants[0].publicKey));
+    expect(answer).toBeDefined();
+    expect(chain.memPool).toHaveLength(pending + (name.startsWith('createTransaction') ? 1 : 0));
+    expect(visits()).toBe(0);
+  });
+});
+
 describe('an action of the session', () => {
   // One call of every action on a valid chain; the search itself is not counted.
   const CALLS = {
@@ -72,20 +100,15 @@ describe('an action of the session', () => {
     };
     const session = createWorkbenchSession({ chain, search, clock });
     for (const first of FIRST[name] ?? []) session.actions[first](...CALLS[first](session.getSnapshot()));
-    // Counts how often the action reads a block or its payments.
-    let visits = 0;
-    for (const block of chain.blockArray) {
-      const { transactions } = block;
-      Object.defineProperty(block, 'transactions', { configurable: true, enumerable: true, get() { visits++; return transactions; } });
-    }
+    const visits = visitsTo(chain);
     const args = CALLS[name](session.getSnapshot());
-    visits = 0;
+    const before = visits();
     const [hashed, checked] = [compressions.mock.calls.length, signatures.mock.calls.length];
     const answer = session.actions[name](...args);
     await clock.advance(1000);
     const { ok } = await answer;
     session.dispose();
-    return { ok, hashes: compressions.mock.calls.length - hashed - searching, signatures: signatures.mock.calls.length - checked, visits };
+    return { ok, hashes: compressions.mock.calls.length - hashed - searching, signatures: signatures.mock.calls.length - checked, visits: visits() - before };
   }
 
   it('has a call for every action', () => {

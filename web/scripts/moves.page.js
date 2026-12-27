@@ -319,12 +319,13 @@
   let shown = new Set();
   /** @type {string[]} */
   let open = [];
-  let stage = document.body;
+  /** @type {Element | null} */
+  let stage = null;
   const gone = id => !byNumber[id].isConnected || !seen(byNumber[id]);
   const visible = element => seen(element) || getComputedStyle(element).display === 'contents';
   const remember = () => { stage = front(); known = new Set(list().flatMap(({ key, element }) => [key, element])); open = layers(); shown = new Set([document.body, ...document.body.querySelectorAll('*')].filter(visible)); };
-  // A dialog that closed gives back what was there: that is nothing new.
-  const fresh = () => (stage !== front() && !stage.isConnected ? [] : list().filter(({ key, element }) => !known.has(key) && !known.has(element)).map(({ key, element }) => describe(element, key)));
+  // A dialog that closed gives back what was there: that is nothing new. Nor is a page that has just been loaded.
+  const fresh = () => (stage !== front() && !stage?.isConnected ? [] : list().filter(({ key, element }) => !known.has(key) && !known.has(element)).map(({ key, element }) => describe(element, key)));
   // Whether something of what a press opened starts in view, without scrolling anything.
   const startOf = ids => {
     let first = '';
