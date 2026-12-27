@@ -171,7 +171,7 @@ describe('a number no visitor should be able to enter', () => {
   const NUMBERS = { amount: 0.5, transactionFee: 0.00001, feeRate: 5, fee: 1000, newAmount: 1, percent: 40, hashpower: 7, value: 5, index: 2, blockIndex: 2, txIndex: 0, height: 2, from: 1, space: 1300, nonce: 5 };
   const STRICT = new Set(['amount', 'transactionFee', 'feeRate', 'newAmount']);
   const parametersOf = method => {
-    const list = /^[^(]*\(((?:[^()]|\([^()]*\))*)\)/.exec(method.toString())[1];
+    const list = /^[^(]*\(((?:[^()]|\([^()]*\))*)\)/.exec(method.toString().replaceAll(/\/\*.*?\*\//gs, ''))[1];
     return list.replace(/\{[^}]*\}(\s*=\s*\{\s*\})?/g, 'options').split(',').map(part => part.split('=')[0].trim()).filter(Boolean);
   };
   const methods = Object.getOwnPropertyNames(Blockchain.prototype).filter(name => name !== 'constructor' && typeof Object.getOwnPropertyDescriptor(Blockchain.prototype, name).value === 'function')

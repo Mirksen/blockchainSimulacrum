@@ -281,9 +281,9 @@ describe('the words of a recovery phrase', () => {
     try {
       await setLanguage('de', false);
       render(<ParticipantDetailsModal participant={participant} balance={balances[0]} blocks={blocks} validHeight={0} describeTx={describeTx} onClose={() => {}} />);
-      const words = participant.seedPhrase.split(' ');
-      const shown = [...document.querySelectorAll('dialog *, [role="dialog"] *')].filter(element => !element.children.length && words.includes(element.textContent) && !/^\d+$/.test(element.textContent));
-      expect(shown.length, 'words on the page').toBeGreaterThanOrEqual(3);
+      const words = participant.seedPhrase.split(' ').filter(word => !/^\d+$/.test(word));
+      const shown = [...document.querySelectorAll('dialog *, [role="dialog"] *')].filter(element => !element.children.length && words.includes(element.textContent));
+      expect(shown.map(word => word.textContent), 'words on the page').toEqual(words);
       for (const word of shown) expect(word.closest('[lang]')?.getAttribute('lang'), word.textContent).toBe('en');
     } finally { await setLanguage('en', false); }
   });

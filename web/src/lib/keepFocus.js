@@ -25,12 +25,12 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   if (typeof MutationObserver !== 'function') return () => {};
   /**
    * The focused element and, for each element around it, how many controls came before it there.
-   * @type {{ element: Element, around: { box: Element, before: number }[] } | null}
+   * @type {{ element: HTMLElement, around: { box: Element, before: number }[] } | null}
    */
   let last = null;
   let frame = 0;
 
-  const remember = (/** @type {Element | null} */ target) => {
+  const remember = (/** @type {HTMLElement | null} */ target) => {
     if (!target || target === document.body) return;
     const around = [];
     for (let box = target.parentElement; box && box !== document.body; box = box.parentElement) {
@@ -72,11 +72,11 @@ export function keepFocus({ content = () => document.querySelector('main') } = {
   }
 
   const chosen = () => { standIn = null; };
-  const follow = (/** @type {FocusEvent} */ event) => { chosen(); remember(/** @type {Element | null} the focus is on an element */ (event.target)); };
+  const follow = (/** @type {FocusEvent} */ event) => { chosen(); remember(/** @type {HTMLElement | null} the focus is on an element */ (event.target)); };
   document.addEventListener('focusin', follow);
   for (const type of ['keydown', 'pointerdown']) document.addEventListener(type, chosen, true);
   // A dialog that opens with the page took the focus before this started.
-  remember(document.activeElement);
+  remember(/** @type {HTMLElement | null} */ (document.activeElement));
   const observer = new MutationObserver(check);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'open', 'hidden', 'inert'] });
   return () => { cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('focusin', follow);

@@ -10,6 +10,8 @@ export default [
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     languageOptions: { globals: globals.browser },
   },
+  // Nothing in a test is replaced while the page runs.
+  { files: UNIT_TESTS, rules: { 'react-refresh/only-export-components': 'off' } },
   {
     files: APP,
     ignores: UNIT_TESTS,

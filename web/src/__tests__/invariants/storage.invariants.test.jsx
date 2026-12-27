@@ -31,6 +31,7 @@ const STORED = {
   'proofofwork-tour-seen': { privacy: DISPLAY },
   'pow.analytics.enabled': { setting: true, privacy: [/Your choice is saved in your browser/, /Dein Browser speichert deine Wahl/] },
   'proofofwork-pool-name': { setting: true, privacy: [/Your browser saves .* miner name/, /speichert der Browser .* Miner-Namen/] },
+  'proofofwork-coin-name': { setting: true, privacy: [/Your browser saves .* coin name/, /speichert der Browser .* Coin-Namen/] },
   'proofofwork-chain': { privacy: [/Your browser saves your simulated chain, wallets, keys, seed words, transaction references/,
     /speichert der Browser deine simulierte Kette, Wallets, Schlüssel, Wiederherstellungswörter, Verwendungszwecke/] },
   'proofofwork-missions': { privacy: [/Your browser saves .* mission progress/, /speichert der Browser .* Missionsfortschritte/] },

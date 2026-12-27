@@ -29,7 +29,7 @@ export function RoundHistory({ refreshKey = 0 }) {
     <h3 id="finished-rounds-title" tabIndex={-1} ref={heading}><span {...term('pool.finished-rounds')}>{t('Finished rounds')}</span></h3>
     <p>{t('Each round is tied to one real Bitcoin block and stays open for {p0} Bitcoin blocks, about a day. These rounds are over. Only entries still on the board count.', { p0: ROUND_WINDOW })}</p>
     {(loaded.state === 'loading' || loaded.state === 'retrying') && <p>{t('Loading finished rounds…')}</p>}
-    {failed && <p>{t('Round history is unavailable right now.')}</p>}
+    {failed && <p role="alert">{t('Round history is unavailable right now.')}</p>}
     {(failed || loaded.state === 'retrying') && <button type="button" className="btn btn-default pool-panel-more" ref={retry} aria-disabled={!failed}
       onClick={() => { if (failed) { setLoaded({ state: 'retrying', rounds: [] }); setTries(tries + 1); } }}>{t('Reload finished rounds')}</button>}
     {loaded.state === 'ready' && loaded.rounds.length === 0 && <p>{t('No finished rounds with retained blocks yet.')}</p>}

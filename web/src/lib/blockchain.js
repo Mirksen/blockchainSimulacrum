@@ -1095,8 +1095,10 @@ export class Blockchain {
     chain.revision++;
     if (!chain.historyEdited && !chain.isChainValid()) fail('invalid chain');
     // Without an edit every reward was paid in full, so a wrong `halved` shows.
-    if (!chain.historyEdited && !chain.ledger().blocks.every(({ fees }, height) => height === 0
-      || sumValues(chain.blockArray[height].transactions[0].outputs) === chain.blockArray[height].subsidy + fees)) fail('rewards');
+    if (!chain.historyEdited && !chain.ledger().blocks.every(({ fees }, height) => {
+      const { transactions, subsidy = 0 } = chain.blockArray[height];
+      return height === 0 || sumValues(transactions[0].outputs) === subsidy + fees;
+    })) fail('rewards');
     if (chain.memPool.length && !chain.ledger().memPool.every(entry => entry.valid) && !chain.historyEdited) fail('invalid mempool');
     return chain;
   }

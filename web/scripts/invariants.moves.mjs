@@ -7,7 +7,6 @@
 // is covered on the day it ships. What loads on demand always arrives late: it is held back
 // until the page has drawn without it.
 import { readdirSync, readFileSync } from 'node:fs';
-import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { MISSIONS, STORAGE_KEY } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
@@ -181,11 +180,11 @@ function parts(browser, base, { add, counts, before }) {
       count('explained');
       if (aim.covered) { report('touch-unexplained', place(key), `no finger reaches "${hint.label}" in explain mode: it stays behind ${aim.covered}`); continue; }
       const look = await page.evaluate(() => globalThis.moves.look());
-      await page.touchscreen.tap(aim.x, aim.y);
+      await touch(page, aim);
       let bubbles = await page.evaluate(() => globalThis.moves.explained());
       // The first tap may only have closed the bubble of the last one.
       if (!bubbles.length) {
-        await page.touchscreen.tap(aim.x, aim.y);
+        await touch(page, aim);
         bubbles = await page.evaluate(() => globalThis.moves.explained());
       }
       if (!bubbles.length) report('touch-unexplained', place(key), `a tap in explain mode does not explain "${hint.label}"`);
@@ -295,12 +294,18 @@ function parts(browser, base, { add, counts, before }) {
     await rest(page, 1);
   }
 
+  /** Where the page itself said that the control is free: here the coordinates are the point. */
+  async function touch(page, { x, y }, mouse = false) {
+    // eslint-disable-next-line no-restricted-syntax, no-restricted-properties -- a tap of the locator would scroll and wait until a covered control is free
+    await (mouse ? page.mouse.click(x, y) : page.touchscreen.tap(x, y));
+  }
+
   async function press(page, control, mouse) {
     const aim = await page.evaluate(id => globalThis.moves.aim(id), control.id);
     if (!aim?.free) return null;
     count('presses');
     await page.evaluate(() => globalThis.moves.remember());
-    if (mouse) await page.mouse.click(aim.x, aim.y); else await page.touchscreen.tap(aim.x, aim.y);
+    await touch(page, aim, mouse);
     await rest(page);
     return aim;
   }

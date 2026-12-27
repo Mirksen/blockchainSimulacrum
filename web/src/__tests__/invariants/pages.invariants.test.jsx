@@ -7,7 +7,7 @@
 // The pages come from the addresses the app links to, the controls from the rendered page.
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { FIELDS, RAIL_KEY, click, closeBrowser, controls, escape, forget, goTo, loadParts, main, nameOf, open, openBrowser, press, returning, textOf, type, visible,
+import { FIELDS, RAIL_KEY, click, closeBrowser, controls, escape, goTo, loadParts, main, nameOf, open, openBrowser, press, returning, textOf, type, visible,
   visit, wait } from './visit';
 import { PAGES, changed, lab, offered } from './learner';
 import { desktop, plain, windows } from './windows';
@@ -208,7 +208,8 @@ describe('a field', () => {
   }
 
   it('ends the same, typed letter by letter or entered at once', async () => {
-    const text = 'twelve chars';
+    // The hash lab counts every new text as a try and stops at a hash that starts with 0. No beginning of this text has one.
+    const text = 'two words';
     const letters = Array.from(text, (_, at) => text.slice(0, at + 1));
     const differ = [];
     let tried = 0;
@@ -224,32 +225,30 @@ describe('a field', () => {
 });
 
 describe('a part whose data did not come', () => {
-  const asked = () => [...new Set(visit.requests.map(({ path }) => path).filter(path => path.startsWith('/api/')))];
+  const lines = () => textOf(main()).split('\n');
   let parts = 0;
 
-  it.each(PAGES)('of %s gets it on request or by itself once the server answers again', async page => {
-    returning();
+  it.each(PAGES)('of %s is there on request or by itself once the server answers again', async page => {
+    const visitPage = async () => { closeBrowser(); openBrowser(); returning(); };
+    await visitPage();
     await open(page);
     await wait(100);
-    const usual = controls(main()).map(nameOf);
-    const needed = asked();
-    if (!needed.length) return;
-    closeBrowser();
-    openBrowser();
-    returning();
+    const usual = { names: controls(main()).map(nameOf), lines: lines() };
+    await wait(120_000);
+    const later = lines();
+    await visitPage();
     visit.down = true;
     await open(page);
     await wait(100);
     visit.down = false;
-    forget();
-    // What is only there after a failure is the way out of it.
-    const offered = controls(main()).filter(control => !usual.includes(nameOf(control)));
-    for (const control of offered) if (control.isConnected) await click(control);
+    if (lines().join() !== usual.lines.join()) parts++;
+    // What is only there after a failure is the way out of it. One way may turn another one back into the usual button.
+    const ways = controls(main()).map(nameOf).filter(name => !usual.names.includes(name));
+    for (const name of ways) for (const control of controls(main()).filter(item => nameOf(item) === name).slice(0, 1)) await click(control);
     await wait(120_000);
-    const missing = needed.filter(path => !asked().includes(path));
-    expect(missing, `${page} never asks for this again; offered: ${offered.map(nameOf).join(', ') || 'nothing'}`).toEqual([]);
-    expect(document.activeElement, 'the focus after the way out').not.toBe(offered.length ? document.body : null);
-    parts += needed.length;
+    const now = lines();
+    expect(later.filter(line => !now.includes(line)), `${page} stays without this; offered: ${ways.join(', ') || 'nothing'}`).toEqual([]);
+    expect(document.activeElement, 'the focus after the way out').not.toBe(ways.length ? document.body : null);
   });
-  it('asks the server for something', () => { expect(parts).toBeGreaterThanOrEqual(3); });
+  it('is missing on some page', () => { expect(parts).toBeGreaterThanOrEqual(2); });
 });
