@@ -365,14 +365,6 @@ export class Blockchain {
     return participant;
   }
 
-  setMinerHashpower(name, hashpower) {
-    const participant = this.getParticipantByName(name);
-    if (participant && participant.isMiner) {
-      participant.hashpower = clampHashpower(hashpower);
-    }
-    return participant;
-  }
-
   // Gives an enabled miner `percent` of the enabled miners' hashpower (MIN_SHARE–MAX_SHARE).
   // The others share the rest in their previous proportion; the weights then add up to 100.
   // Returns the new weights by name, or null when the miner does not race or races alone.
@@ -821,10 +813,6 @@ export class Blockchain {
   // Index of the first block whose status is not `valid`, or null.
   firstBrokenBlock() {
     return this.inspectBlocks().find(check => check.status !== 'valid')?.index ?? null;
-  }
-
-  areTransactionsValid() {
-    return this.ledger().blocks.every(block => block.issues.length === 0);
   }
 
   // One validity rule (#109): the chain is valid exactly when every block status

@@ -17,7 +17,7 @@
     "test:quality": "npm run build && node scripts/quality.acceptance.mjs",
     "deploy:check": "npm run build && wrangler deploy --env production --dry-run",
     "deploy": "npm run build && wrangler deploy --env \"\"",
-    "deploy:production": "npm run build && wrangler deploy --env production",
+    "deploy:production": "node scripts/check-production-env.mjs && npm run build && wrangler deploy --env production",
     "test:browser": "npm run build && node scripts/acceptance.mjs",
     "test:webkit": "npm run build && node scripts/webkit-layout.mjs",
     "check:types": "tsc",

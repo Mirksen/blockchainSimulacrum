@@ -24,6 +24,17 @@ jobs:
           git fetch --depth=1 origin "$SOURCE_REVISION"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+      - name: Correct the hosted Docker, as the publisher does
+        run: |
+          # The same commands as in `publish`, so that a pull request notices when they stop
+          # working, not the first merge after that.
+          if dpkg --compare-versions "$(docker version --format '{{.Server.Version}}')" lt 28.2.2; then
+            sudo apt-get update
+            sudo apt-get install --yes \
+              moby-engine=28.2.2-ubuntu24.04u1 \
+              moby-cli=28.2.2-ubuntu24.04u1
+          fi
+          dpkg --compare-versions "$(docker version --format '{{.Server.Version}}')" ge 28.2.2
       - name: Prepare complete image accounting in this fresh hosted job
         run: |
           # This job owns its ephemeral daemon; never reconfigure a shared pool host.
@@ -40,7 +51,7 @@ jobs:
           docker info --format '{{json .DriverStatus}}'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24.19.0'
+          node-version-file: server/.node-version
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Check server, web and release declaration

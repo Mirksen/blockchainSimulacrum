@@ -237,7 +237,7 @@ heading visible. ARIA references must resolve in the current state
   submission or a mission event. Chain repair buttons keep their size as
   emphasis moves. A new signature seats the seal once.
 - **Prove a payment** draws the block's tree. The learner chooses a block of 4, 16,
-  256 or 4,096 toy payments ("12 hashes instead of 4,096 transactions") and one
+  256 or 4,096 toy payments ("12 hashes" instead of "4,096 transactions") and one
   transaction. With 4 or 16 transactions the whole tree is drawn and each leaf is
   a button. Choosing one traces the path upwards. Typing updates the verdict
   without restarting the trace. Replay stops at the first mismatch, also named
@@ -370,7 +370,7 @@ decision, 2026-10-27):
 - **Missions and the learning path are one track** (Mirko). The three guided
   experiments become missions; the learning path dialog goes away. A
   mission names the view it needs, switches to that tab and marks the
-  element with the coach ring. See the [twenty-mission walkthrough](../docs/learning-path.md)
+  element with the coach ring. See the [mission walkthrough](../docs/learning-path.md)
   and `src/lib/missions.js` for the order. Missions unlock in order; free play never needs
   a mission. Progress stays in the browser. Reloading retains completed missions, rewards
   and a pending transfer question. Incomplete instrument steps restart because lab state
@@ -413,7 +413,7 @@ decision, 2026-10-27):
 - **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Learners select one or more pages or explicitly choose **No pages**. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement, with a prediction before each delivery. Both experiments run independently of the workbench.
 - **Saved chain:** the simulator chain is kept in this browser and restored on
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
-  in this browser · Reset starts over" (or that only an earlier state fitted, or that
+  in this browser" (or that only an earlier state fitted, or that
   this browser keeps nothing). Saving is silent. Every view confirms Restart chain with
   **Keep chain** focused. Escape keeps the save and returns focus to the trigger
   (`App.jsx`, `workbench/Panorama.jsx`; `scripts/workbench-proof.acceptance.mjs`).
@@ -806,8 +806,8 @@ each Basics scene, the page challenge, every lab experiment, the leaderboard and
 profiles. From top to bottom, leaving out what a view does not need:
 
 1. **Tabs** in one pill row (`.stage-seg`) for lab experiments or course scenes. At a stage width
-   of 960 px or less, Chain lab shows the current title and a native selector for all six experiments
-   (`ChainLab.jsx`, `ChainLab.css`, `scripts/learning-links.acceptance.mjs`). On phones the six course scenes fit as numbers.
+   of 960 px or less, Chain lab shows the current title and a native selector for all experiments
+   (`ChainLab.jsx`, `ChainLab.css`, `scripts/learning-links.acceptance.mjs`). On phones the course scenes fit as numbers.
 2. **Stage:** the question as the title, one verdict pill, reset and share as round
    icon buttons, one lead sentence, then the picture. The picture is the largest
    thing on the page and shows the mechanism itself, before anything has run too.
@@ -1193,7 +1193,7 @@ tamper without a mission.
 
 ## Screen sizes
 
-Reference screen: **MacBook Pro 14"** (1512 × 982
+Reference screen: MacBook Pro 14" (1512 × 982
 points, 1512 × 860 CSS px inside the browser). The workbench is fluid around
 it. Use discrete type roles, not proportional page zoom. Block details choose
 their reading size from the available column, not the device name.
@@ -1329,7 +1329,7 @@ and validity states are semantic tokens.
 
 Rules for every workbench component (`src/components/workbench/`):
 
-- Presentational: data and callbacks come in as props; no `useBlockchain`
+- Presentational: data and callbacks come in as props; no `useWorkbenchSession`
   call, no global state, no fetching (except the leaderboard ticker).
   `App.jsx` owns state and side effects; `Workbench.jsx` turns the
   simulation snapshot into view models.
@@ -1373,7 +1373,8 @@ column names the source and the check; “review” means hands-on review.
 
 - Labs and the leaderboard view load on demand; the workbench starts without their
   code or styles. `check:bundle` follows the build manifest's static imports and caps
-  initial gzip transfer at 215 KiB JavaScript and 25 KiB CSS
+  initial gzip transfer at 215 KiB <!-- = web/scripts/check-bundle.mjs: sizes.js <= # * 1024 --> JavaScript
+  and 25 KiB <!-- = web/scripts/check-bundle.mjs: sizes.css <= # * 1024 --> CSS
   (`scripts/check-bundle.mjs`).
 - `test:quality` checks WCAG A/AA axe rules in both themes at 360 px and desktop,
   plus the skip link, dialog focus return and shortcut preference. The skip link

@@ -4,6 +4,10 @@ updates:
     directory: /web
     schedule: { interval: weekly }
     groups:
+      # Packages that demand each other's versions come together, major versions too.
+      react: { patterns: [react, react-dom, '@types/react', '@types/react-dom', '@testing-library/react'] }
+      lint: { patterns: [eslint, '@eslint/*', 'eslint-plugin-*', globals, stylelint] }
+      build: { patterns: [vite, '@vitejs/*', vitest, jsdom, '@types/node'] }
       web: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /

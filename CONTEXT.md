@@ -274,6 +274,6 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
 ## Hosting
 
 - **Lab zone** — the network area on the shared Hetzner app host where prototypes run as
-  self-contained Compose stacks (`deploy/lab/`), firewalled from the database, monitoring, tailnet
+  self-contained releases (`deploy/lab/`), firewalled from the database, monitoring, tailnet
   and other Docker networks. Each stack has its own Cloudflare tunnel and moves to another host by
   copying its directory.

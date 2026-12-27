@@ -1,0 +1,26 @@
+{
+  "web/public/clips/*.mp4": {
+    "how": "run `node scripts/lesson-clips.mjs <empty folder>` in web/ after a build and replace the four clips",
+    "sources": [
+      "web/scripts/lesson-clips.mjs",
+      "web/src/lessons/{catalog,models,network}.js",
+      "web/src/lessons/{NetworkLab,NetworkBlocks}.jsx",
+      "web/src/lessons/NetworkBlocks.css",
+      "web/src/components/workbench/BlockModel.jsx",
+      "web/src/components/workbench/{base-chalk,lid-chalk,body}.webp"
+    ],
+    "hash": "0a5129ba8d6d54c0"
+  },
+  "web/public/og-image.png": {
+    "how": "follow the comment in web/scripts/og-image.mjs",
+    "sources": [
+      "web/scripts/og-image.mjs",
+      "web/src/components/workbench/{BlockModel,ChainBand}.jsx",
+      "web/src/components/workbench/{base-chalk,lid-chalk,body,circuit}.webp"
+    ],
+    "hash": "810bffdbcd3223ad"
+  },
+  "web/src/components/workbench/*.{webp,png}": {
+    "original": "rendered or drawn outside this repository"
+  }
+}

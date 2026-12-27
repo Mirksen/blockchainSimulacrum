@@ -135,12 +135,9 @@ class Block {
 
   // combine all data of the Block and calculate a 256bit fingerprint-like hash on it to undoubtly identify the block's integrity
   createHash = () => {
-    return SHA256(
-      this.previousHash +
-        this.timestamp +
-        JSON.stringify(this.transactions) +
-        this.nonce
-    ).toString();
+    return SHA256(JSON.stringify([
+      this.previousHash, this.timestamp, this.transactions, this.nonce,
+    ]));
   };
 
   // Proof-of-work: to avoid tampering by cheaply recalculating the whole blockchain's hashes and therefore beeing valid again we add another security layer by extending the creation time a lot by this simple condition to match an X-amount of starting Zeros in the hash, until the desired time distances between block creation being matched. Resources in form of computing power and time have to be committed and spent
