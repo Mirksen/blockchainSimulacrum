@@ -3,7 +3,7 @@
   color-scheme: light dark;
   --bg: light-dark(#f3f4f6, #101113); --panel: light-dark(#fff, #17181a);
   --text: light-dark(#141518, #faf8f5); --muted: light-dark(#393b41, #cbc9c6);
-  --line: light-dark(#d3d5d9, #323336); --link: light-dark(#bf4900, #ffab4a);
+  --line: light-dark(#d3d5d9, #323336); --link: light-dark(#b34500, #ffab4a);
 }
 :root:has(#light:target) { color-scheme: light; }
 :root:has(#dark:target) { color-scheme: dark; }

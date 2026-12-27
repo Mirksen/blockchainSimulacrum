@@ -133,7 +133,6 @@ describe('text can be read in both themes', () => {
       }
     }
     expectOnly(low, {
-      '--proof-color on --panel-3, light': '4.19:1; only the number of the newest block in the network lesson, while the pointer is on it',
     });
   });
 
@@ -154,8 +153,6 @@ describe('text can be read in both themes', () => {
       '.chain-band-av, dark': 'the fallback behind the colour of a miner or wallet; .is-other sets its own text colour',
       '.chain-band-av, light': 'the same',
       '.chain-band-av.is-genesis, light': 'lies on the display of the block, which is dark in both themes',
-      '.basics-trail li[data-face="0"], light': '4.42:1; the tint lies on a white card, to be decided with the design',
-      '.next-block-hx-c.is-hit, light': '4.42:1; the tint lies on a white card, to be decided with the design',
     });
   });
 

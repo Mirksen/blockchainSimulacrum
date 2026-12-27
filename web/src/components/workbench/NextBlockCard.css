@@ -196,6 +196,11 @@
   .next-block-foot { flex-wrap: nowrap; white-space: nowrap; }
   .next-block-foot > span:first-child:not(.next-block-end) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .next-block-timebar { display: none; }
+  /* The text of a running search takes a line more than the last result. */
+  .next-block-body:has(.next-block-foot) .next-block-summary { min-height: 4.05em; }
+}
+@container next-block (max-width: 290px) {
+  .next-block-body:has(.next-block-foot) .next-block-summary { min-height: 5.4em; }
 }
 
 /* Joined controls: Repeat is tinted when on, never filled; an inset seam keeps it apart from Play. */

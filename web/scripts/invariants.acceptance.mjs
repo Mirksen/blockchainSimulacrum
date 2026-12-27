@@ -77,6 +77,8 @@ const LOOKS = [
 
 function views(browser, base) {
   const titles = new Map();
+  /** @type {Map<string, { share: number, at: string }>} */
+  const drawings = new Map();
   const jobs = [];
   for (const locale of LANGUAGES) for (const { path, visitor } of LOOKS) for (const touch of [true, false]) {
     const at = `${locale} ${path}${path === '/#/' ? ` ${visitor}` : ''}`;
@@ -91,6 +93,11 @@ function views(browser, base) {
           await page.setViewportSize({ width, height });
           await settled(page);
           await scan(page, `${width} × ${height} ${at}`);
+          for (const [part, share] of Object.entries(await page.evaluate(() => globalThis.invariants.drawn()))) {
+            const first = drawings.get(part);
+            if (!first) drawings.set(part, { share, at: `${width} × ${height} ${at}` });
+            else if (Math.abs(first.share - share) > 2) found.add([{ rule: 'drawn-differently', where: part, detail: `takes ${share} % of its drawing, but ${first.share} % in ${first.at}` }], `${width} × ${height} ${at}`);
+          }
         }
         const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(link => /** @type {HTMLAnchorElement} */ (link)).filter(link => link.origin === location.origin).map(link => link.pathname + link.hash));
         for (const link of links) {
@@ -133,6 +140,7 @@ function breakpoints(browser, base) {
           await page.setViewportSize({ width, height });
           await settled(page);
           await scan(page, `${width} × ${height} ${locale} ${path} ${visitor}`);
+          if (visitor === 'play') found.add(await page.evaluate(() => globalThis.invariants.menus()), `${width} × ${height} ${locale} ${path} ${visitor}, a menu open`);
           // The same items in a wider line never need more rows: otherwise a tight layout ends too early.
           for (const [key, line] of Object.entries(await page.evaluate(() => globalThis.invariants.rows()))) {
             const before = least.get(key);

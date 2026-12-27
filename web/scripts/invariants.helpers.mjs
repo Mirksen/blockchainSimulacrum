@@ -73,7 +73,11 @@ export async function openPage(browser, { locale = 'en-US', size = [1512, 860], 
   const chain = RELEASED.filter(({ date, saved }) => date <= before && saved.historyEdited === (visitor === 'edited')).map(({ saved }) => ({ ...saved })).at(-1);
   if (!chain && before === '9999') throw new Error(`No released chain for the visitor "${visitor}"`);
   if (chain && zeros) Object.assign(chain, { miningDifficulty: zeros }, 'autoBits' in chain ? { autoBits: bitsOfZeros(Math.min(zeros, 5)), challenge: zeros > 5 } : {});
-  const stored = visitor === 'first' ? {} : {
+  // The simulator is dark until somebody chooses; the lessons follow the system.
+  /** @type {Record<string, string>} */
+  const light = theme === 'light' ? { 'proofofwork-light': '1' } : {};
+  const stored = visitor === 'first' ? light : {
+    ...light,
     ...(visitor === 'asked' ? {} : { 'pow.analytics.enabled': 'false' }),
     [START_KEY]: 'play',
     'proofofwork-panorama-intro': 'hide',

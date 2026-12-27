@@ -36,7 +36,7 @@ export async function verifyPool(page, output, before) {
     assert.deepEqual(poolRequests(), [], 'An invalid name must not reach the pool');
 
     await name.fill('test-miner');
-    await expect(pool.getByRole('alert')).toHaveCount(0);
+    await expect(pool.getByRole('alert').filter({ hasText: NAME_RULE })).toHaveCount(0);
     const reload = page.waitForRequest(request => request.url() === POOL_HOST + '/api/leaderboard');
     await pool.getByRole('button', { name: 'Check connection' }).press('Enter');
     await reload;

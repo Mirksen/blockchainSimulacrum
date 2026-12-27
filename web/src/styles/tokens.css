@@ -228,7 +228,7 @@ html[data-theme="light"] {
   --brand-filter: brightness(0) saturate(100%) invert(72%) sepia(65%) saturate(1950%) hue-rotate(326deg);
   --proof-color: #ffab4a;
 }
-html[data-theme="light"] { --proof-color: #bf4900; }
+html[data-theme="light"] { --proof-color: #b34500; }
 :root {
   --lamp-label: #ffb047;
   --lamp-caption: #ffd9ac;

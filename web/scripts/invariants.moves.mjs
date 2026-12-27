@@ -472,7 +472,8 @@ function parts(browser, base, { add, counts, before }) {
           used = !states.get(page).quiet || (await page.evaluate(() => globalThis.moves.overlays())).length > 0 && !await closed(page);
         }
         if (!hints.length || mouse) return;
-        if (used) { await page.context().close(); page = await begin(at, visit.path, { ...visit, locale }); }
+        // What the last press left behind may cover the switch: the page starts again.
+        if (keys.length) { await page.context().close(); page = await begin(at, visit.path, { ...visit, locale }); }
         await explain(page, hints);
       } finally { await page.context().close(); }
     } };

@@ -183,6 +183,12 @@
           if (style.textOverflow === 'ellipsis' && clips(style.overflowX) && part.scrollWidth > part.clientWidth + 1 && seen(part)) report(part, `"${say(part)}" ends in an ellipsis`);
         }
       }
+      // The same for what the app says elsewhere: two words or more are no name and no hash.
+      for (const { element } of texts(root)) {
+        const style = getComputedStyle(element);
+        if (element.closest('button, summary, [role="button"], [role="tab"], a[href]') || !/\p{L}+\s+\S|\d\s+\p{L}/u.test(element.textContent.trim())) continue;
+        if (style.textOverflow === 'ellipsis' && clips(style.overflowX) && element.scrollWidth > element.clientWidth + 1) report(element, `"${say(element)}" ends in an ellipsis`);
+      }
     },
     // An icon keeps its size when the text beside it grows.
     'shrunk-icon': (root, report) => {
@@ -223,15 +229,16 @@
         if (apart > 3) report(heading, `"${say(heading)}" and "${say(title)}" stand ${Math.round(apart)} px apart in one row`);
       }
     },
-    // Two texts never print over each other.
+    // Two texts never print over each other, nor does a pill or button over the text beside it.
     overlap: (root, report) => {
       const boxes = [];
       for (const { element, range } of texts(root)) {
         if (tilted(element)) continue;
         // Only what its scroll or clip containers let through counts.
-        let frame = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }, layer = null;
+        let frame = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }, layer = null, pill = null;
         for (let parent = element; parent && parent !== document.body; parent = parent.parentElement) {
           const style = getComputedStyle(parent);
+          if (!pill && paints(style)) pill = parent;
           if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
             const { left, top, right, bottom } = parent.getBoundingClientRect();
             frame = { left: Math.max(frame.left, left), top: Math.max(frame.top, top), right: Math.min(frame.right, right), bottom: Math.min(frame.bottom, bottom) };
@@ -246,11 +253,16 @@
           const box = { left: Math.max(rect.left, frame.left), top: Math.max(rect.top + trim, frame.top), right: Math.min(rect.right, frame.right), bottom: Math.min(rect.bottom - trim, frame.bottom) };
           if (box.right - box.left > 2 && box.bottom - box.top > 2) boxes.push({ ...box, element, layer });
         }
+        // Its own surface, when it is no higher than two lines: a card may lie under many texts.
+        const surface = pill?.getBoundingClientRect();
+        if (surface && surface.height < sizeOf(element) * 3 && surface.right > frame.left && surface.left < frame.right) {
+          boxes.push({ left: Math.max(surface.left, frame.left), top: Math.max(surface.top, frame.top), right: Math.min(surface.right, frame.right), bottom: Math.min(surface.bottom, frame.bottom), element, layer, pill });
+        }
       }
       boxes.sort((a, b) => a.top - b.top);
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].top < boxes[i].bottom; j++) {
         const a = boxes[i], b = boxes[j];
-        if (a.layer !== b.layer || a.element === b.element) continue;
+        if (a.layer !== b.layer || a.element === b.element || (a.pill && b.pill) || a.pill?.contains(b.element) || b.pill?.contains(a.element)) continue;
         const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         if (x > 3 && y > Math.min(a.bottom - a.top, b.bottom - b.top) * .45) report(a.element, `"${say(a.element)}" and "${say(b.element)}" (${where(b.element)}) overlap by ${Math.round(x)} × ${Math.round(y)} px`);
@@ -288,21 +300,22 @@
         if (width < 24 || height < 24) report(control, `${Math.round(width)} × ${Math.round(height)} px: "${say(control)}"`);
       }
     },
-    // A card, button or bubble holds its text: nothing runs over its edge.
+    // A card, button or bubble holds its text: nothing runs over its edge. Nor over that of a box
+    // without a frame, where it would print into what stands beside it.
     spill: (root, report) => {
       for (const { element, range } of texts(root)) {
         const box = range.getBoundingClientRect();
         for (let parent = element; parent && parent !== document.body; parent = parent.parentElement) {
           const style = getComputedStyle(parent);
           if (style.overflowX !== 'visible' || style.overflowY !== 'visible') break;
-          if (style.display.startsWith('inline') && !/inline-(flex|block|grid)/.test(style.display)) continue;
-          if (!paints(style)) { if (['fixed', 'absolute'].includes(style.position)) break; continue; }
+          if (style.display === 'contents' || (style.display.startsWith('inline') && !/inline-(flex|block|grid)/.test(style.display))) continue;
+          const framed = paints(style);
           const frame = parent.getBoundingClientRect();
           const x = Math.max(frame.left - box.left, box.right - frame.right);
           const y = Math.max(frame.top - box.top, box.bottom - frame.bottom);
-          const slack = sizeOf(element) * .3;
-          if (x > 2 || y > slack) report(element, `"${say(element)}" runs ${Math.round(Math.max(x, y))} px out of ${name(parent)}`);
-          break;
+          const slack = sizeOf(element) * (framed ? .3 : .6);
+          if (x > (framed ? 2 : sizeOf(element) * .5) || y > slack) { report(element, `"${say(element)}" runs ${Math.round(Math.max(x, y))} px out of ${name(parent)}`); break; }
+          if (framed || ['fixed', 'absolute'].includes(style.position)) break;
         }
       }
     },
@@ -390,19 +403,59 @@
     },
     // The buttons of one group stand in one row, or in even rows.
     'broken-group': (root, report) => {
-      for (const group of root.querySelectorAll(':is([role="group"], [role="radiogroup"], [role="tablist"], [role="toolbar"], fieldset), :is([role="group"], [role="radiogroup"], fieldset) > :is(div, span)')) {
+      const NAMED = ':is([role="group"], [role="radiogroup"], [role="tablist"], [role="toolbar"], fieldset)';
+      for (const group of root.querySelectorAll('div, span, nav, fieldset, ul')) {
         if (!seen(group) || hiddenFromAll(group)) continue;
-        const items = [...group.children].filter(child => child.matches('button, label') && seen(child));
-        if (items.length < 2 || getComputedStyle(group).display.includes('grid')) continue;
+        const items = [...group.children].filter(child => child.matches('button, label') && seen(child) && getComputedStyle(child).position !== 'absolute');
+        // Three buttons side by side are a group, whether it has a name or not.
+        const named = group.matches(NAMED) || group.parentElement.matches(NAMED);
+        if (items.length < (named ? 2 : 3) || getComputedStyle(group).display.includes('grid')) continue;
         const rows = new Map();
         for (const item of items) { const middle = Math.round((item.getBoundingClientRect().top + item.getBoundingClientRect().bottom) / 16); rows.set(middle, (rows.get(middle) ?? 0) + 1); }
         const counts = [...rows.values()];
-        if (counts.length > 1 && Math.max(...counts) > 1 && counts.at(-1) === 1) report(group, `${items.length} choices in rows of ${counts.join(' and ')}`);
+        if (counts.length > 1 && (named || counts.length === 2) && Math.max(...counts) > 1 && counts.at(-1) === 1) report(group, `${items.length} choices in rows of ${counts.join(' and ')}`);
+      }
+    },
+    // Numbers are written the way the language around them writes them. A version has two dots, a
+    // date too, and a thousand has three digits behind the mark.
+    'number-format': (root, report) => {
+      const FOREIGN = { de: /(?<![\d.,\p{L}-])\d+\.(?!\d{3}(?!\d))\d+(?![\d.\p{L}])/u, en: /(?<![\d.,\p{L}-])\d+,(?!\d{3}(?!\d))\d+(?![\d,\p{L}])/u };
+      for (const { node, element } of texts(root)) {
+        if (element.closest('code, pre, [translate="no"]')) continue;
+        const foreign = FOREIGN[element.closest('[lang]')?.lang.slice(0, 2)]?.exec(node.data);
+        if (foreign) report(element, `"${foreign[0]}" is written like in another language: "${say(element)}"`);
+      }
+    },
+    // Text stands out from what it lies on, in every state: WCAG 1.4.3. On a gradient the best of its
+    // colors counts, so what is reported fails wherever it stands. Pictures are left out.
+    'faint-text': (root, report) => {
+      const parts = color => (/^rgba?\(/.test(color) ? color.match(/[\d.]+/g).map(Number) : null);
+      const over = ([r, g, b, a = 1], [x, y, z]) => [r * a + x * (1 - a), g * a + y * (1 - a), b * a + z * (1 - a)];
+      const light = color => { const [r, g, b] = color.map(value => { const part = value / 255; return part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+      const pictures = [...root.querySelectorAll('*')].filter(node => node.matches('img, canvas, video, svg') || [null, '::before', '::after'].some(part => /url\(/.test(getComputedStyle(node, part).backgroundImage)))
+        .map(picture => picture.getBoundingClientRect()).filter(box => box.width > 30 && box.height > 30);
+      for (const { element, range } of texts(root)) {
+        if (element.closest(':disabled, [aria-disabled="true"], [inert], label:has(:disabled)')) continue;
+        const style = getComputedStyle(element), ink = parts(style.color), layers = [], { left, top, width, height } = range.getBoundingClientRect();
+        const x = left + width / 2, y = top + height / 2;
+        let known = Boolean(ink) && !pictures.some(box => x > box.left && x < box.right && y > box.top && y < box.bottom), base = null;
+        for (let node = element; node && known && !base; node = node.parentElement) {
+          const { backgroundImage, backgroundColor, opacity, filter, mixBlendMode } = getComputedStyle(node), color = parts(backgroundColor);
+          const stops = [...backgroundImage.matchAll(/rgba?\([^)]*\)/g)].map(([stop]) => parts(stop));
+          if (/url\(|color\(|oklch|oklab|color-mix/.test(backgroundImage) || !color || opacity !== '1' || filter !== 'none' || mixBlendMode !== 'normal') known = false;
+          if (stops.length) { if (stops.every(([, , , a = 1]) => a === 1)) base = stops; else layers.unshift(stops); }
+          if (!base) { if ((color[3] ?? 1) === 1) base = [color]; else if (color[3]) layers.unshift([color]); }
+        }
+        if (!known || !base) continue;
+        const grounds = layers.reduce((below, colors) => colors.flatMap(color => below.map(ground => over(color, ground))).slice(0, 32), base), size = sizeOf(element);
+        const ratio = Math.max(...grounds.map(ground => { const [a, b] = [light(over(ink, ground)), light(ground)]; return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }));
+        const least = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+        if (ratio < least - .05) report(element, `"${say(element)}" has a contrast of ${ratio.toFixed(2)}, not ${least}`);
       }
     },
     // Assistive technology follows ids: each one exists.
     'missing-id': (_, report) => {
-      for (const attribute of ['aria-labelledby', 'aria-describedby', 'for']) {
+      for (const attribute of ['aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-activedescendant', 'for']) {
         for (const element of document.querySelectorAll(`[${attribute}]`)) {
           const missing = element.getAttribute(attribute).split(/\s+/).filter(id => id && !document.getElementById(id));
           if (missing.length) report(element, `${attribute} names ${missing.join(', ').replace(/[«»:].*?[«»:]/g, '#')}, which is not on the page`);
@@ -511,6 +564,34 @@
     return { cards: cards.size, hidden: [...cards].filter(([, visible]) => !visible).map(([card]) => where(card)), partly: [...partly].map(where) };
   };
 
+  // The menus of the bars, each opened once: whether they lie inside the window.
+  const menus = async () => {
+    const found = [], drawn = () => new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    for (const opener of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('header [aria-expanded="false"]'))) {
+      if (!seen(opener) || opener.matches(':disabled')) continue;
+      opener.click();
+      await drawn();
+      found.push(...invariants(['outside-window']));
+      if (opener.getAttribute('aria-expanded') === 'true') opener.click();
+      await drawn();
+    }
+    return found;
+  };
+  // The parts of a drawing and how much of its width each one takes: a drawing scales with its box,
+  // so the same part has the same share wherever it stands.
+  const drawn = () => {
+    const parts = {};
+    for (const box of document.querySelectorAll('*')) {
+      if (getComputedStyle(box).containerType === 'normal' || !seen(box)) continue;
+      const { width, height } = box.getBoundingClientRect();
+      if (width < 40 || Math.abs(width - height) > width * .05) continue;
+      for (const part of /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll('[class]'))) {
+        if (getComputedStyle(part).position === 'absolute' && part.offsetWidth && part.classList.length && !say(part)) parts[part.classList[0]] = Math.round(part.offsetWidth / /** @type {HTMLElement} */ (box).offsetWidth * 100);
+      }
+    }
+    return parts;
+  };
+
   // The largest number among the texts that changed since the last call.
   const before = new WeakMap();
   const count = () => {
@@ -591,5 +672,5 @@
     }
     return findings;
   };
-  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows });
+  globalThis.invariants = Object.assign(invariants, { rules: Object.keys(rules), controls, look, state, reach, measure, resized, sizes, corners, choices, choose, answer, moving, count, rows, menus, drawn });
 })();

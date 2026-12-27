@@ -38,8 +38,9 @@
   border-radius: 16px; border: 1px solid var(--focus); background: var(--panel); color: var(--text-2);
   box-shadow: 0 18px 40px -10px var(--shadow); font: 13px/19px var(--ui);
 }
-/* Room at the end of the page, so that its last control does not stay behind the banner. */
-body:has(.hint-help-banner) { padding-bottom: 76px; }
+/* Room at the end of the page, so that its last control does not stay behind the banner. A bar
+   that sticks to the lower edge moves up by the same. */
+body:has(.hint-help-banner) { --banner-room: 76px; padding-bottom: var(--banner-room); }
 .hint-help-banner b { color: var(--text); font-weight: 600; }
 .hint-help-banner .btn { flex: none; }
 
