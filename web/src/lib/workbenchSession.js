@@ -8,7 +8,7 @@
 //   chain   optional start chain; else the store's saved chain, else createBlockchain(config)
 //   search  the proof-of-work search: browserSearch (a worker where there is one) or inlineSearch(clock)
 //   clock   { setTimeout, clearTimeout, now }: realClock or createTestClock()
-//   store   { available, load(), save(chain) -> saveState, watch?(listener(saveState)) -> unwatch }:
+//   store   { available, load(), save(chain) -> saveState, restart?(), watch?(listener(saveState)) -> unwatch }:
 //           browserStore(storage) or memoryStore(); `watch` reports saves that end later
 //   config  the settings of a new chain (also after a reset)
 // subscribe(listener) calls listener(events, snapshot) after every change; `events` are the
@@ -21,7 +21,7 @@ import { meanSeconds } from './miningTarget';
 import { follow, paymentView, recordPayment } from './paymentJourney';
 import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { telemetry, failureCode } from './telemetry';
-import { deserializeChain, loadChain, saveChain, serializeChain, watchSaves } from './chainStore';
+import { deserializeChain, endRefusal, loadChain, saveChain, serializeChain, watchSaves } from './chainStore';
 
 /**
  * @import { Blockchain, ChainConfig, MinedBlock, Retarget, Transaction } from './blockchain'
@@ -31,7 +31,7 @@ import { deserializeChain, loadChain, saveChain, serializeChain, watchSaves } fr
  * @typedef {{ races: number, perMiner: Record<string, { won: number, expected: number }> }} Luck  By public key.
  * @typedef {{ setTimeout(callback: () => void, ms: number): unknown, clearTimeout(id: unknown): void, now(): number }} Clock
  * @typedef {{ available: boolean, load(): Blockchain | null, save(chain: Blockchain): SaveState,
- *   watch?(listener: (state: SaveState) => void): () => void }} SessionStore
+ *   restart?(): void, watch?(listener: (state: SaveState) => void): () => void }} SessionStore
  * @typedef {ReturnType<typeof blockViewOf>} BlockView
  * @typedef {{ success: false, aborted?: boolean, error?: string, code?: string, repairFirst?: number, run?: Run }} RaceLost
  * @typedef {{ success: true, winner: string, block: MinedBlock, miningTime: number, backedWon: boolean | null,
@@ -131,7 +131,7 @@ export const inlineSearch = (clock = realClock) => options =>
 
 // The chain saved in `storage` (localStorage or alike, lib/chainStore.js); null keeps nothing.
 export function browserStore(storage) {
-  return { available: Boolean(storage), load: () => (storage ? loadChain(storage) : null), save: chain => saveChain(storage, chain), watch: watchSaves };
+  return { available: Boolean(storage), load: () => (storage ? loadChain(storage) : null), save: chain => saveChain(storage, chain), restart: endRefusal, watch: watchSaves };
 }
 // The saved form kept in memory: `saved` is the last saved form, `saves` counts the saves.
 export function memoryStore(saved = null) {
@@ -831,6 +831,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       const miningDifficulty = valid ? next : previous;
       if (miningDifficulty !== previous) void telemetry.track('difficulty_changed', { previous, value: miningDifficulty });
       const fixed = valid ? challenge : state.chain.challenge;
+      store?.restart?.();
       state.chain = createBlockchain({ ...config, miningDifficulty: fixed ? config.miningDifficulty : miningDifficulty, halvingEvent, targetSeconds });
       if (fixed) state.chain.requestDifficulty(miningDifficulty, { source: 'challenge' });
       state.restored = false;

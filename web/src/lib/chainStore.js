@@ -82,6 +82,9 @@ export function saveChain(storage, chain) {
   return 'saved';
 }
 
+/** The learner restarted the chain: the next save may replace one this version refused. */
+export function endRefusal() { unread = null; }
+
 const savedText = storage => { try { return storage?.getItem(CHAIN_KEY) ?? null; } catch { return null; } };
 
 /** Reads a long chain from IndexedDB so that loadChain finds it; call it once before the app starts. */

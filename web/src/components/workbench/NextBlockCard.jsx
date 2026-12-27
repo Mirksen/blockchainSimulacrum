@@ -399,26 +399,32 @@ function LiveRace({ showDetails, miners, race, index, difficulty, target, backed
   );
 }
 
+// A long chain can need many blocks: the card names the last two and the next ones.
+const REPAIR_BEHIND = 2, REPAIR_AHEAD = 6;
+
 function RepairBody({ repair, difficulty, target, onRemine, coach }) {
   const shortcut = useMiningShortcut();
   const order = repair?.order ?? [];
   const next = repair?.next ?? order[0];
   const done = Math.max(0, order.indexOf(next));
-  const rest = order.slice(done + 1);
-  const then = rest.length ? t(' Then {blocks}.', { blocks: rest.map(i => `#${i}`).join(t(', then ')) }) : '';
+  const from = Math.max(0, done - REPAIR_BEHIND), to = done + REPAIR_AHEAD + 1;
+  const cut = to < order.length;
+  const rest = order.slice(done + 1, to);
+  const then = rest.length ? t(' Then {blocks}.', { blocks: rest.map(i => `#${i}`).join(t(', then ')) + (cut ? ' …' : '') }) : '';
   return (
     <div className="next-block-body" data-round="repair">
       <div className="next-block-repair-head"><span><b>{t('Chain invalid')}</b> · {repair?.undoOnly ? t('undo the edit') : t('re-mine in order')} {repair?.explain && <button type="button" className="card-kit-link" onClick={repair.explain}>{t('Why?')}</button>}</span>
         {order.length > 0 && !repair.undoOnly && (
           <span className="next-block-order" role="group" aria-label={t('Re-mine order, {done} of {total} done', { done, total: order.length })} {...hint('next.repair-order')}>
-            {order.map((blockIndex, i) => (
+            {order.slice(from, to).map((blockIndex, at) => [blockIndex, from + at]).map(([blockIndex, i]) => (
               <span key={blockIndex} className="next-block-order-item">
-                {i > 0 && <span className="next-block-order-ar" aria-hidden="true">→</span>}
+                {i > from && <span className="next-block-order-ar" aria-hidden="true">→</span>}
                 <span className={`next-block-ob${blockIndex === next ? ' is-next' : ''}${i < done ? ' is-done' : ''}`}>
                   <i>{i < done ? <CheckIcon /> : i + 1}</i>#{blockIndex}
                 </span>
               </span>
             ))}
+            {cut && <span className="next-block-order-ar" aria-hidden="true">…</span>}
             <span className="card-kit-t3">{t('{done} of {total}', { done, total: order.length })}</span>
           </span>
         )}

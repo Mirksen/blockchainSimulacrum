@@ -693,6 +693,12 @@ export class Blockchain {
     block.halved = candidate.halved;
     block.subsidy = candidate.subsidy;
     this.blockArray.push(block);
+    // The block may spend the coin of an edited reward. An undo would take that coin away for good,
+    // so from here on the edit is part of the history.
+    const parents = new Set(block.transactions.flatMap(tx => tx.inputs.map(input => input.txid)));
+    for (const [key, { blockIndex, txIndex }] of this.tamperedOriginals) {
+      if (parents.has(this.blockArray[blockIndex].transactions[txIndex].createHash())) this.tamperedOriginals.delete(key);
+    }
     this.revision++;
     // Everything the block spent, and every entry it invalidated, leaves the mempool.
     const { memPool } = this.ledger();
@@ -955,10 +961,12 @@ export class Blockchain {
       const block = new Block(record.time, record.transactions.map(hex => Transaction.parse(hex)), record.previousHash, record.bits);
       // The stored header fields win over what the constructor recomputes: an edited block keeps its old hash.
       block.version = record.version;
-      block.difficulty = record.difficulty;
+      const root = block.txRoot;
       block.txRoot = record.txRoot;
       block.nonce = record.nonce;
       block.hash = record.hash;
+      // A block whose hash still fits its transactions was mined with exactly their root.
+      if (block.isValid()) block.txRoot = root;
       block.halved = record.halved === true;
       if (block.halved) reward /= 2;
       block.subsidy = subsidyOf(reward);
@@ -996,6 +1004,9 @@ export class Blockchain {
     if (Array.isArray(saved.badSignatures)) chain.trustSignatures(new Set(saved.badSignatures));
     chain.revision++;
     if (!chain.historyEdited && !chain.isChainValid()) fail('invalid chain');
+    // Without an edit every reward was paid in full, so a wrong `halved` shows.
+    if (!chain.historyEdited && !chain.ledger().blocks.every(({ fees }, height) => height === 0
+      || sumValues(chain.blockArray[height].transactions[0].outputs) === chain.blockArray[height].subsidy + fees)) fail('rewards');
     if (chain.memPool.length && !chain.ledger().memPool.every(entry => entry.valid) && !chain.historyEdited) fail('invalid mempool');
     return chain;
   }

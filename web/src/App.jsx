@@ -78,6 +78,10 @@ function hasFlag(key) {
   try { return globalThis.localStorage?.getItem(key) != null; } catch { return false; }
 }
 function writeFlag(key, value) { try { globalThis.localStorage?.setItem(key, value ? '1' : '0'); } catch { /* storage may be blocked */ } }
+// Empty: the coin follows the miner name again.
+const COIN_NAME_KEY = 'proofofwork-coin-name';
+function readCoinName() { try { return browserStorage()?.getItem(COIN_NAME_KEY) || null; } catch { return null; } }
+function writeCoinName(name) { try { browserStorage()?.setItem(COIN_NAME_KEY, name ?? ''); } catch { /* storage may be blocked */ } }
 const browserStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
 // What a mission step's coach mark (or the end of the tour) focuses inside its element.
@@ -142,7 +146,7 @@ function App() {
   const [profile, setProfile] = useState(profileFromHash);
   const [winner, setWinner] = useState(null);
   // Null until the visitor names the coin in Settings; until then it follows the miner name.
-  const [ownCoinName, setOwnCoinName] = useState(null);
+  const [ownCoinName, setOwnCoinName] = useState(readCoinName);
   const [restarting, setRestarting] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   // A manual lowering waits here until the learner confirms the new chain.
@@ -538,7 +542,7 @@ function App() {
         }
         setRestarting(false);
       }} />}
-      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={name => setOwnCoinName(name === minerCoinName ? null : name)}
+      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={name => { const own = name === minerCoinName ? null : name; setOwnCoinName(own); writeCoinName(own); }}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
