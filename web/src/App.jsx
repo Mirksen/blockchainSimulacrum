@@ -21,6 +21,7 @@ import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
 import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
+import { keepFocus } from './lib/keepFocus';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { colorOf } from './components/workbench/minerColors';
 import { HintLayer } from './components/HintLayer';
@@ -162,6 +163,7 @@ function App() {
       : null;
   const title = [view === 'pool' ? profile : pageName, VIEW_LABELS[view], 'proofofwork.fyi'].filter(Boolean).join(' · ');
   useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => keepFocus(), []);
   // Below 768 px the top bar folds its tabs into the menu.
   const compact = useSyncExternalStore(...PHONE);
   const [panControls, setPanControls] = useState(null);

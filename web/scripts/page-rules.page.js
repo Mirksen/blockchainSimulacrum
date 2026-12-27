@@ -402,7 +402,7 @@
         // Names and short labels only; pieces of a hash are not spoken. The first word is what people
         // say; numbers and states behind it may change all the time.
         const words = shown.split(' ').filter(word => !(/\d/.test(word) && /^[\da-f]{3,}$/.test(word)));
-        if (words.length && words.length <= 3 && !plain(label).split(' ').includes(words[0])) report(control, `shows "${shown}", is called "${label.slice(0, 60)}"`);
+        if (shown && words.length && words.length <= 3 && !plain(label).split(' ').includes(words[0])) report(control, `shows "${shown}", is called "${label.slice(0, 60)}"`);
       }
     }
   };
