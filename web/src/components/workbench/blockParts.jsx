@@ -40,7 +40,7 @@ export function CheckIcon({ size = 10 }) {
 function CopyIcon() {
   return <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d="M8.5 2.5V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>;
 }
-export function ChevronIcon({ className }) {
+export function ChevronIcon({ className = undefined }) {
   return <svg className={className} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 // A separate hit area keeps the forecast hints outside the button. Native click
@@ -139,7 +139,7 @@ export const ReplayIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 1 0-1.6 7M21 4v6h-6" /></svg>
 );
 
-export function Avatar({ name, color, colorKey, className = 'card-kit-av', fallback = null }) {
+export function Avatar({ name, color = undefined, colorKey, className = 'card-kit-av', fallback = null }) {
   const shown = colorFor({ color, colorKey, name }) ?? fallback;
   const style = shown ? { '--av-color': shown } : undefined;
   return <span className={`${className}${style ? '' : ' is-plain'}`} style={style} aria-hidden="true">{String(name).charAt(0).toUpperCase()}</span>;

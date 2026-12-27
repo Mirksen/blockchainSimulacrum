@@ -36,6 +36,11 @@ export function changedPositions(hash, previousHash) {
 }
 
 // This bounded experiment searches one message; it never touches the chain.
+/**
+ * @typedef {{ nonce: number, header: string, hash: string }} Trial
+ * @param {{ message: string, startNonce: number | string, difficulty: number, signal?: AbortSignal,
+ *   onProgress?: (progress: { attempts: number, trial: Trial }) => void, yieldControl?: () => Promise<unknown> | void }} options
+ */
 export async function findNonce({ message, startNonce, difficulty, signal,
   onProgress = () => {}, yieldControl }) {
   const start = parseNonce(startNonce);

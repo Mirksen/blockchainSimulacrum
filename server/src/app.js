@@ -158,6 +158,23 @@ function parseShare(raw) {
   return { name, round: { height, hash }, proof: { header, coinbase, branch } };
 }
 
+/**
+ * @typedef {object} AppOptions
+ * @property {import('node:sqlite').DatabaseSync} db
+ * @property {Pick<ReturnType<typeof import('./bitcoinTip.js').createTipTracker>, 'round' | 'accepts' | 'windowStart' | 'windowHashes'>} tip
+ * @property {() => number} [now]
+ * @property {string[]} [allowedOrigins]
+ * @property {string} [staticDir]
+ * @property {(line: string) => void} [log]
+ * @property {number} [shareZeros]
+ * @property {number} [maxBlocks]
+ * @property {string} [genesisHash]
+ * @property {{ blocked?: string[], reserved?: string[], allowed?: string[] }} [nameLists]
+ * @property {string} [source]
+ * @property {string} [shared]
+ */
+
+/** @param {AppOptions} options */
 export function createApp({
   db,
   // The Bitcoin rounds: { round() → newest {height, hash} | null, windowStart() → oldest accepted
@@ -176,7 +193,7 @@ export function createApp({
   // sourceTree.js), reported by /api/health.
   source,
   shared,
-} = {}) {
+} = /** @type {AppOptions} */ ({})) {
   if (!db) throw new Error('createApp: db is required');
   if (!tip || ['round', 'accepts', 'windowStart', 'windowHashes'].some(method => typeof tip[method] !== 'function')) {
     throw new Error('createApp: tip is required');

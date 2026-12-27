@@ -52,7 +52,11 @@ export function ChainEventNotes({ notes = [], onDismiss }) {
   );
 }
 
-// The notes of the workbench for its recent rule changes, without the dismissed ones.
+/**
+ * The notes of the workbench for its recent rule changes, without the dismissed ones.
+ * @param {{ events: import('./workbenchModel').ChainEvent[], blocks: { hash: string }[], halvingInterval: number, targetSeconds: number,
+ *   coinName: string, blockMoment: { changes: { kind: string, index: number }[] } | null, dismissed: Set<string> | null, onDismiss: (key: string) => void }} props
+ */
 export default function ChangeNotes({ events, blocks, halvingInterval, targetSeconds, coinName, blockMoment, dismissed, onDismiss }) {
   const notes = events.map(event => {
     // A past check names the target block time it used; the current one is only the fallback

@@ -14,7 +14,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
   await page.addInitScript(() => {
     globalThis.feedbackAnimations = [];
     globalThis.chainAnimations = [];
-    document.addEventListener('animationstart', event => {
+    document.addEventListener('animationstart', (/** @type {AnimationEvent & { target: HTMLElement }} */ event) => {
       globalThis.feedbackAnimations.push(event.animationName);
       if (!event.target.closest('.chain-band-item.is-found')) return;
       globalThis.chainAnimations.push(event.animationName);

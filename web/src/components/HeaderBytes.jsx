@@ -12,7 +12,7 @@ function valueOf({ name, value }) {
 // The 80 bytes of a block header as stored and what each field means. Multi-byte values
 // are little-endian and hashes are reversed against their usual spelling, so anyone can
 // paste the bytes into a Bitcoin tool and get `hash`.
-export function HeaderBytes({ header, hash, fieldTerm, headingTerm }) {
+export function HeaderBytes({ header, hash, fieldTerm = undefined, headingTerm = undefined }) {
   const fields = headerFields(header);
   const sizes = fields.map(field => field.bytes.length / 2);
   const labels = {

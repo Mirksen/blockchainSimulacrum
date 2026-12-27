@@ -213,12 +213,11 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
 
   useEffect(() => {
     const controller = new AbortController();
-    // State changes only once the server has answered.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- State changes only once the server has answered.
     void refreshLeaderboard(controller.signal);
     return () => controller.abort();
     // Load per opening and per block from the workbench; later refreshes follow accepted blocks and new rounds.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The function is new on every render.
   }, [refreshKey, retry]);
   useEffect(() => () => { run.current?.abort(); run.current = null; }, []);
 

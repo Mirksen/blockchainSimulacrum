@@ -103,6 +103,14 @@ export class Block {
   }
 }
 
+/**
+ * A check that changed the target, recorded on its block (acceptBlock, retargetOf).
+ * @typedef {{ from: number, to: number, fromBits?: number, toBits?: number, targetSeconds?: number, seconds?: number, measured?: boolean }} Retarget
+ * What the chain adds to a block it accepted or loaded. Types only: a field declared on the class
+ * would become part of every block.
+ * @typedef {Block & { halved?: boolean, subsidy?: number, retarget?: Retarget | null, seconds?: number | null }} MinedBlock
+ */
+
 export const GENESIS = genesis;
 
 export function createGenesisBlock() {
@@ -203,7 +211,7 @@ function retargetAt(chain, height, current) {
   return adjustedDifficulty(current, checkPaceAt(chain, height), chain.targetSeconds);
 }
 
-export function blockRecord(block) {
+export function blockRecord(/** @type {MinedBlock} */ block) {
   return {
     version: block.version, time: block.time, previousHash: block.previousHash, bits: block.bits, difficulty: block.difficulty,
     txRoot: block.txRoot, nonce: block.nonce, hash: block.hash, halved: block.halved === true,
@@ -227,6 +235,7 @@ export class Blockchain {
     this.autoBits = bitsOfZeros(miningDifficulty);
     this.challenge = false;
     this.participants = [];
+    /** @type {MinedBlock[]} */
     this.blockArray = [this.createGenesisBlock()];
     this.memPool = [];
     this.miningLog = [];
@@ -684,6 +693,7 @@ export class Blockchain {
       return { status: 'stale' };
     }
     if (candidate.bits !== this.currentBits) return { status: 'stale' };
+    /** @type {MinedBlock} */
     const block = new Block(candidate.time, [...candidate.transactions], candidate.previousHash, candidate.bits);
     block.nonce = nonce;
     block.hash = hash;
@@ -952,6 +962,7 @@ export class Blockchain {
       if (!Array.isArray(record?.transactions) || !record.transactions.length || !record.transactions.every(hex => typeof hex === 'string' && HEX.test(hex))) fail(`block ${offset + 1}`);
       if (![record.previousHash, record.txRoot, record.hash].every(hash => HASH.test(hash ?? '')) || !isCount(record.time) || !isCount(record.nonce) ||
         !isCount(record.bits) || !isCount(record.version)) fail(`block ${offset + 1}`);
+      /** @type {MinedBlock} */
       const block = new Block(record.time, record.transactions.map(hex => Transaction.parse(hex)), record.previousHash, record.bits);
       // The stored header fields win over what the constructor recomputes: an edited block keeps its old hash.
       block.version = record.version;
@@ -1001,8 +1012,13 @@ export class Blockchain {
   }
 }
 
+/**
+ * @typedef {{ name?: string, miningDifficulty?: number, blockReward?: number, halvingEvent?: number, targetSeconds?: number,
+ *   participants?: string[], miners?: string[] }} ChainConfig
+ */
+
 // Factory function for easy initialization
-export function createBlockchain(config = {}) {
+export function createBlockchain(/** @type {ChainConfig} */ config = {}) {
   const {
     name = 'powfyicoin',
     miningDifficulty = 1,

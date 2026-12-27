@@ -7,6 +7,7 @@ import { telemetry } from './telemetry';
 
 export const POOL_API = (import.meta.env?.VITE_POOL_API || 'https://api.proofofwork.fyi').replace(/\/+$/, '');
 export const POOL_TIMEOUT_MS = 10_000;
+/** @typedef {{ signal?: AbortSignal }} Cancel */
 
 // The server's rule (shared/pool-proof.mjs): 3–20 letters, digits or hyphens.
 export const isValidPoolName = name => typeof name === 'string' && NAME_RE.test(name);
@@ -57,7 +58,7 @@ async function failureFor(response) {
   return poolError(response.status, messageFor(response.status));
 }
 
-async function request(path, { method = 'GET', body, signal } = {}) {
+async function request(path, /** @type {{ method?: string, body?: object, signal?: AbortSignal }} */ { method = 'GET', body, signal } = {}) {
   if (signal?.aborted) throw new DOMException('The request was cancelled.', 'AbortError');
   const controller = new AbortController();
   let timedOut = false;
@@ -129,7 +130,7 @@ const isSummary = summary => Boolean(summary) &&
 
 // The round to mine. The client rebuilds the prefix itself, so a server answering for
 // another chain or another name is refused instead of mined.
-export async function getChallenge(name, { signal } = {}) {
+export async function getChallenge(name, /** @type {Cancel} */ { signal } = {}) {
   return observe('challenge', async () => {
     const challenge = await request(`/api/challenge?name=${encodeURIComponent(name)}`, { signal });
     if (!challenge || challenge.name !== name || !isRound(challenge.round) || !Number.isInteger(challenge.minZeros) ||
@@ -141,12 +142,12 @@ export async function getChallenge(name, { signal } = {}) {
 }
 
 // `proof` is { header, coinbase, branch } of a mined block (poolProof.js).
-export function submitProof({ name, round }, proof, { signal } = {}) {
+export function submitProof({ name, round }, proof, /** @type {Cancel} */ { signal } = {}) {
   return observe('submit_proof', () => request('/api/shares', { method: 'POST', body: { name, round: { height: round.height, hash: round.hash }, ...proof }, signal }));
 }
 
 // { recent: { from, to, rows } | null, allTime: rows }; malformed rows are dropped.
-export async function getLeaderboard({ signal } = {}) {
+export async function getLeaderboard(/** @type {Cancel} */ { signal } = {}) {
   return observe('leaderboard', async () => {
     const board = await request('/api/leaderboard', { signal });
     const recentOk = board?.recent === null || (Number.isSafeInteger(board?.recent?.from) && Number.isSafeInteger(board.recent.to) &&
@@ -164,7 +165,7 @@ export async function getLeaderboard({ signal } = {}) {
 // { name, rank: { window, allTime }, blocks } of one miner name. An answer for another
 // name is refused; malformed blocks are dropped, and each kept block carries the name, so
 // it verifies like a leaderboard row. A name without blocks fails with code 'unknown-name'.
-export async function getMiner(name, { signal } = {}) {
+export async function getMiner(name, /** @type {Cancel} */ { signal } = {}) {
   return observe('miner', async () => {
     const miner = await request(`/api/miner?name=${encodeURIComponent(name)}`, { signal });
     if (!miner || miner.name !== name || !miner.rank || !isRank(miner.rank.window) || !isRank(miner.rank.allTime) ||
@@ -181,7 +182,7 @@ export async function getMiner(name, { signal } = {}) {
 }
 
 // Recent finished rounds, derived from the same bounded storage as the board.
-export async function getRounds({ signal } = {}) {
+export async function getRounds(/** @type {Cancel} */ { signal } = {}) {
   return observe('rounds', async () => {
     const answer = await request('/api/rounds', { signal });
     if (!answer || answer.genesisHash !== GENESIS.hash || !Array.isArray(answer.rounds) || answer.rounds.length > 20 ||

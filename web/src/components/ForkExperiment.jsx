@@ -13,6 +13,15 @@ import './ForkExperiment.css';
 
 const nameOf = branch => branch === 'alternative' ? t('Alternative') : t('Original');
 
+/**
+ * The experiment as the status line tells it.
+ * @typedef {{ type: 'found', round: number, winner: string, attempts: number, selected: string, reorganized: boolean }} RoundFound
+ * @typedef {{ round?: undefined, winner?: undefined, attempts?: undefined, selected?: undefined, reorganized?: undefined }} NoRound
+ * @typedef {RoundFound | { type: 'initial' | 'power' | 'stop' | 'stopped' | 'miss' | 'error' } & NoRound
+ *   | { type: 'search', round: number } & Omit<NoRound, 'round'>} ForkFeedback
+ */
+
+/** @param {ForkFeedback} feedback */
 function feedbackText({ type, round, winner, attempts, selected, reorganized }) {
   switch (type) {
     case 'power': return t('Hash power changed. Completed blocks stay; the next search uses the new split.');
@@ -63,7 +72,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
   const [power, setPower] = useState(50);
   const [running, setRunning] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [feedback, setFeedback] = useState({ type: 'initial' });
+  const [feedback, setFeedback] = useState(/** @type {ForkFeedback} */ ({ type: 'initial' }));
   const [error, setError] = useState(false);
   const runRef = useRef(null);
   const active = useRef(null);

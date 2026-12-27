@@ -247,7 +247,8 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = 'powfyicoin', reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
 }) {
-  const [{ open, key, leaving }, setForm] = useState({ open: false, key: 0 });
+  /** @typedef {{ tx: import('../../lib/blockchain').Transaction, plan: ReturnType<import('../../lib/blockchain').Blockchain['planAtRate']> }} Leaving  A sent form while it folds away. */
+  const [{ open, key, leaving }, setForm] = useState(/** @type {{ open: boolean, key: number, leaving?: Leaving | null }} */ ({ open: false, key: 0 }));
   const trigger = useRef(null);
   const arrivalRow = useRef(null);
   const stop = useRef(null);

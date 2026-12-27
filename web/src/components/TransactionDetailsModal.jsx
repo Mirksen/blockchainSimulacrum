@@ -66,8 +66,8 @@ function ScriptRow({ label, kind, asm }) {
 }
 
 // transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin',
-    followed, onShowBlock, onPredict, origin }) {
+export function TransactionDetailsModal({ expanded = undefined, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin',
+    followed = undefined, onShowBlock = undefined, onPredict = undefined, origin = undefined }) {
     const value = useRef(null);
     useLayoutEffect(() => enterReceipt(value.current, origin), [origin]);
     if (!transaction) return null;

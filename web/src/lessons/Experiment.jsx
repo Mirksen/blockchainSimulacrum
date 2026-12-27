@@ -4,7 +4,7 @@ import { NetworkLab } from './NetworkLab.jsx';
 import { catalog } from './catalog.js';
 import { Transfer } from './Transfer.jsx';
 
-export function Prediction({ lesson, de, submit, letters, firstChoice }) {
+export function Prediction({ lesson, de, submit, letters = undefined, firstChoice }) {
   const [picked, setPicked] = useState(null);
   return <form className="prediction" onSubmit={event => {
     event.preventDefault();

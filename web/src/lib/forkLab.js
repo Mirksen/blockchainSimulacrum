@@ -63,7 +63,16 @@ function candidateFor(state, id) {
 // Randomness changes only attempt ownership and starting nonces. Every accepted
 // proof is independently re-hashed. Re-running a stopped experiment does not replay
 // a fixed prefix from nonce zero. Tests inject a serializable seed and nonce.
-export async function mineForkRound(state, alternativePower, { signal, onProgress = () => {},
+/**
+ * @typedef {object} RoundOptions
+ * @property {AbortSignal} [signal]
+ * @property {(progress: import('./powSearch').SearchProgress) => void} [onProgress]
+ * @property {number} [seed]
+ * @property {number} [startNonce]
+ * @property {(options: import('./powSearch').SearchOptions) => Promise<import('./powSearch').SearchResult>} [searcher]
+ * @property {() => Promise<unknown> | void} [yieldControl]
+ */
+export async function mineForkRound(state, alternativePower, /** @type {RoundOptions} */ { signal, onProgress = () => {},
   seed, startNonce, searcher = runSearch, yieldControl } = {}) {
   if (!Number.isInteger(alternativePower) || alternativePower < 0 || alternativePower > 100) {
     throw new RangeError('Alternative hash power must be a whole percentage.');

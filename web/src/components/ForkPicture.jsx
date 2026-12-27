@@ -5,7 +5,7 @@ import './ForkPicture.css';
 
 const BRANCHES = ['original', 'alternative'];
 
-function Track({ blocks, name, arrivals }) {
+function Track({ blocks, name, arrivals = undefined }) {
   return <div className="fork-picture-track">
     {blocks.map(block => <div key={block.hash} data-arrival={arrivals?.get(block.hash)}>
       <LabBlock block={block} context={name} />

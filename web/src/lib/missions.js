@@ -633,7 +633,20 @@ export function textOf(value, tone = 'technical') {
   return tone === 'plain' ? value.plain ?? value.technical : value.technical ?? value.plain;
 }
 
-/** Fresh progress: mission 1 active at its first step, nothing completed or skipped. */
+/**
+ * The learner's track: `step` and `data` belong to the active mission. The rest is there only in
+ * guided work: the prediction, the mission in review with what was observed and a wrong answer to
+ * it (`retry`), and the mission just finished (`recap`).
+ * @typedef {{ version: number, step: number, data: Record<string, any>, completed: string[], skipped: string[],
+ *   prediction?: number, review?: string, observation?: any, retry?: number, recap?: string }} Progress
+ * What a lesson reports about the learner's action; each step's `done` reads the details it needs.
+ * @typedef {{ type: string, [detail: string]: any }} LessonEvent
+ */
+
+/**
+ * Fresh progress: mission 1 active at its first step, nothing completed or skipped.
+ * @returns {Progress}
+ */
 export function initialProgress() {
   return { version: PROGRESS_VERSION, completed: [], skipped: [], step: 0, data: {} };
 }

@@ -52,7 +52,7 @@ export function PulseLink({ view, previous, checks, epoch }) {
   </>;
 }
 
-export function HealthCell({ view, views, checks = {}, inline }) {
+export function HealthCell({ view, views, checks = /** @type {import('./blockView').Checks} */ ({}), inline = undefined }) {
   if (view.isGenesis) return <div role={inline ? 'group' : 'listitem'} className="chain-band-chk" aria-label={t('Block 0: genesis, no previous block')}>{t('Genesis')}</div>;
   const n = view.index;
   const state = stateOf(view);
@@ -67,7 +67,7 @@ export function HealthCell({ view, views, checks = {}, inline }) {
   </div>;
 }
 
-export function CandidateCell({ candidate, inline }) {
+export function CandidateCell({ candidate, inline = undefined }) {
   const n = candidate.index;
   const paused = candidate.state === 'paused';
   const mining = candidate.state === 'mining';

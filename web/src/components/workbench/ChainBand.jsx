@@ -58,7 +58,7 @@ function PaceBar({ seconds, pace }) {
 
 /* ---------- tile ---------- */
 
-function tileLabel(view, { newest, selected, repairPosition, events }) {
+function tileLabel(view, { newest, selected, repairPosition, events = undefined }) {
   const parts = [view.isGenesis ? t('Genesis block 0') : t('Block {n}', { n: view.index })];
   (events ?? []).forEach(event => parts.push(epochMark(event).title));
   if (newest) parts.push(t('newest'));
@@ -113,14 +113,14 @@ function FullHash({ hash, miss = 0 }) {
 
 // Escape closes a tooltip until the pointer comes back or focus returns. A layout shift can
 // slide the block under a resting pointer: that enters (2) but only a real move reopens (0).
-function useTipDismissal(face) {
+function useTipDismissal(face = undefined) {
   const [dismissed, setDismissed] = useState(0);
-  return [dismissed, {
+  return /** @type {const} */ ([dismissed, {
     onPointerEnter: () => setDismissed(now => now && 2),
     onPointerMove: () => setDismissed(now => now === 2 ? 0 : now),
     onFocus: () => setDismissed(0),
     onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); face?.current?.focus(); setDismissed(1); } },
-  }];
+  }]);
 }
 
 function Tile({ model, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace, condensed }) {
@@ -206,7 +206,7 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
 // Compact tile below 1024 px (web/DESIGN.md, "Screen sizes"): number, miner and short
 // hash on a small block; a tap selects it like a full tile and the Block card below
 // carries the details, so there is no tooltip.
-function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosition, shade, onSelect, pace, condensed }) {
+function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosition, events, shade, onSelect, pace, condensed }) {
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', 'is-mini', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
@@ -219,7 +219,7 @@ function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosi
         <span className={`chain-band-order${repairPosition === 1 ? ' is-next' : ''}`} aria-hidden="true">{repairPosition}</span>
       ) : null}
       <button type="button" className="chain-band-tile-face" aria-pressed={selected && pinned}
-        aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
+        aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
         {model}
         <span className="chain-band-tile-top">
           <b ref={numberRef} className="chain-band-mini-num">#{view.index}</b>
@@ -314,7 +314,8 @@ function tilesInView(scroller) {
 const END_SLACK = 48;
 
 export function ChainBand({
-  checks = {}, evidence, views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
+  checks = /** @type {import('./blockView').Checks} */ ({}), evidence, views = [],
+  candidate = /** @type {import('./blockView').Candidate} */ ({ index: 1, txCount: 0, state: 'idle' }), selectedIndex = null, pinned = true, onSelect,
   keyFigures, events = {}, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], compact = false,
   viewSwitch = null, foundHash = null, title = null, details = null, numberRef
 }) {
@@ -437,7 +438,7 @@ export function ChainBand({
                 const model = <BlockModel hash={view.storedHash} height={view.index} difficulty={view.difficulty}
                   halved={events[view.index]?.some(event => event.kind === 'halving')} winner={found ? view.minerName : null}
                   previousMiner={!newest && stateOf(view) === 'ok' ? view.minerName : null} />;
-                const tile = { view, model, newest, selected: selectedIndex === view.index, pinned,
+                const tile = { view, model, newest, events: events[view.index], selected: selectedIndex === view.index, pinned,
                   repairPosition: position || null, shade: shadeOf(view), onSelect, condensed, pace };
                 return (
                   <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${found ? ' is-found' : ''}`} data-index={view.index}
@@ -447,7 +448,7 @@ export function ChainBand({
                     </Suspense> : <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
                     {compact
                       ? <MiniTile {...tile} numberRef={tile.selected ? numberRef : null} />
-                      : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} events={events[view.index]} />}
+                      : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} />}
                   </div>
                 );
               })}

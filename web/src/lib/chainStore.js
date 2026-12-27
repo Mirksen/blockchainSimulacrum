@@ -15,11 +15,14 @@ export const MAX_SAVED_CHARS = 2_000_000;
 // What localStorage holds while the chain is in IndexedDB; a version older pages refuse.
 export const LONG_MARKER = '{"version":2}';
 
+/** @type {typeof import('./longChainStore') | null} */
 let long = null;      // The loaded lib/longChainStore.js.
 let growing = null;   // The chain that waits for it.
 // { chain } after a save could not be read or was refused: keep it, do not save over it. This
 // version may be the one at fault (a bad release, a rollback), and the next one reads it again.
 let unread = null;
+/** @typedef {'saved' | 'saving' | 'too-large' | 'unavailable'} SaveState */
+/** @type {(state: SaveState) => void} */
 let onSaved = () => {};
 
 /** Calls `listener(saveState)` when a save in the background ends; returns the unsubscriber. */

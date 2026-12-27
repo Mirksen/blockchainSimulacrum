@@ -68,6 +68,7 @@ export function findsOf({ recent, allTime }) {
 // 1234 → "1,234"; 2.5e9 → "2.5 B": difficulty grows by 16 per zero, so large values abbreviate.
 export function formatDifficulty(value) {
   if (!Number.isFinite(value)) return '—';
+  /** @type {[number, string][]} */
   const units = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M']];
   for (const [size, unit] of units) if (value >= size) return `${(value / size).toFixed(value / size >= 100 ? 0 : 1)} ${unit}`;
   return value.toLocaleString('en-US', { maximumFractionDigits: value < 10 ? 2 : 0 });

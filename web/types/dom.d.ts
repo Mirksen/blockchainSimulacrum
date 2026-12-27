@@ -9,7 +9,12 @@ declare module 'react' {
 }
 
 declare global {
+  interface Navigator {
+    connection?: { saveData?: boolean };
+    globalPrivacyControl?: boolean;
+  }
   interface ParentNode {
+    querySelector<K extends keyof HTMLElementTagNameMap>(selectors: K): HTMLElementTagNameMap[K] | null;
     querySelector<E extends Element = HTMLElement>(selectors: string): E | null;
     querySelectorAll<E extends Element = HTMLElement>(selectors: string): NodeListOf<E>;
   }

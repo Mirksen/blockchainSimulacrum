@@ -82,6 +82,7 @@ const browserStorage = () => { try { return globalThis.localStorage ?? null; } c
 // What a mission step's coach mark (or the end of the tour) focuses inside its element.
 const STEP_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]';
 
+/** @returns {import('./components/workbench/CoachMark').Coach | null} */
 function coachOf(active, step) {
   if (!active) return null;
   const label = active.mission.id === 'send-first-coin' ? null
@@ -493,7 +494,7 @@ function App() {
               onVisible={usageSharing && visibleMission ? seen : undefined}
               onBridge={hashLesson ? loadHashLab : undefined}
               progress={progress} tone={startChoice.courseToneOf(choice)} coach={coach} onLessonEvent={railCollapsed ? undefined : report}
-              onContinue={continueFromBasics} onClose={() => navigate('workbench')} />
+              onContinue={continueFromBasics} />
           </div>}
           {view === 'page-challenge' && <div className="wb-view"><PageChallenge /></div>}
           {view === 'hash-lab' && <div className="wb-view">

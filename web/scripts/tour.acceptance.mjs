@@ -61,12 +61,12 @@ export async function verifyTour(browser, baseURL, output) {
     assert.equal(await dialog.getAttribute('aria-modal'), 'false', `${label}: non-modal`);
     // Focus follows the stop within a frame; wait for it instead of reading it in the same tick.
     if (focused) {
-      await dialog.evaluate(node => new Promise((resolve, reject) => {
+      await dialog.evaluate(node => /** @type {Promise<void>} */ (new Promise((resolve, reject) => {
         const started = performance.now();
         const check = () => (document.activeElement === node ? resolve()
           : performance.now() - started > 3000 ? reject(new Error('focus never reached the tour card')) : requestAnimationFrame(check));
         check();
-      })).catch(error => assert.fail(`${label}: focus on the card (${error.message})`));
+      }))).catch(error => assert.fail(`${label}: focus on the card (${error.message})`));
     }
     await page.waitForFunction(id => {
       const ring = document.querySelector('.workbench-tour-ring');

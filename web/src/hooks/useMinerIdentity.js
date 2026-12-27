@@ -26,7 +26,7 @@ function storeName(name) {
 // (`entry`: state sending, accepted or failed). Every visitor starts with a generated name, so
 // every first block reaches the board; the simulator mines without any of it. `name` is the
 // field's text; an empty field keeps signing as `fallback`.
-export function useMinerIdentity({ onAccepted } = {}) {
+export function useMinerIdentity({ onAccepted = undefined } = {}) {
   const [typed, setName] = useState(() => readName() || generateMinerName());
   const [fallback, setFallback] = useState(() => (isGeneratedName(typed) ? typed : generateMinerName()));
   const name = typed === '' ? fallback : typed;

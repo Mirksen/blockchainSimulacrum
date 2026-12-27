@@ -355,11 +355,13 @@ export async function verifyPanorama(browser, baseURL, output) {
         if (disc) {
           tickerFlight ||= !!document.querySelector('.pan-sparks');
           reward ||= !!document.querySelector('.nova-flight canvas[data-route="reward"]');
+          /** @type {HTMLCanvasElement} */
           const burst = tile.querySelector('.block-assembly > canvas[data-route="block"]');
-          const fall = tile.querySelector('.block-stamp').getAnimations().find(a => a.animationName === 'steel-drop');
+          const fall = /** @type {(CSSAnimation & { currentTime: number })[]} */ (tile.querySelector('.block-stamp').getAnimations()).find(a => a.animationName === 'steel-drop');
           const matrix = tile.querySelector('.play-matrix');
+          /** @type {SVGImageElement} */
           const miner = tile.querySelector('[data-gesture^="heart"] .miner-frames');
-          if (miner && !heart && miner.getAnimations().some(a => a.currentTime > 500 && a.currentTime < 1550)) {
+          if (miner && !heart && miner.getAnimations().some((/** @type {Animation & { currentTime: number }} */ a) => a.currentTime > 500 && a.currentTime < 1550)) {
             const offset = new DOMMatrix(getComputedStyle(miner).transform).m41;
             if (offset < 0 && offset > -62 * 36) heart = miner.href.baseVal;
           }

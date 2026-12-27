@@ -92,6 +92,7 @@ export function WorkbenchTour({ tone = 'technical', onEnd }) {
     const card = cardRef.current;
     const ring = ringRef.current;
     if (!region || !card || !ring) return undefined;
+    /** @type {ReturnType<typeof nextFrame>} */
     let frame = 0;
     const place = () => {
       const rect = region.getBoundingClientRect();

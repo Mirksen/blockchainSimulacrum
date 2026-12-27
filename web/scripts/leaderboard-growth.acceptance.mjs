@@ -89,7 +89,7 @@ export async function verifyLeaderboardGrowth(page, output, baseURL) {
 }
 
 if (process.argv[1]?.endsWith('leaderboard-growth.acceptance.mjs')) {
-  for (const [engine, type] of [['chrome', chromium], ['webkit', webkit]]) {
+  for (const [engine, type] of /** @type {[string, import('playwright').BrowserType][]} */ ([['chrome', chromium], ['webkit', webkit]])) {
     const browser = await type.launch({ headless: true, ...(engine === 'chrome' ? { channel: 'chrome' } : {}) });
     try {
       const page = await browser.newPage({ reducedMotion: 'reduce' });

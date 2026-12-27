@@ -3,7 +3,7 @@ import { privacyLink, t } from '../i18n.js';
 import { telemetry } from '../lib/telemetry';
 import { hint } from '../lib/hints';
 
-export function AnalyticsControl({ client = telemetry, theme }) {
+export function AnalyticsControl({ client = telemetry, theme = undefined }) {
     const { configured, enabled, privacyBlocked } = useSyncExternalStore(client.subscribe, client.getSnapshot);
     return <details className="analytics-control" onToggle={({ currentTarget }) => {
         if (!currentTarget.open) return;

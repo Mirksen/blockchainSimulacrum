@@ -74,7 +74,7 @@ export function prepareNameLists(lists = {}) {
 }
 
 /**
- * @returns {{ ok: true } | { ok: false, reason: 'format' | 'unavailable' }}
+ * @returns {{ ok: true, reason?: undefined } | { ok: false, reason: 'format' | 'unavailable' }}
  */
 export function checkName(name, lists = {}) {
   if (typeof name !== 'string' || !NAME_RE.test(name)) return { ok: false, reason: 'format' };

@@ -445,7 +445,7 @@ try {
  await page.evaluate(() => {
   const descriptor = window.clipboardFixture.descriptor;
   if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-  else delete navigator.clipboard;
+  else delete /** @type {{ clipboard?: Clipboard }} */ (navigator).clipboard;
   delete window.clipboardFixture;
  });
  results.push('A delayed chain-band copy cannot report the edited hash as copied');

@@ -83,6 +83,7 @@ function useViewState(session, key, initial) {
 // A signed coinbase names its miner in the memo and commits to it in a last output.
 const signerOf = coinbase => (coinbase.outputs.some(output => output.kind === 'commitment') ? coinbase.memo : null);
 
+/** @param {Omit<Parameters<typeof import('./ChangeNotes').default>[0], 'events'> & { events: ReturnType<typeof chainEventsOf> }} props */
 function WorkbenchNotes({ events, blocks, ...props }) {
   // Restore only recent explanations, then keep each new one for its own lifetime.
   // The first block keys this component, so a reset starts a fresh notice window.
@@ -203,6 +204,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const nextCardCount = repairIndex != null ? Math.max(0, blocks[repairIndex].transactions.length - 1) : template.included.length;
 
   const mode = busy ? 'mining' : repair ? 'repair' : fresh && !panorama ? 'fresh' : 'idle';
+  /** @type {import('./blockView').Candidate} */
   const candidate = {
     index: nextIndex, difficulty, txCount: template.included.length,
     state: minesNew ? 'mining' : repair ? 'paused' : mode,

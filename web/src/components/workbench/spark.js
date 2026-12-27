@@ -34,7 +34,7 @@ export function lightTrail(parent) {
   parent.prepend(path);
   return (q, at, after, color) => {
     const alpha = lightAlpha(q, after);
-    path.style.opacity = alpha;
+    /** @type {{ opacity: string | number }} */ (path.style).opacity = alpha;
     if (!alpha) return;
     path.setAttribute('d', lightPath(q, at));
     path.style.fill = color;

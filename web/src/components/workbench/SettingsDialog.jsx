@@ -186,6 +186,7 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
   );
 }
 
+/** @param {{ open?: boolean } & Parameters<typeof Dialog>[0]} props */
 export function SettingsDialog({ open = false, ...props }) {
   return open ? <Dialog {...props} /> : null;
 }

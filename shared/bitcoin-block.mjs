@@ -75,6 +75,7 @@ export function explorerBlockHash(block, sha256d) {
     time: block.timestamp, bits: block.bits, nonce: block.nonce }), sha256d);
 }
 
+/** @type {[name: string, bytes: number][]} */
 const HEADER_FIELDS = [['version', 4], ['previousHash', 32], ['merkleRoot', 32], ['time', 4], ['bits', 4], ['nonce', 4]];
 
 /** The six fields of an 80-byte header: name, their bytes as stored and the value they encode. */

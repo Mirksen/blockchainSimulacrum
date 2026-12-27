@@ -1,0 +1,19 @@
+// What the browser scripts (web/scripts) leave on the page between two evaluate calls.
+// The app never sets or reads these.
+
+/** A running `element.animate()`, or a CSS animation on it. */
+type ElementAnimation = Animation & { effect: KeyframeEffect & { target: HTMLElement } };
+
+interface Window {
+  /** acceptance.mjs: the clipboard of the page, its own property to put back, and the copy that waits. */
+  clipboardFixture: { descriptor: PropertyDescriptor | undefined, writes: string[], finish?: (value?: unknown) => void };
+  /** viewport-details.acceptance.mjs: the last copied text. */
+  copiedHash: string;
+  /** lab-motion.acceptance.mjs: settles after the focus of a view change. */
+  viewChanged: Promise<unknown>;
+  /** panorama-motion.acceptance.mjs: recipients of the payments and first classes of the elements that animated in. */
+  arrivals: string[];
+  effects: string[];
+  /** panorama-arrivals.acceptance.mjs: holds the animations of matching elements at their start. */
+  motion: { selector: string, effects: ElementAnimation[] } | null;
+}

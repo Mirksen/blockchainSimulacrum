@@ -10,6 +10,15 @@ import { shortHash } from '../../lib/shortHash';
 
 export { shortHash };
 
+/**
+ * The next block as the chain draws it. `start` mines it, or is null while that is not possible.
+ * @typedef {{ index: number, txCount: number, state: 'fresh' | 'idle' | 'mining' | 'paused' | 'repair', difficulty?: number, repeating?: boolean,
+ *   start?: ((button: HTMLElement) => unknown) | null, elapsedMs?: number, attempts?: number, slow?: boolean, prevHash?: string }} Candidate
+ * The chain checks: the compared block, what is compared and the steps between them. Empty without checks.
+ * @typedef {{ index?: number, kind?: string, inspection?: { index: number, kind?: string, focus?: boolean } | null,
+ *   open?: (index: number, kind?: string) => void, payment?: (tx: number) => void, choose?: (kind: string) => void, close?: () => void }} Checks
+ */
+
 const BROKEN_STATUSES = new Set(['hash-mismatch', 'signature-invalid', 'transaction-invalid', 'link-broken']);
 
 // Number of leading "0" characters of a hash.

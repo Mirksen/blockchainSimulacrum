@@ -223,7 +223,7 @@ function CollapsedAccess({ onToggle, button }) {
   );
 }
 
-function Footer({ saved, sheet }) {
+function Footer({ saved, sheet = undefined }) {
   return <div className="mission-rail-foot" aria-live="polite">
     {!saved ? t('Only for this visit. Your browser couldn’t save mission progress.')
       : sheet ? t('You can explore freely at any time. Your mission progress stays in this browser.')
@@ -266,7 +266,7 @@ function restoreSheetFocus(button) {
   const focus = () => button.focus({ preventScroll: true });
   focus();
   if (document.activeElement !== document.body) return;
-  const pending = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(link => !link.sheet);
+  const pending = [.../** @type {NodeListOf<HTMLLinkElement>} */ (document.querySelectorAll('link[rel="stylesheet"]'))].filter(link => !link.sheet);
   if (!pending.length) return;
   const controller = new AbortController();
   const stop = () => controller.abort();
@@ -331,7 +331,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   </>);
 }
 
-export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission, variant = 'rail', touring = false }) {
+export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission = undefined, variant = 'rail', touring = false }) {
   const info = summarize(progress, guide, report, saved);
   const button = useRef(null);
   const restore = useRef(null);

@@ -28,7 +28,7 @@ export function isRound(round) {
     typeof round.hash === 'string' && HASH_RE.test(round.hash);
 }
 
-export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pollMs = TIP_POLL_MS, windowBlocks = WINDOW_BLOCKS, now = Date.now, minWorkBits = MIN_WORK_BITS, log } = {}) {
+export function createTipTracker({ fetchImpl = fetch, sources = TIP_SOURCES, pollMs = TIP_POLL_MS, windowBlocks = WINDOW_BLOCKS, now = Date.now, minWorkBits = MIN_WORK_BITS, log = undefined } = {}) {
   // height → { hash, prev } of the last `windowBlocks` blocks, each checked and linked.
   let known = new Map();
   let tip = null;

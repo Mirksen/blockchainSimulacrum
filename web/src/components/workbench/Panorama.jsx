@@ -28,6 +28,11 @@ function Inspector({ block, onClose, children }) {
 
 // Retain the mined transactions as a short receipt. The ledger, including
 // any transfers queued during mining, always advances immediately.
+/**
+ * @param {Omit<Parameters<typeof MempoolCard>[0], 'settled'> & {
+ *   moment: { index: number, payments: { txid: string, inputs: object[], memo: string }[] } | null,
+ *   onOpen: (detail: { kind: string, view: object, blockIndex: number }) => void }} props
+ */
 function Pool({ moment, onOpen, replay, ...props }) {
   const [finished, setFinished] = useState(null);
   useEffect(() => {
@@ -70,6 +75,12 @@ export function RestartDialog({ onClose, onRestart }) {
   </Modal>;
 }
 
+/**
+ * What is not named here goes on to the Workbench.
+ * @param {Omit<Parameters<typeof Workbench>[0], 'title' | 'panorama'> & { dock: Element | null, theme: string, onTheme: (theme: string) => void,
+ *   muted: boolean, onMuted: (muted: boolean) => void, onSettings: () => void, onRestart: () => void,
+ *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void }} props
+ */
 export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
   stepByStep, welcome, onWelcomeClose, ...props }) {
   const { actions } = session;

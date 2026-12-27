@@ -11,7 +11,7 @@ const SIZES = [[1512, 860], [1366, 657], [390, 664]];
 const LEARNING = [...MISSIONS.filter(mission => mission.view === 'basics').map(mission => lessonHash('basics', mission.id)),
   '#/page-challenge', '#/hash-lab', ...CHAIN_EXPERIMENTS.map(id => lessonHash('chain-lab', id))];
 
-export async function verifyViewports(browser, base, output, { pool } = {}) {
+export async function verifyViewports(browser, base, output, { pool = undefined } = {}) {
   const open = async (width, height, locale) => {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', locale });
     await isolateNetwork(context, { pool });

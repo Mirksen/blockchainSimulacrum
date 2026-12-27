@@ -72,7 +72,7 @@ export function Classroom({ lang }) {
     <form className="actions" onSubmit={event => {
       event.preventDefault();
       if (!parsed) return;
-      setRows([...rows, parsed]); setCode(''); event.currentTarget.elements.code.focus();
+      setRows([...rows, parsed]); setCode(''); /** @type {HTMLFormControlsCollection & { code: HTMLInputElement }} */ (event.currentTarget.elements).code.focus();
     }}>
       <label>{de ? 'Vier Buchstaben (A oder B)' : 'Four letters (A or B)'}
         <input name="code" autoComplete="off" value={code} size={6} onChange={event => setCode(event.target.value.replace(/\s/g, '').toUpperCase())} />

@@ -5,7 +5,7 @@ import './Stage.css';
 // The shared frame of every view below Panorama: one question with its verdict, the
 // stage that shows the mechanism, then the cards that change it (web/DESIGN.md, "Stage frame").
 // `headingRef` marks a title that takes focus when its view opens.
-export function StageHead({ id, title, pill, lead, link, headingRef, children }) {
+export function StageHead({ id, title, pill = undefined, lead = undefined, link = undefined, headingRef = undefined, children = undefined }) {
   return <header className="stage-head">
     <h2 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h2>
     {pill}

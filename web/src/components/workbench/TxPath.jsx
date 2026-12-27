@@ -5,7 +5,7 @@ import { colorFor } from './minerDetailsModel';
 const named = name => (name === 'Unknown' ? t('Unknown') : name);
 
 // Use the same participant key as WalletsCard, including after a rename.
-export function TxPath({ tx, people = [], future = false }) {
+export function TxPath({ tx = undefined, people = [], future = false }) {
   const reward = future || tx.coinbase;
   function person(name, role) {
     const who = people.find((p) => p.name === name);

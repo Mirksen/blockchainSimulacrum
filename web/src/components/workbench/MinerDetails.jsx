@@ -266,7 +266,7 @@ export function MinerDrawer(props) {
   useLayoutEffect(() => subscribeOverlay(() => {
     // Capture focus before the native dialog closes or takes focus. A blur
     // caused by this move must not commit an unfinished name.
-    const active = document.activeElement;
+    const active = /** @type {HTMLInputElement} */ (document.activeElement);
     const next = isOverlay();
     if (next === asOverlay) return;
     if (panel.current?.contains(active)) {
@@ -301,7 +301,7 @@ export function MinerDrawer(props) {
 function MinerContents({ miner, miners, progress, difficulty, bits, isMining, winner, luck, slowMotion, onSlowMotion, onShare, onRename, onOpenForkLab, onClose, asOverlay, frozen, setFrozen, edit, setEdit }) {
   const closeRef = useRef(null);
   useLayoutEffect(() => {
-    const opener = document.activeElement;
+    const opener = /** @type {HTMLElement} */ (document.activeElement);
     const drawer = closeRef.current.closest('aside');
     closeRef.current.focus({ preventScroll: true });
     return () => {

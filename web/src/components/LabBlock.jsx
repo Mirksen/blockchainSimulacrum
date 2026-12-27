@@ -19,7 +19,7 @@ const { hint } = createHints({
 
 // A drawn position has a number, not a fictional hash, target or seal. `start` is the text on
 // the last block two drawn chains share, which has no number of its own.
-export function LabBlock({ context, block, position, start, children }) {
+export function LabBlock({ context, block = undefined, position = undefined, start = undefined, children = undefined }) {
   const [origin, setOrigin] = useState(null);
   // A visit remembers the experiment, never a dialog above a history entry.
   useLayoutEffect(() => {

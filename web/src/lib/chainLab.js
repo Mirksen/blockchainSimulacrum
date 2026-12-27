@@ -50,7 +50,8 @@ export function sampleChain() {
 }
 
 // Commit only a successful result; cancelled/exhausted attempts leave the chain intact.
-export async function remineBlock(blocks, index, { signal, onProgress = () => {}, yieldControl } = {}) {
+/** @typedef {{ signal?: AbortSignal, onProgress?: (attempts: number) => void, yieldControl?: () => Promise<unknown> | void }} RemineOptions */
+export async function remineBlock(blocks, index, /** @type {RemineOptions} */ { signal, onProgress = () => {}, yieldControl } = {}) {
   const candidate = { ...blocks[index], previousHash: index === 0 ? ROOT_HASH : blocks[index - 1].hash, nonce: 0 };
   const result = await search({ entrants: [{ id: 'block', header: blockHeader(candidate) }], bits: CHAIN_BITS,
     limit: SEARCH_LIMIT, signal, yieldControl, onProgress: progress => onProgress(progress.attempts) });

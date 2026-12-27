@@ -137,12 +137,12 @@ function safeException(error, origin, assets) {
 }
 
 export function createTelemetry({
-    projectToken = '', storage = browserStorage(), request = (...args) => globalThis.fetch(...args),
+    projectToken = '', storage = browserStorage(), request = /** @param {Parameters<typeof fetch>} args */ (...args) => globalThis.fetch(...args),
     online = () => globalThis.navigator?.onLine !== false,
     privacySignal = () => globalThis.navigator?.doNotTrack === '1' || globalThis.navigator?.globalPrivacyControl === true,
     id = () => globalThis.crypto.randomUUID(), now = () => Date.now(), timeoutMs = 5000,
     origin = globalThis.location?.origin || 'https://proofofwork.fyi',
-    assets, release = ''
+    assets = undefined, release = ''
 } = {}) {
     // Only a public ingestion token is valid here. No personal/project secret keys.
     const configured = /^phc_[A-Za-z0-9]+$/.test(projectToken);

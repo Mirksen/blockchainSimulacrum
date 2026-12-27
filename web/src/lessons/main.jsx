@@ -28,11 +28,12 @@ function render(lang, persist = false) {
   const { title, intro } = catalog[lang][page];
   document.documentElement.lang = lang;
   document.title = `${title} · proofofwork.fyi`;
-  document.querySelector('meta[property="og:title"]').content = document.title;
-  document.querySelectorAll('meta[name="description"], meta[property="og:description"]').forEach(meta => { meta.content = intro; });
+  /** @type {HTMLMetaElement} */ (document.querySelector('meta[property="og:title"]')).content = document.title;
+  document.querySelectorAll('meta[name="description"], meta[property="og:description"]').forEach((/** @type {HTMLMetaElement} */ meta) => { meta.content = intro; });
+  /** @type {HTMLLinkElement} */
   const canonical = document.querySelector('link[rel="canonical"]');
   canonical.href = new URL(url(lang, page), canonical.href).href;
-  document.querySelector('meta[property="og:url"]').content = canonical.href;
+  /** @type {HTMLMetaElement} */ (document.querySelector('meta[property="og:url"]')).content = canonical.href;
   root.render(<Lesson lang={lang} page={page} onLanguage={next => render(next, true)} />);
 }
 window.addEventListener('popstate', () => render(location.pathname === url('de', page) ? 'de' : 'en', true));

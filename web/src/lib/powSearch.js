@@ -23,10 +23,38 @@ const checkWeight = weight => {
   return weight;
 };
 
+/**
+ * @typedef {{ nonce: number, hash: string, zeros: number }} Attempt
+ * @typedef {{ nonce: number | null, hash: string, attempts: number, zeros: number, peakZeros?: number,
+ *   stream?: Attempt[], best?: Attempt | null, zeroCounts?: number[] }} EntrantProgress  The last three with `detail`.
+ * @typedef {{ attempts: number, entrants: Record<string, EntrantProgress>, recent?: { id: string, nonce: number, hash: string }[] }} SearchProgress
+ * @typedef {{ status: 'found', winner: string, nonce: number, hash: string, attempts: number, entrants: Record<string, EntrantProgress> }
+ *   | { status: 'stopped' | 'exhausted', winner: null, nonce: null, hash: null, attempts: number, entrants: Record<string, EntrantProgress> }} SearchResult
+ * @typedef {{ id: string, weight?: number, header?: string, prefix?: string, suffix?: string, startNonce?: number }} Entrant
+ * @typedef {{ weights?: Record<string, number>, slow?: boolean }} SearchSettings
+ * @typedef {{ weights: Record<string, number>, slow: boolean, update(change?: SearchSettings): void,
+ *   subscribe(listener: (control: SearchControl) => void): () => void }} SearchControl
+ * @typedef {object} SearchOptions
+ * @property {Entrant[]} entrants
+ * @property {string} [target]
+ * @property {number} [bits]
+ * @property {number} [limit]
+ * @property {AbortSignal} [signal]
+ * @property {(progress: SearchProgress) => boolean | void} [onProgress]  `false`: this progress was not delivered.
+ * @property {number} [batch]
+ * @property {() => Promise<unknown> | void} [yieldControl]
+ * @property {'round-robin' | 'weighted-random'} [scheduling]
+ * @property {number} [seed]
+ * @property {SearchControl | { weights: Record<string, number>, slow: boolean } | null} [control]
+ * @property {boolean} [detail]
+ * @property {number} [slowMs]
+ */
+
 // Live settings of a running search: `weights` (id -> nonces per turn) override the entrants'
 // weights from the next turn on, `slow` switches slow motion. A worker search receives every
 // update as a message, an inline search reads the fields directly.
-export function createSearchControl({ weights = {}, slow = false } = {}) {
+/** @returns {SearchControl} */
+export function createSearchControl(/** @type {SearchSettings} */ { weights = {}, slow = false } = {}) {
   const listeners = new Set();
   const control = {
     weights: {}, slow: Boolean(slow),
@@ -135,6 +163,10 @@ function allocationRandom(seed) {
   };
 }
 
+/**
+ * @param {SearchOptions} options
+ * @returns {Promise<SearchResult>}
+ */
 export async function search({ entrants, target, bits, limit = Infinity, signal, onProgress = () => {},
   batch = 100, yieldControl = nextTick, scheduling = 'round-robin', seed = 0, control = null, detail = false, slowMs = SLOW_MS }) {
   if (!Array.isArray(entrants) || !entrants.length) throw new RangeError('A search needs at least one entrant.');
@@ -226,6 +258,10 @@ export async function search({ entrants, target, bits, limit = Infinity, signal,
 
 const inTestEnvironment = () => import.meta.env?.MODE === 'test';
 
+/**
+ * @param {SearchOptions & { control?: SearchControl | null }} options
+ * @returns {Promise<SearchResult>}
+ */
 function searchInWorker({ signal, onProgress = () => {}, ...options }) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./powSearch.worker.js', import.meta.url), { type: 'module' });
@@ -263,7 +299,9 @@ function searchInWorker({ signal, onProgress = () => {}, ...options }) {
 
 // Same options, progress and result contract in both adapters. A custom
 // yieldControl only applies inline; the worker paces itself by wall time.
-export function runSearch(options, { mode = 'auto' } = {}) {
+/** @returns {Promise<SearchResult>} */
+export function runSearch(/** @type {SearchOptions & { control?: SearchControl | null }} */ options,
+  /** @type {{ mode?: 'auto' | 'inline' | 'worker' }} */ { mode = 'auto' } = {}) {
   const useWorker = mode === 'worker' ||
     (mode === 'auto' && typeof Worker !== 'undefined' && !inTestEnvironment());
   if (mode !== 'auto' && mode !== 'inline' && mode !== 'worker') throw new RangeError(`Unknown search mode: ${mode}`);

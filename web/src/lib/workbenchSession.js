@@ -23,6 +23,37 @@ import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { telemetry, failureCode } from './telemetry';
 import { deserializeChain, loadChain, saveChain, serializeChain, watchSaves } from './chainStore';
 
+/**
+ * @import { Blockchain, ChainConfig, MinedBlock, Retarget, Transaction } from './blockchain'
+ * @import { SearchOptions, SearchResult } from './powSearch'
+ * @import { SaveState } from './chainStore'
+ * @typedef {{ kind: 'idle', index: null } | { kind: 'setup' | 'mining' | 'remining', index: number }} Run
+ * @typedef {{ races: number, perMiner: Record<string, { won: number, expected: number }> }} Luck  By public key.
+ * @typedef {{ setTimeout(callback: () => void, ms: number): unknown, clearTimeout(id: unknown): void, now(): number }} Clock
+ * @typedef {{ available: boolean, load(): Blockchain | null, save(chain: Blockchain): SaveState,
+ *   watch?(listener: (state: SaveState) => void): () => void }} SessionStore
+ * @typedef {ReturnType<typeof blockViewOf>} BlockView
+ * @typedef {{ success: false, aborted?: boolean, error?: string, code?: string, repairFirst?: number, run?: Run }} RaceLost
+ * @typedef {{ success: true, winner: string, block: MinedBlock, miningTime: number, backedWon: boolean | null,
+ *   aborted?: undefined, error?: undefined, code?: undefined, repairFirst?: undefined }} RaceWon
+ * @typedef {RaceWon & { height: number, epoch: number, retarget: Retarget | null, run: Run }} BlockWon
+ * @typedef {RaceWon & { index: number, epoch: number, run: Run }} RemineWon
+ * @typedef {{ type: 'block-accepted', index: number, block: BlockView, winner: string, retarget: Retarget | null, halved: boolean,
+ *     backedWon: boolean | null, epoch: number, demo: boolean }
+ *   | { type: 'block-remined', blockIndex: number, block: BlockView, winner: string, epoch: number, backedWon: boolean | null,
+ *     chainValid: boolean, hashesAndLinksValid: boolean, signatureInvalid: boolean, editPresent: boolean }
+ *   | { type: 'difficulty-changed', from: number, to: number, source: string, harder?: boolean }
+ *   | { type: 'difficulty-needs-reset', from: number, to: number, challenge?: boolean }
+ *   | { type: 'transaction-created', source: 'manual', tx: Transaction }
+ *   | { type: 'transaction-created', source: 'random', count: number }
+ *   | { type: 'block-tampered', blockIndex: number, txIndex: number, applied: false, reason: string }
+ *   | { type: 'block-tampered', blockIndex: number, txIndex: number, applied: true, signed: boolean, newest: boolean }
+ *   | { type: 'edit-undone', blockIndex: number, restored: number }
+ *   | { type: 'miner-renamed', from: string, to: string }
+ *   | { type: 'miner-backed', name: string }
+ *   | { type: 'reset' }} SessionEvent
+ */
+
 // Auto-mine waits this long after a block before the next race; Auto-transact refills an
 // empty mempool after this long.
 export const AUTO_MINE_MS = 1500;
@@ -37,8 +68,10 @@ const SAMPLE_FEE_ROOM = 20 * BLOCK_SPACE;
 const SAMPLE_MIN = 5_000_000;
 const SAMPLE_MAX = 10_000_000;
 const MINING_FAILED = 'Mining could not finish. Restart the chain and try again.';
+/** @type {Run} */
 const IDLE = Object.freeze({ kind: 'idle', index: null });
 const NO_PROGRESS = Object.freeze({ perMiner: Object.freeze({}), total: null });
+/** @type {Luck} */
 const NO_LUCK = Object.freeze({ races: 0, perMiner: Object.freeze({}) });
 
 // --- Adapters ---------------------------------------------------------------------------
@@ -176,8 +209,13 @@ function cancelRace(race, reason, clock) {
   race.stop.abort(); // Ends the search (and terminates its worker) without polling.
   void telemetry.track(`${raceEvent(race)}_cancelled`, { ...raceMetrics(race, clock), reason });
 }
+/** @returns {RaceLost} */
 const aborted = () => ({ success: false, aborted: true });
 
+/**
+ * @param {{ chain?: Blockchain | null, search?: (options: SearchOptions) => Promise<SearchResult>, clock?: Clock,
+ *   store?: SessionStore | null, config?: ChainConfig }} [options]
+ */
 export function createWorkbenchSession({ chain: startChain = null, search = browserSearch, clock = realClock, store = null, config = {} } = {}) {
   const loaded = startChain ? null : store?.load() ?? null;
   const state = {
@@ -226,7 +264,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     viewedLedger = ledger;
     if (store) state.saveState = store.save(state.chain);
   }
-  function publish(events = []) {
+  function publish(/** @type {SessionEvent[]} */ events = []) {
     snapshot = build();
     schedule();
     for (const listener of [...listeners]) listener(events, snapshot);
@@ -260,6 +298,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   // further round starts only when every 32-bit nonce of the previous one was tried, and must
   // bring a new header. `commit` stores the winner's proof in the chain and returns the block,
   // or null when the chain refused it. The race must already hold the lock in state.race.
+  /** @returns {Promise<RaceWon | RaceLost>} */
   async function runRace(race, chain, miners, prepare, commit) {
     const isCurrent = () => !race.aborted && state.race === race && state.chain === chain;
     state.raceWinner = null;
@@ -363,9 +402,11 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   }
 
   // A new block on top of the chain: `{ success, winner, block, height, epoch, retarget, run }`.
+  /** @returns {Promise<BlockWon | RaceLost>} */
   async function raceNewBlock(mode, setup = null) {
     const chain = state.chain;
     const miners = chain.getActiveMiners();
+    /** @returns {RaceLost} */
     const reject = (code, error, reason = code) => {
       void telemetry.track('mining_failed', { difficulty: chain.miningDifficulty, elapsed_ms: 0, attempt_count: 0,
         miner_count: miners.length, transaction_count: chain.memPool.length, mode, reason });
@@ -399,7 +440,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     });
     if (result.success && signature) void state.signer.submit(result.block, signature, height);
     const current = result.success && state.chain === chain;
-    return current ? { ...result, height, epoch: chain.epochAt(height), retarget, run } : { ...(result.success ? aborted() : result), run };
+    return current ? { ...result, height, epoch: chain.epochAt(height), retarget, run } : { ...(result.success ? aborted() : /** @type {RaceLost} */ (result)), run };
   }
 
   // The last round: who won at which nonce, after how many tries, each miner's final progress.
@@ -427,6 +468,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   function acceptedEvents(result, { demo = false } = {}) {
     const { height, retarget } = result;
     const block = viewOfBlock(height);
+    /** @type {SessionEvent[]} */
     const events = [{ type: 'block-accepted', index: height, block, winner: result.winner, retarget, halved: block.halved === true,
       backedWon: result.backedWon, epoch: result.epoch, demo }];
     if (retarget) events.push({ type: 'difficulty-changed', from: retarget.from, to: retarget.to, harder: isHarder(retarget), source: 'auto' });
@@ -447,6 +489,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   }
 
   // The demo: block #1, its reward shared with the other wallets in the mempool for #2.
+  /** @returns {Promise<BlockWon | RaceLost>} */
   async function demo() {
     const chain = state.chain;
     if (busy()) {
@@ -462,7 +505,8 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     state.setup = setup;
     state.run = run;
     void telemetry.track('demo_started', { difficulty: chain.miningDifficulty });
-    const finish = outcome => {
+    const finish = (/** @type {BlockWon | RaceLost} */ outcome) => {
+      /** @type {BlockWon | RaceLost} */
       const result = setup.aborted ? { ...outcome, success: false, aborted: true } : outcome;
       if (result.success) void telemetry.track('demo_completed', { difficulty: chain.miningDifficulty, block_count: chain.blockArray.length - 1 });
       else if (result.aborted || setup.aborted) void telemetry.track('demo_cancelled');
@@ -491,6 +535,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
 
   // Re-mine historical block `index` with the same race as a new block: only its link,
   // difficulty, nonce and hash change; its transactions stay as they are.
+  /** @returns {Promise<RemineWon | RaceLost>} */
   async function raceRemine(index) {
     const chain = state.chain;
     const miners = chain.getActiveMiners();
@@ -516,7 +561,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       return outcome.status === 'accepted' ? outcome.block : null;
     });
     const current = result.success && state.chain === chain;
-    return current ? { ...result, index, epoch: chain.epochAt(index), run } : { ...(result.success ? aborted() : result), run };
+    return current ? { ...result, index, epoch: chain.epochAt(index), run } : { ...(result.success ? aborted() : /** @type {RaceLost} */ (result)), run };
   }
 
   // Stops the running search or demo; nothing it found later changes the chain.
@@ -580,6 +625,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // Re-mine one block of a repair; it never starts or ends a run.
     async remine(index) {
       const result = await raceRemine(index);
+      /** @type {SessionEvent[]} */
       const events = [];
       if (result.success) {
         state.lastRound = roundOf(index, result);
@@ -772,7 +818,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // A new chain with the same settings; Auto-mine and Auto-transact switch off. `difficulty`
     // starts it at another difficulty: lowering it manually is only allowed together with a
     // new chain, so a chain of easier blocks never outgrows one that took more work (ADR 0004).
-    reset({ difficulty: next, challenge = false } = {}) {
+    reset(/** @type {{ difficulty?: number, challenge?: boolean }} */ { difficulty: next, challenge = false } = {}) {
       const previousBlockCount = state.chain.blockArray.length - 1;
       state.autoMine = false;
       state.autoTransact = false;
@@ -803,9 +849,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
 
   return {
     getSnapshot: () => snapshot,
-    subscribe(listener) {
+    subscribe(/** @type {(events: SessionEvent[], snapshot: ReturnType<typeof build>) => void} */ listener) {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => { listeners.delete(listener); };
     },
     actions,
     // Stops the run: the running search, Auto-mine and Auto-transact end, so nothing schedules

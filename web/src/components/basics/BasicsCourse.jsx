@@ -26,7 +26,18 @@ import './Basics.css';
 const BRIDGE = 'bridge';
 const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 
-// The scene for a mission id; the Bridge for anything else.
+/**
+ * @import { ReactNode } from 'react'
+ * @import { LessonEvent, Progress } from '../../lib/missions'
+ * @import { Coach } from '../workbench/CoachMark'
+ */
+
+/**
+ * The scene for a mission id; the Bridge for anything else.
+ * @param {{ id: string, onEvent?: (event: LessonEvent) => void, onPractice?: (event: LessonEvent) => void, tone: string,
+ *   coach: Coach | null, head: (pill?: ReactNode) => ReactNode,
+ *   comparisons: number, step: number, done: boolean }} props
+ */
 function SceneView({ id, onEvent, onPractice, ...sceneProps }) {
   // Free practice follows the same success rules in a disposable, scene-local model.
   // Never save it or forward the supplied evidence (hashes, text, etc.) to analytics.
@@ -97,6 +108,11 @@ function firstShown(progress, scenes) {
   return active?.view === 'basics' ? active.id : scenes[0].id;
 }
 
+/**
+ * @param {{ scene: string | null, onSceneChange: (id: string) => void, onVisible: (mission: { id: string }, step: { id: string }) => void,
+ *   onBridge: () => Promise<unknown>, progress: Progress | null, tone?: string, coach?: Coach | null, onLessonEvent: (event: LessonEvent) => void,
+ *   onContinue: () => void }} props
+ */
 export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue }) {
   const scenes = SCENES;
   const current = progress ?? initialProgress();

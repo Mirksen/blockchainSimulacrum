@@ -18,7 +18,7 @@ for (const name of readdirSync(root + 'i18n/de').filter(file => file.endsWith('.
   const source = read(`i18n/de/${name}`);
   // JSON.parse alone silently drops a duplicate key within one file.
   const entries = JSON.parse(source);
-  const properties = parse(`(${source})`).program.body[0].expression.properties;
+  const properties = /** @type {{ expression: import('@babel/types').ObjectExpression }} */ (parse(`(${source})`).program.body[0]).expression.properties;
   if (properties.length !== Object.keys(entries).length) errors.push(`${name}: duplicate key`);
   for (const [key, value] of Object.entries(entries)) {
     if (translations.has(key)) errors.push(`${name}: duplicate translation of ${key}`);
@@ -70,7 +70,7 @@ function walk(file, node, deferred = false) {
     else if (child?.type) walk(file, child, lazy);
   }
 }
-for (const file of readdirSync(root, { recursive: true })) {
+for (const file of /** @type {string[]} */ (readdirSync(root, { recursive: true }))) {
   if (!/\.jsx?$/.test(file) || /^(?:__tests__|lessons)\//.test(file)) continue;
   const source = read(file);
   if (!file.endsWith('.jsx') && !source.includes('i18n')) continue;

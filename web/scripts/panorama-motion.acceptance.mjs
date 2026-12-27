@@ -59,7 +59,7 @@ export async function verifyPanoramaMotion(browser, base) {
   if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) return;
   const seed = await savedLongChain(1);
   const resumed = await savedLongChain(60);
-  for (const [width, height, reduced] of [[1440, 900, false], [390, 844, false], [390, 844, true]]) {
+  for (const [width, height, reduced] of /** @type {[number, number, boolean][]} */ ([[1440, 900, false], [390, 844, false], [390, 844, true]])) {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
     try {
       await isolateNetwork(page);
@@ -78,7 +78,7 @@ export async function verifyPanoramaMotion(browser, base) {
         const animate = Element.prototype.animate;
         window.arrivals = [];
         window.effects = [];
-        Element.prototype.animate = function (frames, timing) {
+        Element.prototype.animate = function (/** @type {Keyframe[]} */ frames, timing) {
           const animation = animate.call(this, frames, timing);
           if (this.matches('.pan-model, .net-display') && frames.at(-1)?.transform === 'none') {
             animation.pause();
@@ -91,7 +91,7 @@ export async function verifyPanoramaMotion(browser, base) {
           if (window.motion && this.matches(window.motion.selector)) {
             animation.pause();
             animation.currentTime = 0;
-            window.motion.effects.push(animation);
+            window.motion.effects.push(/** @type {ElementAnimation} */ (animation));
           }
           return animation;
         };

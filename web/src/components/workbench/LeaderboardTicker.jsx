@@ -69,7 +69,7 @@ function findText(find) {
   return { ...find, label, value: zerosText(Number.parseInt(find.value, 10)) };
 }
 
-function Rows({ rows, finds, hidden, ownName }) {
+function Rows({ rows, finds, hidden = undefined, ownName }) {
   return (
     <span className="leaderboard-ticker-list" aria-hidden={hidden || undefined}>
       {rows.map((row, index) => (

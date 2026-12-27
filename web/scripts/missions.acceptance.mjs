@@ -259,6 +259,7 @@ export async function verifyMissions(page, output) {
 // A real App and hook, with persisted snapshots from before a page reload.
 // Remote writes stay refused, including when this runs against the public domain.
 export async function verifyMissionReload(browser, baseURL, output) {
+  /** @type {[id: string, step: number, data: object][]} */
   const cases = [
     ['win-mining-race', 1, { backed: 'fixture-miner' }],
     ['forge-a-block', 2, { tampered: 2, next: 3 }],

@@ -68,7 +68,7 @@ export async function verifyDesign(browser, baseURL) {
           const text = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
           const rows = new Map();
           while (text.nextNode()) {
-            for (let i = 0; i < text.currentNode.length; i++) {
+            for (let i = 0; i < /** @type {Text} */ (text.currentNode).length; i++) {
               range.setStart(text.currentNode, i);
               range.setEnd(text.currentNode, i + 1);
               const y = Math.round(range.getBoundingClientRect().top);

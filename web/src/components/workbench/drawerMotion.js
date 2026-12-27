@@ -24,6 +24,7 @@ export function drawerMotion(panel, overlay) {
       image.querySelector('.miner-drawer-body').scrollTop = scroll;
       const duration = overlay ? 235 : 302;
       const timing = { duration, easing: 'cubic-bezier(.27,.29,.19,1)' };
+      /** @type {Keyframe[]} */
       const frames = [{ transform, opacity }];
       if (overlay) frames.push({ offset: .82, opacity });
       frames.push({ transform: 'translateX(-100%)', opacity: overlay ? 0 : opacity });

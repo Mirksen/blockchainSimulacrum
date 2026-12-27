@@ -5,7 +5,7 @@ import { formatDifficulty, leadingZeros } from './poolProof';
 // Keep the same thresholds and precision for finds on the board, profile and ticker.
 export function formatFindDifficulty(value) {
   if (locale() !== 'de' || !Number.isFinite(value)) return formatDifficulty(value);
-  for (const [size, unit] of [[1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.']]) {
+  for (const [size, unit] of /** @type {[number, string][]} */ ([[1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.']])) {
     if (value >= size) return `${(value / size).toFixed(value / size >= 100 ? 0 : 1).replace('.', ',')} ${unit}`;
   }
   return value.toLocaleString('de-DE', { maximumFractionDigits: value < 10 ? 2 : 0 });

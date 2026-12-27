@@ -69,8 +69,8 @@ export function useBlockWindow(ref, measure, { page = false } = {}) {
 /** The block with keyboard focus: it stays in the page while the view moves on. */
 export function useFocusedBlock() {
   const [focused, setFocused] = useState(null);
-  return [focused, {
+  return /** @type {const} */ ([focused, {
     onFocus: event => { const item = event.target.closest('[data-index]'); setFocused(item ? Number(item.dataset.index) : null); },
     onBlur: () => setFocused(null)
-  }];
+  }]);
 }

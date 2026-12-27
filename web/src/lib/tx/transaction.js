@@ -122,7 +122,7 @@ export class Transaction {
 
 /** The coinbase of the block at `height` (BIP34): scriptSig = <height> <extraNonce> <tag>, one output paying `value`. */
 // `commitment` adds a last, unspendable output: what a leaderboard proof commits to (poolProof.js).
-export function createCoinbase({ height, value, recipientScript, extraNonce = 0, tag = COINBASE_TAG, commitment }) {
+export function createCoinbase({ height, value, recipientScript, extraNonce = 0, tag = COINBASE_TAG, commitment = undefined }) {
   const scriptSig = scriptNumberPush(height) + push(le(extraNonce, 8)) + push(utf8Hex(tag));
   const outputs = [{ value, scriptPubKey: recipientScript }];
   if (commitment) outputs.push({ value: 0, scriptPubKey: opReturnScript(commitment) });

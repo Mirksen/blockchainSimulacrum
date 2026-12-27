@@ -209,6 +209,7 @@ function impact(back, front, { tx, ty, d, k }, t, ink, strength) {
     const u = touch * (.86 + .25 * wave(i + 6));
     const x = tx + side * d * .245, y = ty + d * (.286 + .04 * wave(i * 2));
     const range = d * (.21 + .34 * Math.abs(wave(i + 5)));
+    /** @returns {[number, number]} */
     const point = q => [x + side * range * q, y + range * (angle * q + .35 * q * q)];
     sparks.moveTo(...point(u));
     sparks.lineTo(...point(Math.max(0, u - .075)));

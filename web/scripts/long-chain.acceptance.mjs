@@ -22,7 +22,7 @@ export async function savedLongChain(blocks = BLOCKS) {
     const load = async (name, path) => {
       await build({ root, configFile: false, logLevel: 'error', ssr: { noExternal: true },
         build: { ssr: path, outDir: join(folder, name), emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'module.mjs', inlineDynamicImports: true } } } });
-      return import(pathToFileURL(join(folder, name, 'module.mjs')));
+      return import(pathToFileURL(join(folder, name, 'module.mjs')).href);
     };
     const { candidateHash, createBlockchain } = await load('chain', 'src/lib/blockchain.js');
     const chain = createBlockchain({ miningDifficulty: 1, halvingEvent: 21 });
@@ -277,7 +277,7 @@ export async function verifyLongSave(browser, base, saved) {
         return set.call(this, key, value);
       };
       // A full disk ends the whole transaction.
-      if (!indexed) IDBObjectStore.prototype.put = function () { try { this.transaction.abort(); } catch { /* Ended already. */ } };
+      if (!indexed) /** @type {Omit<IDBObjectStore, 'put'> & { put(value: unknown): void }} */ (IDBObjectStore.prototype).put = function () { try { this.transaction.abort(); } catch { /* Ended already. */ } };
     }, [START_KEY, CHAIN, saved, database]);
     return context;
   };

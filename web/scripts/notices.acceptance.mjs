@@ -57,6 +57,7 @@ export async function verifyNoticeLifetime(browser, baseURL, output) {
 export async function verifyFeeMarketCounts(browser, baseURL, output) {
   const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   const errors = [];
+  /** @type {(value?: unknown) => void} */
   let release = () => {};
   page.on('pageerror', error => errors.push(error.message));
   await isolateNetwork(page);

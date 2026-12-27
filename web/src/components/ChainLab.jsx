@@ -38,6 +38,15 @@ function repairDisplay(check) {
   return { tone: 'dependent', caption: t('Built on a broken block') };
 }
 
+/**
+ * The repair as the status line tells it. `block` is a block number.
+ * @typedef {{ type: 'initial' | 'original' | 'edit' | 'reset', block?: undefined, attempts?: undefined }
+ *   | { type: 'search' | 'found', block: number, attempts: number }
+ *   | { type: 'rewritten', block?: number, attempts?: number }
+ *   | { type: 'stopped' | 'miss', block?: undefined, attempts: number }} RepairFeedback
+ */
+
+/** @param {RepairFeedback} feedback */
 function feedbackText({ type, block, attempts }) {
   const n = attempts?.toLocaleString(locale());
   switch (type) {
@@ -119,7 +128,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   const [searching, setSearching] = useState(null);
   const initialData = useRef(blocks[0].data);
   const original = useRef(blocks);
-  const [feedback, setFeedback] = useState({ type: 'initial' });
+  const [feedback, setFeedback] = useState(/** @type {RepairFeedback} */ ({ type: 'initial' }));
   const [opened, setOpened] = useState(null); // { index, origin } of the block in the inspector.
   if (shownExperiment !== 'repair' && opened) setOpened(null);
   if (shownExperiment !== 'repair' && searching !== null) {
@@ -135,7 +144,8 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   const displays = checks.map(repairDisplay);
 
   // A chain that passes every check again is either the original or a rewritten history.
-  function outcome(next, otherwise) {
+  /** @returns {RepairFeedback} */
+  function outcome(next, /** @type {RepairFeedback} */ otherwise) {
     if (!inspectChain(next).every(check => check.valid)) return otherwise;
     const same = next.every((block, index) => block.data === original.current[index].data && block.hash === original.current[index].hash);
     return same ? { type: 'original' } : { ...otherwise, type: 'rewritten' };
