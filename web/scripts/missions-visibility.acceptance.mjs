@@ -82,7 +82,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
   const errors = [];
   const local = isLocal(baseURL);
   // A first visit with empty storage (or blocked storage), at `path` of the site.
-  const visit = async ({ width = 1440, storageBlocked = false, path = '/#/start' } = {}) => {
+  const visit = async ({ width = 1440, storageBlocked = false, path = '/#/start', answer = true } = {}) => {
     const context = await openContext(browser, 'first', { viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
     contexts.push(context);
     if (storageBlocked) await context.addInitScript(() => {
@@ -94,7 +94,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await page.goto(new URL(path, baseURL).href);
     await page.getByRole('main').waitFor();
     // The notice can cover low controls.
-    await optOut(page);
+    if (answer) await optOut(page);
     return page;
   };
   try {
@@ -102,9 +102,11 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     // overflow, ticker or simulator; leaving the page on the question asks again next time.
     for (const theme of ['dark', 'light']) {
       for (const width of [320, 390, 768, 1200, 1440]) {
-        const page = await visit({ width });
+        const page = await visit({ width, answer: false });
         await question(page).waitFor();
-        await atOnce(async () => assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'The question does not take focus'));
+        // Before the first press: the usage notice takes the focus with it when it is answered.
+        await atOnce(async () => assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'The question does not take focus'), { page, after: 100 });
+        await optOut(page);
         if (theme === 'light') await menu(page, 'Light theme');
         await expectCollapsed(page);
         await expect(page.getByRole('main')).toHaveAttribute('aria-label', 'Start');
