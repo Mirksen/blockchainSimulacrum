@@ -192,7 +192,8 @@ export async function verifyTour(browser, baseURL, output) {
       await guide.waitFor();
       const step = page.locator('.mission-rail-step.is-current').filter({ has: guide });
       await step.getByRole('button', { name: 'Show me' }).click();
-      await page.waitForFunction(selector => document.querySelector(selector)?.contains(document.activeElement), DEMO_COACH);
+      await page.waitForFunction(selector => document.querySelector(selector)?.contains(document.activeElement), DEMO_COACH)
+        .catch(async () => assert.fail(`Show me puts the focus on Start demo, not on ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))}`));
       await firstPayment(page, 'desktop');
       await page.context().close();
     }
