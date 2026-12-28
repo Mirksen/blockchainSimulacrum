@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getChallenge, isValidPoolName, submitProof } from '../lib/poolApi';
+import { createBlockOutbox } from '../lib/blockOutbox';
+import { getChallenge, isUnavailable, isValidPoolName, submitProof } from '../lib/poolApi';
 import { leadingZeros, proofOfBlock, signatureOf } from '../lib/poolProof';
 import { generateMinerName, isGeneratedName } from '../../../shared/miner-names.mjs';
 
@@ -29,6 +30,8 @@ function storeName(/** @type {string} */ name) {
 /**
  * @import { Challenge } from '../lib/poolApi'
  * @import { Signer } from '../lib/workbenchSession'
+ * @import { Signature } from '../lib/poolProof'
+ * @import { BlockProof } from '../../../shared/pool-proof.mjs'
  * @typedef {'idle' | 'connecting' | 'ready' | 'refused' | 'offline'} PoolState
  * @typedef {{ height: number, zeros: number, state: 'sending' | 'accepted' | 'failed' | 'local', message?: string }} Entry
  * @typedef {ReturnType<typeof useMinerIdentity>} MinerIdentity
@@ -52,6 +55,10 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
     alive.current = true;
     return () => { alive.current = false; attempt.current.controller?.abort(); };
   }, []);
+  const [outbox] = useState(() => createBlockOutbox(submitProof));
+  useEffect(() => outbox.listen(onAccepted), [onAccepted, outbox]);
+  useEffect(() => () => outbox.clear(), [outbox]);
+  const sendLater = useCallback((/** @type {Signature} */ signature, /** @type {BlockProof} */ proof) => outbox.add({ signature, proof }), [outbox]);
   const valid = isValidPoolName(name);
   const pool = !valid ? 'idle' : answered.name === name ? answered.pool : 'connecting';
   const entry = sent.name === name ? sent.entry : null;
@@ -107,20 +114,34 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
     async submit(block, signature, height) {
       const shown = { height, zeros: leadingZeros(block.hash) };
       const find = ++finds.current;
-      const show = (/** @type {Pick<Entry, 'state' | 'message'>} */ state) => { if (alive.current && find === finds.current) setSent({ name: signature.name, entry: { ...shown, ...state } }); };
+      const show = (/** @type {Pick<Entry, 'state' | 'message'>} */ state) => {
+        const entry = { ...shown, ...state };
+        if (alive.current && find === finds.current) setSent({ name: signature.name, entry });
+        return entry;
+      };
       show({ state: 'sending' });
+      const proof = proofOfBlock(block);
       try {
-        await submitProof(signature, proofOfBlock(block));
+        await submitProof(signature, proof);
       } catch (error) {
+        if (isUnavailable(error)) {
+          const failed = show({ state: 'failed', message: error?.message });
+          // A late answer changes only the line about this block, never the one about a newer block.
+          if (alive.current) outbox.add({ signature, proof, onAnswer: refusal => setSent(current => (current.entry !== failed ? current
+            : { ...current, entry: { ...shown, ...(refusal ? { state: 'failed', message: refusal.message } : { state: 'accepted' }) } })) });
+          return;
+        }
         // The answer may be about an old round, and a new one may have arrived since.
         if (error?.status === 410 && offer.current?.answer.round.hash === signature.round.hash) offer.current = null;
         show({ state: 'failed', message: error?.message });
         return;
       }
       show({ state: 'accepted' });
-      if (alive.current) onAccepted?.();
+      if (!alive.current) return;
+      onAccepted?.();
+      void outbox.resend();
     },
-  })), [ask, name, onAccepted, valid]);
+  })), [ask, name, onAccepted, outbox, valid]);
 
-  return { name: typed, signingName: name, fallback, generated: isGeneratedName(name), setName, valid, pool, entry, signer };
+  return { name: typed, signingName: name, fallback, generated: isGeneratedName(name), setName, valid, pool, entry, signer, sendLater };
 }

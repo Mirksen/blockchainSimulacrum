@@ -336,12 +336,15 @@ describe('PoolPanel', () => {
   ])('stops mining and shows unavailable when a proof meets %s', async (_label, failure) => {
     vi.mocked(getChallenge).mockResolvedValueOnce(makeChallenge(roundOf(900600))).mockImplementation(parked);
     vi.mocked(submitProof).mockRejectedValueOnce(failure).mockImplementation(accept);
-    render(<Panel />);
+    const onUnsent = vi.fn();
+    render(<Panel onUnsent={onUnsent} />);
     join();
     await waitFor(() => expect(status()).toBe(UNAVAILABLE));
     expect(screen.getByRole('button', { name: 'Check connection' })).toBeTruthy();
     await settle(50);
     expect(submitProof).toHaveBeenCalledTimes(1);
+    // The block found is handed on, to be sent again.
+    expect(onUnsent.mock.calls).toEqual([vi.mocked(submitProof).mock.calls[0].slice(0, 2)]);
     expect(getChallenge).toHaveBeenCalledTimes(1);
     expect(stat('Accepted blocks')).toBe('0');
   });

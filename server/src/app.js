@@ -15,7 +15,7 @@ import { blockHash, HEADER_HEX_LENGTH, leadingHexZeros, MAX_BRANCH_LENGTH, MAX_C
  */
 
 export { leadingHexZeros, HISTORY_ROUNDS };
-export { LEADERBOARD_SIZE, MINER_ROUNDS, MAX_BLOCKS } from './leaderboard.js';
+export { LEADERBOARD_SIZE, MINER_ROUNDS, MAX_BLOCKS, MAX_COUNTED } from './leaderboard.js';
 
 // The fixed genesis block of proofofwork.fyi (shared/genesis.json, written by
 // shared/mine-genesis.mjs). Every proof names its hash: the work was done for this chain.
@@ -27,9 +27,10 @@ export const PROOF_ZEROS = 1;
 export const MIN_SHARE_ZEROS = 1;
 export const MAX_SHARE_ZEROS = 8;
 export const MAX_BODY_BYTES = 2048;
-// `miner` leaves room for a class behind one address. The leaderboard has no limit: it is
-// answered from memory until a row changes.
-export const RATE_LIMITS = Object.freeze({ challenge: 30, share: 120, history: 30, miner: 60 });
+// Per address and minute, with room for a class behind one school connection: 30 browsers on
+// Auto-mine send about 170 blocks a minute, and each asks for a round when it opens and again
+// for every new name. The leaderboard has no limit: it is answered from memory until a row changes.
+export const RATE_LIMITS = Object.freeze({ challenge: 120, share: 300, history: 30, miner: 60 });
 const RATE_WINDOW_MS = 60 * 1000;
 const HEX_RE = /^[0-9a-f]+$/;
 const HASH_RE = /^[0-9a-f]{64}$/;

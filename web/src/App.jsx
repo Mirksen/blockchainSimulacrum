@@ -527,7 +527,7 @@ function App() {
               onClose={() => navigate('workbench')} />
           </div>}
           {view === 'pool' && <div className="wb-view"><PoolPanel name={identity.name} onNameChange={identity.setName} refreshKey={boardKey}
-            onAccepted={onBlockAccepted}
+            onAccepted={onBlockAccepted} onUnsent={identity.sendLater}
             profile={profile} onOpenProfile={openProfile} onCloseProfile={closeProfile} /></div>}
           {!atDesk && <StepFocus request={focusRequest} />}
           </Suspense>

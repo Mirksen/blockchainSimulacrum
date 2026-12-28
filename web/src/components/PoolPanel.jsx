@@ -4,7 +4,7 @@ import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
 import { shortHash } from '../lib/shortHash';
 import { MAX_NONCE } from '../lib/blockHeader';
-import { getChallenge, getLeaderboard, isValidPoolName, minerProfileHash, nameRule, submitProof } from '../lib/poolApi';
+import { getChallenge, getLeaderboard, isUnavailable, isValidPoolName, minerProfileHash, nameRule, submitProof } from '../lib/poolApi';
 import { GENESIS, leadingZeros, poolCandidate, proofScore, signatureOf, verifyRow } from '../lib/poolProof';
 import { formatFindDifficulty } from '../lib/shareFind';
 import { runSearch } from '../lib/powSearch';
@@ -25,7 +25,6 @@ const blockLink = height => `https://mempool.space/block/${height}`;
 const isAbort = error => error?.name === 'AbortError';
 // A plain click stays in this page; a modified click opens the link as the browser does.
 const plainClick = event => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-const isUnavailable = error => !error?.status || error.status >= 500 || error.status === 429;
 const randomStartNonce = () => Math.floor(Math.random() * 2 ** 32);
 const emptyStats = { attempts: 0, rate: 0, accepted: 0, bestHash: null };
 
@@ -172,7 +171,7 @@ function BoardTable({ id, rows, ownName, open, onToggle, onOpenProfile }) {
 
 // `profile` is the miner name whose profile replaces the two lists (from the URL, `#/pool/<name>`);
 // a name on the board calls onOpenProfile, the profile's back link onCloseProfile.
-export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
+export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
   profile = null, onOpenProfile, onCloseProfile }) {
   const [triedJoin, setTriedJoin] = useState(false);
   const [phase, setPhase] = useState(/** @type {'idle' | 'connecting' | 'searching' | 'submitting' | 'stopped' | 'unavailable' | 'error'} */ ('idle'));
@@ -315,9 +314,12 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
       }
       nonce = Math.min(MAX_NONCE, result.nonce + 1);
       setPhase('submitting');
+      const proof = { header: candidate.header + le(result.nonce, 4), coinbase: candidate.coinbase, branch: [] };
       try {
-        await submitProof(signature, { header: candidate.header + le(result.nonce, 4), coinbase: candidate.coinbase, branch: [] }, { signal });
+        await submitProof(signature, proof, { signal });
       } catch (error) {
+        // Mining here ends without an answer, or with Stop; the block found is sent again beside it.
+        if (isUnavailable(error)) onUnsent?.(signature, proof);
         if (!isAbort(error) && error.status === 410) { active = null; continue; }
         if (!isAbort(error) && error.status === 409) continue;
         throw error;

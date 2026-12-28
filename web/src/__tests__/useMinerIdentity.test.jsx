@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NAME_SETTLE_MS, OFFER_MAX_AGE_MS, OFFLINE_RETRY_MS, useMinerIdentity } from '../hooks/useMinerIdentity';
 import { getChallenge, submitProof } from '../lib/poolApi';
+import { RESEND_DELAYS_MS } from '../lib/blockOutbox';
 import { createBlockchain } from '../lib/blockchain';
 import { GENESIS, proofPrefix, signatureOf } from '../lib/poolProof';
 import { isGeneratedName } from '../../../shared/miner-names.mjs';
@@ -233,6 +234,52 @@ describe('useMinerIdentity', () => {
     act(() => hook.result.current.signer.keep(block, 3));
     await act(async () => answers[1].resolve({}));
     expect(hook.result.current.entry).toMatchObject({ height: 3, state: 'local' });
+  });
+
+  it.each([['no connection', httpError(0, 'network')], ['too many requests', httpError(429)], ['a server fault', httpError(503)]])(
+    'sends a block again after %s, and the board follows once it counts', async (_label, failure) => {
+      vi.mocked(submitProof).mockRejectedValueOnce(failure);
+      const onAccepted = vi.fn();
+      const hook = renderHook(() => useMinerIdentity({ onAccepted }));
+      await typed(hook, 'Mirko');
+      const signature = hook.result.current.signer.current();
+      await act(() => hook.result.current.signer.submit(minedBlock(signature).block, signature, 7));
+      expect(hook.result.current.entry).toMatchObject({ height: 7, state: 'failed' });
+      expect(onAccepted).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(Math.min(...RESEND_DELAYS_MS)));
+      const [first, second] = vi.mocked(submitProof).mock.calls;
+      expect(second).toEqual(first);
+      expect(hook.result.current.entry).toEqual({ height: 7, zeros: 3, state: 'accepted' });
+      expect(onAccepted).toHaveBeenCalledTimes(1);
+    });
+
+  it('a late answer about an older block leaves the line about the newest one alone', async () => {
+    vi.mocked(submitProof).mockRejectedValueOnce(httpError(503));
+    const hook = renderHook(() => useMinerIdentity());
+    await typed(hook, 'Mirko');
+    const signature = hook.result.current.signer.current();
+    await act(() => hook.result.current.signer.submit(minedBlock(signature).block, signature, 7));
+    // The next one gets through, so the waiting one goes out at once; the server had counted it.
+    vi.mocked(submitProof).mockResolvedValueOnce({ accepted: true }).mockRejectedValueOnce(httpError(409));
+    await act(() => hook.result.current.signer.submit(minedBlock(signature).block, signature, 8));
+    expect(submitProof).toHaveBeenCalledTimes(3);
+    expect(hook.result.current.entry).toMatchObject({ height: 8, state: 'accepted' });
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+    expect(submitProof).toHaveBeenCalledTimes(3);
+  });
+
+  it('a refused block is not sent again, and nothing is sent after the page is gone', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await typed(hook, 'Mirko');
+    const signature = hook.result.current.signer.current();
+    vi.mocked(submitProof).mockRejectedValueOnce(httpError(422)).mockRejectedValueOnce(httpError(503));
+    await act(() => hook.result.current.signer.submit(minedBlock(signature).block, signature, 7));
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+    expect(submitProof).toHaveBeenCalledTimes(1);
+    await act(() => hook.result.current.signer.submit(minedBlock(signature).block, signature, 8));
+    hook.unmount();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(submitProof).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the new round when the refusal of an old one arrives', async () => {
