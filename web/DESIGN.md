@@ -134,7 +134,9 @@ for fun: nothing is at stake", not "Back this miner".
   `term()` adds a quiet dotted underline, so a learner sees what explains
   itself. An unknown key throws.
 - One bubble (`HintLayer`, mounted once in `App.jsx`) shows them, in the top
-  layer above dialogs. Escape, a click and scrolling close it.
+  layer above dialogs. Escape, a click, typing and scrolling close it. Only a mouse
+  that moves opens one: what slides under a resting pointer stays quiet. It keeps
+  off the usage notice while that waits for an answer.
 - Touch screens have no hover (Mirko, 2026-11-03), so a tap on a control
   stays a plain click. A tap on a term that is not itself a control opens its
   bubble. When the primary pointer cannot hover, **?** starts Explain mode.
@@ -1386,6 +1388,12 @@ column names the source and the check; “review” means hands-on review.
 
 ## Guards
 
+- What somebody opens moves the page once. A part that loads on demand and takes room there
+  opens through `lazyPart`: its code first, then one change for everything that belongs to it.
+  A press that comes meanwhile counts more than the one before (`src/lib/lazyPart.js`).
+- Nothing scrolls or rearranges itself under a pressed pointer, or the click misses what was
+  pressed. What follows a new size goes through `onResize`, which waits for the release
+  (`src/lib/onResize.js`).
 - Labs and the leaderboard view load on demand; the workbench starts without their
   code or styles. `check:bundle` follows the build manifest's static imports and caps
   initial gzip transfer at 215 KiB <!-- = web/scripts/check-bundle.mjs: ['js', # * 1024] --> JavaScript

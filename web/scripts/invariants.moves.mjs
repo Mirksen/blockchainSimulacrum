@@ -105,9 +105,12 @@ function parts(browser, base, { add, counts, before, only }) {
       count('late', held.length);
       if (watched) await page.evaluate(pressed => globalThis.moves.snapshot(pressed), Boolean(pressed));
       const parts = held.splice(0);
+      const size = await page.evaluate(() => globalThis.moves.size());
       for (const { go } of parts) go();
       await drawn(page, frames);
-      // React shows a part up to a third of a second after it has loaded.
+      // React shows a part up to a third of a second after it has loaded: a dialog without anything in its
+      // place until then, everything else instead of its placeholder.
+      if (pressed && await page.evaluate(size => globalThis.moves.grows(size), size)) await drawn(page, frames);
       if (!held.length && await page.evaluate(() => globalThis.moves.placeholder())) {
         await page.waitForFunction(() => !globalThis.moves.placeholder(), null, { timeout: 2000 }).catch(() => {});
         await drawn(page, frames);
@@ -151,17 +154,23 @@ function parts(browser, base, { add, counts, before, only }) {
     };
     let now = await onto(aim);
     if (now.moved || now.grown) {
-      // Once more from a neutral place: what moves twice moves because of the pointer.
-      await page.mouse.move(1, 1);
-      await rest(page, 6);
-      const again = await page.evaluate(id => globalThis.moves.aim(id), control.id);
-      if (again) now = await onto(again);
-      if (again && now.moved) report('hover-moves', place(control.key), `"${control.label}" moves under the pointer by ${now.moved} px`);
-      else if (again && now.grown) report('hover-moves', place(control.key), `the panel around "${control.label}" changes its height by ${now.grown} px under the pointer`);
+      // Once more from a neutral place: what moves twice, and goes back when the pointer leaves, moves because
+      // of the pointer. Something that runs moves by itself.
+      const neutral = async () => { await page.mouse.move(1, 1); await rest(page, 6); return page.evaluate(id => globalThis.moves.aim(id), control.id); };
+      const again = await neutral();
+      if (!again) return;
+      now = await onto(again);
+      if (now.moved || now.grown) {
+        const back = await neutral();
+        if (!back || back.panel !== again.panel || Math.abs(again.box.left - back.box.left) + Math.abs(again.box.top - back.box.top) > 1) return;
+        if (now.moved) report('hover-moves', place(control.key), `"${control.label}" moves under the pointer by ${now.moved} px`);
+        else report('hover-moves', place(control.key), `the panel around "${control.label}" changes its height by ${now.grown} px under the pointer`);
+        now = await onto(back);
+      }
     }
     for (const bubble of now.bubbles) {
       for (const [rule, detail] of bubble.faults) report(rule, bubble.target, `the bubble of "${control.label}" ${detail}`);
-      const kind = `${bubble.where} ${bubble.side}`;
+      const kind = `${bubble.where} ${bubble.side} ${bubble.beyond}`;
       if (kinds.has(kind)) continue;
       kinds.add(kind);
       const stays = async () => (await page.evaluate(() => globalThis.moves.bubbles())).some(({ where, target }) => where === bubble.where && target === bubble.target);
@@ -170,11 +179,12 @@ function parts(browser, base, { add, counts, before, only }) {
       // The pointer may move onto the bubble to read it, and Escape closes it. It does not rest in a gap: there a
       // bubble may wait for it a moment only, and how long this machine takes says nothing about the page.
       const way = await page.evaluate(([id, bubble]) => globalThis.moves.way(id, bubble), [control.id, bubble.id]);
-      if (await twice(async () => { for (const [x, y] of way) await page.mouse.move(x, y); await page.evaluate(() => globalThis.moves.frames(3)); return stays(); })) {
+      // In front of a dialog no pointer reaches it.
+      if (!bubble.beyond && await twice(async () => { for (const [x, y] of way) await page.mouse.move(x, y); await page.evaluate(() => globalThis.moves.frames(3)); return stays(); })) {
         report('bubble-flees', bubble.where, `the bubble of "${control.label}" closes when the pointer moves onto it${way.length > 1 ? ', across a gap' : ''}`);
       }
       // In a dialog Escape closes the dialog too.
-      if (control.page && await twice(async () => { await page.keyboard.press('Escape'); await page.evaluate(() => globalThis.moves.frames(3)); return !await stays(); })) {
+      if (control.page && !control.dialog && await twice(async () => { await page.keyboard.press('Escape'); await page.evaluate(() => globalThis.moves.frames(3)); return !await stays(); })) {
         report('bubble-stays', bubble.where, `Escape does not close the bubble of "${control.label}"`);
       }
     }
@@ -303,11 +313,11 @@ function parts(browser, base, { add, counts, before, only }) {
 
   // Whoever turns the device or resizes the window keeps the text being written.
   async function resize(page, field) {
-    await page.evaluate(id => globalThis.moves.write(id), field.id);
+    if (!await page.evaluate(id => globalThis.moves.write(id), field.id)) return states.get(page).report('sweep-blind', place(field.key), `the field "${field.label}" is gone before anybody can type`);
     await page.keyboard.type('12');
     await drawn(page, 1);
     const [hidden] = await page.evaluate(() => globalThis.moves.inWay());
-    if (hidden) states.get(page).report('bubble-typing', place(field.key), `the explanation stays open while somebody types and covers "${hidden}"`);
+    if (hidden) states.get(page).report('bubble-typing', place(field.key), `the explanation of "${hidden.of}" stays open while somebody types and covers "${hidden.hides}"`);
     const say = ({ field, value, selection }) => `${field} "${value}" ${selection}`;
     const draft = say(await page.evaluate(() => globalThis.moves.draft(true)));
     const own = page.viewportSize() ?? { width: DESK[0], height: DESK[1] };
@@ -399,13 +409,15 @@ function parts(browser, base, { add, counts, before, only }) {
     // Whoever comes for the first time meets the usage notice on every page but the main view.
     ...PAGES.filter(path => path !== '/#/').map(path => ({ path, visitor: /** @type {const} */ ('first') }))
   ];
-  const nameOf = (what, { path, visitor, size }, locale) => `${what} ${size.join(' × ')} ${locale} ${path} ${visitor}`;
+  /** @typedef {typeof VISITS[number] & { size: [number, number], locale: string }} Visit */
+  const nameOf = (what, { path, visitor, size, locale }) => `${what} ${size.join(' × ')} ${locale} ${path} ${visitor}`;
 
   // Opens a page, walks through it with Tab and lists what it has.
-  function survey(visit, locale) {
-    const at = nameOf('survey', visit, locale);
+  /** @param {Visit} visit */
+  function survey(visit) {
+    const at = nameOf('survey', visit);
     return { name: at, run: async () => {
-      const page = await begin(at, visit.path, { ...visit, locale });
+      const page = await begin(at, visit.path, visit);
       try {
         // The bars around the pages are the same everywhere: they belong to the main view.
         const mine = control => visit.path === '/#/' || control.page;
@@ -442,15 +454,16 @@ function parts(browser, base, { add, counts, before, only }) {
   }
 
   // Uses every control that belongs to a page: rests the pointer on it, presses it, looks at what opened, goes back.
-  function sweep(visit, locale, planned, share = 0, shares = 1) {
-    const at = nameOf('sweep', visit, locale);
+  /** @param {Visit} visit */
+  function sweep(visit, planned, share = 0, shares = 1) {
+    const at = nameOf('sweep', visit);
     const mouse = !isTouch(visit.size), hash = visit.path.startsWith('/#/');
     return { name: `${at} ${share + 1}/${shares}`, run: async () => {
       await planned;
       const keys = own(visit, 'controls').filter((_, index) => index % shares === share);
       const hints = own(visit, 'hints').filter((_, index) => index % shares === share);
       if (!keys.length && !hints.length) return;
-      let page = await begin(at, visit.path, { ...visit, locale });
+      let page = await begin(at, visit.path, visit);
       const { report } = states.get(page);
       const kinds = new Set();
       let used = false;
@@ -466,10 +479,12 @@ function parts(browser, base, { add, counts, before, only }) {
           let control = used ? null : await ready();
           if (!control) {
             await page.context().close();
-            page = await begin(at, visit.path, { ...visit, locale });
+            page = await begin(at, visit.path, visit);
             control = await ready();
             used = false;
           }
+          // Nobody notices a control that is skipped: whoever loses one that the survey has seen says so.
+          if (!control && !await find(page, key)) report('sweep-blind', place(key), `the survey has found "${key.split(' | ')[1]}", and a fresh page does not have it`);
           if (!control) continue;
           if (mouse) await hover(page, control, kinds);
           if (control.field && mouse) await resize(page, control);
@@ -498,7 +513,7 @@ function parts(browser, base, { add, counts, before, only }) {
         }
         if (!hints.length || mouse) return;
         // What the last press left behind may cover the switch: the page starts again.
-        if (keys.length) { await page.context().close(); page = await begin(at, visit.path, { ...visit, locale }); }
+        if (keys.length) { await page.context().close(); page = await begin(at, visit.path, visit); }
         await explain(page, hints);
       } finally { await page.context().close(); }
     } };
@@ -774,20 +789,23 @@ function parts(browser, base, { add, counts, before, only }) {
     // Every machine surveys the pages itself; what follows from the survey can be shared out.
     moves() {
       // ONLY='390 .* /#/start first' surveys only those pages: enough to look into one finding.
-      const asked = visit => LANGUAGES.some(locale => ['survey', 'sweep'].some(what => only.test(nameOf(what, visit, locale))));
-      const visits = [...[DESK, PHONE].flatMap(size => VISITS.map(visit => ({ ...visit, size }))), { ...VISITS[0], size: HIGH }].filter(asked);
+      const asked = visit => ['survey', 'sweep'].some(what => only.test(nameOf(what, visit)));
+      // A page has one language in one window and the other in the next one. It belongs to the visit: a sweep
+      // finds what the survey has listed by its words.
+      const visits = [DESK, PHONE, HIGH].flatMap((size, turn) => (size === HIGH ? VISITS.slice(0, 1) : VISITS)
+        .map((visit, index) => ({ ...visit, size, locale: LANGUAGES[(index + turn) % LANGUAGES.length] }))).filter(asked);
       let left = visits.length, done = () => {};
       const planned = new Promise(resolve => { done = () => resolve(undefined); });
-      return turns([
-        ...visits.map(visit => locale => {
-          const { name, run } = survey(visit, locale);
+      return [
+        ...visits.map(visit => {
+          const { name, run } = survey(visit);
           return { name, survey: true, run: () => run().finally(() => { if (--left === 0) done(); }) };
         }),
         ...visits.flatMap(visit => {
           const shares = visit.path === '/#/' && visit.visitor === 'play' ? 4 : 1;
-          return Array.from({ length: shares }, (_, share) => locale => sweep(visit, locale, planned, share, shares));
+          return Array.from({ length: shares }, (_, share) => sweep(visit, planned, share, shares));
         })
-      ]);
+      ];
     },
     flows() {
       // One page of each view.

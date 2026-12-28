@@ -37,6 +37,11 @@ no subjects.
 - **Pages.** A rule in `scripts/page-rules.page.js` looks at the open page and names no component.
   What needs a hand, such as hovering or tabbing, is in `scripts/moves.page.js`.
   A part that loads on demand has a placeholder with `data-loading`; the checks wait until it is gone.
+  `moves` lists the controls of every page first (`survey`) and then uses each kind once (`sweep`). A
+  page has one language for both, because the list is made of words, and `sweep-blind` reports a control
+  that was listed and is not found again: what is skipped in silence is not checked. The clock of the
+  page stands on the same day in every run. A rule waits for the page to come to rest, scrolling
+  included, not for a fixed time.
   If only one browser or system shows the fault, look for what causes it there: Safari ignores the
   height of a menu in the look of the system, and every browser can tell which menus have that look.
 - **Repository.** A rule in `check-repo.mjs` needs its mistake in `check-repo.test.mjs`. Spelling

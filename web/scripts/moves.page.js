@@ -3,7 +3,7 @@
 // The steps and the verdicts are in invariants.moves.mjs.
 (() => {
   const CONTROL = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [tabindex="0"]';
-  const FIELD = 'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea';
+  const FIELD = ':is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea):not([readonly])';
   // Entries that belong together: the bubble of one must not cover another.
   const groupOf = element => {
     for (let node = element; node; node = node.parentElement) {
@@ -14,17 +14,26 @@
   // The part of the page something belongs to: its content, a dialog, a rail or a bar beside it.
   const regionOf = element => element.closest('dialog, [role="dialog"], aside, nav, main, header:not(main *), footer:not(main *)');
   const frames = async count => { for (let n = 0; n < count; n++) await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))); };
-  // Resolves when nothing was added, removed or resized for a few frames, or after a while when
-  // something always is. Says which of the two.
+  // Resolves when nothing was added, removed, resized or scrolled for a few frames, or after a while
+  // when something always is. Says which of the two. A smooth scroll takes longer than the rest.
+  let scrolls = 0;
+  addEventListener('scroll', () => { scrolls++; }, { capture: true, passive: true });
   const quiet = async (count = 2, most = 30) => {
+    const before = scrolls;
     let last = '', same = 0;
-    for (let n = 0; same < count && n < most; n++) {
+    for (let n = 0; same < count && n < (before === scrolls ? most : 4 * most); n++) {
       await new Promise(resolve => { requestAnimationFrame(resolve); });
-      const now = `${document.getElementsByTagName('*').length} ${document.documentElement.scrollHeight}`;
+      const now = `${document.getElementsByTagName('*').length} ${document.documentElement.scrollHeight} ${scrolls}`;
       same = now === last ? same + 1 : 0;
       last = now;
     }
     return same >= count;
+  };
+  // Whether the page gets something it did not have, now or in a moment.
+  const size = () => document.body.getElementsByTagName('*').length;
+  const grows = async (before, wait = 400) => {
+    for (const until = performance.now() + wait; size() === before && performance.now() < until;) await frames(1);
+    return size() !== before;
   };
   const seen = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const name = element => element.tagName.toLowerCase() + [...element.classList].filter(name => !/^(is|has)-/.test(name)).slice(0, 2).map(name => `.${name}`).join('');
@@ -54,7 +63,7 @@
   const describe = (element, key = where(element)) => {
     const href = element.getAttribute('href');
     return { id: numberOf(element), key, label: say(element), field: element.matches(FIELD), choice: element.matches('select, input'),
-      link: href !== null, page: Boolean(element.closest('main')),
+      link: href !== null, page: Boolean(element.closest('main')), dialog: Boolean(element.closest('dialog, [role="dialog"]')),
       opener: element.matches('summary, [aria-expanded="false"], [aria-haspopup]') };
   };
   // Every control a visitor can use now, with a key that finds it again after a render. A box
@@ -100,9 +109,10 @@
     return to[0] > from[0] && to[1] > from[1] && (to[0] - from[0]) * (to[1] - from[1]) * 3 >= box.width * box.height
       && bubble.contains(document.elementFromPoint((from[0] + to[0]) / 2, (from[1] + to[1]) / 2));
   };
+  const related = (a, b) => a.contains(b) || b.contains(a);
   // The controls that an open bubble hides while somebody types.
   const inWay = () => bubbles().filter(bubble => !beyond(bubble)).flatMap(bubble => list()
-    .filter(({ element }) => !targetOf(bubble).contains(element) && !bubble.contains(element) && covers(bubble, element)).map(({ element }) => say(element)));
+    .filter(({ element }) => !targetOf(bubble).contains(element) && !bubble.contains(element) && covers(bubble, element)).map(({ element }) => ({ of: say(targetOf(bubble)), hides: say(element) })));
   // What a bubble must not do, whatever it explains.
   const judge = bubble => {
     const { left, top, right, bottom } = bubble.getBoundingClientRect();
@@ -110,10 +120,14 @@
     const out = Math.max(-left, -top, right - innerWidth, bottom - innerHeight);
     if (out > 1) faults.push(['bubble-outside', `lies ${Math.round(out)} px outside the window`]);
     const inset = Math.min(12, (right - left) / 4, (bottom - top) / 4);
+    // A bubble that lets the pointer through is still seen, or not.
+    const through = bubble.style.pointerEvents;
+    bubble.style.pointerEvents = 'auto';
     for (const [x, y] of [[(left + right) / 2, (top + bottom) / 2], [left + inset, top + inset], [right - inset, top + inset], [left + inset, bottom - inset], [right - inset, bottom - inset]]) {
       const hit = document.elementFromPoint(x, y);
       if (hit && !beyond(bubble) && !bubble.contains(hit) && !hit.contains(bubble)) { faults.push(['bubble-behind', `lies behind ${where(hit)}`]); break; }
     }
+    bubble.style.pointerEvents = through;
     const target = targetOf(bubble);
     const group = groupOf(target), region = regionOf(target);
     // A press goes through a bubble that is beyond the dialog.
@@ -124,7 +138,7 @@
       // The bars and the rail around the page stay in reach; their own bubbles have to lie over the page.
       else if (region?.matches('main') && other !== region) faults.push(['bubble-covers', `covers "${say(element)}" in ${where(other ?? document.body)}`]);
     }
-    return { id: numberOf(bubble), where: where(bubble), target: where(target), side: bubble instanceof HTMLElement ? bubble.dataset.side ?? '' : '', box: boxOf(bubble), faults };
+    return { id: numberOf(bubble), beyond: beyond(bubble), where: where(bubble), target: where(target), side: bubble instanceof HTMLElement ? bubble.dataset.side ?? '' : '', box: boxOf(bubble), faults };
   };
 
   // The straight way of the pointer from a control onto its bubble: the places it is seen at, first the one that belongs to neither.
@@ -155,9 +169,11 @@
   const aim = async id => {
     const element = byNumber[id];
     if (!element?.isConnected || !seen(element)) return null;
-    const before = face(element).getBoundingClientRect().top;
+    const before = boxOf(face(element));
     face(element).scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-    if (before !== face(element).getBoundingClientRect().top) await frames(2);
+    const now = boxOf(face(element));
+    // A long row draws other blocks for another place.
+    if (before.top !== now.top || before.left !== now.left) await quiet();
     const box = face(element).getClientRects()[0];
     if (!box?.width || !box.height) return null;
     const x = box.left + box.width / 2, y = box.top + box.height / 2;
@@ -196,7 +212,9 @@
     const until = performance.now() + wait;
     await frames(1);
     if (element.closest('[data-hint], [aria-describedby]')) while (!bubbles().length && performance.now() < until) await frames(1);
-    return { moved: element.isConnected ? shift(before, boxOf(face(element))) : 0, grown: element.isConnected && panel ? heightOf(element) - panel : 0, bubbles: bubbles().map(judge) };
+    return { moved: element.isConnected ? shift(before, boxOf(face(element))) : 0, grown: element.isConnected && panel ? heightOf(element) - panel : 0,
+      // The keyboard may hold open the bubble of something else.
+      bubbles: bubbles().filter(bubble => related(targetOf(bubble), element)).map(judge) };
   };
 
   // Whether somebody can see a control: what is wrong with its place, or nothing.
@@ -372,6 +390,7 @@
     await frames(2);
     field.focus({ preventScroll: true });
     field.select();
+    return document.activeElement === field;
   };
   const draft = (select = false) => {
     const field = /** @type {HTMLInputElement} */ (document.activeElement);
@@ -387,7 +406,8 @@
   const uninvited = async (x, y, wait = 700) => {
     const until = performance.now() + wait;
     while (performance.now() < until) {
-      const target = bubbles().map(targetOf).find(target => target.contains(document.elementFromPoint(x, y)));
+      // A field that the click has given the focus explains itself.
+      const target = bubbles().map(targetOf).find(target => target.contains(document.elementFromPoint(x, y)) && !target.contains(document.activeElement));
       if (target) return say(target);
       await frames(1);
     }
@@ -519,8 +539,9 @@
     const jumps = new Map(), flashes = new Map();
     for (const { place, card, label, control, picture, shots } of tracks.values()) for (const [index, shot] of shots.entries()) {
       const before = shots[index - 1], first = shots[index - 2], gone = before ? shot.start - before.time : 0;
-      // A picture may come for a moment, like a spark. One that stands there must not leave for a moment.
-      if (alone && control && before && shot.from > before.to + 1 && gone < (picture ? (before.time - before.start) / 2 : 5000)) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
+      // A picture may come for a moment, like a spark. One that stands there must not leave for a moment. The
+      // picture of the search is gone while a found block is shown, which takes more than a second.
+      if (alone && control && before && shot.from > before.to + 1 && gone < (picture ? Math.min(1000, (before.time - before.start) / 2) : 5000)) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
       // Automatic rounds put another block into the same card: what stays for a second is content, not a jump.
       const brief = !alone || (before && before.time - before.start < 1000);
       const by = !control && first && brief && !shift(first.box, shot.box) ? shift(first.box, before.box) : 0;
@@ -534,6 +555,6 @@
   const placeholder = () => Boolean(document.querySelector('[data-loading]'));
   const focusBehind = () => (front() !== document.body && !front().contains(document.activeElement) ? where(document.activeElement) : '');
 
-  globalThis.moves = { controls, hints, explainer, explained, bubbles: () => bubbles().map(judge), way, aim, tapped, pointed, stop, strayLine, ring, remember, gone, fresh, startOf, over, modal: () => front() !== document.body, overlays, quiet, snapshot, displaced, guides, guided, tour, tone, links, shortcuts, changes, film, cut, next, busy, placeholder, focusBehind, write, draft, inWay, frames, under, uninvited,
+  globalThis.moves = { controls, hints, explainer, explained, bubbles: () => bubbles().map(judge), way, aim, tapped, pointed, stop, strayLine, ring, remember, gone, fresh, startOf, over, modal: () => front() !== document.body, overlays, quiet, size, grows, snapshot, displaced, guides, guided, tour, tone, links, shortcuts, changes, film, cut, next, busy, placeholder, focusBehind, write, draft, inWay, frames, under, uninvited,
     contains: (outer, inner) => Boolean(byNumber[outer]?.contains(byNumber[inner])) };
 })();

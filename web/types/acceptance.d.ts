@@ -47,8 +47,8 @@ declare var invariants: {
 
 /** moves.page.js: what the part `moves` of the invariant checks asks about controls, bubbles, the focus and what moved. */
 interface MovesBox { left: number, top: number, width: number, height: number }
-interface MovesControl { id: number, key: string, label: string, field: boolean, choice: boolean, link: boolean, page: boolean, opener: boolean }
-interface MovesBubble { id: number, where: string, target: string, side: string, box: MovesBox, faults: [rule: string, detail: string][] }
+interface MovesControl { id: number, key: string, label: string, field: boolean, choice: boolean, link: boolean, page: boolean, dialog: boolean, opener: boolean }
+interface MovesBubble { id: number, beyond: boolean, where: string, target: string, side: string, box: MovesBox, faults: [rule: string, detail: string][] }
 declare var moves: {
   controls(): MovesControl[];
   hints(): MovesControl[];
@@ -66,6 +66,8 @@ declare var moves: {
   way(control: number, bubble: number): [number, number][];
   under(x: number, y: number): { id: number, hint: boolean };
   uninvited(x: number, y: number): Promise<string>;
+  size(): number;
+  grows(before: number, wait?: number): Promise<boolean>;
   contains(outer: number, inner: number): boolean;
   stop(): Promise<(MovesControl & { fault: string, kind: string }) | null>;
   strayLine(): { where: string, detail: string } | null;
@@ -87,9 +89,9 @@ declare var moves: {
   focusBehind(): string;
   busy(): boolean;
   placeholder(): boolean;
-  write(id: number): Promise<void>;
+  write(id: number): Promise<boolean>;
   draft(select?: boolean): { field: string, value: string, selection: string };
-  inWay(): string[];
+  inWay(): { of: string, hides: string }[];
   snapshot(pressed?: boolean): void;
   displaced(): { where: string, detail: string } | null;
   guides(): string[];
