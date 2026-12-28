@@ -39,4 +39,4 @@ out of code, commits, issues and PRs.
   An older run started again publishes nothing; to go back, revert the merge.
   Server changes only produce a release candidate; the live API needs a separate host
   update <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.
-- `npm run deploy:production` publishes directly. Run it only when explicitly asked.
+- `npm --prefix web run deploy:production` publishes directly. Run it only when explicitly asked.
