@@ -104,7 +104,8 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
   }
 
   const countRolls = n => locale() === 'de' ? n.toLocaleString('de') : n;
-  const status = found ? t('Found after {n} rolls. Hash the text once and check the leading zero.', { n: countRolls(found.rolls) })
+  const status = // eslint-disable-next-line pow/plural-by-count -- a first roll is luck and never counts as the find
+    found ? t('Found after {n} rolls. Hash the text once and check the leading zero.', { n: countRolls(found.rolls) })
     : (lucky && rolls === 1) || (!rolls && hash?.startsWith('0')) ? t('Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.')
     : hash && rolls ? t('Starts with “{first}”, not “0”. Roll again.', { first: hash[0] })
     : t('Roll until the fingerprint starts with 0.');

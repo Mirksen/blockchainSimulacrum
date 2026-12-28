@@ -1,17 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useCopy } from '../hooks/useCopy.js';
 import { answer, mark, topics } from './models.js';
 import { catalog, url } from './catalog.js';
 import { Prediction } from './Experiment.jsx';
 
 export function CopyLink({ path, de }) {
-  const [status, setStatus] = useState('');
   const link = new URL(path, window.location.origin).href;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setStatus('copied');
-    } catch { setStatus('manual'); }
-  }
+  const [status, copy] = useCopy(link);
   return <div className="actions"><button className="btn" onClick={copy}>
     {de ? 'Link zur Aufgabe kopieren' : 'Copy exercise link'}
   </button><span role="status">{status === 'copied' ? (de ? 'Link kopiert' : 'Link copied') : status ? link : ''}</span></div>;
@@ -42,7 +37,7 @@ export function Challenge({ lang }) {
       <Prediction lesson={lesson} de={de} letters="AB" firstChoice={firstChoice} submit={i => setCode(code + 'AB'[i])} />
     </section> : <section>
       <h2 tabIndex={-1} ref={heading}>{result.filter(Boolean).length} / {topics.length} {de ? 'richtig' : 'correct'}</h2>
-      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" aria-label={code.split('').join(' ')}>{code}</code></p>
+      <p>{de ? 'Dein Antwortcode' : 'Your answer code'}: <code className="answer-code" role="img" aria-label={code.split('').join(' ')}>{code}</code></p>
       <p>{de ? 'Ein Buchstabe pro Frage: A ist die erste Antwort, B die zweite. Lies den Code vor oder zeige ihn der Lehrkraft. Er ist kein geprüfter Punktestand.' : 'One letter per question: A is the first choice, B the second. Read the code aloud or show your teacher. This is not a verified score.'}</p>
       {topics.map((id, i) => <details key={id}><summary>{catalog[lang][id].name} · {result[i] ? (de ? 'richtig' : 'correct') : (de ? 'noch einmal ansehen' : 'review')}</summary>
         <p>{catalog[lang][id].why}</p><a href={url(lang, id)}>{catalog[lang][id].title}</a>
@@ -72,7 +67,7 @@ export function Classroom({ lang }) {
     <form className="actions" onSubmit={event => {
       event.preventDefault();
       if (!parsed) return;
-      setRows([...rows, parsed]); setCode(''); event.currentTarget.elements.code.focus();
+      setRows([...rows, parsed]); setCode(''); /** @type {HTMLFormControlsCollection & { code: HTMLInputElement }} */ (event.currentTarget.elements).code.focus();
     }}>
       <label>{de ? 'Vier Buchstaben (A oder B)' : 'Four letters (A or B)'}
         <input name="code" autoComplete="off" value={code} size={6} onChange={event => setCode(event.target.value.replace(/\s/g, '').toUpperCase())} />

@@ -1,28 +1,23 @@
 import { t } from '../i18n.js';
-import { useState } from 'react';
+import { useCopy } from '../hooks/useCopy';
 import { hint } from '../lib/hints';
 import { telemetry } from '../lib/telemetry';
 import { lessonHash } from '../lib/learningLinks';
 import './RoundButton.css';
 
 export function LessonLink({ view, id }) {
-  const [copied, setCopied] = useState(null);
   const { origin, pathname } = globalThis.location;
   const url = origin + pathname + lessonHash(view, id);
+  const [result, copyUrl] = useCopy(url);
+  const copied = result === 'copied';
 
   async function copy() {
     const { enabled, visit } = telemetry.getSnapshot();
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      if (enabled && visit === telemetry.getSnapshot().visit) void telemetry.track('lesson_link_copied', { view, lesson: id });
-    } catch {
-      setCopied(false);
-    }
+    if (await copyUrl() && enabled && visit === telemetry.getSnapshot().visit) void telemetry.track('lesson_link_copied', { view, lesson: id });
   }
 
   return <span className="lesson-link">
-    {copied === false && <input readOnly aria-label={t('Link to copy')} value={url} onFocus={event => event.target.select()} />}
+    {result === 'failed' && <input readOnly aria-label={t('Link to copy')} value={url} onFocus={event => event.target.select()} />}
     <button className="round-button" type="button" onClick={copy} aria-label={copied ? t('Link copied') : t('Copy link')}
       {...hint('lesson.copy')}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

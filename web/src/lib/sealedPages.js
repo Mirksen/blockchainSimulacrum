@@ -17,18 +17,24 @@ export const GUESSING = Object.freeze([0, 2, 3]);
 // A safety stop far above the average (16^3 = 4,096 tries for three zeros).
 const TRY_LIMIT = 2_000_000;
 
-const checkZeros = zeros => {
+/**
+ * @typedef {{ text: string, number: number, previous: string, seal: string }} Page
+ * @typedef {'fits' | 'broken' | 'built-on-broken'} PageStatus
+ */
+
+const checkZeros = (/** @type {number} */ zeros) => {
   if (!GUESSING.includes(zeros)) throw new RangeError('Guessing must be off, 2 zeros or 3 zeros.');
   return zeros;
 };
 
-/** The seal of a page: SHA-256 of "<previous seal> <text> <lucky number>". */
+/** The seal of a page: SHA-256 of "<previous seal> <text> <lucky number>". @type {(previous: string, text: string, number: number) => string} */
 export function sealOf(previous, text, number) {
   return textHash(`${previous} ${text} ${number}`);
 }
 
 // Seals one page on top of `previous`: one hash with zeros 0, otherwise the first lucky
 // number from 0 whose seal starts with `zeros` zeros. Returns the page and its hash count.
+/** @type {(text: string, previous: string, number: number, zeros: number) => { page: Page, hashes: number }} */
 function seal(text, previous, number, zeros) {
   if (zeros === 0) return { page: { text, number, previous, seal: sealOf(previous, text, number) }, hashes: 1 };
   // Same digest as sealOf, with the constant start hashed once (see powSearch.createHasher).
@@ -41,18 +47,22 @@ function seal(text, previous, number, zeros) {
 }
 
 // The fresh chain depends only on the setting, so each one is sealed once.
+/** @type {Map<number, Page[]>} */
 const fresh = new Map();
 
 /** A fresh, valid three-page chain for the Guessing setting (0, 2 or 3 zeros). */
-export function createPages(zeros) {
+export function createPages(/** @type {number} */ zeros) {
   checkZeros(zeros);
-  if (!fresh.has(zeros)) {
-    fresh.set(zeros, repairPages(PAGE_TEXTS.map(text => ({ text, number: 0, previous: START_SEAL, seal: '' })), zeros).pages);
+  let pages = fresh.get(zeros);
+  if (!pages) {
+    pages = repairPages(PAGE_TEXTS.map(text => ({ text, number: 0, previous: START_SEAL, seal: '' })), zeros).pages;
+    fresh.set(zeros, pages);
   }
-  return fresh.get(zeros).map(page => ({ ...page }));
+  return pages.map(page => ({ ...page }));
 }
 
 // Both inspection and repair use the same three checks on the stored seal.
+/** @type {(page: Page, previous: string, current: string, zeros: number) => boolean} */
 function sealFits(page, previous, current, zeros) {
   return page.previous === previous && page.seal === current && textTargetMet(current, zeros);
 }
@@ -65,6 +75,7 @@ function sealFits(page, previous, current, zeros) {
  * - 'built-on-broken': it fits, but a page before it is broken.
  * Returns { pages: [{ status, fits, current }], valid } where `current` is the seal the
  * page would get now.
+ * @type {(pages: Page[], zeros: number) => { pages: { status: PageStatus, fits: boolean, current: string }[], valid: boolean }}
  */
 export function inspectPages(pages, zeros) {
   checkZeros(zeros);
@@ -73,6 +84,7 @@ export function inspectPages(pages, zeros) {
     const current = sealOf(page.previous, page.text, page.number);
     const link = index === 0 ? START_SEAL : pages[index - 1].seal;
     const fits = sealFits(page, link, current, zeros);
+    /** @type {PageStatus} */
     const status = !fits ? 'broken' : brokenBefore ? 'built-on-broken' : 'fits';
     if (!fits) brokenBefore = true;
     return { status, fits, current };
@@ -84,12 +96,14 @@ export function inspectPages(pages, zeros) {
  * Keeps seals that still fit, re-sealing in order against the repaired predecessor.
  * Returns { pages, hashes: number[] (per page), total }; counts only attempts to find replacement seals, excluding validity checks.
  */
-export function repairPages(pages, zeros) {
+export function repairPages(/** @type {Page[]} */ pages, /** @type {number} */ zeros) {
   checkZeros(zeros);
+  /** @type {Page[]} */
   const repaired = [];
+  /** @type {number[]} */
   const hashes = [];
   for (const page of pages) {
-    const previous = repaired.length ? repaired.at(-1).seal : START_SEAL;
+    const previous = repaired.at(-1)?.seal ?? START_SEAL;
     if (page.seal && sealFits(page, previous, sealOf(page.previous, page.text, page.number), zeros)) {
       repaired.push(page);
       hashes.push(0);

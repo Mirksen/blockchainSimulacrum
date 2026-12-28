@@ -3,7 +3,10 @@ import { browserSearch, browserStore, createWorkbenchSession, realClock } from '
 
 // React's view of a workbench session (lib/workbenchSession.js): it subscribes, nothing more.
 
+/** @import { ChainStorage } from '../lib/chainStore' @import { Session, Snapshot } from '../lib/workbenchSession' */
+
 // The session's current snapshot; renders again after every change.
+/** @type {(session: Session) => Snapshot} */
 export function useSessionSnapshot(session) {
   return useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
 }

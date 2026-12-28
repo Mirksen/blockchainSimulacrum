@@ -54,7 +54,7 @@ function statusOf({ generated, valid, pool, entry }, rank, welcome) {
   return { text: t('Every block you mine now carries this name{place}.', { place }), done: true };
 }
 
-export function MinerName({ identity, rows, locked = false, welcome = false, draft = false, description }) {
+export function MinerName({ identity, rows, locked = false, welcome = false, draft = false, description = undefined }) {
   const { name, signingName, fallback, generated, setName, valid } = identity;
   const status = draft && valid ? { text: t('Select Done to use this name for future blocks.') }
     : statusOf(identity, rankOf(rows, signingName), welcome);

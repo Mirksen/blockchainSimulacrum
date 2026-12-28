@@ -1,10 +1,13 @@
 .target-inspector {
-  position: fixed; inset: auto; margin: 0; padding: 16px; box-sizing: border-box;
-  width: min(370px, 100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto;
+  position: fixed; inset: auto; margin: 0; padding: 0; box-sizing: border-box;
+  width: min(370px, 100vw - 16px); overflow: visible;
   border: 1px solid var(--line-3); border-radius: 16px; background: var(--panel-2);
   box-shadow: 0 8px 24px var(--lamp-shadow); color: var(--text-2); font: 13px/1.45 var(--ui);
   text-align: left; white-space: normal;
 }
+.target-inspector > div { padding: 16px; max-height: calc(100dvh - 18px); box-sizing: border-box; overflow: auto; }
+/* The pointer crosses the gap between button and panel without leaving either. */
+.target-inspector::before { content: ''; position: absolute; inset: -9px 0; z-index: -1; }
 .target-inspector strong { color: var(--text); }
 .target-inspector code {
   display: block; padding: 10px 0; margin-top: 10px; border-radius: 10px; background: var(--bg);

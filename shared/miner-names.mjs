@@ -16,7 +16,7 @@ export function generateMinerName(random = Math.random) {
   return `${base}-${1 + Math.floor(random() * MAX_NUMBER)}`;
 }
 
-export function isGeneratedName(name) {
+export function isGeneratedName(/** @type {string | null | undefined} */ name) {
   const match = /^(.+)-(\d{1,3})$/.exec(name ?? '');
-  return Boolean(match) && MINER_NAME_BASES.includes(match[1]) && Number(match[2]) >= 1;
+  return match !== null && MINER_NAME_BASES.includes(match[1]) && Number(match[2]) >= 1;
 }

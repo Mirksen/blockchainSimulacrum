@@ -1,11 +1,15 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
-function createPeakStore(initialValue) {
+function createPeakStore(/** @type {number} */ initialValue) {
     let peak = initialValue;
+    /** @type {{ value: number, expiresAt: number }[]} */
     let observations = [];
+    /** @type {unknown} */
     let lastKey;
     let hasSample = false;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
+    /** @type {Set<() => void>} */
     const listeners = new Set();
 
     const refresh = () => {
@@ -25,7 +29,7 @@ function createPeakStore(initialValue) {
 
     return {
         getSnapshot: () => peak,
-        subscribe: listener => {
+        subscribe: (/** @type {() => void} */ listener) => {
             listeners.add(listener);
             refresh();
             return () => {
@@ -36,7 +40,7 @@ function createPeakStore(initialValue) {
                 }
             };
         },
-        observe: (value, key, holdMs) => {
+        observe: (/** @type {number} */ value, /** @type {unknown} */ key, /** @type {number} */ holdMs) => {
             if (hasSample && Object.is(lastKey, key)) return;
             hasSample = true;
             lastKey = key;
@@ -47,7 +51,7 @@ function createPeakStore(initialValue) {
 }
 
 // Only a new progress sample earns another hold interval; renders do not.
-export function usePeakHold(value, sampleKey, holdMs = 1000) {
+export function usePeakHold(/** @type {number} */ value, /** @type {unknown} */ sampleKey, holdMs = 1000) {
     const [store] = useState(() => createPeakStore(value));
     const peak = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
     useLayoutEffect(() => {

@@ -28,7 +28,7 @@ try {
     console.log(`${hidden.unhide(name) ? 'unhidden' : 'not hidden'}: ${label}`);
   } else {
     const rows = hidden.list();
-    for (const row of rows) console.log(`${row.folded}\t${new Date(row.hiddenAt).toISOString()}`);
+    for (const row of rows) console.log(`${row.folded}\t${new Date(Number(row.hiddenAt)).toISOString()}`);
     if (rows.length === 0) console.log('no hidden names');
   }
 } finally {

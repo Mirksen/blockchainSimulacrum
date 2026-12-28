@@ -12,11 +12,11 @@
 // * Author      Date      Change
 // *----------------------------------------------------------
 // *Valentic, Mirko  07.06.2021    first version
-// *Valentic, Mirko  12.07.2021    seperated & outsourced hard coded parameters into new file "config.js"
+// *Valentic, Mirko  12.07.2021    separated & outsourced hard coded parameters into new file "config.js"
 // *Valentic, Mirko  24.07.2021    implemented audit functionality to be controlled by config.js parameter
 */
 
-// declaring dependencie on own library
+// declaring dependency on own library
 const { Blockchain } = require("./blockchain");
 const config = require("./config");
 
@@ -53,7 +53,7 @@ const kryptoCurrency = new Blockchain(
   config.halvingEvent
 );
 
-// adding particpants to the Blockchain network
+// adding participants to the Blockchain network
 kryptoCurrency.addParticipants(...config.participants);
 
 // declaring which participants are mining

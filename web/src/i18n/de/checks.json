@@ -18,7 +18,7 @@
   "Recalculated": "Neu berechnet",
   "The stored hash meets its target": "Der gespeicherte Hash erfüllt das Ziel",
   "The stored hash is too large": "Der gespeicherte Hash ist zu groß",
-  "The stored hash must be at most the target in this header. The first different digit decides which number is smaller.": "Der gespeicherte Hash darf den Zielwert im Blockkopf nicht überschreiten. Die erste abweichende Stelle entscheidet, welche Zahl kleiner ist.",
+  "The stored hash must be at most the target in this header. The first different digit decides which number is smaller.": "Der gespeicherte Hash darf den Zielwert im Blockheader nicht überschreiten. Die erste abweichende Stelle entscheidet, welche Zahl kleiner ist.",
   "Transaction {i} fails a check": "Transaktion {i} ist ungültig",
   "Payments and reward are valid": "Zahlungen und Belohnung sind gültig",
   "Only the reward is recorded": "Nur die Belohnung steht im Block",

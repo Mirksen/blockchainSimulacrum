@@ -11,7 +11,7 @@ export function BlockInspector({ label, origin, model, onClose, children }) {
   return <Modal label={label} onClose={close}>
     <div className="pan-inspector">
       <CloseButton className="pan-x" aria-label={t('Close block')} onClick={close} />
-      <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>
+      <Suspense fallback={<p role="status" data-loading>{t('Loading block details…')}</p>}>
         {model}
         <div ref={setFacts} className="wb-selected">{children}</div>
       </Suspense>

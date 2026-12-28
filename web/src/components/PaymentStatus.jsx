@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import { locale, t } from '../i18n.js';
 import { hint } from '../lib/hints/payment';
+import { focusIsFree } from '../lib/keepFocus';
+import { shortHash } from '../lib/shortHash';
 import './PaymentStatus.css';
 
 function reason(choice) {
@@ -21,7 +23,7 @@ function LinkedPayments({ group, selected }) {
   return <details className="payment-group">
     <summary {...hint('group')}>{t('Which payments belong together?')}</summary>
     <ol>{group.map(({ txid, from, to }) => <li key={txid}>
-      {from} → {to} <code>{txid.slice(0, 8)}…</code>{txid === selected && <b> · {t('This payment')}</b>}
+      {from} → {to} <code>{shortHash(txid, 8)}</code>{txid === selected && <b> · {t('This payment')}</b>}
     </li>)}</ol>
   </details>;
 }
@@ -38,7 +40,7 @@ export function PaymentStatus({ payment, onShowBlock, onPredict }) {
   // The choices disappear at the end of the round. If the learner was
   // still on one, restore a useful target without moving a reader elsewhere.
   useLayoutEffect(() => {
-    if ((blockIndex != null || decided) && choosing.current && document.activeElement === document.body) {
+    if ((blockIndex != null || decided) && choosing.current && focusIsFree()) {
       (result.current ?? showBlock.current)?.focus({ preventScroll: true });
     }
   }, [blockIndex, decided]);

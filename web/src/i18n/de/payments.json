@@ -29,7 +29,7 @@
   "Recovery could not be verified.": "Die Wiederherstellung ließ sich nicht bestätigen.",
   "Transaction history (": "Transaktionsverlauf (",
   "No transactions yet": "Noch keine Transaktionen",
-  "Transaction in block {p0}: {p1}": "Transaktion in Block {p0}: {p1}",
+  "{p0}, block {p1}: {p2}": "{p0}, Block {p1}: {p2}",
   "Mining reward (block #{p0})": "Blockbelohnung (Block #{p0})",
   "From: {p0}": "Von: {p0}",
   "To: {p0}": "An: {p0}",

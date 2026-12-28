@@ -3,7 +3,7 @@ import { createHints } from '../../lib/hints';
 import { telemetry } from '../../lib/telemetry';
 import { t } from '../../i18n.js';
 import { shortHash } from '../../lib/shortHash';
-import { inspectPages, repairPages } from '../../lib/sealedPages';
+import { inspectPages, repairPages, START_SEAL } from '../../lib/sealedPages';
 import { StageHead, StagePill } from '../Stage';
 import { CONDITION } from './condition';
 import { SealChain } from './SealChain';
@@ -11,7 +11,7 @@ import './Basics.css';
 import './PageChallenge.css';
 
 const texts = ['Open the notebook', 'Pack three boxes', 'Close the notebook'];
-const original = repairPages(texts.map(text => ({ text, number: 0 })), 2).pages;
+const original = repairPages(texts.map(text => ({ text, number: 0, previous: START_SEAL, seal: '' })), 2).pages;
 const changedText = 'Pack four boxes';
 const edited = original.map((page, i) => i === 1 ? { ...page, text: changedText } : page);
 const predictionChecks = inspectPages(edited, 2).pages;

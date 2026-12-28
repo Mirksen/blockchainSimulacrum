@@ -1,45 +1,47 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { verifyPanoramaMotion } from './panorama-motion.acceptance.mjs';
-import { assertSealCentered, isolateNetwork, menu } from './workbench.helpers.mjs';
+import { assertSealCentered, atOnce, eventually, expect, menu, openPage } from './workbench.helpers.mjs';
 
 async function verifyNetworkDesk(page) {
   const open = page.getByRole('button', { name: 'Network', exact: true });
   const lab = page.getByRole('dialog', { name: 'Network', exact: true });
   const slider = lab.getByRole('slider');
   const saved = () => page.evaluate(() => ['proofofwork-chain', 'proofofwork-missions'].map(key => localStorage.getItem(key)));
-  const before = await saved();
-  assert.ok(before[0]);
+  const before = await eventually(async () => {
+    const before = await saved();
+    assert.ok(before[0]);
+    return before;
+  });
   await open.press('Enter');
   await lab.getByRole('button', { name: 'Play', exact: true }).waitFor();
   await slider.press('End');
   await lab.locator('.net-node-A .block-lid').waitFor();
-  assert.equal(await lab.locator('.net-map .block-assembly').count(), 3);
-  assert.equal(await lab.locator('.block-stamp, .filament').count(), 0, 'No invented proof in the model');
+  await expect(lab.locator('.net-map .block-assembly')).toHaveCount(3);
+  await expect(lab.locator('.block-stamp, .filament'), 'No invented proof in the model').toHaveCount(0);
   const tile = lab.getByRole('button', { name: 'Block A1, payment X' });
   await tile.press('Enter');
   const detail = page.getByRole('dialog', { name: 'Block A1 · Node A' });
-  await detail.getByText('side block', { exact: true }).first().waitFor();
-  assert.equal(await detail.getByText('side block', { exact: true }).count(), 3);
-  assert.ok(await detail.locator('.net-detail').evaluate(panel => {
+  await expect(detail.getByText('side block', { exact: true })).toHaveCount(3);
+  await eventually(async () => assert.ok(await detail.locator('.net-detail').evaluate(panel => {
     const model = panel.querySelector('.net-display');
     const facts = panel.querySelector('.net-facts');
     return model.offsetLeft + model.offsetWidth <= facts.offsetLeft && panel.scrollHeight <= panel.clientHeight;
-  }), 'The desktop block and local knowledge sit side by side');
+  }), 'The desktop block and local knowledge sit side by side'));
   await page.keyboard.press('Escape');
   await detail.waitFor({ state: 'detached' });
-  assert.ok(await tile.evaluate(el => el === document.activeElement));
+  await expect(tile).toBeFocused();
   await page.keyboard.press('Escape');
   await lab.waitFor({ state: 'hidden' });
-  assert.ok(await open.evaluate(el => el === document.activeElement));
+  await expect(open).toBeFocused();
   await open.click();
-  assert.equal(await slider.inputValue(), '204');
+  await expect(slider).toHaveValue('204');
   await lab.getByRole('button', { name: 'Free play' }).click();
   await lab.getByRole('button', { name: 'Send X', exact: false }).click();
   await lab.getByRole('button', { name: 'Mine at A' }).click();
   await lab.getByRole('button', { name: 'Back to Panorama' }).click();
   await lab.waitFor({ state: 'hidden' });
-  assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched');
+  await atOnce(async () => assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched'));
 }
 
 // The Challenge row in Settings.
@@ -59,7 +61,7 @@ async function verifyLiveDetails(page, disclosure) {
   // Leave the search running while the disclosure changes, not between rounds.
   const target = page.locator('.pan-target-trigger');
   await setChallenge(page, '10');
-  assert.equal(await target.locator('b').textContent(), '0000000000');
+  await eventually(async () => assert.equal(await target.locator('b').textContent(), '0000000000'));
   // A search must not move anything the visitor is reading: same rows, same tracks.
   const places = () => page.locator('.wb-grid').evaluate(grid => {
     const { top } = grid.getBoundingClientRect();
@@ -71,14 +73,18 @@ async function verifyLiveDetails(page, disclosure) {
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.mouse.move(1, 1);
-  const resting = await places();
-  assert.equal(new Set(resting[1].map(([, , width]) => width)).size, 1, 'All miner tracks have one length');
+  const resting = await eventually(async () => {
+    const resting = await places();
+    assert.equal(new Set(resting[1].map(([, , width]) => width)).size, 1, 'All miner tracks have one length');
+    return resting;
+  });
   await page.locator('.candidate-start').click();
   const live = page.locator('[data-round="live"]');
   await live.locator('.next-block-hx-rest').first().waitFor();
-  assert.deepEqual(await places(), resting, 'Lanes, tracks, wallets and payments stay put when a search starts');
-  assert.ok(await (await openChallenge(page)).getByRole('button').evaluateAll(keys => keys.length === 6 && keys.every(key => key.disabled)),
-    'A running search locks the challenge');
+  await atOnce(async () => assert.deepEqual(await places(), resting, 'Lanes, tracks, wallets and payments stay put when a search starts'));
+  const locked = (await openChallenge(page)).getByRole('button');
+  await eventually(async () => assert.ok(await locked.evaluateAll(keys => keys.length === 6 && keys.every(key => key.disabled)),
+    'A running search locks the challenge'));
   await page.keyboard.press('Escape');
   await page.mouse.move(1, 1);
   // Boxes, visible middle and the last four digits share one pitch and one type size; the end
@@ -105,61 +111,66 @@ async function verifyLiveDetails(page, disclosure) {
       [...boxes, middle].every(part => getComputedStyle(part).fontSize === fontSize && getComputedStyle(part).fontWeight === fontWeight) &&
       Math.abs(last[3] + pitch - el.getBoundingClientRect().right) < pitch / 2 && el.scrollWidth <= el.clientWidth;
   }));
-  assert.ok(await hashesFit(), 'Mining hashes keep one pitch from the boxes to the final four digits');
+  await eventually(async () => assert.ok(await hashesFit(), 'Mining hashes keep one pitch from the boxes to the final four digits'));
   const extras = live.locator('.next-block-summary, .next-block-foot, .miner-wall');
-  assert.equal(await extras.count(), 0);
-  assert.equal(await page.locator('.chain-band-cand .chain-band-tag').count(), 0);
-  const synced = await page.locator('.chain-band-cand').evaluate(async el => {
-    const animations = el.getAnimations({ subtree: true });
-    if (animations.some(a => a.animationName === 'idle-float' || a.animationName === 'idle-reflection')) return false;
-    const pass = animations.find(a => a.animationName === 'guide-pass');
-    const dots = animations.filter(a => a.animationName === 'play-crest');
-    if (!pass || !dots.length) return false;
-    await Promise.all([pass, ...dots].map(a => a.ready));
-    const { duration } = pass.effect.getTiming();
-    const peaks = dots.map(a => 1 + a.effect.getTiming().delay / duration);
-    const travel = pass.effect.getKeyframes().filter(frame => frame.left);
-    return travel[1].left === '-2%' && travel[2].left === '79.12%' &&
-      dots.every(a => Math.abs(a.startTime - pass.startTime) < 1 && a.effect.getTiming().duration === duration) &&
-      Math.abs(travel[1].computedOffset - Math.min(...peaks)) < .001 &&
-      Math.abs(travel[2].computedOffset - Math.max(...peaks)) < .001;
+  await expect(extras).toHaveCount(0);
+  await expect(page.locator('.chain-band-cand .chain-band-tag')).toHaveCount(0);
+  await eventually(async () => {
+    const synced = await page.locator('.chain-band-cand').evaluate(async el => {
+      const animations = el.getAnimations({ subtree: true });
+      if (animations.some(a => a.animationName === 'idle-float' || a.animationName === 'idle-reflection')) return false;
+      const pass = animations.find(a => a.animationName === 'guide-pass');
+      const dots = animations.filter(a => a.animationName === 'play-crest');
+      if (!pass || !dots.length) return false;
+      await Promise.all([pass, ...dots].map(a => a.ready));
+      const { duration } = pass.effect.getTiming();
+      const peaks = dots.map(a => 1 + a.effect.getTiming().delay / duration);
+      const travel = pass.effect.getKeyframes().filter(frame => frame.left);
+      return travel[1].left === '-2%' && travel[2].left === '79.12%' &&
+        dots.every(a => Math.abs(a.startTime - pass.startTime) < 1 && a.effect.getTiming().duration === duration) &&
+        Math.abs(travel[1].computedOffset - Math.min(...peaks)) < .001 &&
+        Math.abs(travel[2].computedOffset - Math.max(...peaks)) < .001;
+    });
+    assert.ok(synced, 'The strip crosses from the first play dot peak to the last on the same clock');
   });
-  assert.ok(synced, 'The strip crosses from the first play dot peak to the last on the same clock');
   await disclosure.click();
   await live.locator('.next-block-summary').waitFor();
   await live.getByRole('button', { name: 'All streams' }).click();
   await live.locator('.miner-wall').waitFor();
   await disclosure.press('Escape');
-  assert.equal(await extras.count(), 0);
+  await expect(extras).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.locator('.chain-band-cand.is-mini .play-matrix').waitFor();
-  assert.ok(await hashesFit(), 'Even at ten zeros the suffix is visible on a narrow phone');
-  assert.ok(await page.locator('.chain-band-tile.is-mini .chain-band-tile-hash').first().evaluate(el => el.scrollWidth <= el.clientWidth));
-  assert.ok(await live.locator('.next-block-lane').evaluateAll(lanes => lanes.every(lane =>
+  await eventually(async () => assert.ok(await hashesFit(), 'Even at ten zeros the suffix is visible on a narrow phone'));
+  await eventually(async () => assert.ok(await page.locator('.chain-band-tile.is-mini .chain-band-tile-hash').first().evaluate(el => el.scrollWidth <= el.clientWidth)));
+  await eventually(async () => assert.ok(await live.locator('.next-block-lane').evaluateAll(lanes => lanes.every(lane =>
     lane.querySelector('.next-block-lane-end').getBoundingClientRect().bottom <=
-    lane.querySelector('.next-block-live').getBoundingClientRect().top)), 'Status stays clear of the hash on narrow phones');
+    lane.querySelector('.next-block-live').getBoundingClientRect().top)), 'Status stays clear of the hash on narrow phones'));
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
 }
 
 async function checkTools(scope, count) {
-  const boxes = await scope.locator('.round-button:visible').evaluateAll(buttons =>
-    buttons.map(button => button.getBoundingClientRect().toJSON()).sort((a, b) => a.x - b.x));
-  assert.equal(boxes.length, count);
-  assert.ok(boxes.every((box, i) => box.width === 44 && box.height === 44 && box.y === boxes[0].y &&
-    (!i || box.x === boxes[i - 1].right)), 'One aligned row of round controls');
-  const centered = await scope.locator('.theme-button').evaluate(button => {
-    const box = button.getBoundingClientRect();
-    const half = button.querySelector('path');
-    const { left, right } = half.getBoundingClientRect();
-    const middle = box.left + box.width / 2;
-    return getComputedStyle(half).stroke === 'none' && (left === middle || right === middle);
+  await eventually(async () => {
+    const boxes = await scope.locator('.round-button:visible').evaluateAll(buttons =>
+      buttons.map(button => button.getBoundingClientRect().toJSON()).sort((a, b) => a.x - b.x));
+    assert.equal(boxes.length, count);
+    assert.ok(boxes.every((box, i) => box.width === 44 && box.height === 44 && box.y === boxes[0].y &&
+      (!i || box.x === boxes[i - 1].right)), 'One aligned row of round controls');
   });
-  assert.ok(centered, 'The filled half ends at the exact center without a stroke across the diameter');
+  await eventually(async () => {
+    const centered = await scope.locator('.theme-button').evaluate(button => {
+      const box = button.getBoundingClientRect();
+      const half = button.querySelector('path');
+      const { left, right } = half.getBoundingClientRect();
+      const middle = box.left + box.width / 2;
+      return getComputedStyle(half).stroke === 'none' && (left === middle || right === middle);
+    });
+    assert.ok(centered, 'The filled half ends at the exact center without a stroke across the diameter');
+  });
 }
 
 async function verifyPhoneControls(browser, baseURL) {
-  const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, reducedMotion: 'reduce' });
-  await isolateNetwork(phone);
+  const phone = await openPage(browser, 'first', { viewport: { width: 390, height: 664 }, hasTouch: true, reducedMotion: 'reduce' });
   try {
     await phone.goto(baseURL);
     await phone.locator('.welcome-explore').tap();
@@ -169,7 +180,7 @@ async function verifyPhoneControls(browser, baseURL) {
     const idle = await mine.innerText();
     await mine.focus();
     for (const key of ['m', 'Enter', 'Space']) await phone.keyboard.press(key);
-    assert.equal(await mine.innerText(), idle, 'Explain mode also shields keyboard activation');
+    await atOnce(async () => assert.equal(await mine.innerText(), idle, 'Explain mode also shields keyboard activation'));
     await phone.evaluate(() => window.scrollTo(0, 0));
     for (const selector of ['.top-bar-brand', '.mission-rail-bar', '.pan-identity', '.wb-network', '.pan-target-trigger']) {
       const target = phone.locator(selector);
@@ -180,18 +191,22 @@ async function verifyPhoneControls(browser, baseURL) {
           element.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
       });
-      const box = await target.boundingBox();
-      await phone.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      // In explain mode a layer over the page takes every tap and asks what lies below it.
+      const at = await target.boundingBox();
+      await phone.locator('.hint-help-catch').tap({ position: { x: at.x + at.width / 2, y: at.y + at.height / 2 } });
       await bubble.getByText(await target.getAttribute('data-hint'), { exact: true }).waitFor();
-      const hint = await bubble.boundingBox();
-      const banner = await phone.locator('.hint-help-banner').boundingBox();
-      assert.ok(hint.y + hint.height <= banner.y && (hint.y >= box.y + box.height || hint.y + hint.height <= box.y));
-      assert.equal(await phone.locator('dialog[open], .target-inspector').count(), 0);
+      await eventually(async () => {
+        const box = await target.boundingBox();
+        const hint = await bubble.boundingBox();
+        const banner = await phone.locator('.hint-help-banner').boundingBox();
+        assert.ok(hint.y + hint.height <= banner.y && (hint.y >= box.y + box.height || hint.y + hint.height <= box.y));
+      });
+      await expect(phone.locator('dialog[open], .target-inspector')).toHaveCount(0);
     }
     await phone.locator('.hint-help-banner button').tap();
     await phone.locator('.top-bar-more').tap();
     await phone.keyboard.press('m');
-    assert.equal(await mine.innerText(), idle, 'The menu suspends M');
+    await atOnce(async () => assert.equal(await mine.innerText(), idle, 'The menu suspends M'));
     await phone.locator('.analytics-control summary').tap();
     await phone.waitForFunction(() => {
       const menu = document.querySelector('.top-bar-menu').getBoundingClientRect();
@@ -204,8 +219,7 @@ async function verifyPhoneControls(browser, baseURL) {
 export async function verifyPanorama(browser, baseURL, output) {
   await verifyPanoramaMotion(browser, baseURL);
   await verifyPhoneControls(browser, baseURL);
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
-  await isolateNetwork(page);
+  const page = await openPage(browser, 'first', { viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
@@ -220,14 +234,16 @@ export async function verifyPanorama(browser, baseURL, output) {
     await checkTools(intro, 3);
     await intro.locator('.theme-button').click();
     const name = intro.getByRole('textbox', { name: 'Public miner name' });
-    const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
-    assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
+    await eventually(async () => {
+      const field = await name.boundingBox(), model = await welcomeBlock.boundingBox();
+      assert.ok(model.width > 400 && model.x >= field.x + field.width - 1, 'The last block faces the name field at desktop size');
+    });
     await name.fill('Miner-42');
     await intro.getByRole('button', { name: 'Explore first', exact: true }).click();
     await intro.waitFor({ state: 'hidden' });
-    assert.equal(await page.locator('.chain-band-tile').count(), 1);
+    await expect(page.locator('.chain-band-tile')).toHaveCount(1);
     await page.reload();
-    assert.equal(await intro.getByRole('textbox').inputValue(), 'Miner-42');
+    await expect(intro.getByRole('textbox')).toHaveValue('Miner-42');
     await intro.getByRole('checkbox').check();
     await intro.getByRole('button', { name: 'Close', exact: true }).click();
     const desk = page.locator('.wb-grid');
@@ -236,81 +252,89 @@ export async function verifyPanorama(browser, baseURL, output) {
     for (const draft of ['X', 'Another-42']) {
       await page.locator('.pan-identity').click();
       await editor.getByRole('textbox').fill(draft);
-      assert.equal(await editor.getByRole('button', { name: 'Done' }).isDisabled(), draft === 'X');
-      assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-pool-name')), 'Miner-42');
+      await eventually(async () => assert.equal(await editor.getByRole('button', { name: 'Done' }).isDisabled(), draft === 'X'));
+      await atOnce(async () => assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-pool-name')), 'Miner-42'));
       if (draft === 'X') await page.keyboard.press('Escape');
       else await editor.getByRole('button', { name: 'Close' }).click();
       await editor.waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('.pan-identity').textContent(), 'Miner-42');
+      await eventually(async () => assert.equal(await page.locator('.pan-identity').textContent(), 'Miner-42'));
     }
     const strip = page.locator('.chain-band-cand .filament');
     await strip.waitFor();
-    assert.equal(await strip.locator('i').count(), 4);
-    assert.equal(await strip.locator('.idle-lamp').count(), 0);
+    await expect(strip.locator('i')).toHaveCount(4);
+    await expect(strip.locator('.idle-lamp')).toHaveCount(0);
     const genesis = page.locator('.chain-band-tile').first();
     await genesis.locator('.idle-accent[data-accent]').waitFor();
-    const breathing = await genesis.evaluate(tile => tile.getAnimations({ subtree: true })
-      .filter(animation => animation.animationName === 'polar-breathe').length);
-    assert.ok(breathing > 0 && breathing === await genesis.locator('.filament i').count());
+    await eventually(async () => {
+      const breathing = await genesis.evaluate(tile => tile.getAnimations({ subtree: true })
+        .filter((/** @type {CSSAnimation} */ animation) => animation.animationName === 'polar-breathe').length);
+      assert.ok(breathing > 0 && breathing === await genesis.locator('.filament i').count());
+    });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await genesis.locator('.idle-accent').waitFor({ state: 'detached' });
-    assert.equal(await genesis.locator('.idle-lamp').count(), 0);
+    await expect(genesis.locator('.idle-lamp')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await genesis.locator('.idle-accent').waitFor();
-    assert.equal(await desk.locator('.repeat-toggle[aria-pressed=true]').count(), 2);
-    assert.equal(await page.locator('.chain-band-tile').count(), 1);
+    await expect(desk.locator('.repeat-toggle[aria-pressed=true]')).toHaveCount(2);
+    await expect(page.locator('.chain-band-tile')).toHaveCount(1);
     await desk.getByRole('button', { name: 'Auto-mine' }).click();
     const target = desk.locator('.pan-target-trigger');
-    const headers = await desk.evaluate(grid => {
-      const box = selector => {
-        const { top, bottom } = grid.querySelector(selector).getBoundingClientRect();
-        return [top, bottom];
-      };
-      return [
-        ['.next-block-title', '.mempool-card .card-kit-title', '.wallets-card .card-kit-title'].map(box),
-        ['.pan-target-trigger', '.next-block-create-wrap button', '.mempool-card-action .btn-tinted', '.wallets-card-new'].map(box),
-      ];
-    });
-    for (const [first, ...others] of headers) {
-      for (const box of others) {
-        assert.ok(box.every((edge, i) => Math.abs(edge - first[i]) < 1),
-          `Panorama titles and action edges align across all three cards: ${JSON.stringify(headers)}`);
+    await eventually(async () => {
+      const headers = await desk.evaluate(grid => {
+        const box = selector => {
+          const { top, bottom } = grid.querySelector(selector).getBoundingClientRect();
+          return [top, bottom];
+        };
+        return [
+          ['.next-block-title', '.mempool-card .card-kit-title', '.wallets-card .card-kit-title'].map(box),
+          ['.pan-target-trigger', '.next-block-head .next-block-end button', '.mempool-card-action .btn-tinted', '.wallets-card-new'].map(box),
+        ];
+      });
+      for (const [first, ...others] of headers) {
+        for (const box of others) {
+          assert.ok(box.every((edge, i) => Math.abs(edge - first[i]) < 1),
+            `Panorama titles and action edges align across all three cards: ${JSON.stringify(headers)}`);
+        }
       }
-    }
+    });
     const explanation = desk.locator('.target-inspector');
     const closed = await target.boundingBox();
     await target.hover();
-    assert.match(await explanation.locator('code').textContent(), /^0000ffff0{56}$/);
-    assert.equal(await explanation.getByRole('button').count(), 0, 'The target only explains itself');
-    assert.deepEqual(await target.boundingBox(), closed);
-    const [inspectorBox, raceBox] = await Promise.all(['.target-inspector', '.next-block'].map(s => desk.locator(s).boundingBox()));
-    assert.ok(inspectorBox.x >= raceBox.x && inspectorBox.x + inspectorBox.width <= raceBox.x + raceBox.width,
-      'The target explanation stays within its card');
+    await expect(explanation.locator('code')).toHaveText(/^0000ffff0{56}$/);
+    await expect(explanation.getByRole('button'), 'The target only explains itself').toHaveCount(0);
+    await atOnce(async () => assert.deepEqual(await target.boundingBox(), closed));
+    await eventually(async () => {
+      const [inspectorBox, raceBox] = await Promise.all(['.target-inspector', '.next-block'].map(s => desk.locator(s).boundingBox()));
+      assert.ok(inspectorBox.x >= raceBox.x && inspectorBox.x + inspectorBox.width <= raceBox.x + raceBox.width,
+        'The target explanation stays within its card');
+    });
     await page.mouse.move(1, 1);
     await explanation.waitFor({ state: 'hidden' });
     await target.click();
     await page.mouse.move(1, 1);
-    assert.ok(await explanation.isVisible(), 'A click keeps the explanation open');
+    await expect(explanation, 'A click keeps the explanation open').toBeVisible();
     await page.keyboard.press('Escape');
     await explanation.waitFor({ state: 'hidden' });
     const challenge = await openChallenge(page);
     const keys = challenge.getByRole('button');
-    assert.deepEqual(await keys.allTextContents(), ['Auto', '6', '7', '8', '9', '10']);
+    await eventually(async () => assert.deepEqual(await keys.allTextContents(), ['Auto', '6', '7', '8', '9', '10']));
     const places = () => keys.evaluateAll(list => list.map(el => [el.getBoundingClientRect().left, el.getBoundingClientRect().top]));
+    // The dialog scales in; a place measured on the way is not where the keys rest.
+    await page.locator('.settings-dialog').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     const resting = await places();
     const six = challenge.getByRole('button', { name: '6', exact: true });
     await six.hover();
     await challenge.getByText('About 16,777,216 attempts on average.').waitFor();
-    assert.deepEqual(await places(), resting, 'The keys stay under the pointer while the value line changes');
-    assert.equal(await strip.locator('i').count(), 4, 'Hovering only previews the challenge');
+    await atOnce(async () => assert.deepEqual(await places(), resting, 'The keys stay under the pointer while the value line changes'));
+    await atOnce(async () => assert.equal(await strip.locator('i').count(), 4, 'Hovering only previews the challenge'));
     await six.click();
-    assert.equal(await six.getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await places(), resting, 'Choosing a challenge moves no key');
-    assert.equal(await strip.locator('i').count(), 6);
-    assert.equal(await page.locator('#block-seconds').isDisabled(), true);
+    await expect(six).toHaveAttribute('aria-pressed', 'true');
+    await atOnce(async () => assert.deepEqual(await places(), resting, 'Choosing a challenge moves no key'));
+    await expect(strip.locator('i')).toHaveCount(6);
+    await expect(page.locator('#block-seconds')).toBeDisabled();
     await challenge.getByRole('button', { name: 'Auto', exact: true }).click();
-    assert.equal(await page.locator('#block-seconds').isDisabled(), false);
-    assert.equal(await strip.locator('i').count(), 4);
+    await expect(page.locator('#block-seconds')).toBeEnabled();
+    await expect(strip.locator('i')).toHaveCount(4);
     await page.keyboard.press('Escape');
     await page.locator('.settings-dialog').waitFor({ state: 'detached' });
     const mine = desk.getByRole('button', { name: 'Mine block', exact: true });
@@ -318,32 +342,34 @@ export async function verifyPanorama(browser, baseURL, output) {
     const lid = page.locator('.chain-band-cand .block-lid');
     const rim = lid.locator('.play-rim');
     await rim.waitFor();
-    const idle = await lid.evaluate(el => {
-      const light = el.querySelector('.block-light');
-      const body = el.parentElement.querySelector('.block-body');
-      const float = el.getAnimations().find(a => a.animationName === 'idle-float');
-      const glow = light.getAnimations().find(a => a.animationName === 'idle-reflection');
-      if (!float || !glow) return null;
-      const sample = ms => {
-        float.currentTime = glow.currentTime = ms;
-        return [el.getBoundingClientRect().top, Number(getComputedStyle(light).opacity)];
-      };
-      const [low, dim] = sample(0);
-      const [high, bright] = sample(1900);
-      return { lift: low - high, glow: bright - dim, layers: getComputedStyle(body).backgroundImage };
+    await eventually(async () => {
+      const idle = await lid.evaluate(el => {
+        const light = el.querySelector('.block-light');
+        const body = el.parentElement.querySelector('.block-body');
+        const float = el.getAnimations().find((/** @type {CSSAnimation} */ a) => a.animationName === 'idle-float');
+        const glow = light.getAnimations().find((/** @type {CSSAnimation} */ a) => a.animationName === 'idle-reflection');
+        if (!float || !glow) return null;
+        const sample = ms => {
+          float.currentTime = glow.currentTime = ms;
+          return [el.getBoundingClientRect().top, Number(getComputedStyle(light).opacity)];
+        };
+        const [low, dim] = sample(0);
+        const [high, bright] = sample(1900);
+        return { lift: low - high, glow: bright - dim, layers: getComputedStyle(body).backgroundImage };
+      });
+      assert.ok(idle && Math.abs(idle.lift - 7) < .1 && Math.abs(idle.glow - .22) < .01,
+        'The ready lid rises 7px as its reflection brightens');
+      assert.match(idle.layers, /circuit-.*\.webp/);
     });
-    assert.ok(idle && Math.abs(idle.lift - 7) < .1 && Math.abs(idle.glow - .22) < .01,
-      'The ready lid rises 7px as its reflection brightens');
-    assert.match(idle.layers, /circuit-.*\.webp/);
     await start.hover();
     await rim.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-    assert.equal(await rim.evaluate(el => getComputedStyle(el).opacity), '1');
+    await eventually(async () => assert.equal(await rim.evaluate(el => getComputedStyle(el).opacity), '1'));
     await page.mouse.down();
     const pressed = await lid.boundingBox();
     await page.mouse.move(1, 1);
     await page.mouse.up();
-    assert.ok(pressed.y > (await lid.boundingBox()).y, 'the lid yields while pressed');
-    assert.equal(await page.locator('.chain-band-tile').count(), 1, 'releasing outside cancels');
+    await eventually(async () => assert.ok(pressed.y > (await lid.boundingBox()).y, 'the lid yields while pressed'));
+    await expect(page.locator('.chain-band-tile'), 'releasing outside cancels').toHaveCount(1);
     // Sample the same seal from the find through the slide and removal of is-found.
     await page.evaluate(() => {
       const prints = new Set(), angles = [], pixelFrames = [];
@@ -355,11 +381,13 @@ export async function verifyPanorama(browser, baseURL, output) {
         if (disc) {
           tickerFlight ||= !!document.querySelector('.pan-sparks');
           reward ||= !!document.querySelector('.nova-flight canvas[data-route="reward"]');
+          /** @type {HTMLCanvasElement} */
           const burst = tile.querySelector('.block-assembly > canvas[data-route="block"]');
-          const fall = tile.querySelector('.block-stamp').getAnimations().find(a => a.animationName === 'steel-drop');
+          const fall = /** @type {(CSSAnimation & { currentTime: number })[]} */ (tile.querySelector('.block-stamp').getAnimations()).find(a => a.animationName === 'steel-drop');
           const matrix = tile.querySelector('.play-matrix');
+          /** @type {SVGImageElement} */
           const miner = tile.querySelector('[data-gesture^="heart"] .miner-frames');
-          if (miner && !heart && miner.getAnimations().some(a => a.currentTime > 500 && a.currentTime < 1550)) {
+          if (miner && !heart && miner.getAnimations().some((/** @type {Animation & { currentTime: number }} */ a) => a.currentTime > 500 && a.currentTime < 1550)) {
             const offset = new DOMMatrix(getComputedStyle(miner).transform).m41;
             if (offset < 0 && offset > -62 * 36) heart = miner.href.baseVal;
           }
@@ -403,44 +431,44 @@ export async function verifyPanorama(browser, baseURL, output) {
     const trace = await page.waitForFunction(() => globalThis.sealTrace);
     const { prints, angles, pixelHandoff, pixelFrames, impact, reward, tickerFlight, litBeforeStrike, coveredAfterStrike, heart } = await trace.jsonValue();
     assert.ok(heart, 'The first mined block plays the heart before the pixel handoff');
-    assert.deepEqual(await page.evaluate(async src => {
+    await eventually(async () => assert.deepEqual(await page.evaluate(async src => {
       const image = new Image();
       image.src = src;
       await image.decode();
       return [image.width, image.height];
-    }, heart), [63 * 36, 11 * 32], 'All miner frames and poses are available');
+    }, heart), [63 * 36, 11 * 32], 'All miner frames and poses are available'));
     assert.ok(litBeforeStrike && coveredAfterStrike, 'The seal covers the play matrix on landing');
-    assert.equal(await page.locator('.chain-band-tile .play-matrix').count(), 0, 'No play marks on stored blocks');
+    await expect(page.locator('.chain-band-tile .play-matrix'), 'No play marks on stored blocks').toHaveCount(0);
     assert.ok(impact, 'The falling seal strikes a lit ring with reflected sparks on lid and base');
     assert.ok(reward && !tickerFlight, 'Only the reward flies out of the first find');
-    assert.equal(await page.locator('.spark-layer, .forge-reflection').count(), 0, 'No leftover canvases');
+    await expect(page.locator('.spark-layer, .forge-reflection'), 'No leftover canvases').toHaveCount(0);
     await page.waitForFunction(() => !document.querySelector('.floor-light')); // The afterglow ends by itself.
     assert.ok(pixelHandoff, `The name and leading zeros appear before the found highlight ends; ${angles.length} frames, handoff: ${JSON.stringify(pixelFrames)}`);
-    assert.equal(await page.locator('.pixel-trail').count(), 0, 'No temporary zeros remain');
+    await expect(page.locator('.pixel-trail'), 'No temporary zeros remain').toHaveCount(0);
     assert.equal(prints, 1, 'The same fingerprint lands and slides');
     assert.equal(angles[0], 180);
     assert.ok(angles.some(angle => angle > 0 && angle < 180), 'The disc turns as it lands');
     assert.ok(angles.every((angle, i) => !i || angle <= angles[i - 1]), 'No second turn');
     assert.deepEqual(angles.slice(-2), [0, 0], 'The angle is already final before the highlight clears');
-    assert.equal(await page.locator('.pending-flights').count(), 0);
+    await expect(page.locator('.pending-flights')).toHaveCount(0);
     await mine.waitFor();
     await setChallenge(page, '7');
     await openChallenge(page);
     await six.click();
     await page.getByRole('button', { name: 'Keep chain' }).click();
-    assert.equal(await target.locator('b').textContent(), '0000000');
+    await eventually(async () => assert.equal(await target.locator('b').textContent(), '0000000'));
     await challenge.getByRole('button', { name: 'Auto', exact: true }).click();
     await page.keyboard.press('Escape');
     await page.locator('.settings-dialog').waitFor({ state: 'detached' });
-    assert.equal(await target.locator('b').textContent(), '0000');
+    await eventually(async () => assert.equal(await target.locator('b').textContent(), '0000'));
     const detailsToggle = page.getByRole('button', { name: 'Details for the chain' });
     const space = desk.getByRole('meter', { name: 'Block space of #2' });
     await desk.locator('.mempool-card-tx').first().waitFor();
-    assert.equal(await space.count(), 0);
+    await expect(space).toHaveCount(0);
     await detailsToggle.click();
     await space.waitFor();
     await detailsToggle.click();
-    assert.equal(await space.count(), 0);
+    await expect(space).toHaveCount(0);
     // The receipt and its flights share about 1.5 s: watch them together, not one after the other.
     await Promise.all([
       page.locator('.pending-flights [data-confirmed]').first().waitFor(),
@@ -457,112 +485,130 @@ export async function verifyPanorama(browser, baseURL, output) {
     await page.reload();
     const sealed = page.locator('.chain-band-item[data-index="2"]');
     await sealed.locator('.filament').waitFor();
-    assert.equal(await intro.count(), 0);
-    const zeros = await sealed.locator('.chain-band-tile-hash').innerText();
-    assert.equal(await sealed.locator('.filament i').count(), zeros.match(/^0*/)[0].length);
+    await expect(intro).toHaveCount(0);
     const disclosure = page.getByRole('button', { name: 'Details for the chain' });
     const figures = page.locator('.chain-details');
-    assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
-    assert.equal(await disclosure.getAttribute('aria-controls'), await figures.getAttribute('id'));
-    assert.equal(await figures.isVisible(), false);
-    assert.match(zeros, /^[0-9a-f]{10}…[0-9a-f]{4}$/);
-    assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 0);
+    const zeros = await eventually(async () => {
+      const zeros = await sealed.locator('.chain-band-tile-hash').innerText();
+      assert.equal(await sealed.locator('.filament i').count(), zeros.match(/^0*/)[0].length);
+      assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+      assert.equal(await disclosure.getAttribute('aria-controls'), await figures.getAttribute('id'));
+      assert.equal(await figures.isVisible(), false);
+      assert.match(zeros, /^[0-9a-f]{10}…[0-9a-f]{4}$/);
+      return zeros;
+    });
+    await expect(sealed.locator('.chain-band-tile-prev, .chain-band-pace')).toHaveCount(0);
     await disclosure.press('Enter');
     await figures.locator('.kf').waitFor();
-    assert.match(await figures.innerText(), /#3 reward incl\. fees · \d/);
-    assert.match(await sealed.locator('.chain-band-time').innerText(), /^took [\d.]+ s$/);
-    assert.equal(await sealed.locator('.chain-band-tile-prev, .chain-band-pace').count(), 2);
-    assert.match(await sealed.locator('.chain-band-tile-hash').innerText(), /^[0-9a-f]{18}…\n[0-9a-f]{19}$/);
+    await expect(figures).toHaveText(/#3 reward incl\. fees · \d/, { useInnerText: true });
+    await expect(sealed.locator('.chain-band-time')).toHaveText(/^took [\d.]+ s$/, { useInnerText: true });
+    await expect(sealed.locator('.chain-band-tile-prev, .chain-band-pace')).toHaveCount(2);
+    await expect(sealed.locator('.chain-band-tile-hash')).toHaveText(/^[0-9a-f]{18}…\n[0-9a-f]{19}$/, { useInnerText: true });
     await disclosure.press('Escape');
-    assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
-    assert.equal(await sealed.locator('.chain-band-tile-hash').innerText(), zeros);
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    await eventually(async () => assert.equal(await sealed.locator('.chain-band-tile-hash').innerText(), zeros));
     // The light theme swaps only the housing base and lid, live and without touching the chain.
-    const passes = async () => Object.fromEntries(await sealed.locator('.block-base, .block-body, .block-lid')
-      .evaluateAll(layers => Promise.all(layers.map(async layer => {
-        const image = new Image();
-        image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
-        await image.decode();
-        return [layer.className, { url: image.src, width: image.naturalWidth, height: image.naturalHeight }];
-      }))));
+    const passes = () => eventually(async () => {
+      const layers = await sealed.locator('.block-base, .block-body, .block-lid')
+        .evaluateAll(layers => Promise.all(layers.map(async layer => {
+          const image = new Image();
+          image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
+          await image.decode();
+          return /** @type {[string, { url: string, width: number, height: number }]} */ ([layer.className,
+            { url: image.src, width: image.naturalWidth, height: image.naturalHeight }]);
+        })));
+      for (const [, layer] of layers) assert.deepEqual([layer.width, layer.height], [1280, 1280], layer.url);
+      return Object.fromEntries(layers);
+    });
     const theme = name => page.waitForFunction(value => document.documentElement.dataset.theme === value, name);
     const hashes = () => page.locator('.chain-band-tile-hash').allInnerTexts();
     await theme('dark');
     const dark = await passes(), chain = await hashes();
     await menu(page, 'Light theme');
     await theme('light');
-    const light = await passes();
+    const light = await eventually(async () => {
+      const light = await passes();
+      assert.notEqual(light['block-base'].url, dark['block-base'].url);
+      assert.notEqual(light['block-lid'].url, dark['block-lid'].url);
+      assert.deepEqual(light['block-body'], dark['block-body']);
+      return light;
+    });
     await assertSealCentered(sealed);
-    assert.equal(await mine.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 90, 116)');
-    for (const layer of [...Object.values(dark), ...Object.values(light)]) {
-      assert.deepEqual([layer.width, layer.height], [1280, 1280], layer.url);
-    }
-    assert.notEqual(light['block-base'].url, dark['block-base'].url);
-    assert.notEqual(light['block-lid'].url, dark['block-lid'].url);
-    assert.deepEqual(light['block-body'], dark['block-body']);
+    await eventually(async () => assert.equal(await mine.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 90, 116)'));
     await menu(page, 'Dark theme');
     await theme('dark');
-    assert.deepEqual(await passes(), dark);
-    assert.deepEqual(await hashes(), chain);
+    await eventually(async () => assert.deepEqual(await passes(), dark));
+    await atOnce(async () => assert.deepEqual(await hashes(), chain));
     await verifyNetworkDesk(page);
-    assert.deepEqual(await hashes(), chain);
+    await atOnce(async () => assert.deepEqual(await hashes(), chain));
     const face = sealed.locator('.chain-band-tile-face');
     const tileDisc = sealed.locator('.seal-disc');
     await face.hover();
-    const halo = await tileDisc.evaluate(async el => {
-      await Promise.all(el.getAnimations().map(a => a.finished));
-      return getComputedStyle(el).boxShadow;
+    const halo = await eventually(async () => {
+      const halo = await tileDisc.evaluate(async el => {
+        await Promise.all(el.getAnimations().map(a => a.finished));
+        return getComputedStyle(el).boxShadow;
+      });
+      assert.match(halo, /rgb\(247, 147, 26\) 0px 0px 18px 5px/);
+      return halo;
     });
-    assert.match(halo, /rgb\(247, 147, 26\) 0px 0px 18px 5px/);
     await face.click();
     await page.mouse.move(1, 1);
     const inspector = page.locator('.pan-inspector');
     const sealRatio = root => root.locator('.block-stamp').evaluate(stamp =>
       stamp.offsetWidth / stamp.parentElement.offsetWidth);
-    const ratio = await sealRatio(sealed);
-    assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
-    assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
+    await eventually(async () => {
+      const ratio = await sealRatio(sealed);
+      assert.ok(ratio > .37 && ratio < .39, 'the seal fits inside the metal bezel');
+      assert.ok(Math.abs(await sealRatio(inspector) - ratio) < .01, 'opening a block preserves the seal proportion');
+    });
     await assertSealCentered(inspector);
     const disc = inspector.locator('.pan-model .seal-disc');
     await disc.evaluate(async el => {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
     });
-    assert.equal(await disc.evaluate(el => getComputedStyle(el).rotate), '180deg');
-    assert.equal(await disc.evaluate(el => getComputedStyle(el).boxShadow), halo);
-    assert.equal(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
-    await tileDisc.evaluate(el => el.addEventListener('transitionend', event => {
+    await eventually(async () => assert.equal(await disc.evaluate(el => getComputedStyle(el).rotate), '180deg'));
+    await eventually(async () => assert.equal(await disc.evaluate(el => getComputedStyle(el).boxShadow), halo));
+    await eventually(async () => assert.equal(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo));
+    await tileDisc.evaluate(el => el.addEventListener('transitionend', (/** @type {TransitionEvent} */ event) => {
       if (event.propertyName === 'box-shadow' && event.target === el) globalThis.afterglow = event.elapsedTime;
     }));
-    assert.equal(await sealed.locator('.seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none');
-    assert.equal(await inspector.getByRole('button', { name: 'Details', exact: true }).count(), 0);
+    await eventually(async () => assert.equal(await sealed.locator('.seal-disc').evaluate(el => getComputedStyle(el).rotate), 'none'));
+    await expect(inspector.getByRole('button', { name: 'Details', exact: true })).toHaveCount(0);
     const proof = inspector.locator('.selected-block-rows .card-kit-kv').first();
-    const hash = await proof.locator('.selected-block-hash').textContent();
-    assert.equal(hash.length, 64);
-    assert.ok(hash.startsWith(zeros.slice(0, 10)));
-    assert.ok(hash.endsWith(zeros.slice(-4)));
-    assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
-      await tileDisc.locator('svg').getAttribute('aria-label'));
-    assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
-    assert.equal(await inspector.locator('.block-tx-list').count(), 1);
-    for (const [label, target] of [[/^Transactions · /, '.block-tx-head h3'], ['Header · 80 bytes', '.header-bytes-heading']]) {
+    const hash = await eventually(async () => {
+      const hash = await proof.locator('.selected-block-hash').textContent();
+      assert.equal(hash.length, 64);
+      assert.ok(hash.startsWith(zeros.slice(0, 10)));
+      assert.ok(hash.endsWith(zeros.slice(-4)));
+      assert.equal(await proof.locator('.seal-disc svg').getAttribute('aria-label'),
+        await tileDisc.locator('svg').getAttribute('aria-label'));
+      assert.equal(await inspector.locator('.header-bytes-note code').textContent(), hash);
+      return hash;
+    });
+    await expect(inspector.locator('.block-tx-list')).toHaveCount(1);
+    for (const [label, target] of /** @type {const} */ ([[/^Transactions · /, '.block-tx-head h3'], ['Header · 80 bytes', '.header-bytes-heading']])) {
       await inspector.getByRole('button', { name: label }).press('Enter');
-      assert.ok(await inspector.locator(target).evaluate(el => el === document.activeElement));
+      await expect(inspector.locator(target)).toBeFocused();
     }
     // Resize the same open inspector in both directions. The reading column,
     // not the window or the housing, determines the type step.
-    for (const [width, size] of [[1440, '15px'], [1512, '18px'], [1440, '15px']]) {
+    for (const [width, size] of /** @type {const} */ ([[1440, '15px'], [1512, '18px'], [1440, '15px']])) {
       await page.setViewportSize({ width, height: 900 });
-      const layout = await inspector.evaluate(box => {
-        const font = selector => getComputedStyle(box.querySelector(selector)).fontSize;
-        const hashes = [...box.querySelectorAll('.selected-block-hash')];
-        return {
-          sizes: ['.selected-block-hash', '.header-bytes-raw', '.selected-block-facts dt'].map(font),
-          headings: ['.card-kit-head h2', '.block-tx-head h3', '.header-bytes-heading'].map(font),
-          complete: hashes.length > 0 && hashes.every(el => el.textContent.length === 64 &&
-            el.scrollWidth <= el.clientWidth && el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))),
-        };
+      await eventually(async () => {
+        const layout = await inspector.evaluate(box => {
+          const font = selector => getComputedStyle(box.querySelector(selector)).fontSize;
+          const hashes = [...box.querySelectorAll('.selected-block-hash')];
+          return {
+            sizes: ['.selected-block-hash', '.header-bytes-raw', '.selected-block-facts dt'].map(font),
+            headings: ['.card-kit-head h2', '.block-tx-head h3', '.header-bytes-heading'].map(font),
+            complete: hashes.length > 0 && hashes.every(el => el.textContent.length === 64 &&
+              el.scrollWidth <= el.clientWidth && el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))),
+          };
+        });
+        assert.deepEqual(layout, { sizes: [size, size, size], headings: ['24px', '20px', '20px'], complete: true },
+          `Full hashes and adaptive block typography at ${width}px`);
       });
-      assert.deepEqual(layout, { sizes: [size, size, size], headings: ['24px', '20px', '20px'], complete: true },
-        `Full hashes and adaptive block typography at ${width}px`);
     }
     await disc.evaluate(el => {
       function sample() {
@@ -574,32 +620,34 @@ export async function verifyPanorama(browser, baseURL, output) {
     });
     await page.getByRole('button', { name: 'Close block', exact: true }).click();
     await inspector.waitFor({ state: 'detached' });
-    assert.ok(await page.evaluate(() => globalThis.returnAngle < 180), 'The inspector reverses the turn on the way back');
+    await eventually(async () => assert.ok(await page.evaluate(() => globalThis.returnAngle < 180), 'The inspector reverses the turn on the way back'));
     await page.mouse.move(1, 1);
     await page.waitForFunction(() => globalThis.afterglow >= 1.19);
-    assert.notEqual(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo);
+    await eventually(async () => assert.notEqual(await tileDisc.evaluate(el => getComputedStyle(el).boxShadow), halo));
     for (const width of [320, 390, 920, 1080, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const rows = await page.locator('.mempool-card .card-kit-head').evaluate(head => {
-        const pill = head.querySelector('.card-kit-pill');
-        const [text] = [...pill.childNodes].filter(node => node.nodeType === 3);
-        const before = text.data;
-        const heights = ['5', 'Confirmed in #12'].map(label => {
-          text.data = label;
-          return head.offsetHeight;
+      await eventually(async () => {
+        const rows = await page.locator('.mempool-card .card-kit-head').evaluate((/** @type {HTMLElement} */ head) => {
+          const pill = head.querySelector('.card-kit-pill');
+          const [text] = /** @type {Text[]} */ ([...pill.childNodes].filter(node => node.nodeType === 3));
+          const before = text.data;
+          const heights = ['5', 'Confirmed in #12'].map(label => {
+            text.data = label;
+            return head.offsetHeight;
+          });
+          text.data = before;
+          return heights;
         });
-        text.data = before;
-        return heights;
+        assert.equal(rows[0], rows[1], `The Mempool header keeps its rows at ${width}`);
       });
-      assert.equal(rows[0], rows[1], `The Mempool header keeps its rows at ${width}`);
-      if (width >= 1080) assert.equal(await page.locator('.top-bar').evaluate(el => el.offsetHeight), 52, `One header row at ${width}`);
+      if (width >= 1080) await eventually(async () => assert.equal(await page.locator('.top-bar').evaluate((/** @type {HTMLElement} */ el) => el.offsetHeight), 52, `One header row at ${width}`));
       await page.locator(width < 768 ? '.top-bar.is-compact' : '.top-bar:not(.is-compact)').waitFor();
       await page.locator('.pan-name').waitFor();
       await checkTools(page.locator('.top-bar'), 6);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
+      await eventually(async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`));
       await assertSealCentered(sealed);
-      assert.ok(await sealed.evaluate(tile => {
+      await eventually(async () => assert.ok(await sealed.evaluate(tile => {
         const number = tile.querySelector('.chain-band-num, .chain-band-mini-num');
         const center = label => {
           const range = document.createRange();
@@ -609,51 +657,53 @@ export async function verifyPanorama(browser, baseURL, output) {
         };
         return getComputedStyle(number, '::before').content === 'none' &&
           Math.abs(center(number) - center(tile.querySelector('.chain-band-age'))) < 1;
-      }), `Plain number centered above the age at ${width}`);
-      assert.ok(await disclosure.evaluate(button => {
+      }), `Plain number centered above the age at ${width}`));
+      await eventually(async () => assert.ok(await disclosure.evaluate((/** @type {HTMLElement} */ button) => {
         const network = document.querySelector('.wb-network');
         const wallet = getComputedStyle(document.querySelector('.wallets-card-new'));
         return button.offsetHeight === network.offsetHeight && parseFloat(wallet.borderRadius) >= parseFloat(wallet.height) / 2 &&
           wallet.height === getComputedStyle(document.querySelector('.mempool-card-action .btn-tinted')).height;
-      }), `Matching header actions at ${width}`);
+      }), `Matching header actions at ${width}`));
       if (width < 768) {
         await disclosure.click();
         await page.getByRole('button', { name: 'Show the blocks as a list' }).click();
         const listHeader = page.locator('.chain-timeline-head');
         await listHeader.locator('.wb-network').waitFor();
         await page.locator('.chain-timeline-row.is-cand .play-matrix').waitFor();
-        assert.equal(await disclosure.getAttribute('aria-expanded'), 'true');
+        await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
         await page.locator('.chain-timeline-extra').filter({ hasText: /took [\d.]+ s/ }).first().waitFor();
         await disclosure.click();
-        assert.equal(await page.locator('.chain-timeline-extra').count(), 0);
-        assert.match(await page.locator('.chain-timeline-age').first().innerText(), /^\d+ (s|min) ago$/);
-        assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
-          `Row switch and Network both fit in the list at ${width}px`);
+        await expect(page.locator('.chain-timeline-extra')).toHaveCount(0);
+        await expect(page.locator('.chain-timeline-age').first()).toHaveText(/^\d+ (s|min) ago$/, { useInnerText: true });
+        await eventually(async () => assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
+          `Row switch and Network both fit in the list at ${width}px`));
         await page.getByRole('button', { name: 'Show the blocks as a row' }).click();
-        assert.equal(await disclosure.getAttribute('aria-expanded'), 'false');
+        await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
         await sealed.locator('.chain-band-tile-face').click();
         const screen = inspector.locator('.pan-screen');
-        const readable = await screen.evaluate(el => [...el.children].every(line =>
-          parseFloat(getComputedStyle(line).fontSize) >= 11 && line.scrollWidth <= line.clientWidth));
-        assert.ok(readable, `Readable block display at ${width}px`);
-        assert.ok(await inspector.locator('.selected-block-hash').first().evaluate((el, expected) =>
+        await eventually(async () => {
+          const readable = await screen.evaluate(el => [...el.children].every(line =>
+            parseFloat(getComputedStyle(line).fontSize) >= 11 && line.scrollWidth <= line.clientWidth));
+          assert.ok(readable, `Readable block display at ${width}px`);
+        });
+        await eventually(async () => assert.ok(await inspector.locator('.selected-block-hash').first().evaluate((el, expected) =>
           el.textContent === expected && getComputedStyle(el).fontSize === '15px' &&
           el.scrollWidth <= el.clientWidth && el.closest('.selected-block').scrollWidth <= el.closest('.selected-block').clientWidth, hash),
-        `The full hash wraps inside the reading column at ${width}px`);
+        `The full hash wraps inside the reading column at ${width}px`));
         await assertSealCentered(inspector);
-        assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01);
+        await eventually(async () => assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01));
         await page.keyboard.press('Escape');
         await inspector.waitFor({ state: 'detached' });
         const toggle = page.getByRole('button', { name: 'Menu', exact: true });
         await toggle.press('Enter');
         const popup = page.locator('.top-bar-menu');
-        assert.equal(await popup.getByRole('link', { name: 'Panorama' }).getAttribute('aria-current'), 'page');
-        assert.equal(await popup.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+        await expect(popup.getByRole('link', { name: 'Panorama' })).toHaveAttribute('aria-current', 'page');
+        await eventually(async () => assert.equal(await popup.evaluate(el => el.scrollWidth <= el.clientWidth), true));
         await popup.getByRole('button', { name: 'Settings' }).click();
-        assert.equal(await page.locator('.settings-dialog-target').count(), 0);
+        await expect(page.locator('.settings-dialog-target')).toHaveCount(0);
         await page.locator('.settings-dialog').waitFor();
-        assert.deepEqual(await page.locator('.block-time-presets [aria-pressed=true]').allInnerTexts(), ['10 s', 'Auto']);
-        assert.ok(await page.locator('.settings-dialog').evaluate(el => el.scrollWidth <= el.clientWidth), `Settings fit at ${width}px`);
+        await eventually(async () => assert.deepEqual(await page.locator('.block-time-presets [aria-pressed=true]').allInnerTexts(), ['10 s', 'Auto']));
+        await eventually(async () => assert.ok(await page.locator('.settings-dialog').evaluate(el => el.scrollWidth <= el.clientWidth), `Settings fit at ${width}px`));
         await page.locator('#block-seconds').hover();
         await page.locator('.hint-layer').filter({ hasText: '1–600 seconds' }).waitFor();
         await page.getByRole('button', { name: '10 min', exact: true }).hover();
@@ -661,7 +711,7 @@ export async function verifyPanorama(browser, baseURL, output) {
         await page.mouse.move(0, 0);
         await page.keyboard.press('Escape');
         await page.locator('.settings-dialog').waitFor({ state: 'detached' });
-        assert.ok(await toggle.evaluate(button => button === document.activeElement));
+        await expect(toggle).toBeFocused();
       }
     }
     // Old bookmarks, the logo and the simulator tab all reach this same chain.
@@ -676,14 +726,14 @@ export async function verifyPanorama(browser, baseURL, output) {
     await theme('light');
     // A restored tile mounts before its lazy BlockAssembly has loaded.
     await sealed.locator('.block-lid').waitFor();
-    assert.deepEqual(await passes(), light);
+    await eventually(async () => assert.deepEqual(await passes(), light));
     await menu(page, 'Dark theme');
     await page.getByRole('link', { name: 'proofofwork.fyi home' }).click();
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Panorama' }).click();
     await page.locator('.is-panorama .pan-tools').waitFor();
-    assert.equal(await page.getByRole('link', { name: 'Workbench' }).count(), 0);
-    assert.deepEqual(await hashes(), chain);
-    assert.deepEqual(await palette(), panorama);
+    await expect(page.getByRole('link', { name: 'Workbench' })).toHaveCount(0);
+    await atOnce(async () => assert.deepEqual(await hashes(), chain));
+    await eventually(async () => assert.deepEqual(await palette(), panorama));
     await verifyLiveDetails(page, disclosure);
     assert.deepEqual(errors, []);
     return ['Panorama starts at Genesis, retains proofs, only flies confirmed payments from the mempool and swaps only base and lid with the theme'];

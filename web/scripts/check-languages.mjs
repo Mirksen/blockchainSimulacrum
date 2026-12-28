@@ -3,12 +3,14 @@
 import { parse } from '@babel/parser';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ambiguousKeys, linksWithoutLanguage, messageProblems } from '../lint/languages.js';
 import { catalog, languages, pages } from '../src/lessons/catalog.js';
 
 const root = fileURLToPath(new URL('../src/', import.meta.url));
 const read = file => readFileSync(root + file, 'utf8');
 const translations = new Map();
-const used = new Set();
+/** @type {Map<string, Set<string>>} Every message with the files that use it. */
+const used = new Map();
 const errors = [];
 const slots = key => [...key.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
 const same = (left, right) => left.join('|') === right.join('|');
@@ -18,7 +20,7 @@ for (const name of readdirSync(root + 'i18n/de').filter(file => file.endsWith('.
   const source = read(`i18n/de/${name}`);
   // JSON.parse alone silently drops a duplicate key within one file.
   const entries = JSON.parse(source);
-  const properties = parse(`(${source})`).program.body[0].expression.properties;
+  const properties = /** @type {{ expression: import('@babel/types').ObjectExpression }} */ (parse(`(${source})`).program.body[0]).expression.properties;
   if (properties.length !== Object.keys(entries).length) errors.push(`${name}: duplicate key`);
   for (const [key, value] of Object.entries(entries)) {
     if (translations.has(key)) errors.push(`${name}: duplicate translation of ${key}`);
@@ -54,7 +56,8 @@ function walk(file, node, deferred = false) {
     const [source, params] = node.arguments;
     const key = literal(source);
     if (!translations.has(key)) errors.push(`${location}: missing German: ${key}`);
-    used.add(key);
+    // The title of a hint repeats the label it explains; it is no second meaning.
+    used.set(key, file.startsWith('lib/hints/') ? used.get(key) ?? new Set() : (used.get(key) ?? new Set()).add(file));
     const supplied = params?.properties?.map(p => p.key.name).sort() ?? [];
     if (!same([...new Set(slots(key))], supplied)) errors.push(`${location}: check parameters: ${key}`);
   }
@@ -70,13 +73,21 @@ function walk(file, node, deferred = false) {
     else if (child?.type) walk(file, child, lazy);
   }
 }
-for (const file of readdirSync(root, { recursive: true })) {
+for (const file of /** @type {string[]} */ (readdirSync(root, { recursive: true }))) {
   if (!/\.jsx?$/.test(file) || /^(?:__tests__|lessons)\//.test(file)) continue;
   const source = read(file);
   if (!file.endsWith('.jsx') && !source.includes('i18n')) continue;
   walk(file, parse(source, { sourceType: 'module', plugins: ['jsx'] }));
 }
 for (const key of translations.keys()) if (!used.has(key)) errors.push(`Unused: ${key}`);
+for (const [key, german] of translations) for (const problem of messageProblems(key, german, translations)) errors.push(`${problem}: ${key} → ${german}`);
+for (const { key, files, german } of ambiguousKeys(used, translations)) {
+  errors.push(`"${key}" reads "${german}" in ${files.join(' and ')}. Other sentences translate the word differently: give each meaning its own message`);
+}
+const pub = fileURLToPath(new URL('../public/', import.meta.url));
+for (const file of /** @type {string[]} */ (readdirSync(pub, { recursive: true })).filter(name => name.endsWith('.html'))) {
+  for (const href of linksWithoutLanguage(readFileSync(pub + file, 'utf8'))) errors.push(`public/${file}: ${href} opens the app in the language of the browser; add ?lang=`);
+}
 for (const page of pages) {
   for (const language of languages) {
     const entry = catalog[language][page];

@@ -4,10 +4,28 @@
 import { classifyScript } from './script';
 
 export const MAX_MONEY = 21_000_000 * 1e8;
+
+/**
+ * @import { Satoshis } from '../../../../shared/bitcoin-block.mjs'
+ * @import { Transaction } from './transaction'
+ * An unspent output; `blockIndex` is null while its transaction waits in the mempool.
+ * @typedef {{ txid: string, vout: number, value: Satoshis, scriptPubKey: string, blockIndex: number | null }} Coin
+ * @typedef {'signature' | 'missing-input' | 'double-spend' | 'overspend' | 'coinbase-overclaim' | 'coinbase-missing' | 'coinbase-misplaced'} IssueReason
+ * A ledger rule a transaction breaks; `input` names the input it is about.
+ * @typedef {{ reason: IssueReason, input?: number }} SpendIssue
+ * @typedef {SpendIssue & { txIndex: number }} BlockIssue
+ * @typedef {Map<string, { txid: string, blockIndex: number | null }>} Spenders  By outpoint.
+ * @typedef {Map<string, boolean>} Verified  Results of script checks by "txid:input".
+ * @typedef {{ transactions: readonly Transaction[], subsidy?: Satoshis }} LedgerBlock
+ * @typedef {ReturnType<typeof validateChain>} Ledger
+ */
+
+/** @type {(txid: string, vout: number) => string} */
 export const outpoint = (txid, vout) => `${txid}:${vout}`;
 
 // Largest coins first until `target` satoshis are covered; null when the coins do not reach it.
-export function selectCoins(coins, target) {
+export function selectCoins(/** @type {Coin[]} */ coins, /** @type {Satoshis} */ target) {
+  /** @type {Coin[]} */
   const picked = [];
   let total = 0;
   for (const coin of [...coins].sort((a, b) => b.value - a.value)) {
@@ -18,6 +36,7 @@ export function selectCoins(coins, target) {
   return total >= target ? { coins: picked, total } : null;
 }
 
+/** @param {Transaction} tx @param {string} txid @param {Map<string, Coin>} utxo @param {{ blockIndex: number | null }} origin */
 function addOutputs(tx, txid, utxo, origin) {
   tx.outputs.forEach(({ value, scriptPubKey }, vout) => {
     // OP_RETURN can never be spent, so it never enters the set.
@@ -29,7 +48,9 @@ function addOutputs(tx, txid, utxo, origin) {
 
 // Checks a spend against `utxo` without changing anything. Verification results are cached per
 // input: a change to the transaction changes its txid, a change to its parent removes the coin.
+/** @param {Transaction} tx @param {string} txid @param {Map<string, Coin>} utxo @param {Spenders} spenders @param {Verified} verified */
 function checkSpend(tx, txid, utxo, spenders, verified) {
+  /** @type {SpendIssue[]} */
   const issues = [];
   let inputs = 0;
   let complete = true;
@@ -53,6 +74,7 @@ function checkSpend(tx, txid, utxo, spenders, verified) {
   return { issues, fee: complete ? inputs - outputs : null };
 }
 
+/** @param {Transaction} tx @param {string} txid @param {Map<string, Coin>} utxo @param {Spenders} spenders @param {{ blockIndex: number | null }} origin */
 function spend(tx, txid, utxo, spenders, origin) {
   for (const input of tx.inputs) {
     const key = outpoint(input.txid, input.vout);
@@ -61,11 +83,15 @@ function spend(tx, txid, utxo, spenders, origin) {
   addOutputs(tx, txid, utxo, origin);
 }
 
+/** @param {LedgerBlock} block @param {number} index @param {Map<string, Coin>} utxo @param {Spenders} spenders @param {Verified} verified */
 function checkBlock(block, index, utxo, spenders, verified) {
+  /** @type {BlockIssue[]} */
   const issues = [];
-  const report = (txIndex, found) => found.forEach(issue => issues.push({ ...issue, txIndex }));
+  const report = (/** @type {number} */ txIndex, /** @type {SpendIssue[]} */ found) => found.forEach(issue => issues.push({ ...issue, txIndex }));
   const [coinbase, ...spends] = block.transactions;
   if (!coinbase?.isCoinbase) issues.push({ reason: 'coinbase-missing', txIndex: 0 });
+  // Null once a fee is unknown, because a coin it depends on is missing.
+  /** @type {number | null} */
   let fees = 0;
   spends.forEach((tx, i) => {
     const txid = tx.createHash();
@@ -79,7 +105,7 @@ function checkBlock(block, index, utxo, spenders, verified) {
   });
   if (coinbase?.isCoinbase) {
     const claimed = coinbase.outputs.reduce((sum, output) => sum + output.value, 0);
-    if (fees !== null && claimed > block.subsidy + fees) issues.push({ reason: 'coinbase-overclaim', txIndex: 0 });
+    if (fees !== null && block.subsidy !== undefined && claimed > block.subsidy + fees) issues.push({ reason: 'coinbase-overclaim', txIndex: 0 });
     addOutputs(coinbase, coinbase.createHash(), utxo, { blockIndex: index });
   }
   return { issues, fees };
@@ -94,9 +120,14 @@ function checkBlock(block, index, utxo, spenders, verified) {
  *
  * The genesis output is skipped: like Satoshi's, it cannot be spent. Block transactions enter the set
  * even when invalid, so one broken spend is reported once and not again for every descendant.
+ * @param {LedgerBlock[]} blocks
+ * @param {Transaction[]} [memPool]
+ * @param {Verified} [verified]
  */
 export function validateChain(blocks, memPool = [], verified = new Map()) {
+  /** @type {Map<string, Coin>} */
   const utxo = new Map();
+  /** @type {Spenders} */
   const spenders = new Map();
   const results = blocks.map((block, index) => (index === 0 ? { issues: [], fees: 0 } : checkBlock(block, index, utxo, spenders, verified)));
   const confirmed = new Map(utxo);
@@ -111,6 +142,9 @@ export function validateChain(blocks, memPool = [], verified = new Map()) {
 /**
  * Checks `tx` as the next mempool entry behind the `pending` coins and `spenders` of a
  * validateChain walk, without walking again.
+ * @param {Transaction} tx
+ * @param {{ pending: Map<string, Coin>, spenders: Spenders }} ledger
+ * @param {Verified} verified
  */
 export function checkNext(tx, { pending, spenders }, verified) {
   const { issues, fee } = checkSpend(tx, tx.createHash(), pending, spenders, verified);

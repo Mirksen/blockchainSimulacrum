@@ -2,12 +2,23 @@ import { advance, network, nodes, pending, tip } from './network.js';
 
 // One tick is 100 ms of model time. A link carries one envelope at a time,
 // in either direction. A cut holds the envelopes, not a reference to a peer.
+/**
+ * @import { Message, ModelBlock, NetworkState } from './network.js'
+ * @typedef {Message & { start: number | null, due: number | null }} TimedMessage  Both null while a cut holds it.
+ * @typedef {Omit<NetworkState, 'queue'> & { queue: TimedMessage[], isolated: string | null, delay: Record<string, number> }} TimedState
+ * @typedef {{ type: 'send', at: string, tx: string } | { type: 'mine', at: string } | { type: 'isolate', at: string | null }
+ *   | { type: 'delay', link: string, ticks: number } | { type: 'deliver', index: number }} NetworkAction
+ * @typedef {Exclude<NetworkAction, { type: 'mine' | 'deliver' }> | { type: 'mine', at: string, block: ModelBlock }
+ *   | { type: 'deliver', message: TimedMessage, reorg: boolean, returned: string[], tie: boolean, changed: boolean, before: string, after: string,
+ *     manual?: boolean }} NetworkEvent
+ * @typedef {{ state: TimedState, time: number, events: NetworkEvent[] }} Frame
+ */
 export const links = ['AB', 'AC', 'BC'];
 export const delays = [6, 12, 16, 24, 40];
 export const route = ({ from, to }) => [from, to].sort().join('');
 export const payload = message => message.tx ?? tip(message);
-export const frameAt = (frames, time) => frames.findLast(frame => frame.time <= time);
-export const end = frames => frames.at(-1).time;
+export const frameAt = (/** @type {Frame[]} */ frames, /** @type {number} */ time) => frames.findLast(frame => frame.time <= time);
+export const end = (/** @type {Frame[]} */ frames) => frames.at(-1).time;
 export const seconds = (ticks, de) => (ticks / 10).toFixed(1).replace('.', de ? ',' : '.');
 
 function schedule(state, time, restart = []) {

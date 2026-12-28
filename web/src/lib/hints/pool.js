@@ -4,6 +4,7 @@
 // dialogs load with the first page (./details.js).
 import { ROUND_WINDOW } from '../../../../shared/pool-proof.mjs';
 import { t } from '../../i18n.js';
+import { MAX_ROUNDS } from '../poolApi';
 import { createHints } from './index';
 
 export const POOL_HINTS = {
@@ -20,7 +21,7 @@ export const POOL_HINTS = {
     title: t('All time · top 20'),
     text: t('The 20 names with the best single hash on this leaderboard, from any round.')
   }; },
-  'pool.bitcoin-block': height => ({
+  'pool.bitcoin-block': (/** @type {number} */ height) => ({
     title: t('Bitcoin block #{height}', { height }),
     text: t('Opens block #{height} of the real Bitcoin chain on mempool.space, in a new tab. Leaderboard rounds are tied to recent Bitcoin blocks like this one, so the work cannot be done before they existed.', { height })
   }),
@@ -92,7 +93,7 @@ export const POOL_HINTS = {
     title: t('Blocks in round'),
     text: t('All accepted blocks in this round, from every name still on the board, not only the winner. The number does not decide who wins: the smallest hash does.')
   }; },
-  'pool.profile-link': name => ({
+  'pool.profile-link': (/** @type {string} */ name) => ({
     title: name,
     text: t('Open {name}’s profile: its ranks and its best block per round, each one checkable.', { name })
   }),
@@ -132,7 +133,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.finished-rounds'() { return {
     title: t('Finished rounds'),
-    text: t('Up to 20 recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.', { n: ROUND_WINDOW })
+    text: t('Up to {max} recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.', { max: MAX_ROUNDS, n: ROUND_WINDOW })
   }; },
   get 'pool.copy-link'() { return {
     title: t('Copy link'),

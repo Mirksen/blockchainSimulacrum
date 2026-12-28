@@ -7,7 +7,7 @@ export const RING_COUNT = 17;
 // The outline every ring is clipped to, centered at (0, 0).
 export const OUTLINE = Object.freeze({ rx: 80, ry: 104 });
 
-function bytesOf(hash) {
+function bytesOf(/** @type {string} */ hash) {
   if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) throw new RangeError('A fingerprint needs a 64-character hex hash.');
   return Array.from({ length: 32 }, (_, index) => parseInt(hash.slice(index * 2, index * 2 + 2), 16));
 }
@@ -16,6 +16,7 @@ function bytesOf(hash) {
  * fingerprintOf(hash) -> { hue, cx, cy, rings: [{ rx, ry, rotate, dash, offset, width, ox }] }
  * hue in 0..359; (cx, cy) is the center every ring rotates around; each ring is an
  * ellipse centered at (ox, cy) with a four-part dash pattern.
+ * @param {string} hash
  */
 export function fingerprintOf(hash) {
   const b = bytesOf(hash);

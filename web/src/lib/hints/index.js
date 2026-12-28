@@ -15,19 +15,34 @@ import { WORKBENCH_HINTS } from './workbench';
 
 export const HINTS = WORKBENCH_HINTS;
 
-/** `hint` and `term` over one catalog of entries. */
+/**
+ * @typedef {{ title?: string, text: string }} HintText
+ * @typedef {HintText | ((...args: any[]) => HintText | undefined)} Entry  any: every entry has its own arguments (Args).
+ */
+/** @template Of @typedef {Of extends (...args: infer List) => any ? List : []} Args  any: only the arguments count here. */
+
+/**
+ * `hint` and `term` over one catalog of entries.
+ * @template {Record<keyof Catalog, Entry>} Catalog
+ * @param {Catalog} catalog
+ */
 export function createHints(catalog) {
+  /** @type {(key: PropertyKey, args: unknown[]) => HintText} */
   function resolve(key, args) {
-    const entry = Object.hasOwn(catalog, key) ? catalog[key] : undefined;
-    if (!entry) throw new Error(`Unknown hint "${key}"`);
+    /** @type {Record<PropertyKey, Entry>} */
+    const entries = catalog;
+    const entry = Object.hasOwn(catalog, key) ? entries[key] : undefined;
+    if (!entry) throw new Error(`Unknown hint "${String(key)}"`);
     const value = typeof entry === 'function' ? entry(...args) : entry;
-    if (!value?.text) throw new Error(`Hint "${key}" has no text`);
+    if (!value?.text) throw new Error(`Hint "${String(key)}" has no text`);
     return value;
   }
+  /** @type {<Key extends keyof Catalog>(key: Key, ...args: Args<Catalog[Key]>) => { 'data-hint': string, 'data-hint-title'?: string }} */
   function hint(key, ...args) {
     const { title, text } = resolve(key, args);
     return title ? { 'data-hint': text, 'data-hint-title': title } : { 'data-hint': text };
   }
+  /** @type {<Key extends keyof Catalog>(key: Key, ...args: Args<Catalog[Key]>) => ReturnType<typeof hint> & { 'data-hint-term': string }} */
   const term = (key, ...args) => ({ ...hint(key, ...args), 'data-hint-term': '' });
   return { hint, term };
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { asReturningVisitor, isolateNetwork, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, openContext, pageIn, workbench } from './workbench.helpers.mjs';
 
 // A tab that was open during a release: its own code parts are gone from the server. It must
 // load the new version with the chain intact, and must not reload when only a part is missing.
@@ -7,24 +7,26 @@ const savedBlock = page => page.evaluate(() => JSON.stringify(JSON.parse(localSt
 
 export async function verifyStaleTab(browser, base) {
   const open = async released => {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', locale: 'en-US' });
     const errors = [];
-    await isolateNetwork(context, { telemetry: async route => {
+    const context = await openContext(browser, 'returning', { viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', locale: 'en-US', telemetry: async route => {
       if (route.request().method() === 'POST' && route.request().postDataJSON().event === '$exception') errors.push(route.request().postDataJSON().properties.source);
       await route.fulfill({ json: { status: 1 }, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type' } });
     } });
-    await asReturningVisitor(context);
-    const page = await context.newPage();
+    const page = await pageIn(context);
     page.setDefaultTimeout(15000);
     const part = /\/assets\/PoolPanel-[\w-]+\.js$/;
     let documents = 0;
     page.on('request', request => { if (request.isNavigationRequest()) documents++; });
+    // eslint-disable-next-line playwright/no-networkidle -- the tab has loaded every part it preloads before the release
     await page.goto(base, { waitUntil: 'networkidle' });
     const bench = workbench(page);
     await page.getByRole('button', { name: 'Start demo', exact: true }).click();
     await bench.tile(1).waitFor();
-    const block = await savedBlock(page);
-    assert.match(block, /^[0-9a-f]{64}$/);
+    const block = await eventually(async () => {
+      const block = await savedBlock(page);
+      assert.match(block, /^[0-9a-f]{64}$/);
+      return block;
+    });
     // From here on the server has another version, until the tab loads its document again.
     const gone = route => (documents > 1 ? route.continue() : route.fulfill({ status: 404, body: '' }));
     await context.route(part, gone);
@@ -38,17 +40,18 @@ export async function verifyStaleTab(browser, base) {
     // The shell already names the route while its separate panel bundle is loading.
     await stale.page.getByRole('heading', { name: 'Leaderboard', exact: true, level: 2 }).waitFor();
     assert.equal(stale.documents(), 2, 'A tab older than the release did not reload exactly once');
-    assert.equal(new URL(stale.page.url()).hash, '#/pool');
+    await eventually(async () => assert.equal(new URL(stale.page.url()).hash, '#/pool'));
     await stale.page.evaluate(() => { location.hash = '#/'; });
     await stale.bench.tile(1).waitFor();
-    assert.equal(await savedBlock(stale.page), stale.block, 'The chain did not survive the reload');
+    await eventually(async () => assert.equal(await savedBlock(stale.page), stale.block, 'The chain did not survive the reload'));
     assert.deepEqual(stale.errors, [], 'A recovered tab reported an application error');
 
     await broken.page.getByRole('heading', { name: 'The simulator stopped unexpectedly' }).waitFor();
-    await broken.page.waitForTimeout(500);
-    assert.equal(broken.documents(), 1, 'A missing part of the current version caused a reload');
-    // Only a build with a project token reports errors.
-    assert.deepEqual(broken.errors, process.env.EXPECT_POSTHOG === '1' ? ['react'] : []);
+    await atOnce(() => {
+      assert.equal(broken.documents(), 1, 'A missing part of the current version caused a reload');
+      // Only a build with a project token reports errors.
+      assert.deepEqual(broken.errors, process.env.EXPECT_POSTHOG === '1' ? ['react'] : []);
+    }, { page: broken.page, after: 500 });
   } finally { await Promise.all([stale.context.close(), broken.context.close()]); }
   return ['A tab older than the release loads the new version once and keeps its chain; a missing part of the current version still shows the error'];
 }

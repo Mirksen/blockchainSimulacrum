@@ -29,7 +29,7 @@ export const questions = {
     predict: t('If you change one letter, how much of the fingerprint will change?'),
     options: [t('One character'), t('Usually most characters')], expected: 1,
     reason: t('The new fingerprint is like a fresh draw. With 16 possible characters, only about 1 in 16 matches by chance.'),
-    observed: count => t('Last edit: {p0} of 64 digits changed.', { p0: count }),
+    observed: (/** @type {number} */ count) => t('Last edit: {p0} of 64 digits changed.', { p0: count }),
     ask: t('Two edits change 58 and 62 digits. Which edit changed more text?'),
     choices: [
       [t('The counts cannot tell us'), t('A hash detects a mismatch. Its distance is not a ruler for the size of an edit.')],
@@ -63,7 +63,7 @@ export const questions = {
     predict: t('If only page 1 changes, how many seals must you replace in this three-page notebook?'),
     options: [t('Just one'), t('All three')], expected: 1,
     reason: t('Page 2 still points to the old seal. Fixing that changes what page 3 must point to.'),
-    observed: hashes => t('Last re-sealing: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
+    observed: (/** @type {number} */ hashes) => hashes === 1 ? t('Last re-sealing: 1 try.') : t('Last re-sealing: {p0} tries.', { p0: hashes.toLocaleString(locale()) }),
     ask: t('In a five-page notebook you edit page 4. Which seals must you redo?'),
     choices: [
       [t('4 and 5'), t('A page includes the previous seal. The re-sealing travels forward, never backward.')],
@@ -75,7 +75,7 @@ export const questions = {
     predict: t('Go from 0 to 00. Must this search take exactly 16 times as many tries?'),
     options: [t('Exactly 16×'), t('Only on average')], expected: 1,
     reason: t('With one more zero, about 16 times fewer hashes qualify. One pair of searches is not an average.'),
-    observed: ([one, two]) => t('Tries for 0: {p0}. For 00: {p1}. {p2}', { p0: one, p1: two, p2: two <= one ? t('The harder target took no longer this time.') : t('Would a different message give the same ratio?') }),
+    observed: (/** @type {number[]} */ [one, two]) => t('Tries for 0: {p0}. For 00: {p1}. {p2}', { p0: one, p1: two, p2: two <= one ? t('The harder target took no longer this time.') : t('Would a different message give the same ratio?') }),
     ask: t('Repeat the two-zero search with the identical header and starting nonce. What changes?'),
     choices: [
       [t('A different winning nonce'), t('Fresh odds require fresh inputs. This search visits the same headers in the same order.')],
@@ -142,7 +142,7 @@ export const questions = {
     predict: t('Halvings count blocks. What should difficulty do if blocks arrive too fast?'),
     options: [t('Up'), t('Down')], expected: 0,
     reason: t('A stricter target accepts fewer hashes, slowing the average pace at the same hash rate.'),
-    observed: direction => t('Your adjustment went {p0}.', { p0: direction === 'up' ? t('up') : t('down') }),
+    observed: (/** @type {'up' | 'down'} */ direction) => t('Your adjustment went {p0}.', { p0: direction === 'up' ? t('up') : t('down') }),
     ask: t('New run: target 10 seconds. Ten blocks averaged 18 seconds at 4 zeros. What does this lab require next?'),
     choices: [
       [t('5 zeros'), t('Another zero would make a slow search even slower on average.')],
@@ -176,7 +176,12 @@ export const questions = {
     predict: t('A shop waits for six confirmations. Can a smaller miner still replace the branch with the payment?'),
     options: [t('Still possible'), t('Impossible')], expected: 0,
     reason: t('Waiting reduces the risk at these shares. It does not rule out a lucky run.'),
-    observed: ([share, zero, six]) => t('At {p0}%: {p1} reversals without waiting, {p2} after six confirmations, per 100 trials. {p3}', { p0: share, p1: zero, p2: six, p3: six >= zero ? t('Your samples did not show a drop. Compare the model estimates.') : '' }),
+    observed: (/** @type {number[]} */ [share, zero, six]) => {
+      const note = six >= zero ? t('Your samples did not show a drop. Compare the model estimates.') : '';
+      return zero === 1
+        ? t('At {p0}%: 1 reversal without waiting, {p1} after six confirmations, per 100 trials. {p2}', { p0: share, p1: six, p2: note })
+        : t('At {p0}%: {p1} reversals without waiting, {p2} after six confirmations, per 100 trials. {p3}', { p0: share, p1: zero, p2: six, p3: note });
+    },
     ask: t('A shop sees no reversals in 100 tries. What can it conclude?'),
     choices: [
       [t('The risk is zero'), t('A rare event can be absent from a small sample. Compare the model estimate.')],
@@ -199,7 +204,7 @@ export const questions = {
     predict: t('The payment made it into a block. Can changing just a neighboring hash break its proof?'),
     options: [t('Yes'), t('No')], expected: 0,
     reason: t('Every sibling contributes to the path. Changing one changes the root computed from that path.'),
-    observed: n => t('First difference: level {p0}.', { p0: n }),
+    observed: (/** @type {number} */ n) => t('First difference: level {p0}.', { p0: n }),
     ask: t('A shop gets a matching path to a supplied header. What did it check?'),
     choices: [
       [t('Inclusion under that root'), t('The path connects the transaction to this root. It does not validate the block or select a chain.')],

@@ -119,6 +119,7 @@ export function NodeViews({ link, onLessonEvent, coach = null }) {
     setStep(0);
     setPrediction(null);
     setReveal(null);
+    onLessonEvent?.({ type: 'lesson_reset' });
   }
 
   function deliver(event) {

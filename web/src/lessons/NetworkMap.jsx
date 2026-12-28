@@ -43,6 +43,7 @@ export function NetworkMap({ state, time, selected, select, de }) {
       {nodes.map(id => {
         const pool = pending(peers[id]).join(' ') || '–';
         const head = tip(peers[id]);
+        // eslint-disable-next-line jsx-a11y-x/role-supports-aria-props -- aria-description is in ARIA 1.3 for every role
         return <button className={`net-node net-node-${id}`} key={id} onClick={() => select(id)}
           aria-pressed={selected === id} data-offline={id === isolated}
           aria-label={`${de ? 'Rechner' : 'Node'} ${id} ${head} ${waiting} · ${pool}`}

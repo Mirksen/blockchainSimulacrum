@@ -47,7 +47,7 @@ opens a preview beside the current activity. **Show me** switches to the
 guided task. Closing the preview keeps your current experiment and preference.
 
 The browser stores the visibility choice (`proofofwork-rail-collapsed`), the starting
-point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`) and mission progress (`proofofwork-missions`) in
+point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`), a coin name chosen in Settings (`proofofwork-coin-name`) and mission progress (`proofofwork-missions`) in
 localStorage. Opening or hiding missions does not erase progress. Completed missions
 survive a reload; unfinished hash/chain-lab steps restart because the experiments'
 state is temporary. These values are

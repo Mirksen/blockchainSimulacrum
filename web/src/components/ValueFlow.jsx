@@ -1,4 +1,5 @@
 import { locale, t } from '../i18n.js';
+import { percentText } from '../lib/percentText';
 import './ValueFlow.css';
 
 // An input does not pay one particular output. Show all the value passing
@@ -33,7 +34,7 @@ export default function ValueFlow({ transaction }) {
     </svg>
     <figcaption><span>{inputs.length} {inputs.length === 1 ? t('input') : t('inputs')}</span>
       {uses.map(({ kind, value }, i) => <span key={i} data-kind={kind}>
-        {labels[kind] ?? kind} {value / total < .001 ? '<' + (0.1).toLocaleString(locale()) : (100 * value / total).toLocaleString(locale(), { maximumFractionDigits: 1 })}%
+        {labels[kind] ?? kind} {percentText(value / total < .001 ? '<' + (0.1).toLocaleString(locale()) : (100 * value / total).toLocaleString(locale(), { maximumFractionDigits: 1 }))}
       </span>)}
     </figcaption>
   </figure>;

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import './fixtures/patience';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
 import { isLostPart, reloadIfOutdated, watchLostParts } from '../lib/staleTab';
 import { installErrorTracking, telemetry } from '../lib/telemetry';

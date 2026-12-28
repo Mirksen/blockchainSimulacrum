@@ -3,6 +3,7 @@ import { locale, t } from '../i18n.js';
 import { BLOCK_SIZES, LISTED_LIMIT, sampleBlock, txidOf, verifyProof } from '../lib/merkleLab';
 import { HeaderBytes } from './HeaderBytes';
 import { hint, term } from '../lib/hints/labs';
+import { localDecimal } from './workbench/blockView';
 import { CoachMark } from './workbench/CoachMark';
 import { LabReplay } from './LabReplay';
 import { useLabReplay } from './useLabReplay';
@@ -61,13 +62,13 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   const id = useId();
   const [exampleSize, setSize] = useState(DEFAULT_SIZE);
   const size = source?.size ?? exampleSize;
-  const [index, setIndex] = useState(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE));
+  const [index, setIndex] = useState(() => source?.initialIndex ?? defaultIndex(DEFAULT_SIZE));
   const [text, setText] = useState(null); // null: the block's own payment text.
   const [changedTxid, setChangedTxid] = useState(null);
   const [siblings, setSiblings] = useState({}); // level -> edited sibling hash.
   const [selection, setSelection] = useState(null);
   const { picture, replay, finish } = useLabReplay(selection, traceProof);
-  const [indexInput, setIndexInput] = useState(String(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE)));
+  const [indexInput, setIndexInput] = useState(() => String(source?.initialIndex ?? defaultIndex(DEFAULT_SIZE)));
 
   const block = source ?? sampleBlock(size);
   const proof = block.proofFor(index);
@@ -133,7 +134,8 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
     return level === top ? t('Level {level} · root', { level }) : t('Level {level}', { level });
   }
   let verdict;
-  if (result.valid) verdict = t('The computed root matches the header’s Merkle root using {hashes} from the proof.', { hashes: hashes(top) });
+  if (result.valid && !top) verdict = t('The TXID is the header’s Merkle root.');
+  else if (result.valid) verdict = t('The computed root matches the header’s Merkle root using {hashes} from the proof.', { hashes: hashes(top) });
   else if (result.malformed) {
     verdict = result.malformed.what === 'txid' ? t('The transaction ID must contain 64 hexadecimal characters.')
       : t('The sibling at level {level} is not a 64-character hash, so level {failed} cannot be computed.', { level: result.malformed.level, failed: result.failedAt });
@@ -144,7 +146,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   const review = <LabReplay onShow={replay}>{result.valid
     ? t('Transaction {index} matches the header.', { index })
     : t('First mismatch at level {level}.', { level: result.failedAt })}</LabReplay>;
-  const describe = position => `${t('Tx {n}', { n: position })} ${source ? block.texts[position] : paymentSummary(block.texts[position])}`;
+  const describe = position => `${t('Tx {n}', { n: position })} ${source ? localDecimal(block.texts[position]) : paymentSummary(block.texts[position])}`;
   const max = (size - 1).toLocaleString(locale());
 
   return <section onChangeCapture={finish} className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
@@ -198,7 +200,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
             <label htmlFor={`${id}-index`}>{t('Transaction number (0–{max})', { max })}</label>
             <input id={`${id}-index`} inputMode="numeric" value={indexInput} aria-invalid={indexInvalid} {...hint('lab.merkle.pick')}
               aria-describedby={indexInvalid ? `${id}-index-error` : undefined} onChange={event => typeIndex(event.target.value)} />
-            {indexInvalid && <p id={`${id}-index-error`} className="is-negative">{t('Enter a whole number from 0 to {max}. The proof still shows transaction {index}.', { max, index })}</p>}
+            {indexInvalid && <p id={`${id}-index-error`} className="is-negative" role="alert">{t('Enter a whole number from 0 to {max}. The proof still shows transaction {index}.', { max, index })}</p>}
           </div>
         </CoachMark>
         {source ? <div className="stage-field">
@@ -235,6 +237,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
             const siblingInvalid = result.malformed?.what === 'sibling' && result.malformed.level === step.level;
             return <li key={step.level} className={`merkle-proof-level${failed ? ' is-failed' : ''}`} aria-label={levelName(step.level)}>
               <strong>{levelName(step.level)}</strong>
+              {/* eslint-disable-next-line pow/announced-outcome -- the verdict above, role="status", says the result */}
               {failed && <span className="is-negative">{!step.hash ? t('Cannot be computed here') : source && step.level === top && step.hash === source.treeRoot && source.treeRoot !== source.root ? t('Does not match the mined header’s root') : t('Differs from the block’s tree here')}</span>}
               <p className="merkle-proof-formula">{step.level === 0
                 ? (source ? t('txid = SHA-256d(raw transaction bytes)') : t('txid = SHA-256d(payment text)'))
@@ -250,7 +253,7 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
                 <input id={`${id}-sibling-${step.level}`} className="merkle-proof-hash-input" spellCheck={false} value={sibling.hash} {...hint('lab.merkle.sibling', sibling.side)}
                   aria-invalid={siblingInvalid} aria-describedby={siblingInvalid ? `${id}-sibling-${step.level}-error` : undefined}
                   onChange={event => editSibling(step.level, event.target.value)} />
-                {siblingInvalid && <p id={`${id}-sibling-${step.level}-error`} className="is-negative">{t('Enter 64 hexadecimal characters.')}</p>}
+                {siblingInvalid && <p id={`${id}-sibling-${step.level}-error`} className="is-negative" role="alert">{t('Enter 64 hexadecimal characters.')}</p>}
                 {siblings[step.level] !== undefined && (result.failedAt === step.level + 1 ? <LabReplay onShow={replay} /> : review)}
               </div></CoachMark>}
             </li>;

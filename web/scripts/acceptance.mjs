@@ -20,7 +20,7 @@ import { verifyBasics } from './basics.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifyPool } from './pool.acceptance.mjs';
 import { verifyMinerName } from './miner-name.acceptance.mjs';
-import { asReturningVisitor, headerHash, isolateNetwork, menu, openTab, settle, snapshot, TELEMETRY_HOST, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, headerHash, menu, openPage, openTab, settle, snapshot, TELEMETRY_HOST, workbench } from './workbench.helpers.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
@@ -79,8 +79,10 @@ const fitsWidths = async (label) => {
  for (const width of WIDTHS) {
   await page.setViewportSize({width,height:900});
   await settle(page);
-  const size = await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
-  assert.ok(size.scroll <= size.width, `${label}: ${JSON.stringify(size)}`);
+  await eventually(async () => {
+   const size = await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
+   assert.ok(size.scroll <= size.width, `${label}: ${JSON.stringify(size)}`);
+  });
  }
  await page.setViewportSize({width:1440,height:1000});
 };
@@ -116,12 +118,11 @@ try {
  results.push(...await verifyMissionReload(browser, baseURL, output));
  results.push(...await verifyForgeMission(browser, baseURL, output));
  results.push(...await verifyTour(browser, baseURL, output));
- page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+ page=await openPage(browser,'first',{viewport:{width:1440,height:1000},reducedMotion:'reduce',pool:leaderboardMock,telemetry:telemetryMock});
  // Install once before the app creates timers; all experiments share this clock.
  await page.clock.install();
  page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await isolateNetwork(page, { pool: leaderboardMock, telemetry: telemetryMock });
  await page.goto(baseURL);
  const wb = workbench(page);
 
@@ -130,17 +131,16 @@ try {
  const usageNotice = page.getByRole('region',{name:'This site counts usage'});
  if (process.env.EXPECT_POSTHOG === '1') {
   await usageNotice.waitFor();
-  for (let i=0; i<50 && !telemetryRequests.some(event=>event.event==='app_opened'); i++) await page.waitForTimeout(100);
-  assert.equal(telemetryRequests.filter(event=>event.event==='app_opened').length,1,'A first visit shares by default');
-  assert.equal(await usageNotice.getByRole('link',{name:'Privacy policy'}).getAttribute('href'),'/privacy.html#dark');
+  await eventually(() => assert.equal(telemetryRequests.filter(event=>event.event==='app_opened').length,1,'A first visit shares by default'));
+  await expect(usageNotice.getByRole('link',{name:'Privacy policy'})).toHaveAttribute('href', '/privacy.html#dark');
   await page.screenshot({path:join(output,'view-usage-notice-1440.png')});
-  assert.equal(await usageNotice.locator('.btn-primary').innerText(),'OK','OK is the one filled button');
+  await eventually(async () => assert.equal(await usageNotice.locator('.btn-primary').innerText(),'OK','OK is the one filled button'));
   await usageNotice.getByRole('button',{name:'Opt out',exact:true}).click();
   await usageNotice.waitFor({state:'detached'});
   telemetryRequests.length = 0;
   results.push('First visit: usage sharing is on with a notice; Opt out stops it and the notice stays away');
  } else {
-  assert.equal(await usageNotice.count(), 0, 'No notice without a token: nothing is shared');
+  await expect(usageNotice, 'No notice without a token: nothing is shared').toHaveCount(0);
  }
 
  // Home is Panorama, not the course chooser. The chooser lives in the menu.
@@ -149,87 +149,88 @@ try {
  await menu(page, 'Starting point');
  const question = page.getByRole('region',{name:'Where do you want to start?'});
  await question.waitFor();
- assert.equal(await question.getByRole('heading',{name:'Where do you want to start?',exact:true}).count(), 1);
+ await expect(question.getByRole('heading',{name:'Where do you want to start?',exact:true})).toHaveCount(1);
  const choices = ['Bitcoin is new to me','I know what a hash is','Just let me play'];
- assert.deepEqual(await question.locator('.start-choice-title').allInnerTexts(), choices, 'Three choices in this order');
- for (const choice of choices) assert.equal(await question.getByRole('button',{name:new RegExp(`^${choice}`)}).count(), 1, choice);
+ await eventually(async () => assert.deepEqual(await question.locator('.start-choice-title').allInnerTexts(), choices, 'Three choices in this order'));
+ for (const choice of choices) await expect(question.getByRole('button',{name:new RegExp(`^${choice}`)}), choice).toHaveCount(1);
  const filled = page.getByRole('main').locator('.is-primary, .btn-primary, .btn-emphasized');
- assert.equal(await filled.count(), 1, 'Exactly one filled button');
- assert.match(await filled.innerText(), /^Bitcoin is new to me/, 'The beginner path is the filled one');
- assert.equal(await page.getByTestId('leaderboard-ticker').count(), 0, 'No leaderboard ticker on the start question');
- assert.equal(await page.locator('.mission-rail.is-collapsed').count(), 1);
- assert.equal(await wb.tiles().count(), 0, 'The question replaces the simulator');
+ await expect(filled, 'Exactly one filled button').toHaveCount(1);
+ await expect(filled, 'The beginner path is the filled one').toHaveText(/^Bitcoin is new to me/, { useInnerText: true });
+ await expect(page.getByTestId('leaderboard-ticker'), 'No leaderboard ticker on the start question').toHaveCount(0);
+ await expect(page.locator('.mission-rail.is-collapsed')).toHaveCount(1);
+ await expect(wb.tiles(), 'The question replaces the simulator').toHaveCount(0);
  await page.screenshot({path:join(output,'view-start-dark-1440.png')});
  await question.getByRole('button',{name:/^Just let me play/}).click();
  await wb.tile(0).waitFor();
- assert.match(page.url(), /#\/$/);
- assert.equal(await question.count(), 0);
- assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-start')), 'play');
- assert.equal(await page.getByRole('main').getAttribute('aria-label'), 'Panorama');
- assert.equal(await page.locator('.repeat-toggle[aria-pressed=true]').count(), 2);
+ await expect(page).toHaveURL(/#\/$/);
+ await expect(question).toHaveCount(0);
+ await eventually(async () => assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-start')), 'play'));
+ await expect(page.getByRole('main')).toHaveAttribute('aria-label', 'Panorama');
+ await expect(page.locator('.repeat-toggle[aria-pressed=true]')).toHaveCount(2);
  await menu(page, 'Step by step');
  await page.reload();
  await wb.tile(0).waitFor();
- assert.equal(await question.count(), 0, 'The answered question stays away after a reload');
- assert.equal(await page.locator('.mission-rail.is-collapsed').count(), 1);
+ await expect(question, 'The answered question stays away after a reload').toHaveCount(0);
+ await expect(page.locator('.mission-rail.is-collapsed')).toHaveCount(1);
  results.push('Panorama welcome → Starting point → Just let me play returns to Panorama; step-by-step preference survives a reload');
 
  // Fresh start: only Genesis and the candidate; the single primary is Start demo.
  await wb.tile(0).waitFor();
- assert.equal(await wb.tiles().count(), 1);
- assert.equal(await page.locator('.next-block .btn-primary').count(), 1);
+ await expect(wb.tiles()).toHaveCount(1);
+ await expect(page.locator('.next-block .btn-primary')).toHaveCount(1);
  const controls = page.getByRole('group',{name:'Mining controls'});
- assert.equal(await controls.getByRole('button',{name:'Auto-mine',exact:true}).getAttribute('aria-pressed'), 'false', 'Step by step starts with manual mining');
- assert.equal(await controls.getByRole('button',{name:'Start demo',exact:true}).count(), 1, 'Play and Repeat share one control group');
+ await expect(controls.getByRole('button',{name:'Auto-mine',exact:true}), 'Step by step starts with manual mining').toHaveAttribute('aria-pressed', 'false');
+ await expect(controls.getByRole('button',{name:'Start demo',exact:true}), 'Play and Repeat share one control group').toHaveCount(1);
  const ticker = page.getByRole('button',{name:'All-time best · Open the leaderboard',exact:true});
  await ticker.waitFor();
- assert.match(await page.locator('#ticker-summary').textContent(), /^2 miners, leader fixture-alpha/);
+ await expect(page.locator('#ticker-summary')).toHaveText(/^2 miners, leader fixture-alpha/);
  await ticker.click();
  await page.locator('section.pool-panel').waitFor();
- assert.match(page.url(), /#\/pool$/);
+ await expect(page).toHaveURL(/#\/pool$/);
  await openTab(page, 'Panorama');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
- assert.deepEqual(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.map(lane => lane.dataset.miner)), ['Hal','Dorian','Laszlo'], 'Default miners');
- assert.ok(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.every(lane => {
+ await eventually(async () => assert.deepEqual(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.map(lane => lane.dataset.miner)), ['Hal','Dorian','Laszlo'], 'Default miners'));
+ await eventually(async () => assert.ok(await page.locator('.next-block-lane[data-miner]').evaluateAll(lanes => lanes.every(lane => {
   const row = lane.getBoundingClientRect();
   return [...lane.children].every(part => part.getBoundingClientRect().top >= row.top && part.getBoundingClientRect().bottom <= row.bottom) &&
    lane.lastElementChild.getBoundingClientRect().left >= lane.firstElementChild.getBoundingClientRect().right;
- })), 'Step by step lanes hold name, track and button inside their row');
- assert.deepEqual(await page.getByRole('list',{name:'Wallets'}).locator('.wallets-card-nm').allInnerTexts(), ['Hal','Dorian','Laszlo','Alice','Bob','Chris'], 'Miners first, then the default wallets');
+ })), 'Step by step lanes hold name, track and button inside their row'));
+ await eventually(async () => assert.deepEqual(await page.getByRole('list',{name:'Wallets'}).locator('.wallets-card-nm').allInnerTexts(), ['Hal','Dorian','Laszlo','Alice','Bob','Chris'], 'Miners first, then the default wallets'));
  results.push('Fresh start shows Genesis, the candidate and Start demo with miners Hal, Dorian and Laszlo; the leaderboard ticker opens the leaderboard');
 
  // Start demo mines only #1; its reward goes out as transfers that wait in the mempool for #2.
  await page.getByRole('button',{name:'Start demo',exact:true}).click();
  await wb.mine(2).waitFor({timeout:30000});
- assert.equal(await wb.tiles().count(), 2, 'Start demo mines only block #1');
- assert.equal(await wb.tile(0).count(), 1);
- assert.equal(await wb.tile(1).count(), 1);
- assert.equal(await wb.chainPill().innerText(),'Chain valid');
+ await expect(wb.tiles(), 'Start demo mines only block #1').toHaveCount(2);
+ await expect(wb.tile(0)).toHaveCount(1);
+ await expect(wb.tile(1)).toHaveCount(1);
+ await eventually(async () => assert.equal(await wb.chainPill().innerText(),'Chain valid'));
  const demoTransfers = page.getByRole('list',{name:'Pending transactions'}).locator('li.mempool-card-tx:not(.is-coinbase)').filter({hasText:'Demo distribution'});
- const walletCount = await page.getByRole('list',{name:'Wallets'}).locator('.wallets-card-nm').count();
- assert.equal(await demoTransfers.count(), walletCount - 1, 'One demo transfer to each other wallet waits in the mempool');
+ await eventually(async () => {
+  const walletCount = await page.getByRole('list',{name:'Wallets'}).locator('.wallets-card-nm').count();
+  assert.equal(await demoTransfers.count(), walletCount - 1, 'One demo transfer to each other wallet waits in the mempool');
+ });
  // One click on Mining (Auto-mine off) mines exactly one block: the demo transfers.
  await wb.mine(2).click();
  await wb.mine(3).waitFor({timeout:30000});
- await page.waitForTimeout(1500);
- assert.equal(await wb.tiles().count(), 3, 'One Mining click adds exactly one block');
- assert.equal(await wb.mine(3).count(), 1, 'No further block starts after one click');
- assert.equal(await demoTransfers.count(), 0, 'Block #2 confirmed the demo transfers');
- assert.equal(await wb.chainPill().innerText(),'Chain valid');
+ await atOnce(async () => assert.equal(await wb.tiles().count(), 3, 'One Mining click adds exactly one block'), {page, after: 1500});
+ await atOnce(async () => assert.equal(await wb.mine(3).count(), 1, 'No further block starts after one click'));
+ await expect(demoTransfers, 'Block #2 confirmed the demo transfers').toHaveCount(0);
+ await eventually(async () => assert.equal(await wb.chainPill().innerText(),'Chain valid'));
  results.push('Start demo mines only #1 and leaves the distribution transfers in the mempool; one Mining click mines exactly #2');
 
  // The top bar carries no chain status and no coin pill; the coin label lives in the menu at every width.
  for (const width of WIDTHS) {
   await page.setViewportSize({width,height:900});
   await settle(page);
-  assert.equal(await page.locator('.top-bar-chain').count(), 0, `No chain pill in the top bar at ${width}`);
-  assert.equal(await page.locator('.top-bar-coin').count(), 0, `No coin pill in the top bar at ${width}`);
-  assert.equal(await page.locator('.top-bar').getByText(/Chain (in)?valid/).count(), 0, `The top bar names no chain status at ${width}`);
+  await expect(page.locator('.top-bar-chain'), `No chain pill in the top bar at ${width}`).toHaveCount(0);
+  await expect(page.locator('.top-bar-coin'), `No coin pill in the top bar at ${width}`).toHaveCount(0);
+  await expect(page.locator('.top-bar').getByText(/Chain (in)?valid/), `The top bar names no chain status at ${width}`).toHaveCount(0);
   const toggle = page.getByRole('button',{name:/^(More|Menu)$/});
   await toggle.click();
   const coin = page.locator('.top-bar-menu-coin');
   await coin.waitFor();
-  assert.equal(await coin.innerText(), 'powfyicoin · virtual', `The menu names the virtual coin at ${width}`);
+  await eventually(async () => assert.equal(await coin.innerText(), 'powfyicoin · virtual', `The menu names the virtual coin at ${width}`));
   await page.keyboard.press('Escape');
   await coin.waitFor({state:'detached'});
  }
@@ -239,99 +240,111 @@ try {
 
  // The chain band: one sideways row, numbers above the tiles, ages on them, no paging or hint text.
  const band = page.locator('section.chain-band');
- assert.equal(await wb.chainScroll().count(), 1);
- assert.equal(await band.getByRole('button',{name:/earlier|newer|Show checks|Hide checks/i}).count(), 0, 'No paging or checks buttons');
- assert.equal(await band.locator('.chain-band-earlier, .chain-band-newer, .chain-band-hint, .chain-band-health-toggle').count(), 0);
- assert.doesNotMatch(await band.innerText(), /click a block to hold it|grows to the right/);
+ await expect(wb.chainScroll()).toHaveCount(1);
+ await expect(band.getByRole('button',{name:/earlier|newer|Show checks|Hide checks/i}), 'No paging or checks buttons').toHaveCount(0);
+ await expect(band.locator('.chain-band-earlier, .chain-band-newer, .chain-band-hint, .chain-band-health-toggle')).toHaveCount(0);
+ await expect(band).not.toHaveText(/click a block to hold it|grows to the right/, { useInnerText: true });
  for (const index of [0, 1, 2]) {
   const item = band.locator(`.chain-band-item[data-index="${index}"]`);
   const num = item.locator('.chain-band-num');
-  assert.equal(await num.innerText(), `#${index}`);
-  const [numBox, tileBox] = [await num.boundingBox(), await item.locator('.chain-band-tile').boundingBox()];
-  assert.ok(numBox.y + numBox.height <= tileBox.y + 1, `#${index} sits above its tile: ${JSON.stringify({numBox,tileBox})}`);
+  await eventually(async () => assert.equal(await num.innerText(), `#${index}`));
+  await eventually(async () => {
+   const [numBox, tileBox] = [await num.boundingBox(), await item.locator('.chain-band-tile').boundingBox()];
+   assert.ok(numBox.y + numBox.height <= tileBox.y + 1, `#${index} sits above its tile: ${JSON.stringify({numBox,tileBox})}`);
+  });
   // The age sits in the tile's bottom line; the top row holds only the tag and the interval.
-  const age = await item.locator('.chain-band-tile-foot .chain-band-age').innerText();
-  assert.match(age, /^\d+ (s|min|h|d) ago$/, `Age on tile #${index}`);
-  assert.equal(await item.locator('.chain-band-tile-top .chain-band-age').count(), 0, `No age in the top row of tile #${index}`);
-  const topParts = await item.locator('.chain-band-tile-top > *').evaluateAll(parts => parts.map(part => part.className));
-  for (const part of topParts) assert.ok(['chain-band-tag','chain-band-time'].includes(part), `Top row of tile #${index} holds only tag and interval: ${topParts}`);
-  assert.doesNotMatch(await item.locator('.chain-band-tile-face').innerText(), /meets/, `No "meets" on tile #${index}`);
+  await eventually(async () => {
+   const age = await item.locator('.chain-band-tile-foot .chain-band-age').innerText();
+   assert.match(age, /^\d+ (s|min|h|d) ago$/, `Age on tile #${index}`);
+  });
+  await expect(item.locator('.chain-band-tile-top .chain-band-age'), `No age in the top row of tile #${index}`).toHaveCount(0);
+  await eventually(async () => {
+   const topParts = await item.locator('.chain-band-tile-top > *').evaluateAll(parts => parts.map(part => part.className));
+   for (const part of topParts) assert.ok(['chain-band-tag','chain-band-time'].includes(part), `Top row of tile #${index} holds only tag and interval: ${topParts}`);
+  });
+  await expect(item.locator('.chain-band-tile-face'), `No "meets" on tile #${index}`).not.toHaveText(/meets/, { useInnerText: true });
  }
- assert.match(await band.locator('.chain-band-item[data-index="0"] .chain-band-age').innerText(), /^\d+ d ago$/, 'Genesis predates this visit');
+ await expect(band.locator('.chain-band-item[data-index="0"] .chain-band-age'), 'Genesis predates this visit').toHaveText(/^\d+ d ago$/, { useInnerText: true });
  const ageOf = index => band.locator(`.chain-band-item[data-index="${index}"] .chain-band-age`);
  await page.clock.fastForward(20000);
- await page.waitForTimeout(200);
- for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+ s ago$/, `Tile #${index} after 20 s`);
+ await atOnce(async () => {
+  for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+ s ago$/, `Tile #${index} after 20 s`);
+ }, {page, after: 200});
  await page.clock.fastForward(60000);
  for (const index of [1, 2]) await ageOf(index).filter({hasText:/^1 min ago$/}).waitFor();
  // The pill is the only chain status; a click opens the check line and the checks per block.
  const pill = wb.chainPill();
  const checks = band.getByRole('list',{name:'Checks per block'});
- assert.equal(await pill.count(), 1);
- assert.equal(await pill.getAttribute('aria-expanded'), 'false');
- assert.equal(await checks.count(), 0);
- assert.equal(await band.locator('.chain-band-health-text').count(), 0, 'The check line stays closed until asked for');
+ await expect(pill).toHaveCount(1);
+ await expect(pill).toHaveAttribute('aria-expanded', 'false');
+ await expect(checks).toHaveCount(0);
+ await expect(band.locator('.chain-band-health-text'), 'The check line stays closed until asked for').toHaveCount(0);
  await pill.click();
- assert.equal(await pill.getAttribute('aria-expanded'), 'true');
+ await expect(pill).toHaveAttribute('aria-expanded', 'true');
  await checks.waitFor();
- assert.equal(await pill.getAttribute('aria-controls'), await checks.getAttribute('id'));
- assert.match(await band.locator('.chain-band-health-text').innerText(), /2\/2 Hashes match.*2\/2 Targets met.*2\/2 Links intact.*2\/2 Transactions valid/s);
+ await eventually(async () => assert.equal(await pill.getAttribute('aria-controls'), await checks.getAttribute('id')));
+ await expect(band.locator('.chain-band-health-text')).toHaveText(/2\/2 Hashes match.*2\/2 Targets met.*2\/2 Links intact.*2\/2 Transactions valid/s, { useInnerText: true });
  const comparison = band.locator('[data-index="2"] .chain-compare');
  await comparison.click();
  const digits = band.getByRole('slider', { name: 'Compare digits' });
  await digits.press('Home');
  await digits.press('ArrowRight');
- assert.equal(await digits.getAttribute('aria-valuenow'), '2');
- assert.deepEqual(await band.locator('.hashline code').allTextContents().then(lines => lines.map(line => line.length)), [64, 64]);
+ await expect(digits).toHaveAttribute('aria-valuenow', '2');
+ await eventually(async () => assert.deepEqual(await band.locator('.hashline code').allTextContents().then(lines => lines.map(line => line.length)), [64, 64]));
  await digits.press('Escape');
  await digits.waitFor({ state: 'detached' });
- assert.ok(await comparison.evaluate(el => document.activeElement === el));
- assert.ok(await checks.getByRole('listitem').count() >= 3, 'One check per block and the candidate');
+ await expect(comparison).toBeFocused();
+ await eventually(async () => assert.ok(await checks.getByRole('listitem').count() >= 3, 'One check per block and the candidate'));
  await pill.click();
- assert.equal(await pill.getAttribute('aria-expanded'), 'false');
+ await expect(pill).toHaveAttribute('aria-expanded', 'false');
  await checks.waitFor({state:'detached'});
  results.push('Chain band: one scrolling row, block numbers above tiles, ages in minutes on the tile foot without "meets"; the "Chain valid" pill toggles the checks');
 
  // The block card names no miner in its head; the Next block card shows no link, bits or odds.
- assert.equal(await page.locator('section.selected-block .card-kit-aside').count(), 0, 'A valid block has no aside');
- assert.doesNotMatch(await page.locator('section.selected-block .card-kit-head').innerText(), /mined by/);
- assert.equal(await page.getByRole('button',{name:'Show newest',exact:true}).count(), 0);
- const nextText = await page.locator('section.next-block').innerText();
- for (const gone of [/builds on #/, /bits 0x/, /Odds per block/]) assert.doesNotMatch(nextText, gone);
+ await expect(page.locator('section.selected-block .card-kit-aside'), 'A valid block has no aside').toHaveCount(0);
+ await expect(page.locator('section.selected-block .card-kit-head')).not.toHaveText(/mined by/, { useInnerText: true });
+ await expect(page.getByRole('button',{name:'Show newest',exact:true})).toHaveCount(0);
+ await eventually(async () => {
+  const nextText = await page.locator('section.next-block').innerText();
+  for (const gone of [/builds on #/, /bits 0x/, /Odds per block/]) assert.doesNotMatch(nextText, gone);
+ });
  results.push('Block card without "mined by" or "Show newest"; Next block without "builds on", bits and odds');
 
  // Between races a click on a miner renames it everywhere and sets its hashpower as a share.
- const winner = await band.locator('.chain-band-item[data-index="1"] .chain-band-who').innerText();
- assert.ok(['Hal','Dorian','Laszlo'].includes(winner), winner);
+ const winner = await eventually(async () => {
+  const winner = await band.locator('.chain-band-item[data-index="1"] .chain-band-who').innerText();
+  assert.ok(['Hal','Dorian','Laszlo'].includes(winner), winner);
+  return winner;
+ });
  const RENAMED = 'Testminer7';
  await wb.minerButton(winner).click();
- assert.equal(await wb.minerButton(winner).getAttribute('aria-expanded'), 'true');
+ await expect(wb.minerButton(winner)).toHaveAttribute('aria-expanded', 'true');
  let editor = wb.minerDrawer(winner);
  await editor.getByRole('textbox',{name:'Name'}).fill(RENAMED);
  await editor.getByRole('textbox',{name:'Name'}).press('Enter');
  await wb.minerDrawer(RENAMED).waitFor();
- assert.equal(await wb.minerButton(RENAMED).getAttribute('aria-expanded'), 'true');
+ await expect(wb.minerButton(RENAMED)).toHaveAttribute('aria-expanded', 'true');
  await page.locator(`.next-block-lane[data-miner="${RENAMED}"]`).waitFor();
- assert.equal(await page.locator(`.next-block-lane[data-miner="${winner}"]`).count(), 0, 'The lane follows the new name');
+ await expect(page.locator(`.next-block-lane[data-miner="${winner}"]`), 'The lane follows the new name').toHaveCount(0);
  const walletList = page.getByRole('list',{name:'Wallets'});
  await walletList.getByRole('button',{name:new RegExp(`^Open ${RENAMED}, balance`)}).waitFor();
- assert.equal(await walletList.getByRole('button',{name:new RegExp(`^Open ${winner}, balance`)}).count(), 0, 'The wallet follows the new name');
- assert.equal(await band.locator('.chain-band-item[data-index="1"] .chain-band-who').innerText(), RENAMED, 'The chain tile follows the new name');
- assert.equal(await band.locator('.chain-band-who').filter({hasText:new RegExp(`^${winner}$`)}).count(), 0, 'No tile keeps the old name');
+ await expect(walletList.getByRole('button',{name:new RegExp(`^Open ${winner}, balance`)}), 'The wallet follows the new name').toHaveCount(0);
+ await eventually(async () => assert.equal(await band.locator('.chain-band-item[data-index="1"] .chain-band-who').innerText(), RENAMED, 'The chain tile follows the new name'));
+ await expect(band.locator('.chain-band-who').filter({hasText:new RegExp(`^${winner}$`)}), 'No tile keeps the old name').toHaveCount(0);
  editor = wb.minerDrawer(RENAMED);
  const power = editor.getByRole('slider',{name:`${RENAMED}'s share of the hashpower`});
  const share = editor.locator('output.miner-share-value');
- assert.deepEqual([await power.getAttribute('min'), await power.getAttribute('max'), await power.inputValue()], ['5','90','33']);
- assert.equal(await share.innerText(), '33 %', 'Three equal miners share one third each');
+ await eventually(async () => assert.deepEqual([await power.getAttribute('min'), await power.getAttribute('max'), await power.inputValue()], ['5','90','33']));
+ await eventually(async () => assert.equal(await share.innerText(), '33%', 'Three equal miners share one third each'));
  await power.focus();
  await page.keyboard.press('End');
- await share.filter({hasText:/^90 %$/}).waitFor();
- assert.equal(await power.getAttribute('aria-valuetext'), '90 %, 90 % chance to find the next block');
- assert.match(await editor.innerText(), /Adjusts the other miners’ shares proportionally: \w+ 5 % · \w+ 5 %/);
+ await share.filter({hasText:/^90%$/}).waitFor();
+ await expect(power).toHaveAttribute('aria-valuetext', '90%, 90% chance to find the next block');
+ await expect(editor).toHaveText(/Adjusts the other miners’ shares proportionally: \w+ 5% · \w+ 5%/, { useInnerText: true });
  await page.keyboard.press('Home');
- await share.filter({hasText:/^5 %$/}).waitFor();
+ await share.filter({hasText:/^5%$/}).waitFor();
  for (let i = 0; i < 28; i++) await page.keyboard.press('ArrowRight');
- await share.filter({hasText:/^33 %$/}).waitFor();
+ await share.filter({hasText:/^33%$/}).waitFor();
  await editor.getByRole('button',{name:'Close miner details',exact:true}).click();
  await editor.waitFor({state:'detached'});
  results.push('One click opens the left miner drawer: a rename reaches the lane, the wallets and the chain tiles; the share slider gives way in proportion');
@@ -343,8 +356,8 @@ try {
  await form.getByLabel('Amount (powfyicoin)',{exact:true}).fill('0.1');
  await form.getByLabel(/^Reference/).fill('Synthetic acceptance transfer');
  // Priced at the default 5 sat/B from its estimated size (the longest signature).
- assert.match(await form.getByRole('status').innerText(), /Spends 1 coin \(0\.60\) · 0\.10 to Bob · 0\.4999867 change · 0\.0000133 fee \(about 266 B at 5 sat\/B\)/);
- assert.equal(await form.getByLabel('Fee rate').inputValue(), '5');
+ await expect(form.getByRole('status')).toHaveText(/Spends 1 coin \(0\.60\) · 0\.10 to Bob · 0\.4999867 change · 0\.0000133 fee \(about 266 B at 5 sat\/B\)/, { useInnerText: true });
+ await expect(form.getByLabel('Fee rate')).toHaveValue('5');
  await form.getByRole('button',{name:'Add to mempool'}).click();
  const pendingList = page.getByRole('list',{name:'Pending transactions'});
  await pendingList.getByText('Synthetic acceptance transfer').waitFor();
@@ -352,19 +365,19 @@ try {
  await paymentMarker.getByText('Proposed for block #3').waitFor();
  // The real size follows the signature: 266 B with the longest one (the estimate above), a byte less for
  // each shorter DER integer. 265 and 266 are the usual cases; about one run in a hundred sees 264.
- assert.match(await pendingList.innerText(), /1 coin · 0\.4999867 change · 0\.0000133 fee · 26[3-6] B · 5 sat\/B/);
- assert.match(await page.getByRole('region',{name:'Mempool'}).innerText(), /Block space #3\s+26[3-6] B of 1,300 B/);
+ await expect(pendingList).toHaveText(/1 coin · 0\.4999867 change · 0\.0000133 fee · 26[3-6] B · 5 sat\/B/, { useInnerText: true });
+ await expect(page.getByRole('region',{name:'Mempool'})).toHaveText(/Block space #3\s+26[3-6] B of 1,300 B/, { useInnerText: true });
  await pendingList.getByRole('button',{name:/^Details of Alice to Bob/}).click();
  const pendingDialog = page.getByRole('dialog',{name:'Transaction details',exact:true});
  await pendingDialog.getByRole('list',{name:'Outputs'}).waitFor();
- assert.equal(await pendingDialog.locator('details:not([open])').count(), 2, 'Pending payment starts with scripts and raw bytes collapsed');
- assert.equal(await pendingDialog.getByRole('list',{name:'Outputs'}).getByRole('listitem').count(), 3, 'Payment, change and memo');
+ await expect(pendingDialog.locator('details:not([open])'), 'Pending payment starts with scripts and raw bytes collapsed').toHaveCount(2);
+ await expect(pendingDialog.getByRole('list',{name:'Outputs'}).getByRole('listitem'), 'Payment, change and memo').toHaveCount(3);
  await page.keyboard.press('Escape');
  await pendingDialog.waitFor({state:'hidden'});
  results.push('The form previews coins, change, fee, size and fee rate; a pending transaction shows its inputs, outputs and the next block\'s space');
  await wb.mine(3).click();
  await wb.mine(4).waitFor({timeout:30000});
- assert.equal(await page.getByText('Synthetic acceptance transfer').count(), 0, 'The mined transfer left the mempool');
+ await expect(page.getByText('Synthetic acceptance transfer'), 'The mined transfer left the mempool').toHaveCount(0);
  await paymentMarker.getByText('Confirmed in block #3').waitFor();
  results.push('Transfer enters the mempool and confirms in a valid block');
  // The chain lives in this browser: a reload continues with the same blocks, hashes and balances.
@@ -372,10 +385,10 @@ try {
  const balancesBefore = await page.getByRole('list',{name:'Wallets'}).innerText();
  await page.reload();
  await wb.mine(4).waitFor();
- assert.equal(await wb.tiles().count(), savedHashes.length + 1, 'Genesis and every saved block are back');
- assert.equal(await paymentMarker.count(), 0, 'Following is limited to this visit');
- assert.equal(await page.getByRole('list',{name:'Wallets'}).innerText(), balancesBefore, 'Balances survive a reload');
- assert.equal(await page.getByRole('button',{name:'Start demo',exact:true}).count(), 0);
+ await expect(wb.tiles(), 'Genesis and every saved block are back').toHaveCount(savedHashes.length + 1);
+ await expect(paymentMarker, 'Following is limited to this visit').toHaveCount(0);
+ await eventually(async () => assert.equal(await page.getByRole('list',{name:'Wallets'}).innerText(), balancesBefore, 'Balances survive a reload'));
+ await expect(page.getByRole('button',{name:'Start demo',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:/^(More|Menu)$/}).click();
  await page.locator('.top-bar-menu').getByText('Chain saved in this browser').waitFor();
  await page.keyboard.press('Escape');
@@ -386,25 +399,25 @@ try {
  const dialog=page.getByRole('dialog',{name:'Participant details'});
  await dialog.waitFor();
  await dialog.getByText('Demo recovery phrase (BIP39)',{exact:true}).waitFor();
- assert.ok((await dialog.innerText()).includes('From that seed it derives the private key used to sign your payments.'));
- assert.equal(await dialog.locator('.details-modal-seed-word:visible').count(), 12);
- assert.equal(await dialog.getByRole('button',{name:'Verify recovery',exact:true}).count(), 0);
+ await eventually(async () => assert.ok((await dialog.innerText()).includes('From that seed it derives the private key used to sign your payments.')));
+ await expect(dialog.locator('.details-modal-seed-word:visible')).toHaveCount(12);
+ await expect(dialog.getByRole('button',{name:'Verify recovery',exact:true})).toHaveCount(0);
  await dialog.getByText('Key path and recovery check',{exact:true}).click();
- assert.ok((await dialog.innerText()).includes("m/44'/0'/0'/0/0"));
- assert.ok((await dialog.innerText()).includes('no extra passphrase'));
+ await eventually(async () => assert.ok((await dialog.innerText()).includes("m/44'/0'/0'/0/0")));
+ await eventually(async () => assert.ok((await dialog.innerText()).includes('no extra passphrase')));
  await dialog.getByRole('button',{name:'Verify recovery',exact:true}).click();
- assert.equal(await dialog.getByRole('status').innerText(),'Verified: this phrase recovers the same demo public key.');
+ await eventually(async () => assert.equal(await dialog.getByRole('status').innerText(),'Verified: this phrase recovers the same demo public key.'));
  results.push('BIP39 recovery derives the same demo public key at the documented path');
- assert.ok((await dialog.locator('.balance-amount').innerText()).includes('0.70000000'));
- assert.equal(await dialog.getByRole('list',{name:'Unspent outputs'}).getByRole('listitem').count(), 2, 'Bob holds two coins');
- await dialog.getByRole('button',{name:/Transaction in block/}).first().click();
+ await eventually(async () => assert.ok((await dialog.locator('.balance-amount').innerText()).includes('0.70000000')));
+ await expect(dialog.getByRole('list',{name:'Unspent outputs'}).getByRole('listitem'), 'Bob holds two coins').toHaveCount(2);
+ await dialog.getByRole('button',{name:/block #?\d+/}).first().click();
  const nested = page.getByRole('dialog',{name:'Transaction details',exact:true});
  await nested.waitFor();
- assert.match(await nested.innerText(), /Fee = inputs − outputs/);
- assert.match(await nested.innerText(), /The owner’s signature fits every input/);
+ await expect(nested).toHaveText(/Fee = inputs − outputs/, { useInnerText: true });
+ await expect(nested).toHaveText(/The owner’s signature fits every input/, { useInnerText: true });
  await page.keyboard.press('Escape');
  await nested.waitFor({state:'hidden'});
- assert.ok(await dialog.isVisible());
+ await expect(dialog).toBeVisible();
  await page.keyboard.press('Escape');
  await dialog.waitFor({state:'hidden'});
  results.push('Wallet balance updates; wallet and transaction dialogs open and Escape closes them');
@@ -429,30 +442,31 @@ try {
  });
  await wb.tile(1).hover();
  await page.getByRole('button',{name:'Copy full hash of block 1',exact:true}).click();
- assert.equal(await page.evaluate(() => window.clipboardFixture.writes.length), 1);
+ await eventually(async () => assert.equal(await page.evaluate(() => window.clipboardFixture.writes.length), 1));
  // The coinbase of block #1 is spent in block #2: a new txid leaves that spend pointing at nothing.
  await tamper(1, '3');
  // Hold the feedback timer: waiting for it to expire would let the buggy code pass.
+ // eslint-disable-next-line no-restricted-properties -- `runFor` moves this clock on, and no wait stands in between
  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
  try {
   await page.evaluate(() => window.clipboardFixture.finish());
   await wb.tile(1).hover();
   await page.clock.runFor(50);
-  assert.equal(await page.getByRole('button',{name:'Copy full hash of block 1',exact:true}).count(), 1, 'The edited hash still offers Copy');
-  assert.equal(await page.getByRole('button',{name:'Copied',exact:true}).count(), 0, 'The old hash copy must not confirm the edited hash');
+  await atOnce(async () => assert.equal(await page.getByRole('button',{name:'Copy full hash of block 1',exact:true}).count(), 1, 'The edited hash still offers Copy'));
+  await atOnce(async () => assert.equal(await page.getByRole('button',{name:'Copied',exact:true}).count(), 0, 'The old hash copy must not confirm the edited hash'));
   await page.screenshot({path:join(output,'clipboard-edited-hash.png')});
  } finally { await page.clock.resume(); }
  await page.evaluate(() => {
   const descriptor = window.clipboardFixture.descriptor;
   if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-  else delete navigator.clipboard;
+  else delete /** @type {{ clipboard?: Clipboard }} */ (navigator).clipboard;
   delete window.clipboardFixture;
  });
  results.push('A delayed chain-band copy cannot report the edited hash as copied');
  const undoEdit = page.getByRole('button',{name:'Undo edit in block #1',exact:true});
  await undoEdit.waitFor();
- assert.match(await page.locator('.next-block-repair-row').innerText(), /can no longer be found under the old ID/);
- assert.equal(await page.getByRole('button',{name:'Re-mine block #1',exact:true}).count(), 0);
+ await expect(page.locator('.next-block-repair-row')).toHaveText(/can no longer be found under the old ID/, { useInnerText: true });
+ await expect(page.getByRole('button',{name:'Re-mine block #1',exact:true})).toHaveCount(0);
  await referenceViews('tampered-spent');
  await undoEdit.click();
  await wb.chainPill().filter({hasText:'Chain valid'}).waitFor();
@@ -460,26 +474,26 @@ try {
 
  // The coinbase of block #2 is unspent: lowering it can be repaired by redoing the work.
  await tamper(2, '1');
- assert.match(await wb.tile(2).getAttribute('aria-label'), /hash mismatch/i);
- assert.match(await wb.tile(3).getAttribute('aria-label'), /built on a broken block/i);
- assert.ok(await wb.mine(2).isDisabled(), 'New mining stays locked while historical block #2 awaits repair');
+ await expect(wb.tile(2)).toHaveAttribute('aria-label', /hash mismatch/i);
+ await expect(wb.tile(3)).toHaveAttribute('aria-label', /built on a broken block/i);
+ await expect(wb.mine(2), 'New mining stays locked while historical block #2 awaits repair').toBeDisabled();
  // Tampering opens the checks by itself; the "Chain invalid" pill closes and reopens them.
  const invalidPill = wb.chainPill().filter({hasText:'Chain invalid'});
  await checks.waitFor();
- assert.equal(await invalidPill.getAttribute('aria-expanded'), 'true', 'Tampering opens the checks');
- assert.match(await band.locator('.chain-band-health-text').innerText(), /2\/3 Hashes match.*3\/3 Targets met.*3\/3 Links intact/s);
+ await expect(invalidPill, 'Tampering opens the checks').toHaveAttribute('aria-expanded', 'true');
+ await expect(band.locator('.chain-band-health-text')).toHaveText(/2\/3 Hashes match.*3\/3 Targets met.*3\/3 Links intact/s, { useInnerText: true });
  await band.locator('[data-index="3"] .chain-compare').click();
  await band.getByRole('button', { name: 'See cause in #2' }).click();
  await band.getByRole('button', { name: 'Contents: Invalid', pressed: true }).waitFor();
  const closeChecks = band.getByRole('button', { name: 'Close checks for this block' });
- assert.ok(await closeChecks.evaluate(button => button.querySelector('svg') && button.offsetWidth >= 44 && button.offsetHeight >= 44),
-  'Block checks use the shared close target');
+ await eventually(async () => assert.ok(await closeChecks.evaluate(button => button.querySelector('svg') && button.offsetWidth >= 44 && button.offsetHeight >= 44),
+  'Block checks use the shared close target'));
  await invalidPill.click();
  await checks.waitFor({state:'detached'});
- assert.equal(await invalidPill.getAttribute('aria-expanded'), 'false', 'The invalid pill closes the checks');
+ await expect(invalidPill, 'The invalid pill closes the checks').toHaveAttribute('aria-expanded', 'false');
  await invalidPill.click();
  await checks.waitFor();
- assert.equal(await invalidPill.getAttribute('aria-expanded'), 'true', 'The invalid pill reopens the checks');
+ await expect(invalidPill, 'The invalid pill reopens the checks').toHaveAttribute('aria-expanded', 'true');
  await referenceViews('tampered');
  for (const index of [2, 3]) {
   await page.getByRole('button',{name:`Re-mine block #${index}`,exact:true}).click();
@@ -493,61 +507,65 @@ try {
  await wb.select(2);
  const blockDetails = page.locator('.selected-block');
  await blockDetails.locator('.header-bytes').waitFor();
- const headerBytes = (await blockDetails.locator('.header-bytes-raw').allTextContents()).join('');
- assert.equal(headerBytes.length,160);
- assert.equal(await blockDetails.locator('.header-bytes-note code').innerText(),headerHash(headerBytes));
+ await eventually(async () => {
+  const headerBytes = (await blockDetails.locator('.header-bytes-raw').allTextContents()).join('');
+  assert.equal(headerBytes.length,160);
+  assert.equal(await blockDetails.locator('.header-bytes-note code').innerText(),headerHash(headerBytes));
+ });
  await blockDetails.locator('.header-bytes').scrollIntoViewIfNeeded();
  await page.screenshot({path:join(output,'block-details.png')});
  results.push('A mined block is recomputed from its 80 displayed bytes with node:crypto');
  // The card follows the newest block unless one is held; a held block outlives new blocks.
- const held = await wb.tile(2).getAttribute('aria-pressed');
- assert.equal(held,'true');
- assert.equal(await wb.shown().innerText(),'Block #2');
+ await eventually(async () => {
+  const held = await wb.tile(2).getAttribute('aria-pressed');
+  assert.equal(held,'true');
+ });
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #2'));
  await wb.mine(4).click();
  await wb.tile(4).waitFor({timeout:30000});
- assert.equal(await wb.shown().innerText(),'Block #2','A held block stays shown while new blocks arrive');
+ await atOnce(async () => assert.equal(await wb.shown().innerText(),'Block #2','A held block stays shown while new blocks arrive'));
  const rows = page.getByRole('list',{name:'Transactions'}).locator('.block-tx-row');
- assert.ok(await rows.count()>=1);
+ await eventually(async () => assert.ok(await rows.count()>=1));
  await rows.first().click();
- assert.match(await page.locator('.block-tx-id code').innerText(),/^[0-9a-f]{64}$/);
- assert.equal((await page.locator('.selected-block-hash').first().innerText()).replace(/\s/g,'').length,64);
+ await expect(page.locator('.block-tx-id code')).toHaveText(/^[0-9a-f]{64}$/, { useInnerText: true });
+ await eventually(async () => assert.equal((await page.locator('.selected-block-hash').first().innerText()).replace(/\s/g,'').length,64));
  await page.getByRole('button',{name:'Scripts, signature and raw bytes',exact:true}).click();
  const blockTx = page.getByRole('dialog',{name:'Transaction details'});
  await blockTx.waitFor();
  await page.keyboard.press('Escape');
  await blockTx.waitFor({state:'hidden'});
  await wb.tile(2).click();
- assert.equal(await wb.shown().innerText(),'Block #4','A second click follows the newest again');
- assert.equal(await wb.tile(4).getAttribute('aria-pressed'),'false');
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #4','A second click follows the newest again'));
+ await expect(wb.tile(4)).toHaveAttribute('aria-pressed', 'false');
  // Holding and letting go happen on the tile itself; the card offers no "Show newest".
  await wb.tile(1).click();
- assert.equal(await wb.shown().innerText(),'Block #1');
- assert.equal(await wb.tile(1).getAttribute('aria-pressed'),'true');
- assert.equal(await page.getByRole('button',{name:'Show newest',exact:true}).count(), 0, 'A held block offers no "Show newest"');
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #1'));
+ await expect(wb.tile(1)).toHaveAttribute('aria-pressed', 'true');
+ await expect(page.getByRole('button',{name:'Show newest',exact:true}), 'A held block offers no "Show newest"').toHaveCount(0);
  await wb.tile(1).click();
- assert.equal(await wb.shown().innerText(),'Block #4','Clicking the held tile again follows the newest');
- assert.equal(await wb.tile(1).getAttribute('aria-pressed'),'false');
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #4','Clicking the held tile again follows the newest'));
+ await expect(wb.tile(1)).toHaveAttribute('aria-pressed', 'false');
  // Tampering shows the block without holding it: a valid chain follows the newest block again.
  await page.getByRole('button',{name:'Tamper with this block',exact:true}).click();
  const newestEditor = page.getByRole('form',{name:'Change a transaction amount in block 4'});
  await newestEditor.getByLabel('New amount').fill('1');
  await newestEditor.getByRole('button',{name:'Change amount'}).click();
  await wb.chainPill().filter({hasText:'Chain invalid'}).waitFor();
- assert.equal(await wb.tile(4).getAttribute('aria-pressed'),'false','A repair holds no block');
+ await expect(wb.tile(4), 'A repair holds no block').toHaveAttribute('aria-pressed', 'false');
  await wb.tile(3).click();
- assert.equal(await wb.shown().innerText(),'Block #3','A click outranks the repair');
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #3','A click outranks the repair'));
  await rows.first().click();
  await page.getByRole('button',{name:'Scripts, signature and raw bytes',exact:true}).click();
- assert.equal(await blockTx.locator('.details-modal-pill').first().innerText(), '1 confirmation', 'The edited #4 cannot confirm #3');
+ await eventually(async () => assert.equal(await blockTx.locator('.details-modal-pill').first().innerText(), '1 confirmation', 'The edited #4 cannot confirm #3'));
  await page.keyboard.press('Escape');
  await blockTx.waitFor({state:'hidden'});
  await wb.tile(3).click();
- assert.equal(await wb.shown().innerText(),'Block #4');
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #4'));
  await page.getByRole('button',{name:'Undo edit',exact:true}).first().click();
  await wb.chainPill().filter({hasText:'Chain valid'}).waitFor();
  await wb.mine(5).click();
  await wb.tile(5).waitFor({timeout:30000});
- assert.equal(await wb.shown().innerText(),'Block #5','After a repair the card follows the newest block');
+ await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #5','After a repair the card follows the newest block'));
  results.push('The block card follows the newest block, holds a clicked block and opens its transactions in place');
 
  // The touchpad scrolls the chain sideways: a horizontal wheel moves the row, no paging buttons.
@@ -556,32 +574,33 @@ try {
  await page.evaluate(() => scrollTo(0,0));
  const scroller = wb.chainScroll();
  const scrollState = () => scroller.evaluate(el => ({left:el.scrollLeft, max:el.scrollWidth - el.clientWidth}));
- // Smooth scrolling animates; read the position once it has come to rest.
- const resting = async () => {
-  let last = null, still = 0;
-  for (let i = 0; i < 60 && still < 3; i++) {
-   const now = await scrollState();
-   still = last && now.left === last.left ? still + 1 : 0;
-   last = now;
-   await page.waitForTimeout(100);
+ // Smooth scrolling animates; the position counts once four looks in a row agree.
+ const resting = check => eventually(async () => {
+  const looks = [];
+  while (looks.length < 4) {
+   // eslint-disable-next-line no-restricted-properties -- standing still can only be seen over time
+   if (looks.length) await page.waitForTimeout(100);
+   looks.push(await scrollState());
   }
-  assert.equal(still, 3, `The chain row comes to rest: ${JSON.stringify(last)}`);
+  const [last] = looks;
+  assert.ok(looks.every(look => look.left === last.left), `The chain row comes to rest: ${JSON.stringify(looks)}`);
+  check(last);
   return last;
- };
- const start = await resting();
- assert.ok(start.max > 100, `Six blocks overflow the band at 1100 px: ${JSON.stringify(start)}`);
- assert.equal(await page.locator('section.chain-band').getByRole('button',{name:/earlier|newer/i}).count(), 0, 'No paging buttons');
+ });
+ const start = await resting(row =>
+  assert.ok(row.max > 100, `Six blocks overflow the band at 1100 px: ${JSON.stringify(row)}`));
+ await expect(page.locator('section.chain-band').getByRole('button',{name:/earlier|newer/i}), 'No paging buttons').toHaveCount(0);
  const scrollBox = await scroller.boundingBox();
  const rowBox = await scroller.locator('.chain-band-row').first().boundingBox();
  await page.mouse.move(scrollBox.x + scrollBox.width / 2, rowBox.y + rowBox.height / 2);
  // Scroll toward the far side first, then back: either way the row must move by the wheel's deltaX.
  const [first, second] = start.left > start.max / 2 ? [-400, 400] : [400, -400];
  await page.mouse.wheel(first, 0);
- const middle = await resting();
- assert.ok((middle.left - start.left) * Math.sign(first) > 50, `A wheel deltaX of ${first} moves the row: ${start.left} -> ${middle.left}`);
+ const middle = await resting(row =>
+  assert.ok((row.left - start.left) * Math.sign(first) > 50, `A wheel deltaX of ${first} moves the row: ${start.left} -> ${row.left}`));
  await page.mouse.wheel(second, 0);
- const end = await resting();
- assert.ok((end.left - middle.left) * Math.sign(second) > 50, `A wheel deltaX of ${second} moves the row: ${middle.left} -> ${end.left}`);
+ const end = await resting(row =>
+  assert.ok((row.left - middle.left) * Math.sign(second) > 50, `A wheel deltaX of ${second} moves the row: ${middle.left} -> ${row.left}`));
  await page.mouse.move(0, 0);
  results.push(`A horizontal wheel scrolls the chain row (scrollLeft ${start.left} -> ${middle.left} -> ${end.left}); no paging buttons`);
 
@@ -589,43 +608,46 @@ try {
  await page.setViewportSize({width:1440,height:1000});
  await settle(page);
  await page.evaluate(() => scrollTo(0,0));
- const below = await page.evaluate(() => {
-  const band = document.querySelector('section.chain-band').getBoundingClientRect();
-  const room = document.querySelector('.chain-band-scroll').getBoundingClientRect();
-  const buttons = [...document.querySelectorAll('.wb-shell button')].filter(button => {
-   const box = button.getBoundingClientRect();
-   return !button.closest('section.chain-band') && box.width > 0 && box.height > 0 && box.top >= band.bottom && box.top + box.height / 2 < room.bottom;
+ const below = await eventually(async () => {
+  const below = await page.evaluate(() => {
+   const band = document.querySelector('section.chain-band').getBoundingClientRect();
+   const room = document.querySelector('.chain-band-scroll').getBoundingClientRect();
+   const buttons = [...document.querySelectorAll('.wb-shell button')].filter(button => {
+    const box = button.getBoundingClientRect();
+    return !button.closest('section.chain-band') && box.width > 0 && box.height > 0 && box.top >= band.bottom && box.top + box.height / 2 < room.bottom;
+   });
+   return {bandBottom:band.bottom, roomBottom:room.bottom, buttons:buttons.map(button => {
+    const box = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return {name:button.getAttribute('aria-label') || button.textContent.trim(), hit:Boolean(hit) && (hit === button || button.contains(hit))};
+   })};
   });
-  return {bandBottom:band.bottom, roomBottom:room.bottom, buttons:buttons.map(button => {
-   const box = button.getBoundingClientRect();
-   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-   return {name:button.getAttribute('aria-label') || button.textContent.trim(), hit:Boolean(hit) && (hit === button || button.contains(hit))};
-  })};
+  assert.ok(below.roomBottom > below.bandBottom, `The tooltip room reaches below the band: ${JSON.stringify(below)}`);
+  assert.ok(below.buttons.length > 0, `Card buttons sit just below the band: ${JSON.stringify(below)}`);
+  for (const button of below.buttons) assert.ok(button.hit, `The element under "${button.name}" is that button: ${JSON.stringify(below)}`);
+  return below;
  });
- assert.ok(below.roomBottom > below.bandBottom, `The tooltip room reaches below the band: ${JSON.stringify(below)}`);
- assert.ok(below.buttons.length > 0, `Card buttons sit just below the band: ${JSON.stringify(below)}`);
- for (const button of below.buttons) assert.ok(button.hit, `The element under "${button.name}" is that button: ${JSON.stringify(below)}`);
  await page.getByRole('button',{name:'Tamper with this block',exact:true}).click({trial:true});
  results.push(`Clicks below the chain band reach the cards: ${below.buttons.length} buttons in the tooltip room are hit directly`);
 
  await fitsWidths('Workbench with history');
  await menu(page, 'Restart chain');
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
- assert.equal(await wb.tiles().count(), 1);
+ await expect(wb.tiles()).toHaveCount(1);
  await menu(page, 'Light theme');
- assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
  await page.screenshot({path:join(output,'light-desktop.png')});
  await menu(page, 'Dark theme');
- assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
  results.push('Reset returns to genesis; light and dark theme work');
 
  // A hard target: the demo can be paused before any block is committed.
  for (let i = 0; i < 6; i++) await page.getByRole('button',{name:'Raise difficulty'}).click();
- assert.equal(await page.getByLabel('Difficulty',{exact:true}).innerText(),'10');
- assert.equal(await page.getByRole('button',{name:'Raise difficulty'}).isDisabled(),true);
+ await eventually(async () => assert.equal(await page.getByLabel('Difficulty',{exact:true}).innerText(),'10'));
+ await expect(page.getByRole('button',{name:'Raise difficulty'})).toBeDisabled();
  await page.getByRole('button',{name:'Start demo',exact:true}).press('Enter');
  await page.getByText('Mining block #1…',{exact:true}).waitFor();
- assert.ok(await page.getByRole('button',{name:'Pause',exact:true}).evaluate(el => el === document.activeElement), 'Play keeps keyboard focus as Pause');
+ await expect(page.getByRole('button',{name:'Pause',exact:true}), 'Play keeps keyboard focus as Pause').toBeFocused();
  await fitsWidths('Running race');
  await page.screenshot({path:join(output,'difficulty-10-running.png')});
  // During a race: every miner's stream, a share change from the next turn, the drawer beside the race.
@@ -635,10 +657,10 @@ try {
  await wb.liveMinerButton('Hal').click();
  const drawer = wb.minerDrawer('Hal');
  await drawer.waitFor();
- assert.equal(await drawer.getByRole('textbox',{name:'Name'}).count(), 0, 'No rename during a race');
+ await expect(drawer.getByRole('textbox',{name:'Name'}), 'No rename during a race').toHaveCount(0);
  await drawer.getByRole('slider').focus();
  await page.keyboard.press('End');
- await drawer.locator('output.miner-share-value').filter({hasText:/^90 %$/}).waitFor();
+ await drawer.locator('output.miner-share-value').filter({hasText:/^90%$/}).waitFor();
  await drawer.getByRole('heading',{name:'Live attempts',exact:true}).waitFor();
  await drawer.getByRole('table',{name:'Newest attempts of Hal'}).getByRole('row').nth(10).waitFor();
  await page.screenshot({path:join(output,'miner-drawer-running.png')});
@@ -651,21 +673,20 @@ try {
  await drawer.getByRole('button',{name:'Close miner details',exact:true}).click();
  await drawer.waitFor({state:'detached'});
  await nextCard.getByText('Mining block #1…',{exact:true}).waitFor();
- assert.equal(await nextCard.getByRole('button',{name:'Normal speed',exact:true}).count(), 0, 'Closing the drawer ends slow motion');
+ await expect(nextCard.getByRole('button',{name:'Normal speed',exact:true}), 'Closing the drawer ends slow motion').toHaveCount(0);
  await page.getByRole('button',{name:'Hide streams',exact:true}).click();
  results.push('During a race All streams shows every miner\'s attempts; a share change applies in the race; the drawer shows its live attempts; slow motion shows on the card and ends with the drawer');
  // Pause terminates the worker; nothing is committed after it.
  const atPause = await wb.tiles().count();
  await page.getByRole('button',{name:'Pause',exact:true}).press('Enter');
- assert.ok(await page.locator('.next-block .btn-primary').evaluate(el => el === document.activeElement), 'Pause keeps keyboard focus as Play');
+ await expect(page.locator('.next-block .btn-primary'), 'Pause keeps keyboard focus as Play').toBeFocused();
  await page.getByRole('button',{name:'Pause',exact:true}).waitFor({state:'detached'});
- await page.waitForTimeout(1000);
- assert.equal(await wb.tiles().count(), atPause, 'Pause commits no block');
+ await atOnce(async () => assert.equal(await wb.tiles().count(), atPause, 'Pause commits no block'), {page, after: 1000});
  results.push('Difficulty 10 mines in a worker and can be paused without a committed block; the race fits five widths');
  await menu(page, 'Settings');
  const settings = page.getByRole('dialog',{name:'Settings'});
- assert.equal(await settings.getByLabel('Mining difficulty',{exact:true}).getAttribute('max'),'10');
- assert.equal(await settings.getByLabel('Mining difficulty',{exact:true}).inputValue(),'10');
+ await expect(settings.getByLabel('Mining difficulty',{exact:true})).toHaveAttribute('max', '10');
+ await expect(settings.getByLabel('Mining difficulty',{exact:true})).toHaveValue('10');
  await settings.getByLabel('Mining difficulty',{exact:true}).fill('9');
  await settings.getByLabel('Mining difficulty',{exact:true}).fill('10');
  await page.screenshot({path:join(output,'difficulty-10-settings.png')});
@@ -673,16 +694,17 @@ try {
  await settings.getByRole('button',{name:'Done'}).click();
  const beforeAuto = await wb.tiles().count();
  await page.getByRole('button',{name:'Auto-mine',exact:true}).click();
- await page.waitForTimeout(2000);
- assert.equal(await wb.tiles().count(), beforeAuto, 'Auto-mine alone starts no block');
+ await atOnce(async () => assert.equal(await wb.tiles().count(), beforeAuto, 'Auto-mine alone starts no block'), {page, after: 2000});
  // Auto-mine on is filled like the Mining button beside it, with the same on-accent text.
  await page.mouse.move(0, 0);
- const autoLit = await page.evaluate(() => {
-  const style = selector => getComputedStyle(document.querySelector(selector));
-  const [toggle, play] = [style('.next-block-action .repeat-toggle[aria-pressed="true"]'), style('.next-block-action .btn-primary')];
-  return {toggle:[toggle.backgroundColor, toggle.color], play:[play.backgroundColor, play.color]};
+ await eventually(async () => {
+  const autoLit = await page.evaluate(() => {
+   const style = selector => getComputedStyle(document.querySelector(selector));
+   const [toggle, play] = [style('.next-block-action .repeat-toggle[aria-pressed="true"]'), style('.next-block-action .btn-primary')];
+   return {toggle:[toggle.backgroundColor, toggle.color], play:[play.backgroundColor, play.color]};
+  });
+  assert.deepEqual(autoLit.toggle, autoLit.play, `Auto-mine on matches the Mining fill and text: ${JSON.stringify(autoLit)}`);
  });
- assert.deepEqual(autoLit.toggle, autoLit.play, `Auto-mine on matches the Mining fill and text: ${JSON.stringify(autoLit)}`);
  await page.locator('.next-block .btn-primary').click();
  await wb.tile(beforeAuto + 2).waitFor({timeout:30000});
  await page.getByRole('button',{name:'Auto-mine',exact:true}).click();
@@ -692,13 +714,13 @@ try {
  await page.getByRole('form',{name:'Create miner'}).getByRole('button',{name:'Create',exact:true}).click();
  await page.locator('.next-block-lane[data-miner="Newminer4"]').waitFor();
  await page.getByRole('button',{name:/^Open Newminer4, balance 0\.00000000/}).waitFor();
- assert.equal(await page.locator('.next-block-lane[data-miner]').count(), 4);
+ await expect(page.locator('.next-block-lane[data-miner]')).toHaveCount(4);
  await wb.minerButton('Newminer4').click();
- assert.equal(await wb.minerDrawer('Newminer4').locator('output.miner-share-value').innerText(), '25 %', 'A new miner joins with an equal share');
+ await eventually(async () => assert.equal(await wb.minerDrawer('Newminer4').locator('output.miner-share-value').innerText(), '25%', 'A new miner joins with an equal share'));
  await wb.minerDrawer('Newminer4').getByRole('button',{name:'Close miner details',exact:true}).click();
  await wb.minerDrawer('Newminer4').waitFor({state:'detached'});
  await menu(page, 'Restart chain');
- assert.equal(await page.locator('.next-block-lane[data-miner="Newminer4"]').count(), 0, 'Reset removes a created miner');
+ await expect(page.locator('.next-block-lane[data-miner="Newminer4"]'), 'Reset removes a created miner').toHaveCount(0);
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
  results.push('Settings change the difficulty; Auto-mine on is filled like Mining; auto-mine continues a run started with Play and stops; a created miner gets a lane, a wallet and its share; reset clears the result');
 
@@ -711,7 +733,7 @@ try {
  };
  await openSharing();
  await page.getByText('Usage sharing: off',{exact:true}).waitFor();
- if (process.env.EXPECT_POSTHOG === '1') assert.equal(await sharing().isDisabled(),false,'Configured test build is required');
+ if (process.env.EXPECT_POSTHOG === '1') await expect(sharing(), 'Configured test build is required').toBeEnabled();
  if (!await sharing().isDisabled()) {
   const responseFor = event => page.waitForResponse(response => response.url().startsWith(`${TELEMETRY_HOST}/i/v0/e/`) && response.request().method()==='POST' && response.request().postDataJSON()?.event===event);
   const opened=responseFor('app_opened');await sharing().check();await opened;
@@ -782,8 +804,7 @@ try {
   await wb.mine(2).waitFor({timeout:30000});
   await wb.mine(2).click();
   await wb.mine(3).waitFor({timeout:30000});
-  await page.waitForTimeout(100);
-  assert.equal(telemetryRequests.length,beforeOptOut,'No sends after opt-out');
+  await atOnce(() => assert.equal(telemetryRequests.length,beforeOptOut,'No sends after opt-out'), {page, after: 100});
   await menu(page, 'Settings');
   await settings.getByLabel('Coin name',{exact:true}).fill('powfyicoin');
   await settings.getByRole('button',{name:'Done'}).click();
@@ -800,7 +821,7 @@ try {
  await fitsWidths('Workbench after demo');
 
  // Labs in free play: the collapsed rail opens them without a mission lesson.
- assert.equal(await page.locator('.app-shell.is-rail-collapsed').count(), 1);
+ await expect(page.locator('.app-shell.is-rail-collapsed')).toHaveCount(1);
  const before = await snapshot(page);
  results.push(...await verifyHashLab(page, output, before));
  results.push(...await verifyChainLab(page, output, before));
@@ -830,20 +851,18 @@ try {
  assert.deepEqual(errors,[]);
  results.push('No page errors or horizontal overflow at five widths');
  await page.close();
- const mobile=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true});
- await asReturningVisitor(mobile);
- await isolateNetwork(mobile, { pool: leaderboardMock, telemetry: telemetryMock });
+ const mobile=await openPage(browser,'returning',{viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true,pool:leaderboardMock,telemetry:telemetryMock});
  await mobile.goto(baseURL);
  await mobile.getByRole('button',{name:'Start demo',exact:true}).click();
  await workbench(mobile).mine(2).waitFor({timeout:30000});
  // On phones the compact band carries the same pill; it opens the checks there.
  const mobilePill = workbench(mobile).chainPill();
- assert.equal(await mobilePill.count(), 1);
- assert.equal(await mobilePill.innerText(), 'Chain valid');
- assert.equal(await mobilePill.evaluate(el => Boolean(el.closest('section.chain-band.is-compact'))), true, 'The phone pill sits on the compact band');
+ await expect(mobilePill).toHaveCount(1);
+ await eventually(async () => assert.equal(await mobilePill.innerText(), 'Chain valid'));
+ await eventually(async () => assert.equal(await mobilePill.evaluate(el => Boolean(el.closest('section.chain-band.is-compact'))), true, 'The phone pill sits on the compact band'));
  const mobileChecks = mobile.locator('section.chain-band').getByRole('list',{name:'Checks per block'});
  await mobilePill.click();
- assert.equal(await mobilePill.getAttribute('aria-expanded'), 'true');
+ await expect(mobilePill).toHaveAttribute('aria-expanded', 'true');
  await mobileChecks.waitFor();
  await mobileChecks.getByRole('button', { name: 'Block 1: Linked to #0' }).tap();
  const mobileLens = mobile.locator('.chain-evidence');
@@ -855,11 +874,11 @@ try {
  await mobile.locator('.chain-timeline-row[data-index="1"] .chain-evidence').waitFor();
  await mobile.locator('.chain-view-switch').click();
  await mobileChecks.waitFor();
- assert.equal(await mobileDigit.getAttribute('aria-valuenow'), '63');
- assert.equal(await mobileLens.getByRole('button', { name: 'Target: Valid' }).getAttribute('aria-pressed'), 'true');
+ await expect(mobileDigit).toHaveAttribute('aria-valuenow', '63');
+ await expect(mobileLens.getByRole('button', { name: 'Target: Valid' })).toHaveAttribute('aria-pressed', 'true');
  await mobilePill.click();
  await mobileChecks.waitFor({state:'detached'});
- assert.equal(await mobile.locator('.top-bar-chain').count(), 0);
+ await expect(mobile.locator('.top-bar-chain')).toHaveCount(0);
  results.push('Phone: the compact band shows the same "Chain valid" pill and it toggles the checks');
  // A few more blocks, so the small blocks clearly overflow the phone width.
  for (const next of [2, 3, 4]) {
@@ -872,15 +891,18 @@ try {
   const scroll = document.querySelector('.chain-band.is-compact .chain-band-scroll');
   return scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 1;
  }, null, {timeout:10000});
- const row = await mobile.evaluate(() => {
-  const scroll = document.querySelector('.chain-band.is-compact .chain-band-scroll');
-  const style = getComputedStyle(scroll);
-  return { pointerEvents: style.pointerEvents, touchAction: style.touchAction, overflowX: style.overflowX,
-   scrollWidth: scroll.scrollWidth, clientWidth: scroll.clientWidth, left: Math.round(scroll.scrollLeft) };
+ const row = await eventually(async () => {
+  const row = await mobile.evaluate(() => {
+   const scroll = document.querySelector('.chain-band.is-compact .chain-band-scroll');
+   const style = getComputedStyle(scroll);
+   return { pointerEvents: style.pointerEvents, touchAction: style.touchAction, overflowX: style.overflowX,
+    scrollWidth: scroll.scrollWidth, clientWidth: scroll.clientWidth, left: Math.round(scroll.scrollLeft) };
+  });
+  assert.equal(row.pointerEvents, 'auto', JSON.stringify(row));
+  assert.equal(row.overflowX, 'auto', JSON.stringify(row));
+  assert.ok(row.scrollWidth - row.clientWidth > 100, `the small blocks overflow the phone width: ${JSON.stringify(row)}`);
+  return row;
  });
- assert.equal(row.pointerEvents, 'auto', JSON.stringify(row));
- assert.equal(row.overflowX, 'auto', JSON.stringify(row));
- assert.ok(row.scrollWidth - row.clientWidth > 100, `the small blocks overflow the phone width: ${JSON.stringify(row)}`);
  const phoneRowBox = await mobile.locator('.chain-band.is-compact .chain-band-scroll').boundingBox();
  await mobile.mouse.move(phoneRowBox.x + phoneRowBox.width / 2, phoneRowBox.y + phoneRowBox.height / 2);
  await mobile.mouse.wheel(-400, 0);
@@ -897,14 +919,16 @@ try {
  });
  await mobile.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
  await settle(mobile);
- const scrolled = await stuck();
- assert.ok(scrolled.scrollY > 300, JSON.stringify(scrolled));
- assert.equal(scrolled.ticker, 0, `ticker stays on top: ${JSON.stringify(scrolled)}`);
- assert.ok(scrolled.bandBottom <= scrolled.tickerBottom, `the band scrolls away under the ticker: ${JSON.stringify(scrolled)}`);
+ await eventually(async () => {
+  const scrolled = await stuck();
+  assert.ok(scrolled.scrollY > 300, JSON.stringify(scrolled));
+  assert.equal(scrolled.ticker, 0, `ticker stays on top: ${JSON.stringify(scrolled)}`);
+  assert.ok(scrolled.bandBottom <= scrolled.tickerBottom, `the band scrolls away under the ticker: ${JSON.stringify(scrolled)}`);
+ });
  await mobile.screenshot({path:join(output,'mobile-scrolled.png')});
  // A tap on a small tile holds that block in the Block card below.
  await workbench(mobile).tile(1).click();
- assert.equal(await workbench(mobile).tile(1).getAttribute('aria-pressed'), 'true');
+ await expect(workbench(mobile).tile(1)).toHaveAttribute('aria-pressed', 'true');
  await workbench(mobile).tile(1).click();
  await mobile.evaluate(() => scrollTo(0, 0));
  await settle(mobile);
@@ -913,7 +937,7 @@ try {
  await mobile.getByRole('button',{name:'Show the blocks as a list'}).click();
  const listRow = mobile.locator('section.chain-timeline').getByRole('button',{name:/^Block 1(,|$)/});
  await listRow.click();
- assert.equal(await listRow.getAttribute('aria-expanded'), 'true');
+ await expect(listRow).toHaveAttribute('aria-expanded', 'true');
  const listChain = mobile.locator('section.chain-timeline');
  await listChain.getByRole('button',{name:'Copy full hash of block 1'}).waitFor();
  await listChain.getByRole('button',{name:'Try a sample chain'}).waitFor();
@@ -925,8 +949,11 @@ try {
  results.push('Phone: a switch shows the blocks as a list with full hash and Chain lab, and the browser remembers it');
  await mobile.screenshot({path:join(output,'mobile.png')});
  await mobile.screenshot({path:join(output,'mobile-full.png'),fullPage:true});
- const mobileLayout = await mobile.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}));
- assert.ok(mobileLayout.scroll <= mobileLayout.width, JSON.stringify(mobileLayout));
+ const mobileLayout = await eventually(async () => {
+  const mobileLayout = await mobile.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}));
+  assert.ok(mobileLayout.scroll <= mobileLayout.width, JSON.stringify(mobileLayout));
+  return mobileLayout;
+ });
  console.log(JSON.stringify({results,mobile:mobileLayout,errors},null,2));
  } catch (error) {
  console.error(JSON.stringify({completed:results, failure:error.message}));

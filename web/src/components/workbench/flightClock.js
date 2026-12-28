@@ -53,7 +53,7 @@ export function flightClock() {
   return {
     clear,
     forge: supported ? (block, index) => forge(flights, block, index) : undefined,
-    reward: (origin) => { if (supported) rewardFlight(flights, origin); },
+    reward: (origin) => { if (supported) void rewardFlight(flights, origin); },
     payments: supported ? paymentFlights(flights) : () => {},
     dispose() {
       motion.removeEventListener('change', hide);

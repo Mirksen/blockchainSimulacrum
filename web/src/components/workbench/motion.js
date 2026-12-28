@@ -2,6 +2,12 @@ export function canMove(node) {
   return !!node?.animate && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+// Smooth unless the visitor asked for less motion, or `smooth` is false.
+/** @returns {ScrollBehavior} */
+export function scrollBehavior(smooth = true) {
+  return smooth && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'smooth' : 'auto';
+}
+
 // A shared element can also be clipped by its own scroller.
 export function visibleBox(source) {
   const box = source?.getBoundingClientRect();

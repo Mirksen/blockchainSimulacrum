@@ -71,7 +71,8 @@ export function KeyFigures({ keyFigures, className = '', short = false, label = 
   if (!keyFigures?.pace) return null;
   const { targetSeconds, halving, halvingInterval, mining } = keyFigures;
   const rewardHint = { every: halvingInterval, at: halving.at, reward: formatReward(halving.reward) };
-  if (mining) return <span className={`kf ${className}`.trim()} aria-label={label}>
+  if (mining) return <span className={`kf ${className}`.trim()} role="group" aria-label={label}>
+    {/* eslint-disable-next-line pow/plural-by-count -- a challenge starts at MIN_CHALLENGE zeros */}
     <span {...term(mining.challenge ? 'next.difficulty' : 'chain.block-time')}>{mining.challenge ? t('Challenge · {n} zeros', { n: mining.difficulty }) : <>{t('target time')} <b>{whole(targetSeconds)}</b></>}</span>
     {mining.average != null && <span {...term('chain.block-time')}>{t('Average block time: {time}', { time: formatSeconds(mining.average) })}</span>}
     {!short && <span {...term('chain.attempts')}>{t('Average attempts per block: {count}', { count: Math.round(workOf(mining.bits)).toLocaleString(locale()) })}</span>}
@@ -84,7 +85,7 @@ export function KeyFigures({ keyFigures, className = '', short = false, label = 
     <span key="reward" {...term('chain.reward', rewardHint)}>{rewardText(keyFigures, short)}</span>
   ];
   return (
-    <span className={`kf ${className}`.trim()} aria-label={label}>
+    <span className={`kf ${className}`.trim()} role="group" aria-label={label}>
       {parts.flatMap((part, i) => (i === 0 ? [part] : [<span key={`s${i}`} className="kf-sep" aria-hidden="true">·</span>, part]))}
     </span>
   );

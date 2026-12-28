@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onResize } from '../../lib/onResize';
 
 // Which blocks of the chain are in the page (web/DESIGN.md, "Chain band"). A browser lays
 // out and layers every element it holds on every frame, so a chain of 1000 full tiles
@@ -52,16 +53,10 @@ export function useBlockWindow(ref, measure, { page = false } = {}) {
     setView(now => (now.size === size && now.range?.every((edge, i) => edge === range[i]) ? now : { range, size }));
   }, [ref, measure]);
   useEffect(() => {
-    // The first report comes right after observing, so this also measures on arrival. Measure
-    // after its delivery: new blocks inside it would change the size again (WebKit's resize loop).
-    let frame = 0;
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(follow);
-    }) : null;
-    observer?.observe(ref.current);
+    // The first report comes right after observing, so this also measures on arrival.
+    const stopSizes = onResize([ref.current], follow);
     if (page) addEventListener('scroll', follow, { passive: true, capture: true });
-    return () => { observer?.disconnect(); cancelAnimationFrame(frame); removeEventListener('scroll', follow, { capture: true }); };
+    return () => { stopSizes(); removeEventListener('scroll', follow, { capture: true }); };
   }, [ref, follow, page]);
   return { ...view, follow };
 }
@@ -69,8 +64,8 @@ export function useBlockWindow(ref, measure, { page = false } = {}) {
 /** The block with keyboard focus: it stays in the page while the view moves on. */
 export function useFocusedBlock() {
   const [focused, setFocused] = useState(null);
-  return [focused, {
+  return /** @type {const} */ ([focused, {
     onFocus: event => { const item = event.target.closest('[data-index]'); setFocused(item ? Number(item.dataset.index) : null); },
     onBlur: () => setFocused(null)
-  }];
+  }]);
 }

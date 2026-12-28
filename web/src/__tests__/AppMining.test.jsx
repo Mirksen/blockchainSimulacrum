@@ -3,7 +3,11 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { setLanguage } from '../i18n.js';
+import { MISSIONS, STORAGE_KEY, initialProgress } from '../lib/missions';
+import { START_KEY } from '../lib/startChoice';
+import { TOUR_KEY } from '../lib/tour';
 import { unlockMiningAudio, playMiningSuccessSound } from '../lib/sound';
+import { arrived } from './arrived';
 
 const controlled = vi.hoisted(() => ({ runs: [], config: null, walletSequence: 0 }));
 // Keep real App, controls, hook and proof verification. Hold only the search
@@ -40,7 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));
   localStorage.clear();
-  localStorage.setItem('proofofwork-start', 'play');
+  localStorage.setItem(START_KEY, 'play');
   localStorage.setItem('proofofwork-step-by-step', '1');
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
   Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
@@ -190,6 +194,24 @@ describe('mining controls and sound in App', () => {
     expect(controlled.runs).toHaveLength(3);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pause' })));
     expect(screen.getByRole('button', { name: 'Press to mine · block #3' })).toBeTruthy();
+  });
+
+  // The start button goes away while mining. Until the block is found, the focus waits somewhere
+  // nearby; that must not count as the visitor having moved on (a slow device, or a hard block).
+  it.each([[0, 'at once'], [2000, 'after two seconds']])('takes the focus from the demo to the first payment (%s ms: %s)', async ms => {
+    localStorage.setItem(START_KEY, 'new');
+    localStorage.setItem(TOUR_KEY, '1');
+    localStorage.setItem('proofofwork-rail-collapsed', '0');
+    const completed = MISSIONS.slice(0, MISSIONS.findIndex(mission => mission.id === 'send-first-coin')).map(mission => mission.id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed }));
+    render(<App />);
+    const demo = screen.getByRole('button', { name: 'Start demo · block #1' });
+    act(() => demo.focus());
+    fireEvent.click(demo);
+    await wait(ms);
+    await release(0);
+    await wait(100);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New transaction' }));
   });
 
   it('Auto-mine alone starts no search, on a fresh chain or after the demo', async () => {
@@ -413,7 +435,8 @@ describe('mining controls and sound in App', () => {
     const checks = () => within(band()).queryByRole('list', { name: 'Checks per block' });
     expect(within(band()).getByRole('button', { name: 'Chain valid' }).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(tiles()[1]);
-    fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
+    // The selected card loads on demand.
+    fireEvent.click(await arrived(() => screen.queryByRole('button', { name: 'Tamper with this block' })));
     const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
     fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: '9' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Change amount' }));

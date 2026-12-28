@@ -53,7 +53,7 @@ describe('TransactionDetailsModal', () => {
     expect(status()).toContain('Proposed for block #4');
     expect(status()).toContain('2 linked payments');
     screen.getByText('Which payments belong together?').click();
-    expect(screen.getByText('ddaaf00d…').parentElement.textContent).toContain('Bob → Alice');
+    expect(screen.getByText('ddaaf00d1234').parentElement.textContent).toContain('Bob → Alice');
     expect(status()).toContain('10.52 sat/B');
     expect(status()).toContain('Left out of #3. It needs 226 B. Only 174 B remain');
     screen.getByRole('button', { name: 'Still waiting' }).click();
@@ -135,7 +135,7 @@ describe('ParticipantDetailsModal', () => {
     const balances = chain.getAllBalances();
     const miner = chain.getParticipantByName('Miner');
     render(<ParticipantDetailsModal participant={miner} balance={balances[0]} blocks={chain.blockArray} describeTx={chain.describer()} onClose={() => {}} />);
-    const latest = screen.getAllByRole('button', { name: /Transaction in block/ })[0];
+    const latest = screen.getAllByRole('button', { name: /block #?\d+/ })[0];
     expect(latest.compareDocumentPosition(screen.getByText(miner.address)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Coins (2 unspent outputs)')).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'Unspent outputs' })).getAllByRole('listitem')).toHaveLength(2);

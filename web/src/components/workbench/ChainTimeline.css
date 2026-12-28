@@ -74,10 +74,15 @@
 .chain-timeline-who { width: 80px; flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); }
 .chain-timeline-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chain-timeline-tx { width: 40px; flex: none; }
-.chain-timeline-t, .chain-timeline-age { width: 44px; flex: none; }
+.chain-timeline-t { width: 44px; flex: none; }
+/* The widest age is "59 min ago". */
+.chain-timeline-age { width: 66px; flex: none; }
 .chain-timeline-sum:has(.chain-timeline-extra) { height: auto; flex-wrap: wrap; row-gap: 0; padding-block: 7px; }
 .chain-timeline-extra { order: 1; flex-basis: 100%; color: var(--text-3); font-size: 12px; white-space: normal; }
-@container chain-timeline (max-width: 359px) {
+@container chain-timeline (max-width: 389.98px) {
+  .chain-timeline-sum:has(.chain-timeline-age) .chain-timeline-tx { display: none; }
+}
+@container chain-timeline (max-width: 345.98px) {
   .chain-timeline-sum:has(.chain-timeline-age) .chain-timeline-h { display: none; }
 }
 .chain-timeline-status {
@@ -92,7 +97,7 @@
 .chain-timeline-h.is-bad { color: var(--red); }
 .chain-timeline-prev { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text-3); }
 .chain-timeline-prev .chain-band-mono { color: var(--text-2); }
-.chain-timeline-chev { margin-left: auto; color: var(--text-3); transition: transform .15s; }
+.chain-timeline-chev { flex: none; margin-left: auto; color: var(--text-3); transition: transform .15s; }
 .chain-timeline-sum[aria-expanded="true"] .chain-timeline-chev { transform: rotate(180deg); }
 .chain-timeline-order {
   flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
@@ -181,9 +186,18 @@
   .chain-timeline-det { margin-inline-start: -12px; padding-inline: var(--s-2); }
 }
 
-/* smallest phones (< 340 px of row): drop the time column, let the name shrink */
+/* phones: a paused block says when it goes on, the waiting payments are in the mempool below */
+@container chain-timeline (max-width: 419.98px) {
+  .chain-timeline-cand.is-paused .chain-timeline-ctxt { display: none; }
+}
+/* the hint gives way before it is cut off */
+@container chain-timeline (max-width: 459.98px) {
+  .chain-timeline-aside { display: none; }
+}
+
+/* smallest phones (< 340 px of row): number, miner or status, hash. The rest is in the open row */
 @container chain-timeline (max-width: 339.98px) {
-  .chain-timeline-t { display: none; }
+  .chain-timeline-t, .chain-timeline-tx, .chain-timeline-ctxt, .chain-timeline-sum:has(.chain-timeline-status) .chain-timeline-h { display: none; }
   .chain-timeline-who { flex: 0 1 80px; }
   .chain-timeline-h { flex: none; }
 }

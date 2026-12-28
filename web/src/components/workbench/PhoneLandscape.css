@@ -1,10 +1,5 @@
 /* A phone on its side. lib/phoneLandscape.js loads this file on small screens only, after the
    start styles; other windows never request it (web/DESIGN.md, "Screen sizes"). */
-/* While the checks load, reserve the strip's 30 px row, 8 px padding and 6 px
-   gap (ChainChecks.css). Turning the phone then keeps the next card in place. */
-@media (max-width: 480px), (max-height: 480px) {
-  .chain-band.is-compact.is-checking .chain-band-row:only-child { margin-bottom: 44px; }
-}
 @media (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px) {
   .is-panorama .pan-inspector { display: grid; grid-template-columns: 30% minmax(0, 1fr); align-items: start; max-height: calc(100dvh - 16px); padding: 12px 12px 12px 8px; }
   .is-panorama .pan-inspector .pan-model { position: sticky; top: 24px; width: 100%; margin: 0; }
@@ -18,6 +13,7 @@
   .is-panorama #pan-controls { margin-left: 0; }
   .is-panorama .pan-identity { max-width: 22ch; margin-right: 6px; }
   .app-shell .mission-rail-bar { height: 34px; }
+  /* stylelint-disable-next-line pow/viewport-width-needs-limit -- the menu floats over the page (TopBar.css) */
   .top-bar .top-bar-menu { width: min(600px, 100vw - 24px); max-height: calc(100dvh - 60px); display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
   .top-bar-menu-section + .top-bar-menu-section:nth-child(2) { border-top: 0; }
 
@@ -35,10 +31,13 @@
     & > .wb-grid > .wb-wallets { grid-column: 2; grid-row: auto; order: 3; }
     & .wb-grid .next-block { --type-title: 16px; padding-inline: 12px; }
     & .next-block-head { gap: 4px; padding-block: 5px !important; min-height: 44px !important; }
+    & .next-block-head h2 { line-height: 1.15; }
     & .next-block-head :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: 13px; letter-spacing: -.02em; }
     & .next-block-head .pan-target b { letter-spacing: 0; }
     & .wb-next .next-block-actions, & .wb-next .next-block-body { margin-top: 4px; }
     & .chain-band-inner { padding-block: 2px 0; }
+    /* The heading of the list stands level with that of the next block. */
+    & .chain-timeline { padding-top: 6px; }
     & .chain-band { --chain-band-page-x: 10px; }
     /* One line for the default name; a long name or the open checks push the controls below. */
     & .chain-band-header { flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 0; }

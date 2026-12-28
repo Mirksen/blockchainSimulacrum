@@ -23,14 +23,16 @@ const SHARED = new URL('./genesis.json', import.meta.url);
 const API = 'https://mempool.space/api';
 
 export const HAL_FINNEY = '04ae1a62fe09c5f51b13905f07f06b99a2f7159b2225f374cd378d71302fa28414e7aab37397f554a7df5f142c21c1b7303b8a0626f1baded5c72a704f7e6cd84c';
-const BITS = 0x1d00ffff;
+const BITS = /** @type {import('./bitcoin-block.mjs').Bits} difficulty 1 */ (0x1d00ffff);
 // Leading zero bits the anchor's target must at least have: real mainnet work.
 const MIN_ANCHOR_WORK_BITS = 72;
+/** @type {(value: number) => boolean} */
 const isUint32 = value => Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
 
+/** @type {(hex: string) => string} */
 export const sha256d = hex => createHash('sha256').update(createHash('sha256').update(Buffer.from(hex, 'hex')).digest()).digest('hex');
 
-export async function anchorAt(height) {
+export async function anchorAt(/** @type {number} */ height) {
   const hash = (await (await fetch(`${API}/block-height/${height}`)).text()).trim();
   if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error(`no block at height ${height}`);
   const block = await (await fetch(`${API}/block/${hash}`)).json();
@@ -44,10 +46,16 @@ export async function anchorAt(height) {
   return { chain: 'bitcoin', height, hash, time: block.timestamp };
 }
 
-/** The genesis fields for an anchor and memo, before extraNonce and nonce are known. */
+/**
+ * The genesis fields for an anchor and memo, before extraNonce and nonce are known. Whoever reads
+ * shared/genesis.json gets its types from here (genesis.d.json.ts), so that nobody compares the
+ * status with one that is never written.
+ * @param {Awaited<ReturnType<typeof anchorAt>>} anchor
+ * @param {string} memo
+ */
 export function genesisFields(anchor, memo) {
   return {
-    status: 'final',
+    status: /** @type {const} */ ('final'),
     format: 'bitcoin',
     anchor,
     header: { version: 1, time: anchor.time, bits: BITS, nonce: 0 },
@@ -69,7 +77,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(JSON.stringify({ anchor: genesis.anchor, ...genesis.header, extraNonceBytes: 8, prefix, suffix }, null, 2));
     process.exit(0);
   }
-  for (const key of ['extra-nonce', 'nonce']) if (!/^\d+$/.test(values[key] ?? '')) throw new Error(`--${key} must be a non-negative integer`);
+  for (const key of /** @type {const} */ (['extra-nonce', 'nonce'])) if (!/^\d+$/.test(values[key] ?? '')) throw new Error(`--${key} must be a non-negative integer`);
   genesis.coinbase.extraNonce = Number(values['extra-nonce']);
   genesis.header.nonce = Number(values.nonce);
   const block = buildBlock(genesis, sha256d);

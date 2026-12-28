@@ -207,7 +207,7 @@ describe('mission track', () => {
     // Events for later missions do nothing while mission 1 is active.
     expect(apply(progress, ALL_EVENTS.filter(event => event.type !== 'copy_tried'))).toBe(progress);
     const second = apply(progress, COMPLETE['copy-problem']);
-    expect(MISSIONS.slice(0, 3).map(mission => missionStatus(second, mission.id))).toEqual(['done', 'active', 'locked']);
+    expect(MISSIONS.map(mission => missionStatus(second, mission.id))).toEqual(['done', 'active', ...Array(MISSIONS.length - 2).fill('locked')]);
     expect(missionStatus(second, 'no-such-mission')).toBe('locked');
   });
 

@@ -25,6 +25,14 @@ export function keyFiguresOf({ blocks, difficulty, blockReward, nextBlock, halvi
 
 const subsidyOf = block => (Number.isFinite(block?.subsidy) ? block.subsidy / 1e8 : null);
 
+/**
+ * @typedef {{ kind: 'difficulty', from: number, to: number, source: 'set' }
+ *   | { kind: 'difficulty', from: number, to: number, source: 'check', checked: number, measured?: boolean, fromBits?: number, toBits?: number,
+ *     window: { first: number, last: number, seconds: number | null }, targetSeconds?: number }
+ *   | { kind: 'halving', from: number | null, to: number | null }} RuleChange
+ * @typedef {RuleChange & { index: number }} ChainEvent  `index` is the first block the change applies to.
+ */
+
 // Where the rules changed along the chain, keyed by the first block they apply to:
 // a new target (from a check, often with the same zeros, or set by the learner) and a halved reward. A
 // difficulty changed after the newest block shows on the candidate, `height + 1`.
@@ -33,8 +41,9 @@ const subsidyOf = block => (Number.isFinite(block?.subsidy) ? block.subsidy / 1e
 // The pace and target block time the check used come from that record; only a block
 // saved before they were recorded gets its pace computed here and no `targetSeconds`.
 export function chainEventsOf({ blocks, difficulty }) {
+  /** @type {Record<number, ChainEvent[]>} */
   const events = {};
-  const add = (index, event) => { (events[index] ??= []).push({ index, ...event }); };
+  const add = (/** @type {number} */ index, /** @type {RuleChange} */ event) => { (events[index] ??= []).push({ index, ...event }); };
   const height = blocks.length - 1;
   for (let index = 1; index <= height + 1; index++) {
     const before = blocks[index - 1];

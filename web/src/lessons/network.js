@@ -1,6 +1,12 @@
 // A delivery carries a snapshot, not a live reference to the sender's view.
 // Independent, equally sized payments and one slot per block isolate fee ordering.
 // Blocks have equal work. Only this model creates messages; no external ledger input.
+/**
+ * @typedef {{ id: string, parent?: string, tx?: string }} ModelBlock  The shared start G has no parent.
+ * @typedef {{ chain: ModelBlock[], pool: string[], blocks: ModelBlock[] }} Peer
+ * @typedef {{ from: string, to: string, tx?: string, chain?: ModelBlock[] }} Message  Carries a payment or a whole chain.
+ * @typedef {{ peers: Record<string, Peer>, queue: Message[], count: number }} NetworkState
+ */
 export const nodes = ['A', 'B', 'C'];
 export const rates = { X: 1, Y: 5, Z: 20 };
 const emptyNode = () => ({ chain: [], pool: [], blocks: [] });

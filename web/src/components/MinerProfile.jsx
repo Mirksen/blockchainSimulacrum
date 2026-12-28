@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
+import { copyText } from '../lib/clipboard';
 import { getMiner, isValidPoolName, minerProfileHash, POOL_HASH } from '../lib/poolApi';
 import { leadingZeros, verifyRow } from '../lib/poolProof';
 import { hint, term } from '../lib/hints/pool';
@@ -87,11 +88,14 @@ function Rounds({ blocks }) {
 // One miner name's public profile: its ranks and every round it has a block in.
 export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
   const valid = isValidPoolName(name);
-  const [loaded, setLoaded] = useState({ name: null, state: 'loading', miner: null });
+  /** @typedef {'loading' | 'ready' | 'unknown' | 'unavailable' | 'retrying'} LoadState */
+  const [loaded, setLoaded] = useState(/** @type {{ name: string | null, state: LoadState, miner: import('../lib/poolApi').MinerProfile | null }} */ (
+    { name: null, state: 'loading', miner: null }));
   const [copied, setCopied] = useState('');
 
   const heading = useRef(null);
   const retry = useRef(null);
+  const asked = useRef(null);
   let state = loaded.name === name ? loaded.state : 'loading';
   const unavailable = state === 'unavailable';
 
@@ -99,7 +103,7 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
     // After an error, wait for an explicit retry even if the board refreshes.
     if (!valid || unavailable) return undefined;
     const controller = new AbortController();
-    function finish(next, miner = null) {
+    function finish(/** @type {LoadState} */ next, miner = null) {
       if (controller.signal.aborted) return;
       if (next !== 'unavailable' && retry.current === document.activeElement) {
         heading.current.focus({ preventScroll: true });
@@ -118,18 +122,20 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
   if (!valid || (state === 'ready' && loaded.miner.blocks.length === 0)) state = 'unknown';
   const miner = state === 'ready' ? loaded.miner : null;
   const blocks = miner?.blocks ?? [];
-  const listedBest = blocks.reduce((smallest, block) => (smallest === null || block.bestHash < smallest ? block.bestHash : smallest), null);
+  const listedBest = blocks.reduce((smallest, block) => (smallest === null || block.bestHash < smallest ? block.bestHash : smallest), /** @type {string | null} */ (null));
   const best = miner?.summary?.allTime.bestHash ?? listedBest;
   const sent = miner?.summary?.allTime.proofs ?? blocks.reduce((total, block) => total + block.proofs, 0);
 
-  async function copyLink() {
+  // Only the newest of two requests says how it ended.
+  async function answer(pending) {
+    const request = {};
+    asked.current = request;
+    const result = await pending;
+    if (asked.current === request) setCopied(result);
+  }
+  function copyLink() {
     const { origin, pathname, search } = globalThis.location;
-    try {
-      await globalThis.navigator.clipboard.writeText(`${origin}${pathname}${search}${minerProfileHash(name)}`);
-      setCopied('link-copied');
-    } catch {
-      setCopied('link-failed');
-    }
+    void answer(copyText(`${origin}${pathname}${search}${minerProfileHash(name)}`).then(copied => (copied ? 'link-copied' : 'link-failed')));
   }
 
   return <div className="miner-profile">
@@ -163,8 +169,8 @@ export function MinerProfile({ name, ownName = '', refreshKey = 0, onBack }) {
           <h3><span {...term('pool.profile-best')}>{t('Best hash')}</span></h3>
           <p className="miner-profile-zeros"><span {...term('pool.zeros')}>{zerosLabel(leadingZeros(best))}</span></p>
           <FullHash hash={best} />
-          <button type="button" className="btn btn-default" {...hint('pool.share-find')} onClick={async () => {
-            setCopied(await shareFindResult({ name, bestHash: best }));
+          <button type="button" className="btn btn-default" {...hint('pool.share-find')} onClick={() => {
+            void answer(shareFindResult({ name, bestHash: best }));
           }}>{t('Share best find')}</button>
         </div>
       </div></div>}

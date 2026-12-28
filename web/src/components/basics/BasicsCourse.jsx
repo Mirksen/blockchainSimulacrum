@@ -26,7 +26,19 @@ import './Basics.css';
 const BRIDGE = 'bridge';
 const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 
-// The scene for a mission id; the Bridge for anything else.
+/**
+ * @import { ReactNode } from 'react'
+ * @import { LessonEvent, MissionId, Progress, Tone } from '../../lib/missions'
+ * @import { SceneId } from '../../lib/learningLinks'
+ * @import { Coach } from '../workbench/CoachMark'
+ */
+
+/**
+ * The scene for a mission id; the Bridge for anything else.
+ * @param {{ id: SceneId, onEvent?: (event: LessonEvent) => void, onPractice?: (event: LessonEvent) => void, tone: Tone,
+ *   coach: Coach | null, head: (pill?: ReactNode) => ReactNode,
+ *   comparisons: number, step: number, done: boolean }} props
+ */
 function SceneView({ id, onEvent, onPractice, ...sceneProps }) {
   // Free practice follows the same success rules in a disposable, scene-local model.
   // Never save it or forward the supplied evidence (hashes, text, etc.) to analytics.
@@ -34,7 +46,7 @@ function SceneView({ id, onEvent, onPractice, ...sceneProps }) {
   function observe(event) {
     onPractice?.(event);
     const { enabled, visit } = telemetry.getSnapshot();
-    if (!enabled) return;
+    if (!enabled || id === BRIDGE) return;
     if (practice.current?.visit !== visit) {
       const earlier = SCENES.slice(0, SCENES.findIndex(item => item.id === id));
       practice.current = { visit, progress: { ...initialProgress(), skipped: earlier.map(item => item.id) } };
@@ -97,6 +109,11 @@ function firstShown(progress, scenes) {
   return active?.view === 'basics' ? active.id : scenes[0].id;
 }
 
+/**
+ * @param {{ scene: SceneId | null, onSceneChange: (id: SceneId | null) => void, onVisible: (mission: { id: string }, step: { id: string }) => void,
+ *   onBridge: () => Promise<unknown>, progress: Progress | null, tone?: Tone, coach?: Coach | null, onLessonEvent: (event: LessonEvent) => void,
+ *   onContinue: () => void }} props
+ */
 export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue }) {
   const scenes = SCENES;
   const current = progress ?? initialProgress();

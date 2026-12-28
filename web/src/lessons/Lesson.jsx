@@ -9,7 +9,7 @@ function Exercise({ lang, page }) {
   const de = lang === 'de';
   if (page === 'challenge') return <Challenge lang={lang} />;
   if (page === 'classroom') return <Classroom lang={lang} />;
-  if (page === 'fee-boost') return <Suspense fallback={<p role="status">{de ? 'Aufgabe wird geladen…' : 'Loading exercise…'}</p>}>
+  if (page === 'fee-boost') return <Suspense fallback={<p role="status" data-loading>{de ? 'Aufgabe wird geladen…' : 'Loading exercise…'}</p>}>
     <PackageChallenge lang={lang} lesson={catalog[lang][page]} />
     <CopyLink key={lang} path={url(lang, page)} de={de} />
   </Suspense>;
@@ -21,6 +21,7 @@ function Exercise({ lang, page }) {
     <CopyLink path={url(lang, page)} de={de} />
     {catalog[lang][page].steps && <details>
       <summary>{de ? 'Ablauf als Video und Text' : 'Watch the steps or read the transcript'}</summary>
+      {/* eslint-disable-next-line jsx-a11y-x/media-has-caption -- the clips are silent, and the list below says each step */}
       <video controls playsInline preload="none" width="920" height="500"
         aria-label={catalog[lang][page].title} src={`/clips/${page}-${lang}.mp4`} />
       <ol>{catalog[lang][page].steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -41,7 +42,7 @@ export function Lesson({ lang, page, onLanguage }) {
         history.pushState(null, '', url(next, page));
         onLanguage(next);
       }}>{next === 'de' ? 'Deutsch' : 'English'}</a></header>
-    <main><h1>{title}</h1><p>{intro}</p>
+    <main tabIndex={-1}><h1>{title}</h1><p>{intro}</p>
       {hint && <details><summary>{hintLabel}</summary><p>{hint}</p></details>}
       {question && <h2>{question}</h2>}
       <div id="exercise"><Exercise lang={lang} page={page} /></div>

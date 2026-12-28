@@ -1,24 +1,27 @@
 // The note that explains a rule change on the chain (web/DESIGN.md, "Key figures"). Loaded with
 // the first note (ChangeNotes.jsx), apart from the words the key figures always need.
 import { t } from '../../i18n.js';
+import { DEFAULT_COIN_NAME } from '../../lib/coinName';
+import { percentText } from '../../lib/percentText';
 import { formatSeconds } from './blockView';
 import { CHECK_EVERY, FASTER_THAN, isHarder, paceBand, SLOWER_THAN } from '../../lib/difficulty';
 import { attemptsText, formatReward, paceTitle, whole } from './keyFigureText';
 
-const percent = factor => `${Math.round(factor * 100)} %`;
+const percent = factor => percentText(Math.round(factor * 100));
 
 /**
  * The note for a chain event, or null when the event needs none (a learner's own setting).
  * A past check is explained with the pace and target block time it used (`event.window.seconds`,
  * `event.targetSeconds`); `targetSeconds` is only the fallback for a check saved without them.
  */
-export function eventNote(event, { halvingInterval, targetSeconds, coinName = 'powfyicoin' }) {
+export function eventNote(event, { halvingInterval, targetSeconds, coinName = DEFAULT_COIN_NAME }) {
   if (event.kind === 'halving') {
     if (event.to === null) return null;
     return {
       key: `halving-${event.index}`, kind: 'halving', icon: '½',
       title: t('The reward halved at block #{index}: {from} → {to} {coinName}.',
         { index: event.index, from: formatReward(event.from), to: formatReward(event.to), coinName }),
+      // eslint-disable-next-line pow/plural-by-count -- never fewer than MIN_HALVING_INTERVAL blocks
       text: t('The expected mining work stays the same; the miner receives half as many new coins. Here every {every} blocks, in Bitcoin every 210,000.',
         { every: halvingInterval })
     };

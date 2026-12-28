@@ -65,7 +65,7 @@ server.listen(port, () => {
 });
 
 let closing = false;
-function shutdown(signal) {
+function shutdown(/** @type {NodeJS.Signals} */ signal) {
   if (closing) return;
   closing = true;
   console.log(`received ${signal}, shutting down`);

@@ -14,8 +14,18 @@ const HEAD = 'head';
 // A browser can leave a request unanswered; the app must not wait for it forever.
 const PATIENCE_MS = 8000;
 
+/**
+ * @import { Blockchain } from './blockchain'
+ * @import { ChainStorage, SaveState } from './chainStore'
+ * @typedef {(state: SaveState) => void} Report
+ * What this module keeps. `chain` and `storage` are null only between `read` and `hold`.
+ * @typedef {{ chain: Blockchain | null, storage: ChainStorage | null, report: Report, writer: string, head: string, blocks: string[],
+ *   revision: number, dirty: Set<number>, state: SaveState }} Kept
+ */
+/** @type {Promise<IDBDatabase> | null} */
 let opened = null;   // Promise of the open database.
 // `blocks` are the texts as of `revision` (index 0 is block 1), `dirty` the ones not written yet.
+/** @type {Kept | null} */
 let kept = null;
 let writing = false;
 let stored = false;  // Whether the database may hold something.
@@ -38,18 +48,22 @@ function open() {
 }
 
 // Runs `work(store)` in one transaction; resolves once the browser has completed it.
+/** @template T @param {IDBTransactionMode} mode @param {(store: IDBObjectStore) => (() => T) | void} work @returns {Promise<T | undefined>} */
 async function transact(mode, work) {
   const database = await open();
   return new Promise((resolve, reject) => {
+    /** @type {(() => T) | void} */
     let result;
+    /** @type {IDBTransaction} */
     let transaction;
     try { transaction = database.transaction(STORE, mode); } catch (error) { opened = null; throw error; }
-    transaction.oncomplete = () => resolve(result?.());
+    transaction.oncomplete = () => resolve(result ? result() : undefined);
     transaction.onabort = () => reject(transaction.error ?? new Error('Save aborted'));
     result = work(transaction.objectStore(STORE));
   });
 }
 
+/** @type {(chain: Blockchain | null, storage: ChainStorage | null, report: Report, head: string, blocks: string[]) => void} */
 const start = (chain, storage, report, head, blocks) => {
   kept = { chain, storage, report, writer: `${Date.now()}-${Math.random()}`, head, blocks, revision: 0, dirty: new Set(), state: 'saving' };
 };
@@ -60,7 +74,7 @@ export async function read() {
   const [head, blocks] = await transact('readonly', store => {
     const requests = [store.get(HEAD), store.getAll(IDBKeyRange.bound(1, Number.MAX_SAFE_INTEGER))];
     return () => requests.map(request => request.result);
-  });
+  }) ?? [];
   if (!head || head.count !== blocks.length) return false;
   start(null, null, () => {}, head.text, blocks);
   return true;
@@ -72,48 +86,52 @@ export function saved() {
 }
 
 /** Keeps `chain`, which is `saved()` restored; `report(saveState)` hears how each save ended. */
-export function hold(chain, storage, report) {
-  Object.assign(kept, { chain, storage, report, state: 'saved' });
+export function hold(/** @type {Blockchain} */ chain, /** @type {ChainStorage} */ storage, /** @type {Report} */ report) {
+  if (kept) Object.assign(kept, { chain, storage, report, state: 'saved' });
 }
 
 /** Whether `chain` is the one kept here. */
-export const holds = chain => kept !== null && kept.chain === chain;
+export const holds = (/** @type {Blockchain} */ chain) => kept !== null && kept.chain === chain;
 
 /** Starts to keep `chain` here. The marker in `storage` follows once it is written. */
-export function begin(chain, storage, report) {
+export function begin(/** @type {Blockchain} */ chain, /** @type {ChainStorage} */ storage, /** @type {Report} */ report) {
   start(chain, storage, report, '', []);
   return save();
 }
 
 /** Saves the kept chain in the background; returns the state of the last save that ended. */
 export function save() {
-  const { chain, revision } = kept;
-  const from = kept.blocks.length;
+  const own = kept;
+  if (!own?.chain) throw new Error('No chain is kept here.');
+  const { chain, revision } = own;
+  const from = own.blocks.length;
   const { blocks, ...head } = serializeChain(chain, from);
-  const update = (index, block) => {
+  const update = (/** @type {number} */ index, /** @type {ReturnType<typeof blockRecord>} */ block) => {
     const text = JSON.stringify(block);
-    if (kept.blocks[index] === text) return;
-    kept.blocks[index] = text;
-    kept.dirty.add(index);
+    if (own.blocks[index] === text) return;
+    own.blocks[index] = text;
+    own.dirty.add(index);
   };
   // An undo or re-mine changes an old record too. New blocks already include any edits.
   for (const [height, changed] of chain.editedAt) {
     if (changed > revision && height > 0 && height <= from) update(height - 1, blockRecord(chain.blockArray[height]));
   }
   blocks.forEach((block, offset) => update(from + offset, block));
-  kept.revision = chain.revision;
-  kept.head = JSON.stringify(head);
-  void write();
-  return kept.state;
+  own.revision = chain.revision;
+  own.head = JSON.stringify(head);
+  void write(own);
+  return own.state;
 }
 
-async function write() {
+async function write(/** @type {Kept} */ first) {
   if (writing) return;
   writing = true;
-  let save, head;
-  do {
-    save = kept;
-    head = save.head;
+  /** @type {Kept | null} */
+  let next = first;
+  while (next) {
+    /** @type {Kept} */
+    const save = next;
+    const { head } = save;
     const { writer } = save;
     const blocks = [...save.blocks];
     const dirty = [...save.dirty];
@@ -134,7 +152,7 @@ async function write() {
           }
         };
       });
-      if (save === kept) save.storage.setItem(CHAIN_KEY, LONG_MARKER);
+      if (save === kept) save.storage?.setItem(CHAIN_KEY, LONG_MARKER);
       save.state = 'saved';
     } catch {
       // The database keeps the last save that fitted; the next change tries again.
@@ -143,7 +161,8 @@ async function write() {
     }
     if (save === kept) save.report(save.state);
     // A second edit of the same output can change a block without changing the head.
-  } while (kept && (kept !== save || (save.state === 'saved' && (save.dirty.size || save.head !== head))));
+    next = kept !== save || (save.state === 'saved' && (save.dirty.size || save.head !== head)) ? kept : null;
+  }
   writing = false;
 }
 

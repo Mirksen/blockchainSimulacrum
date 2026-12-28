@@ -12,9 +12,10 @@
 
 .next-block-head { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; white-space: nowrap; }
 .next-block-title { margin: 0; }
-.next-block-meta { font-size: var(--type-meta); color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.next-block-meta { font-size: var(--type-meta); color: var(--text-2); min-width: 0; white-space: normal; }
+/* While a search runs or the chain is invalid that state stands here, so the head keeps its rows. */
+.next-block:is(.is-mining, .is-repair) .next-block-meta { display: none; }
 .next-block-head .card-kit-pill { align-self: center; }
-.next-block-head .card-kit-aside { margin-left: auto; }
 .next-block-paused { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-meta); color: var(--text-2); }
 
 .next-block-actions { display: flex; align-items: center; gap: var(--s-5); margin-top: var(--s-3); white-space: nowrap; }
@@ -50,7 +51,7 @@
 /* ---------- body: last round, live race, repair path ---------- */
 .next-block-body { margin-top: 14px; padding-top: var(--s-3); border-top: 1px solid var(--line); min-height: 0; }
 /* Two lines stay reserved for the round, also while a search runs and there is nothing to say. */
-.next-block-body[data-round="live"]:not(:has(.next-block-summary)) { padding-bottom: calc(var(--s-3) + 2.7 * var(--type-meta)); }
+.next-block-body:not([data-round="repair"], :has(.next-block-summary)) { padding-bottom: calc(var(--s-3) + 2.7 * var(--type-meta)); }
 .next-block-summary { min-height: 2.7em; margin-top: var(--s-3); font-size: var(--type-meta); line-height: 1.35; color: var(--text-2); }
 .next-block-summary b { color: var(--text); font-weight: 600; }
 .next-block-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-2); margin-top: var(--s-2); font-size: var(--type-meta); line-height: 1.35; overflow-wrap: anywhere; }
@@ -83,6 +84,7 @@
 .next-block-nm > * { overflow: hidden; text-overflow: ellipsis; }
 .next-block-nm b { font-size: var(--type-body); font-weight: 600; }
 .next-block-nm small { font-size: var(--type-meta); letter-spacing: -.012em; color: var(--text-3); }
+.next-block-lane:not(.is-live) .next-block-nm small { white-space: normal; }
 .next-block-nm em { font-style: normal; }
 .next-block-nm em.is-win { color: var(--proof-color); }
 .next-block-nm em.is-backed { color: var(--coach); }
@@ -131,9 +133,9 @@
 .next-block-hx-rest + span { grid-column: -6 / -1; }
 .next-block-hx-rest + span::before { content: '…'; }
 
-.next-block-create-wrap { flex: none; margin-left: auto; align-self: center; }
-.next-block-create-wrap .btn-tinted { border-radius: 24px; }
-.next-block-create-wrap .btn-tinted:disabled { color: var(--text-3); cursor: not-allowed; }
+.next-block-end { flex: none; margin-left: auto; align-self: center; }
+.next-block-end .btn-tinted { border-radius: 24px; }
+.next-block-end .btn-tinted:disabled { color: var(--text-3); cursor: not-allowed; }
 
 .next-block-foot {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 22px; margin-top: 10px;
@@ -141,7 +143,7 @@
 }
 .next-block-foot b { color: var(--text-2); font-weight: 600; }
 .next-block-new {
-  flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
+  min-height: 24px; padding: 0; border: 0; background: none;
   color: var(--blue); font: 500 var(--type-control)/1.3 var(--ui); cursor: pointer; white-space: nowrap;
 }
 .next-block-new:hover:not(:disabled) { text-decoration: underline; }
@@ -151,10 +153,10 @@
 .next-block-timebar { position: relative; display: inline-block; width: 64px; height: 4px; border-radius: 2px; background: var(--panel-3); overflow: hidden; flex: none; }
 .next-block-timebar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--blue); }
 
-.next-block-repair-head { display: flex; align-items: center; gap: var(--s-2); font-size: var(--type-control); line-height: 1.3; color: var(--text-2); white-space: nowrap; }
+.next-block-repair-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--type-control); line-height: 1.3; color: var(--text-2); white-space: nowrap; }
 .next-block-repair-head > span:first-child { white-space: normal; overflow-wrap: anywhere; }
 .next-block-repair-head b { color: var(--text); font-weight: 600; }
-.next-block-order { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: var(--type-meta); font-weight: 500; color: var(--text-2); }
+.next-block-order { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--type-meta); font-weight: 500; color: var(--text-2); }
 .next-block-order-item { display: inline-flex; align-items: center; gap: 6px; }
 .next-block-order-ar { color: var(--text-3); }
 .next-block-ob {
@@ -170,7 +172,7 @@
 .next-block-ob.is-done i { background: var(--green-bg); color: var(--green); }
 .next-block-repair-row {
   position: relative; display: flex; align-items: center; gap: var(--s-3); margin-top: 10px; padding: var(--s-2);
-  border-radius: var(--r-md); background: var(--lane-bg); border: 1px solid var(--line);
+  border-radius: var(--r-md); border: 1px solid var(--line);
 }
 .next-block-repair-row .btn-primary {
   height: auto; min-height: 44px; padding: 8px 14px; border-radius: 22px; white-space: normal; text-wrap: balance; line-height: 1.28;
@@ -180,7 +182,6 @@
 
 /* ---------- narrow card (phone): the primary takes the full width, lanes stack ---------- */
 @container next-block (max-width: 510px) {
-  .next-block-head .card-kit-aside { display: none; }
   .next-block-actions { flex-wrap: wrap; gap: var(--s-3) var(--s-4); justify-content: space-between; }
   .next-block-action { order: -1; flex: 1 0 100%; margin-left: 0; }
   .next-block-action > .btn-primary, .next-block-action > .card-kit-btn,
@@ -191,6 +192,17 @@
   .next-block-repair-head { flex-wrap: wrap; row-gap: 6px; }
   .next-block-order { margin-left: 0; }
   .next-block-repair-row { flex-direction: column; align-items: stretch; }
+  /* One row, also with the numbers of a search in it: the card keeps its height. The text says what the bar shows. */
+  .next-block-foot { flex-wrap: nowrap; white-space: nowrap; }
+  .next-block-foot.is-note { white-space: normal; }
+  .next-block-foot > span:first-child:not(.next-block-end) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .next-block-timebar { display: none; }
+  /* The text of a running search takes a line more than the last result. */
+  .next-block-body:has(.next-block-foot) .next-block-summary { min-height: 4.05em; }
+}
+@container next-block (max-width: 290px) {
+  .next-block-body:has(.next-block-foot) .next-block-summary { min-height: 5.4em; }
+  .next-block-goal { display: none; }
 }
 
 /* Joined controls: Repeat is tinted when on, never filled; an inset seam keeps it apart from Play. */

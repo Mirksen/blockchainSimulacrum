@@ -8,12 +8,19 @@ import { createLeaderboard, HISTORY_ROUNDS } from './leaderboard.js';
 import { isRound } from './bitcoinTip.js';
 import { blockHash, HEADER_HEX_LENGTH, leadingHexZeros, MAX_BRANCH_LENGTH, MAX_COINBASE_HEX_LENGTH, sha256d } from './blockProof.js';
 
+/**
+ * @import { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http'
+ * @import { NameLists } from './names.js'
+ * @typedef {typeof POOL_ERRORS[keyof typeof POOL_ERRORS]} PoolErrorCode
+ */
+
 export { leadingHexZeros, HISTORY_ROUNDS };
 export { LEADERBOARD_SIZE, MINER_ROUNDS, MAX_BLOCKS } from './leaderboard.js';
 
 // The fixed genesis block of proofofwork.fyi (shared/genesis.json, written by
 // shared/mine-genesis.mjs). Every proof names its hash: the work was done for this chain.
 // The image places shared/ beside the server's directory, as in the repository.
+/** @type {typeof import('../../shared/genesis.json').default} */
 export const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
 
 export const PROOF_ZEROS = 1;
@@ -31,6 +38,7 @@ const HASH_RE = /^[0-9a-f]{64}$/;
 const API_PATHS = new Set(['/api/health', '/api/challenge', '/api/shares', '/api/leaderboard', '/api/rounds', '/api/miner']);
 const LOG_METHODS = new Set(['GET', 'POST', 'OPTIONS', 'HEAD']);
 
+/** @type {Record<string, string>} */
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -51,12 +59,13 @@ const CONTENT_TYPES = {
   '.map': 'application/json; charset=utf-8',
 };
 
-export function sha256hex(input) {
+export function sha256hex(/** @type {string} */ input) {
   return createHash('sha256').update(input, 'utf8').digest('hex');
 }
 
 // An answer's `code` (POOL_ERRORS) lets a client decide without reading the `error` text.
 class HttpError extends Error {
+  /** @param {number} status @param {string} message @param {PoolErrorCode} [code] */
   constructor(status, message, code) {
     super(message);
     this.status = status;
@@ -64,11 +73,12 @@ class HttpError extends Error {
   }
 }
 
-function createRateLimiter(now) {
+function createRateLimiter(/** @type {() => number} */ now) {
+  /** @type {Map<string, { tokens: number, last: number }>} */
   const buckets = new Map();
   let lastSweep = now();
 
-  function sweep(t) {
+  function sweep(/** @type {number} */ t) {
     if (t - lastSweep < RATE_WINDOW_MS) return;
     lastSweep = t;
     for (const [key, entry] of buckets) {
@@ -76,7 +86,7 @@ function createRateLimiter(now) {
     }
   }
 
-  return function take(kind, clientKey) {
+  return function take(/** @type {keyof typeof RATE_LIMITS} */ kind, /** @type {string} */ clientKey) {
     const t = now();
     sweep(t);
     const capacity = RATE_LIMITS[kind];
@@ -96,12 +106,13 @@ function createRateLimiter(now) {
   };
 }
 
-function clientKeyOf(req) {
+function clientKeyOf(/** @type {IncomingMessage} */ req) {
   const header = req.headers['cf-connecting-ip'];
   if (typeof header === 'string' && header.length > 0) return header;
   return req.socket?.remoteAddress ?? 'unknown';
 }
 
+/** @type {(req: IncomingMessage, limit: number) => Promise<string>} */
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     const declared = Number(req.headers['content-length']);
@@ -109,6 +120,7 @@ function readBody(req, limit) {
       reject(new HttpError(413, 'body too large'));
       return;
     }
+    /** @type {Buffer[]} */
     const chunks = [];
     let size = 0;
     let done = false;
@@ -127,15 +139,16 @@ function readBody(req, limit) {
       done = true;
       resolve(Buffer.concat(chunks).toString('utf8'));
     });
-    req.on('error', (err) => {
+    // The client hung up in the middle of the body: its request, not an internal error.
+    req.on('error', () => {
       if (done) return;
       done = true;
-      reject(err);
+      reject(new HttpError(400, 'body incomplete'));
     });
   });
 }
 
-function parseShare(raw) {
+function parseShare(/** @type {string} */ raw) {
   let body;
   try {
     body = JSON.parse(raw);
@@ -158,6 +171,23 @@ function parseShare(raw) {
   return { name, round: { height, hash }, proof: { header, coinbase, branch } };
 }
 
+/**
+ * @typedef {object} AppOptions
+ * @property {import('node:sqlite').DatabaseSync} db
+ * @property {Pick<ReturnType<typeof import('./bitcoinTip.js').createTipTracker>, 'round' | 'accepts' | 'windowStart' | 'windowHashes'>} tip
+ * @property {() => number} [now]
+ * @property {string[]} [allowedOrigins]
+ * @property {string} [staticDir]
+ * @property {(line: string) => void} [log]
+ * @property {number} [shareZeros]
+ * @property {number} [maxBlocks]
+ * @property {string} [genesisHash]
+ * @property {NameLists} [nameLists]
+ * @property {string} [source]
+ * @property {string} [shared]
+ */
+
+/** @param {AppOptions} options */
 export function createApp({
   db,
   // The Bitcoin rounds: { round() → newest {height, hash} | null, windowStart() → oldest accepted
@@ -176,9 +206,9 @@ export function createApp({
   // sourceTree.js), reported by /api/health.
   source,
   shared,
-} = {}) {
+} = /** @type {AppOptions} */ ({})) {
   if (!db) throw new Error('createApp: db is required');
-  if (!tip || ['round', 'accepts', 'windowStart', 'windowHashes'].some(method => typeof tip[method] !== 'function')) {
+  if (!tip || /** @type {const} */ (['round', 'accepts', 'windowStart', 'windowHashes']).some(method => typeof tip[method] !== 'function')) {
     throw new Error('createApp: tip is required');
   }
   if (typeof genesisHash !== 'string' || !/^[0-9a-f]{64}$/.test(genesisHash)) throw new Error('createApp: genesisHash is required');
@@ -191,6 +221,7 @@ export function createApp({
   const names = nameLists ? prepareNameLists(nameLists) : loadNameLists();
   const leaderboard = createLeaderboard({ db, tip, genesisHash, maxBlocks, now });
 
+  /** @type {(res: ServerResponse, status: number, payload: object, headers?: OutgoingHttpHeaders) => void} */
   function send(res, status, payload, headers = {}) {
     const body = payload === undefined ? '' : JSON.stringify(payload);
     res.writeHead(status, {
@@ -202,7 +233,7 @@ export function createApp({
     res.end(body);
   }
 
-  function applyCors(req, res) {
+  function applyCors(/** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     const origin = req.headers.origin;
     res.setHeader('vary', 'Origin');
     if (typeof origin === 'string' && origins.has(origin)) {
@@ -212,13 +243,14 @@ export function createApp({
     return false;
   }
 
+  /** @param {string | null} name  @returns {asserts name is string} */
   function checkPoolName(name) {
     const verdict = checkName(name, names);
     if (!verdict.ok && verdict.reason === 'format') throw new HttpError(400, 'invalid name', POOL_ERRORS.invalidName);
-    if (!verdict.ok || leaderboard.isHidden(name)) throw new HttpError(400, 'name unavailable', POOL_ERRORS.nameUnavailable);
+    if (!verdict.ok || leaderboard.isHidden(/** @type {string} no name has the wrong format */ (name))) throw new HttpError(400, 'name unavailable', POOL_ERRORS.nameUnavailable);
   }
 
-  function handleChallenge(url, req, res) {
+  function handleChallenge(/** @type {URL} */ url, /** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     if (!takeToken('challenge', clientKeyOf(req))) throw new HttpError(429, 'rate limited');
     const name = url.searchParams.get('name');
     checkPoolName(name);
@@ -228,7 +260,7 @@ export function createApp({
       minZeros: shareZeros, genesisHash });
   }
 
-  async function handleShare(req, res) {
+  async function handleShare(/** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     if (!takeToken('share', clientKeyOf(req))) throw new HttpError(429, 'rate limited');
     const raw = await readBody(req, MAX_BODY_BYTES);
     const { name, round, proof } = parseShare(raw);
@@ -249,7 +281,7 @@ export function createApp({
   }
 
   // One name's rounds with its ranks. A hidden name answers exactly like an unknown one.
-  function handleMiner(url, req, res) {
+  function handleMiner(/** @type {URL} */ url, /** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     if (!takeToken('miner', clientKeyOf(req))) throw new HttpError(429, 'rate limited');
     const name = url.searchParams.get('name');
     if (typeof name !== 'string' || !NAME_RE.test(name)) throw new HttpError(400, 'invalid name', POOL_ERRORS.invalidName);
@@ -258,7 +290,7 @@ export function createApp({
     send(res, 200, profile);
   }
 
-  function handleRounds(url, req, res) {
+  function handleRounds(/** @type {URL} */ url, /** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     if (!takeToken('history', clientKeyOf(req))) throw new HttpError(429, 'rate limited');
     const raw = url.searchParams.get('limit');
     if (raw !== null && (!/^[1-9][0-9]*$/.test(raw) || Number(raw) > HISTORY_ROUNDS)) throw new HttpError(400, 'invalid limit');
@@ -267,7 +299,7 @@ export function createApp({
     send(res, 200, history);
   }
 
-  async function serveStatic(url, req, res) {
+  async function serveStatic(/** @type {string} */ staticRoot, /** @type {URL} */ url, /** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     let decoded;
     try {
       decoded = decodeURIComponent(url.pathname);
@@ -277,7 +309,7 @@ export function createApp({
     if (decoded.includes('\0')) return send(res, 400, { error: 'bad path' });
     const rootReal = await realpath(staticRoot);
     const candidate = path.resolve(rootReal, `.${path.sep}${decoded}`);
-    const inside = (p) => p === rootReal || p.startsWith(rootReal + path.sep);
+    const inside = (/** @type {string} */ p) => p === rootReal || p.startsWith(rootReal + path.sep);
     if (!inside(candidate)) return send(res, 404, { error: 'not found' });
 
     let file = null;
@@ -303,7 +335,7 @@ export function createApp({
     res.end(req.method === 'HEAD' ? undefined : data);
   }
 
-  async function route(req, res) {
+  async function route(/** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     // Not `new URL(req.url, base)`: that reads a path starting with // as a host.
     const target = `http://localhost${req.url ?? '/'}`;
     if (!URL.canParse(target)) throw new HttpError(400, 'bad path');
@@ -348,11 +380,11 @@ export function createApp({
       throw new HttpError(404, 'not found');
     }
 
-    if (staticRoot && (req.method === 'GET' || req.method === 'HEAD')) return serveStatic(url, req, res);
+    if (staticRoot && (req.method === 'GET' || req.method === 'HEAD')) return serveStatic(staticRoot, url, req, res);
     throw new HttpError(404, 'not found');
   }
 
-  return async function handler(req, res) {
+  return async function handler(/** @type {IncomingMessage} */ req, /** @type {ServerResponse} */ res) {
     const started = now();
     try {
       await route(req, res);
@@ -366,6 +398,7 @@ export function createApp({
         res.destroy();
         return;
       }
+      /** @type {OutgoingHttpHeaders} */
       const headers = {};
       if (status === 413) {
         headers.connection = 'close';
@@ -377,8 +410,8 @@ export function createApp({
       if (log) {
         // One line per request: time, method, path (no query string), status, duration. Never the client address.
         const pathOnly = URL.parse(`http://localhost${req.url ?? '/'}`)?.pathname;
-        const routeName = API_PATHS.has(pathOnly) ? pathOnly : '/other';
-        const method = LOG_METHODS.has(req.method) ? req.method : 'OTHER';
+        const routeName = API_PATHS.has(pathOnly ?? '') ? pathOnly : '/other';
+        const method = LOG_METHODS.has(req.method ?? '') ? req.method : 'OTHER';
         log(`${new Date(started).toISOString()} ${method} ${routeName} ${res.statusCode} ${now() - started}ms`);
       }
     }

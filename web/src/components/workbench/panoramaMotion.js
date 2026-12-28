@@ -4,7 +4,7 @@ const reduced = () => !Element.prototype.animate || globalThis.matchMedia?.('(pr
 // space for its successor. Preserve manual scroll into older history.
 export function slide(index) {
   const tile = document.querySelector(`.chain-band-item[data-index="${index}"]`);
-  const next = tile?.nextElementSibling;
+  const next = /** @type {HTMLElement} */ (tile?.nextElementSibling);
   if (!next || reduced()) return;
   const row = tile.parentElement;
   const scroll = row.parentElement;
@@ -34,7 +34,7 @@ export function sparks() {
   if (!grid) return;
   const observer = new MutationObserver(changes => {
     if (reduced() || document.hidden) return;
-    for (const { target } of changes) {
+    for (const { target } of /** @type {(MutationRecord & { target: HTMLElement })[]} */ (changes)) {
       const peak = Number(target.dataset.peak);
       if (!peak || !target.closest('.is-live')) continue;
       const runner = target.querySelector('.next-block-track-runner');

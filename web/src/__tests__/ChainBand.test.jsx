@@ -1,6 +1,7 @@
 import { ChainEventNotes } from '../components/workbench/ChangeNotes';
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainBand } from '../components/workbench/ChainBand';
 import { buildBlockViews } from '../components/workbench/blockView';
@@ -304,6 +305,28 @@ describe('ChainBand full-hash tooltip', () => {
     expect(dismissed(), 'the pointer really came back').toBe(false);
   });
 
+  it('closes under a resting pointer too, wherever the focus is', () => {
+    renderBand();
+    const [first, second] = [2, 1].map(n => tile(n).closest('.chain-band-tile'));
+    fireEvent.pointerEnter(first);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(first.classList.contains('is-tip-dismissed')).toBe(true);
+    expect(second.classList.contains('is-tip-dismissed'), 'only what the pointer rests on').toBe(false);
+    fireEvent.pointerLeave(first);
+    fireEvent.pointerEnter(first);
+    fireEvent.pointerMove(first);
+    expect(first.classList.contains('is-tip-dismissed'), 'the pointer came back').toBe(false);
+  });
+
+  it('closes the tooltip under the focus and the one under the pointer with one Escape', () => {
+    renderBand();
+    const face = tile(2), other = tile(1).closest('.chain-band-tile');
+    act(() => face.focus());
+    fireEvent.pointerEnter(other);
+    fireEvent.keyDown(face, { key: 'Escape' });
+    for (const box of [face.closest('.chain-band-tile'), other]) expect(box.classList.contains('is-tip-dismissed')).toBe(true);
+  });
+
   it('dismisses a full-hash group and a link explanation with Escape without losing position', () => {
     renderBand();
     const face = tile(2);
@@ -323,7 +346,7 @@ describe('ChainBand full-hash tooltip', () => {
     const { onSelect } = renderBand();
     const copy = screen.getByRole('button', { name: 'Copy full hash of block 2' });
     const tip = copy.closest('[role="group"]');
-    expect(tip.querySelector('.chain-band-tip-head').textContent).toBe('HashCopy');
+    expect([...tip.querySelector('.chain-band-tip-head').childNodes].map(part => part.textContent)).toEqual(['Hash', 'Copy']);
     expect(tip.querySelector('.chain-band-tip-meta')).toBeNull();
     expect([...tip.querySelectorAll('dt,dd')].map(el => el.textContent)).toEqual([
       'Nonce', '2', 'Volume incl. coinbase', '3.125', 'Total fees', '0.00'

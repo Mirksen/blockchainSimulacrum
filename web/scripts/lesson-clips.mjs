@@ -6,7 +6,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
-import { isolateNetwork } from './workbench.helpers.mjs';
+import { eventually, openPage } from './workbench.helpers.mjs';
 import { catalog, languages, url } from '../src/lessons/catalog.js';
 import { answer } from '../src/lessons/models.js';
 
@@ -17,8 +17,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 4193, strictP
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome' });
-  const page = await browser.newPage({ viewport: { width: 960, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
-  await isolateNetwork(page);
+  const page = await openPage(browser, 'first', { viewport: { width: 960, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
@@ -39,8 +38,10 @@ try {
         await lab.getByText(steps[i - 1], { exact: true }).waitFor();
       }
       await page.mouse.move(0, 0);
-      const area = await lab.boundingBox();
-      assert.ok(area.height <= 480);
+      await eventually(async () => {
+        const area = await lab.boundingBox();
+        assert.ok(area.height <= 480);
+      });
       // Compose each frame from the actual lab, with a constant area below the
       // cards so a shorter waiting list never pulls the next section into shot.
       const image = await lab.screenshot();

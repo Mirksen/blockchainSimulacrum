@@ -1,13 +1,15 @@
 import { createPolarnacht } from './polarnacht.js';
 
+/** @type {AudioContext | undefined} */
 let miningAudioContext;
+/** @type {AudioBuffer | undefined} */
 let miningBuffer;
 
 // Call directly from a trusted user gesture, before mining yields to async work.
 export const unlockMiningAudio = async () => {
     try {
         if (!miningAudioContext || miningAudioContext.state === 'closed') {
-            const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
+            const AudioContext = globalThis.AudioContext || /** @type {{ webkitAudioContext?: typeof globalThis.AudioContext }} the name in an older Safari */ (globalThis).webkitAudioContext;
             if (!AudioContext) return false;
             miningAudioContext = new AudioContext();
         }
@@ -22,7 +24,7 @@ export const unlockMiningAudio = async () => {
     }
 };
 
-const disconnectVoice = (source, gain) => {
+const disconnectVoice = (/** @type {AudioScheduledSourceNode} */ source, /** @type {GainNode | null} */ gain = null) => {
     source.onended = null;
     for (const node of [source, gain]) {
         try { node?.disconnect(); } catch { /* Cleanup must never interrupt mining. */ }
@@ -34,12 +36,14 @@ export function playMiningSuccessSound(enabled = true) {
     const context = miningAudioContext;
     if (!enabled || !context || context.state !== 'running') return false;
 
+    /** @type {AudioBufferSourceNode | undefined} */
     let source;
     try {
         miningBuffer ??= createPolarnacht(context);
         source = context.createBufferSource();
         source.buffer = miningBuffer;
-        source.onended = () => disconnectVoice(source);
+        const voice = source;
+        source.onended = () => disconnectVoice(voice);
         source.connect(context.destination);
         source.start();
         return true;
@@ -51,6 +55,7 @@ export function playMiningSuccessSound(enabled = true) {
 
 // A record: a rising C-major fanfare that lands on a held octave with a sparkle on top;
 // at most three voices sound together, summed peaks < 0.4.
+/** @type {{ frequency: number, delay: number, duration: number, peak: number, type: OscillatorType }[]} */
 const RECORD_FANFARE = [
     { frequency: 523.25, delay: 0, duration: 0.16, peak: 0.09, type: 'triangle' },
     { frequency: 659.25, delay: 0.12, duration: 0.16, peak: 0.09, type: 'triangle' },
@@ -64,11 +69,13 @@ export function playRecordSound(enabled = true) {
     const context = miningAudioContext;
     if (!enabled || !context || context.state !== 'running') return false;
 
+    /** @type {{ oscillator: OscillatorNode, gain: GainNode | null }[]} */
     const voices = [];
     try {
         const now = context.currentTime;
         for (const tone of RECORD_FANFARE) {
             const oscillator = context.createOscillator();
+            /** @type {typeof voices[number]} */
             const voice = { oscillator, gain: null };
             voices.push(voice);
             const gain = context.createGain();

@@ -42,6 +42,7 @@ export function walletTrail(host, ink, index = 0) {
     }
     const brush = emberBrush(fit(canvas, width, height), palette);
     brush.begin();
+    /** @returns {[number, number]} */
     const pos = (f) => {
       const [x, y] = point(clamp(f));
       return [x - left, y - top];
@@ -58,6 +59,7 @@ export function walletTrail(host, ink, index = 0) {
       if (at <= 0) continue;
       const u = at * at * (3 - 2 * at),
         offset = (b - 0.5) * Math.sqrt(a) * (reward ? 25 : 17) * spread;
+      /** @returns {[number, number]} */
       const strand = (v) => {
         const [x, y] = pos(v);
         return [x + (f - 0.5) * 4 * spread, y + offset];
@@ -84,6 +86,7 @@ export function walletTrail(host, ink, index = 0) {
       if (p < 0) continue;
       const driftY = (2 * b - 1) * (3 + (reward ? 25 : 17) * Math.sqrt(a)) * spread;
       if (Math.abs(driftY) < 6 * spread || i % 3 === 0) continue;
+      /** @returns {[number, number]} */
       const at = (v) => {
         const [x, y] = pos(v);
         return [x + (c - 0.5) * 9 * spread, y + driftY + sin(e * 24 + v * 5) * 3 * spread - 11 * drift * z];

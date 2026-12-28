@@ -155,8 +155,8 @@ function rowsInView(list) {
 }
 
 export function ChainTimeline({
-  checks = {}, evidence, numberRef,
-  views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect, onOpenChainLab,
+  checks = /** @type {import('./blockView').Checks} */ ({}), evidence, numberRef,
+  views = [], candidate = /** @type {import('./blockView').Candidate} */ ({ index: 1, txCount: 0, state: 'idle' }), selectedIndex = null, pinned = true, onSelect, onOpenChainLab,
   keyFigures, foundHash = null, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], viewSwitch = null, details = null
 }) {
   const stripId = useId();

@@ -33,7 +33,7 @@
   "This name’s place among all names still on the board in this round. The smallest hash leads.": "Der Platz dieses Namens unter allen noch gespeicherten, sichtbaren Namen in der Runde zu diesem Bitcoin-Block. Der kleinste Hash führt.",
   "Recent personal best": "Aktuelle Bestleistung",
   "The count and best hash kept for this name in the last {n} Bitcoin blocks. All-time figures also include finished rounds. Evicted weak entries no longer count.": "Anzahl der Blöcke und bester Hash unter diesem Namen in den Runden zu den letzten {n} Bitcoin-Blöcken. Die Gesamtwertung umfasst auch beendete Runden. Verdrängte schwächere Einträge zählen nicht mehr.",
-  "Up to 20 recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.": "Bis zu 20 der jüngsten Runden, deren Bitcoin-Block nicht mehr zu den letzten {n} gehört. Der kleinste gespeicherte Hash gewinnt. Die Zahlen umfassen nur noch gespeicherte und sichtbare Einträge, nicht alle je gefundenen Blöcke.",
+  "Up to {max} recent rounds whose Bitcoin block has left the {n}-block window. The smallest retained hash wins. Counts cover retained visible entries, not every block ever mined.": "Bis zu {max} der jüngsten Runden, deren Bitcoin-Block nicht mehr zu den letzten {n} gehört. Der kleinste gespeicherte Hash gewinnt. Die Zahlen umfassen nur noch gespeicherte und sichtbare Einträge, nicht alle je gefundenen Blöcke.",
   "Copy this profile’s address to your clipboard.": "Kopiere die Adresse dieses Profils in die Zwischenablage.",
   "You": "Du",
   "This is the name you mine under. Others can mine under the same name too.": "Diesen Namen nutzt du beim Mining. Andere können ihn ebenfalls nutzen.",

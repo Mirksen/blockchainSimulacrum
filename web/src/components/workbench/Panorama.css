@@ -1,6 +1,6 @@
 /* One simulator grid. For lessons keep the inspected block below the race. */
 .app-shell.is-panorama {
-  height: auto; overflow: visible; min-height: 100dvh;
+  height: auto; overflow: visible;
   /* A row of the three cards; their headers and the main action follow it. */
   --row: 58px;
 }
@@ -11,7 +11,7 @@
   background: radial-gradient(ellipse at 70% 120%, var(--lamp-floor), transparent 53%), linear-gradient(var(--panel), var(--bg), var(--panel));
   border: 1px solid var(--line); border-radius: 22px;
   --chain-band-link-w: clamp(32px, 5vw, 90px);
-  --u: clamp(1px, min(100vh / 860, 100vw / 1512), 1.5px);
+  --u: clamp(1px, min(100dvh / 860, 100vw / 1512), 1.5px);
   --chain-band-above: calc(22 * var(--u));
 }
 .is-panorama .chain-band.is-compact { --chain-band-link-w: clamp(18px, 8vw - 64px, 60px); }
@@ -24,6 +24,7 @@
 @keyframes band-fade-r { from, 88% { --fade-r: 72px; } to { --fade-r: 0px; } }
 @supports (animation-timeline: scroll()) {
   .is-panorama .chain-band-scroll {
+    /* stylelint-disable-next-line pow/motion-can-be-reduced -- follows the scroll position, nothing moves by itself */
     animation: band-fade-l linear both, band-fade-r linear both !important; animation-timeline: scroll(self inline) !important;
     mask-image: linear-gradient(90deg, transparent, black var(--fade-l), black calc(100% - var(--fade-r)), transparent);
   }
@@ -52,7 +53,7 @@
 }
 .is-panorama .chain-band-header h2 { display: block; min-width: 0; max-width: 40%; }
 .pan-name {
-  display: flex; align-items: center; gap: 4px; max-width: 100%; padding: 0; white-space: nowrap;
+  display: flex; align-items: center; gap: 4px; max-width: 100%; min-height: 24px; padding: 0; white-space: nowrap;
   font: 600 clamp(15px, 1.65vw, 24px) var(--ui); letter-spacing: -.05em; background: none; border: 0; color: var(--text); cursor: pointer;
 }
 .pan-name span { overflow: hidden; text-overflow: ellipsis; }
@@ -83,17 +84,19 @@
   border-radius: 20px; background: linear-gradient(155deg,var(--panel),var(--bg-2)); border: 1px solid var(--line);
   height: 100%; min-height: 0;
 }
-.is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 620 var(--type-title)/1.3 var(--ui); letter-spacing: -.035em; }
+.is-panorama .wb-grid :is(.next-block-title,.card-kit-title) { color: var(--text); font: 620 var(--type-title)/calc(94px - var(--row)) var(--ui); letter-spacing: -.035em; }
 .is-panorama .wb-grid .next-block { padding: clamp(12px,1.3vw,22px); padding-top: 0; overflow: visible; }
 .is-panorama :is(.wallets-card-aside,.mempool-card-aside,.kf-bar-anchor),
 .wb-grid:not(.is-stepped) :is(.next-block-meta,.next-block-head > .card-kit-pill) { display: none; }
-.is-stepped .next-block-head { flex-wrap: wrap; }
+/* Step by step a second row tells the state. It is always there: a search that starts must not move + Miner. */
+.is-stepped .next-block-head::before { content: ""; order: 1; flex: 0 0 100%; }
+.is-stepped .next-block-head > :not(h2, .pan-target, .next-block-end) { order: 2; margin-top: -10px; line-height: 24px; }
 .is-panorama .wb-grid :is(.next-block-head,.card-kit-head) {
   gap: 8px; height: auto; min-height: calc(var(--row) + 6px); padding-block: calc(var(--row) - 44px); align-items: center; flex-wrap: wrap; border: 0;
 }
 .is-panorama .wb-grid .card-kit-head { padding-inline: 18px; }
 .is-panorama .wb-grid .wallets-card-new { margin-left: auto; }
-.is-panorama .wallets-card-list .wallets-card-row { grid-template-columns: var(--avatar-size) minmax(0,1fr) auto; gap: 9px;}
+.is-panorama .wallets-card-list .wallets-card-row { grid-template-columns: var(--avatar-size) minmax(0,1fr) auto; gap: 6px;}
 .is-panorama .wallets-card-row :is(.wallets-card-role,.wallets-card-hp) { display: none; }
 .is-panorama .wallets-card-row :is(.wallets-card-nm,.wallets-card-bal) { font-size: var(--type-body); font-weight: 600; }
 /* The three cards share one scale (web/DESIGN.md, "Foundation"); the inspector keeps its own. */
@@ -121,7 +124,6 @@
 }
 @container mempool-card (max-width: 450px) {
   .is-panorama .mempool-card .card-kit-head { flex-wrap: wrap; row-gap: 8px; }
-  .is-panorama .wb-grid .mempool-card .card-kit-title { line-height: 34px; }
   .is-panorama .mempool-card-action { flex: 1 0 100%; justify-content: flex-end; }
   .mempool-card-action .repeat-toggle span { display: inline; }
 }
@@ -219,8 +221,8 @@
 }
 
 .is-panorama {
+  /* stylelint-disable-next-line pow/theme-colours-on-root -- the filled buttons of the desk glow a little less than those of the learning views */
   --glow-action: 0 6px 20px -9px var(--blue-glow);
-  --lane-bg: transparent;
 }
 .is-panorama .chain-band.is-compact .chain-band-header h2 {
   position: static; clip: auto; width: auto; height: auto; overflow: visible;
@@ -261,8 +263,8 @@
 .is-panorama .wb-grid .mempool-card-tx.is-mining .mempool-card-amt { grid-area: 1 / 2; }
 /* Rows keep one height, whatever their state, so a round never moves the row below. */
 @media (min-width: 741px) {
-  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: 0 0 var(--row); }
-  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: 0 0 var(--row); padding-block: 0; }
+  .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: none; height: var(--row); }
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: none; height: var(--row); padding-block: 0; }
   .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting { align-content: center; row-gap: 1px; }
 }
 /* A short window keeps the race in view: small blocks (Workbench.jsx) and tighter rows. */
@@ -333,13 +335,23 @@
   .pan-name { position: relative; min-height: 36px; }
   .pan-name::after { content: ''; position: absolute; inset: -4px -6px; }
 }
-/* Name, target and + Miner share one line on a phone, so the main action moves up. */
-@media (min-width: 350px) and (max-width: 445px) {
+@media (min-width: 350px) and (max-width: 469px) {
   .is-panorama .wb-grid:not(.is-stepped) .wb-next { --type-title: min(19px, 4.75vw); }
   .is-panorama .wb-grid:not(.is-stepped) .next-block { padding-inline: 12px; }
-  .is-panorama .wb-grid:not(.is-stepped) .wb-next .next-block-head {
+}
+/* Name, target and + Miner share one line in a narrow card, so the main action moves up. German needs it longer. */
+.wb-next { container: next / inline-size; }
+@container next (min-width: 325px) and (max-width: 446px) {
+  .is-panorama .wb-grid:not(.is-stepped) .next-block-head {
     gap: 4px;
     & :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: min(13px, 3.45vw); letter-spacing: -.03em; }
+    & .pan-target b { letter-spacing: 0; }
+  }
+}
+@container next (min-width: 446px) and (max-width: 496px) {
+  .is-panorama .wb-grid:not(.is-stepped) .next-block-head:lang(de) {
+    gap: 4px;
+    & :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: 13px; letter-spacing: -.03em; }
     & .pan-target b { letter-spacing: 0; }
   }
 }
@@ -358,4 +370,7 @@
   .is-panorama .next-block-head .pan-target-trigger {
     display: grid; padding: 0 8px; line-height: 16px; justify-items: center;
   }
+}
+@media (max-width: 401px) {
+  :lang(de) .pan-target-trigger { display: grid; line-height: 16px; justify-items: center; }
 }

@@ -35,6 +35,7 @@ export function editText(edits) {
 }
 
 export function triesText(count, tries) {
+  // eslint-disable-next-line pow/plural-by-count -- `tries` is `count` as it is shown
   return count === 1 ? t('{one} try', { one: tries }) : t('{tries} tries', { tries });
 }
 
@@ -45,6 +46,7 @@ export function forecastOf(figures) {
 }
 
 // An adjustment often keeps the count of leading zeros, so its size shows in the attempts.
+// eslint-disable-next-line pow/plural-by-count -- the easiest target already takes 16 attempts
 export const attemptsText = ({ fromBits, toBits }) => t('About {to} attempts per block instead of {from}.',
   { to: Math.round(workOf(toBits)).toLocaleString(locale()), from: Math.round(workOf(fromBits)).toLocaleString(locale()) });
 export const paceTitle = event => (isHarder(event) ? t('Mining got harder after #{n}.', { n: event.checked }) : t('Mining got easier after #{n}.', { n: event.checked }));

@@ -8,7 +8,7 @@ import './NetworkBlocks.css';
 
 // A model block has no hash or target. Use the Polar housing, but identify
 // the miner on the lid instead of inventing a proof, fingerprint or target.
-export const NetworkModel = memo(function NetworkModel({ id }) {
+export const NetworkModel = memo(/** @param {{ id: string }} props */ function NetworkModel({ id }) {
   return <span className="net-model" aria-hidden="true">
     <BlockModel />
     <span className="net-seal" data-miner={id[0]}>
@@ -21,6 +21,10 @@ export const NetworkModel = memo(function NetworkModel({ id }) {
   </span>;
 });
 
+/**
+ * @param {{ state: import('./network.js').NetworkState, selected: string, block: import('./network.js').ModelBlock, source: HTMLElement,
+ *   de: boolean, dismiss: () => void }} props
+ */
 function BlockDetail({ state, selected, block, source, de, dismiss }) {
   const [setFacts, close] = useBlockZoom(source, dismiss, true);
   const { id, parent, tx } = block;
@@ -65,8 +69,8 @@ function BlockDetail({ state, selected, block, source, de, dismiss }) {
 }
 
 const genesis = { id: 'G' };
-export function NodeBlocks({ state, selected, de, pause }) {
-  const [detail, inspect] = useState(null);
+export function NodeBlocks({ state, selected, de, pause = undefined }) {
+  const [detail, inspect] = useState(/** @type {{ source: HTMLElement, block: import('./network.js').ModelBlock } | null} */ (null));
   const peer = state.peers[selected];
   const other = peer.blocks.filter(block => !peer.chain.includes(block));
   function tile(block, side = false) {

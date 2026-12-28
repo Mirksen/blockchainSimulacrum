@@ -28,6 +28,7 @@ function Inspector({ block, onClose, children }) {
 
 // Retain the mined transactions as a short receipt. The ledger, including
 // any transfers queued during mining, always advances immediately.
+/** @type {import('./Workbench').FreePlay['Pool']} */
 function Pool({ moment, onOpen, replay, ...props }) {
   const [finished, setFinished] = useState(null);
   useEffect(() => {
@@ -41,7 +42,7 @@ function Pool({ moment, onOpen, replay, ...props }) {
   })) : props.transactions;
   return <MempoolCard {...props} transactions={rows} replay={replay}
     settled={receipt ? moment.index : null} space={receipt ? null : props.space} mining={!receipt && props.mining}
-    onOpenTransaction={receipt ? view => onOpen({ kind: 'transaction', view, blockIndex: moment.index }) : props.onOpenTransaction} />;
+    onOpenTransaction={receipt ? (/** @type {import('../../lib/tx/describe').TxView} */ view) => onOpen({ kind: 'transaction', view, blockIndex: moment.index }) : props.onOpenTransaction} />;
 }
 
 function Success({ proof, identity, boardRows }) {
@@ -70,6 +71,12 @@ export function RestartDialog({ onClose, onRestart }) {
   </Modal>;
 }
 
+/**
+ * What is not named here goes on to the Workbench.
+ * @param {Omit<Parameters<typeof Workbench>[0], 'title' | 'panorama'> & { dock: Element | null, theme: string, onTheme: (theme: string) => void,
+ *   muted: boolean, onMuted: (muted: boolean) => void, onSettings: () => void, onRestart: () => void,
+ *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void }} props
+ */
 export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
   stepByStep, welcome, onWelcomeClose, ...props }) {
   const { actions } = session;
@@ -172,7 +179,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     {welcome && <Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />
-        <Suspense fallback={<p role="status">{t('Loading Panorama…')}</p>}>
+        <Suspense fallback={<p role="status" data-loading>{t('Loading Panorama…')}</p>}>
           <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
             onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
         </Suspense>

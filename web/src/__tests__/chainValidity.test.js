@@ -42,7 +42,7 @@ function oldAreBlocksValid(chain) {
   }
   return true;
 }
-const oldIsChainValid = chain => oldAreBlocksValid(chain) && chain.areTransactionsValid();
+const oldIsChainValid = chain => oldAreBlocksValid(chain) && chain.ledger().blocks.every(block => block.issues.length === 0);
 
 // The four saves the issue describes, each a hand edit of a played, unedited chain.
 function damagedSaves() {

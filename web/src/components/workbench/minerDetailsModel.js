@@ -21,12 +21,21 @@ export function fixed(value, digits = 1) {
   return locale() === 'de' ? text.replace('.', ',') : text;
 }
 
+/**
+ * The time a search is expected to take. Only timeFor() makes one, from the work that the exact target demands:
+ * the number of zeros is no measure of work, one zero covers targets that differ by a factor of 16.
+ * @typedef {number & { readonly unit: 'seconds' }} Seconds
+ */
+export const timeFor = (/** @type {import('../../lib/miningTarget').Work} */ work, /** @type {number} */ perSecond) =>
+  /** @type {Seconds} made here */ (work / perSecond);
+
 // A rough duration for an expected time: seconds, minutes, hours or days.
-export function duration(seconds) {
+export function duration(/** @type {Seconds} */ seconds) {
   if (!Number.isFinite(seconds)) return '–';
   if (seconds < 90) return `${fixed(seconds, seconds < 10 ? 1 : 0)} s`;
   if (seconds < 5400) return `${fixed(seconds / 60)} min`;
   if (seconds < 172800) return `${fixed(seconds / 3600)} h`;
+  // eslint-disable-next-line pow/plural-by-count -- two days or more, see the line above
   return t('{n} days', { n: Math.round(seconds / 86400).toLocaleString(locale()) });
 }
 

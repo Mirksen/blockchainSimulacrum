@@ -4,6 +4,7 @@ import { bids, feeRound } from './feeRound.js';
 import './PackageChallenge.css';
 
 const correct = bids.findIndex(rate => feeRound(rate).success);
+const bytesText = n => `${n} ${n === 1 ? 'byte' : 'bytes'}`;
 
 function Payments({ title, rows }) {
   return <div className="fee-row">
@@ -25,7 +26,7 @@ function Result({ round, de }) {
       ? (de ? 'X und Y kommen zusammen in den Block.' : 'X and Y go into the block together.')
       : (de ? 'X wartet weiter.' : 'X still waits.')}</strong>
     {!y ? <p>{de ? `Die anderen bieten mehr pro Byte. Für X bleiben ${free} Byte frei. X braucht ${x.size} Byte.`
-      : `The others bid more per byte. Only ${free} bytes remain for X, which needs ${x.size} bytes.`}</p>
+      : `The others bid more per byte. Only ${bytesText(free)} remain for X, which needs ${bytesText(x.size)}.`}</p>
       : pair ? <>
         <p>{success
           ? (de ? 'Y verwendet Münzen aus X. Um die hohe Gebühr zu bekommen, nimmt der Miner zuerst X und danach Y auf.'
@@ -97,7 +98,7 @@ export function PackageChallenge({ lang, lesson }) {
     <details>
       <summary>{de ? 'Wie kommt die Reihenfolge zustande?' : 'How does the miner choose?'}</summary>
       <p>{de ? `In Panorama haben Zahlungen ${round.space} Byte Platz. Für die Gebühr rechnet jede Wallet hier mit 226 Byte. Tatsächlich sind die Zahlungen 225 oder 226 Byte groß. Deshalb können bei gleichem Gebot die kürzeren zuerst drankommen.`
-        : `Panorama allows ${round.space} bytes for payments in this model. Each fee uses an estimate of 226 bytes. The payments here take 225 or 226 bytes, so shorter ones can go first even with the same bid.`}</p>
+        : `Panorama allows ${bytesText(round.space)} for payments in this model. Each fee uses an estimate of 226 bytes. The payments here take 225 or 226 bytes, so shorter ones can go first even with the same bid.`}</p>
       <p>{de ? 'Die Aufgabe nutzt die Auswahlregel aus Panorama. Sie verändert weder deine Kette noch deinen Rang. Über den Link bekommen alle dieselbe Aufgabe ohne deine Antwort.'
         : 'The exercise uses Panorama’s selection rule. Your chain and rank stay unchanged. The link gives everyone the same exercise without your answer.'}</p>
     </details>

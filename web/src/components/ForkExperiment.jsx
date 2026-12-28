@@ -13,6 +13,15 @@ import './ForkExperiment.css';
 
 const nameOf = branch => branch === 'alternative' ? t('Alternative') : t('Original');
 
+/**
+ * The experiment as the status line tells it.
+ * @typedef {{ type: 'found', round: number, winner: string, attempts: number, selected: string, reorganized: boolean }} RoundFound
+ * @typedef {{ round?: undefined, winner?: undefined, attempts?: undefined, selected?: undefined, reorganized?: undefined }} NoRound
+ * @typedef {RoundFound | { type: 'initial' | 'power' | 'stop' | 'stopped' | 'miss' | 'error' } & NoRound
+ *   | { type: 'search', round: number } & Omit<NoRound, 'round'>} ForkFeedback
+ */
+
+/** @param {ForkFeedback} feedback */
 function feedbackText({ type, round, winner, attempts, selected, reorganized }) {
   switch (type) {
     case 'power': return t('Hash power changed. Completed blocks stay; the next search uses the new split.');
@@ -63,7 +72,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
   const [power, setPower] = useState(50);
   const [running, setRunning] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [feedback, setFeedback] = useState({ type: 'initial' });
+  const [feedback, setFeedback] = useState(/** @type {ForkFeedback} */ ({ type: 'initial' }));
   const [error, setError] = useState(false);
   const runRef = useRef(null);
   const active = useRef(null);
@@ -221,6 +230,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
           : t('Rewrite not observed yet. Catching up to equal work is not enough to replace the original history.')}</p>}
         {['original', 'alternative'].map(branch => <article key={branch} aria-labelledby={`${id}-${branch}`} className={`fork-experiment-branch${check.selected === branch ? ' is-selected' : ''}`}>
           <h4 id={`${id}-${branch}`} {...term('lab.fork.selected', check.selected === branch)}>{nameOf(branch)}</h4>
+          {/* eslint-disable-next-line pow/plural-by-count -- every block adds 16 units */}
           <span {...term('lab.fork.work')}><strong>{t('{n} work units', { n: check.branches[branch].work })}</strong></span>
           <span>{experiment.branches[branch].length === 1 ? t('1 block') : t('{n} blocks', { n: experiment.branches[branch].length })} · {check.branches[branch].valid ? t('All blocks valid') : t('Invalid branch')}</span>
         </article>)}

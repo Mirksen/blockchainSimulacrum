@@ -134,7 +134,9 @@ for fun: nothing is at stake", not "Back this miner".
   `term()` adds a quiet dotted underline, so a learner sees what explains
   itself. An unknown key throws.
 - One bubble (`HintLayer`, mounted once in `App.jsx`) shows them, in the top
-  layer above dialogs. Escape, a click and scrolling close it.
+  layer above dialogs. Escape, a click, typing and scrolling close it. Only a mouse
+  that moves opens one: what slides under a resting pointer stays quiet. It keeps
+  off the usage notice while that waits for an answer.
 - Touch screens have no hover (Mirko, 2026-11-03), so a tap on a control
   stays a plain click. A tap on a term that is not itself a control opens its
   bubble. When the primary pointer cannot hover, **?** starts Explain mode.
@@ -237,7 +239,7 @@ heading visible. ARIA references must resolve in the current state
   submission or a mission event. Chain repair buttons keep their size as
   emphasis moves. A new signature seats the seal once.
 - **Prove a payment** draws the block's tree. The learner chooses a block of 4, 16,
-  256 or 4,096 toy payments ("12 hashes instead of 4,096 transactions") and one
+  256 or 4,096 toy payments ("12 hashes" instead of "4,096 transactions") and one
   transaction. With 4 or 16 transactions the whole tree is drawn and each leaf is
   a button. Choosing one traces the path upwards. Typing updates the verdict
   without restarting the trace. Replay stops at the first mismatch, also named
@@ -332,7 +334,8 @@ decision, 2026-10-27):
   On your own profile a new name stays a draft until **Start mining** gets an
   accepted response. Escape and Cancel restore the current name. The profile
   link keeps its original name. Keep a failed request distinct from a name
-  with no blocks and offer **Reload profile** on the failed profile. When the round
+  with no blocks and offer **Reload profile** on the failed profile and
+  **Reload finished rounds** in the failed list of rounds. When the round
   table stacks, label Zeros, Rarity and Blocks beside their values
   (`MinerProfile.jsx`, `MinerProfile.css`, `PoolPanel.jsx`, checked by
   `MinerProfile.test.jsx`, `PoolPanel.test.jsx` and `scripts/leaderboard-growth.acceptance.mjs`).
@@ -370,7 +373,7 @@ decision, 2026-10-27):
 - **Missions and the learning path are one track** (Mirko). The three guided
   experiments become missions; the learning path dialog goes away. A
   mission names the view it needs, switches to that tab and marks the
-  element with the coach ring. See the [twenty-mission walkthrough](../docs/learning-path.md)
+  element with the coach ring. See the [mission walkthrough](../docs/learning-path.md)
   and `src/lib/missions.js` for the order. Missions unlock in order; free play never needs
   a mission. Progress stays in the browser. Reloading retains completed missions, rewards
   and a pending transfer question. Incomplete instrument steps restart because lab state
@@ -413,7 +416,7 @@ decision, 2026-10-27):
 - **Classroom exercise:** Sealed pages links to `#/page-challenge`, a fixed three-page notebook. Learners select one or more pages or explicitly choose **No pages**. Predictions and optional reasons live only in component state. Learners see the model explanation after applying the edit. In Chain lab, **Two nodes** steps through opposite arrival orders, equal work and eventual agreement, with a prediction before each delivery. Both experiments run independently of the workbench.
 - **Saved chain:** the simulator chain is kept in this browser and restored on
   reload. The overflow menu says so in a quiet line under the coin, "Chain saved
-  in this browser · Reset starts over" (or that only an earlier state fitted, or that
+  in this browser" (or that only an earlier state fitted, or that
   this browser keeps nothing). Saving is silent. Every view confirms Restart chain with
   **Keep chain** focused. Escape keeps the save and returns focus to the trigger
   (`App.jsx`, `workbench/Panorama.jsx`; `scripts/workbench-proof.acceptance.mjs`).
@@ -576,8 +579,11 @@ decision, 2026-10-27):
   exact next payout including fees, previous hashes, gaps between blocks and
   tile pace bars. Both controls share the same pill dimensions. During mining,
   Details also shows the live round explanation, attempts, elapsed time, target
-  bar and All streams. Keep the lanes visible either way, with status above the
-  hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Keep the candidate's forecasts in the figures, not on the
+  bar and All streams (one row without the bar on a narrow card). Keep the lanes visible either way, with status above the
+  hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Starting or ending a
+  search moves nothing: the line with All streams stays and is switched off without a
+  search, and between Auto rounds the lanes keep the last result (`flows` in
+  `scripts/invariants.moves.mjs`). Keep the candidate's forecasts in the figures, not on the
   housing. The wide hash grows from 10 + 4 digits to 18 + 19 on two lines;
   compact tiles keep 10 + 4. Hover or focus on a wide tile still shows the
   full **Hash** with **Copy**. That popover and the open list row also show
@@ -703,6 +709,10 @@ decision, 2026-10-27):
   the Target pill (stepper in Step by step), and the last round as one lane per miner (Hal, Dorian, Laszlo by default)
   with "Back Hal / Back Dorian / Back Laszlo". While mining it becomes the **live race** in
   place. The header names no predecessor and the stepper no `bits` (Mirko, 2026-11-03).
+  In Step by step the state (payments and reward, "Paused", "Mining block #13…") stands in one row of its own
+  under the title at every width, without a leading dot, so that "+ Miner" and the stepper keep their place when it changes (`Panorama.css`).
+  The lanes of the last round have the same rows as those of a running one, so a search does not
+  change the height of the card.
 - **Key M** (Mirko, 2026-11-03) presses the button that announces it (`aria-keyshortcuts="M"`):
   "Mine block" between races, "Re-mine block #K" during a repair. Nothing else: not "Start demo",
   not during a race or a repeating run, not while typing, with Cmd/Ctrl/Alt, on key repeat or
@@ -784,7 +794,8 @@ decision, 2026-10-27):
   say "being mined into #7". During re-mining, Next block counts the historical block's
   payments and the mempool remains pending. A transfer without room steps back (secondary text) and names why with an amber
   dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
-  mining, only the rows that fit read "being mined into #N". Before the first reward,
+  mining, only the rows that fit read "being mined into #N", and every row keeps its height
+  (`MempoolCard.css`). Before the first reward,
   explain the empty wallets above the form and disable submission. Go to mining
   focuses the action without starting it or clearing the draft.
   Keep both wallet selections tied to their keys across name changes. Validate
@@ -806,8 +817,8 @@ each Basics scene, the page challenge, every lab experiment, the leaderboard and
 profiles. From top to bottom, leaving out what a view does not need:
 
 1. **Tabs** in one pill row (`.stage-seg`) for lab experiments or course scenes. At a stage width
-   of 960 px or less, Chain lab shows the current title and a native selector for all six experiments
-   (`ChainLab.jsx`, `ChainLab.css`, `scripts/learning-links.acceptance.mjs`). On phones the six course scenes fit as numbers.
+   of 960 px or less, Chain lab shows the current title and a native selector for all experiments
+   (`ChainLab.jsx`, `ChainLab.css`, `scripts/learning-links.acceptance.mjs`). On phones the course scenes fit as numbers.
 2. **Stage:** the question as the title, one verdict pill, reset and share as round
    icon buttons, one lead sentence, then the picture. The picture is the largest
    thing on the page and shows the mechanism itself, before anything has run too.
@@ -815,7 +826,9 @@ profiles. From top to bottom, leaving out what a view does not need:
    announced to screen readers. The pill names the state, the line explains it; neither
    repeats the other.
 4. **Cards** with the controls, at most three beside each other. The filled action
-   sits at the foot of its card. A wide table or path gets a card of its own below.
+   sits at the foot of its card. Every button of a step is 48 px high, so none grows when
+   the filled action passes on to it (`Stage.css`, `control-grows` in
+   `scripts/invariants.acceptance.mjs`). A wide table or path gets a card of its own below.
    Where the picture is long and the controls are few, as in Double spend, settings and
    start stand in one row at the foot of the stage (`DoubleSpendExperiment.css`).
 5. **How this model works** as a closed disclosure for limits and assumptions.
@@ -1193,7 +1206,7 @@ tamper without a mission.
 
 ## Screen sizes
 
-Reference screen: **MacBook Pro 14"** (1512 × 982
+Reference screen: MacBook Pro 14" (1512 × 982
 points, 1512 × 860 CSS px inside the browser). The workbench is fluid around
 it. Use discrete type roles, not proportional page zoom. Block details choose
 their reading size from the available column, not the device name.
@@ -1234,6 +1247,10 @@ Check the phone header and the following layouts in `scripts/viewport-details.ac
 - At widths or heights up to 480 px, reserve room for the row of chain checks
   while it loads (`PhoneLandscape.css`, `ChainChecks.css`).
 - Let the menu scroll inside the window, even under a two-row header (`TopBar.css`).
+- A band, link or section that loads late has its place from the start: nothing that is
+  already visible moves when it arrives (`late-moves` in `scripts/invariants.moves.mjs`).
+- Give a menu in a form `appearance: none` with its height, or Safari draws it 23 px high
+  (`height-ignored` in `scripts/page-rules.page.js`).
 - In landscape windows at least 560 px wide and at most 600 px tall, place the
   welcome story beside the name and start button. Keep both usage choices in
   view at 568 × 320 and 768 × 540. Let shorter dialogs scroll (`Welcome.css`).
@@ -1329,7 +1346,7 @@ and validity states are semantic tokens.
 
 Rules for every workbench component (`src/components/workbench/`):
 
-- Presentational: data and callbacks come in as props; no `useBlockchain`
+- Presentational: data and callbacks come in as props; no `useWorkbenchSession`
   call, no global state, no fetching (except the leaderboard ticker).
   `App.jsx` owns state and side effects; `Workbench.jsx` turns the
   simulation snapshot into view models.
@@ -1371,14 +1388,26 @@ column names the source and the check; “review” means hands-on review.
 
 ## Guards
 
+- What somebody opens moves the page once. A part that loads on demand and takes room there
+  opens through `lazyPart`: its code first, then one change for everything that belongs to it.
+  A press that comes meanwhile counts more than the one before (`src/lib/lazyPart.js`).
+- Nothing scrolls or rearranges itself under a pressed pointer, or the click misses what was
+  pressed. What follows a new size goes through `onResize`, which waits for the release
+  (`src/lib/onResize.js`).
 - Labs and the leaderboard view load on demand; the workbench starts without their
   code or styles. `check:bundle` follows the build manifest's static imports and caps
-  initial gzip transfer at 215 KiB JavaScript and 25 KiB CSS
+  initial gzip transfer at 215 KiB <!-- = web/scripts/check-bundle.mjs: ['js', # * 1024] --> JavaScript
+  and 25 KiB <!-- = web/scripts/check-bundle.mjs: ['css', # * 1024] --> CSS
   (`scripts/check-bundle.mjs`).
 - `test:quality` checks WCAG A/AA axe rules in both themes at 360 px and desktop,
   plus the skip link, dialog focus return and shortcut preference. The skip link
   focuses the current view without changing experiments. Explaining bubbles remain
   hoverable; Escape dismisses chain explanations while preserving keyboard position.
+- `scripts/invariants.acceptance.mjs` holds every page to the same rules in both languages, at
+  phone, tablet and desktop sizes and on both sides of every breakpoint: nothing is cut off,
+  covered or outside the window, targets are large enough, the main action is on the first
+  screen, a row never needs more lines when it gets wider, and Escape and focus lead back.
+  A deliberate exception stands in `EXCEPTIONS` with its reason (`docs/guards.md`).
 - Accent labels use dark ink on orange in dark mode and white on graphite in
   light mode. Changing the theme updates Panorama and all learning views and survives
   a reload where storage is available (`App.jsx`, `scripts/panorama.acceptance.mjs`).

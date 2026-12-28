@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { meetsTarget } from '../../../../shared/bitcoin-block.mjs';
 import { CoachMark } from './CoachMark';
-import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, statusKind, statusLabel, zerosOf } from './blockView';
+import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, personName, statusKind, statusLabel, zerosOf } from './blockView';
 import { Avatar, CheckIcon, CopyButton } from './blockParts';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
@@ -55,7 +55,7 @@ const UndoIcon = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7a4 4 0 1 0 1.2-2.9M2.5 2v2.3h2.3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-const txLabel = tx => `${tx.from ?? 'Coinbase'} → ${tx.to ?? t('unknown')}`;
+const txLabel = tx => `${personName(tx.from ?? 'Coinbase')} → ${personName(tx.to ?? 'Unknown')}`;
 const MAX_MONEY = 21000000;
 
 // Today's blocks need only the time. An older block, such as Genesis, also needs its date.
@@ -239,7 +239,8 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
   const minerFacts = [
     block.signedBy && t('leaderboard name {name}', { name: block.signedBy }),
     took && t('took {time}', { time: took }),
-    block.tries != null ? t('{n} tries by all miners', { n: Number(block.tries).toLocaleString(numberLocale) }) : null,
+    block.tries == null ? null : Number(block.tries) === 1 ? t('1 try by all miners')
+      : t('{n} tries by all miners', { n: Number(block.tries).toLocaleString(numberLocale) }),
     block.reward != null ? t('reward incl. fees {amount}', { amount: formatAmount(block.reward) }) : null
   ].filter(Boolean);
   const minerRow = (
@@ -282,14 +283,14 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
       </div>}
       {evidence}
       <dl className="selected-block-facts">
-        <div tabIndex={0} {...term('block.volume')}>
-          <dt>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>
+        <div>
+          <dt tabIndex={0} {...term('block.volume')}>{t('Volume')}</dt><dd>{block.volume == null ? '—' : formatAmount(block.volume)}</dd>
         </div>
-        <div tabIndex={0} {...term('block.fees')}>
-          <dt>{t('Total fees')}</dt><dd>{block.fees == null ? '—' : formatAmount(block.fees)}</dd>
+        <div>
+          <dt tabIndex={0} {...term('block.fees')}>{t('Total fees')}</dt><dd>{block.fees == null ? '—' : formatAmount(block.fees)}</dd>
         </div>
-        <div tabIndex={0} {...term('block.mined-at')}>
-          <dt>{t('Mined at')}</dt><dd>{block.time == null ? '—' : minedAt(block.time)}</dd>
+        <div>
+          <dt tabIndex={0} {...term('block.mined-at')}>{t('Mined at')}</dt><dd>{block.time == null ? '—' : minedAt(block.time)}</dd>
         </div>
       </dl>
       <dl className="card-kit-kv-list selected-block-rows">

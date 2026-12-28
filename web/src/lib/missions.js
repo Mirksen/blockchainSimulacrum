@@ -10,29 +10,64 @@ import { t } from '../i18n.js';
 // that is neither completed nor skipped. Text fields may be a string or { plain, technical }
 // (textOf()).
 //
-// Events (all plain objects with a `type`):
-//   Basics:    copy_tried {kind: 'photo'|'double-spend'|'rejected'}, fingerprint_made {hash, baseline?},
-//              fingerprints_compared {changed, right}, manual_hash_found {hash},
-//              draw_finished {winner, rolls}, seals_checked {valid, edited, page, zeros, pageOneBroken},
-//              seals_repaired {zeros, hashes, valid, pageOneWasBroken}, lesson_reset
-//   Labs:      work_found {difficulty, attempts}, chain_checked {consistent, changedFirstBlock},
-//              fork_round {scenario, rounds, originalWork, alternativeWork, selected, reorganized},
-//              fork_reset (Chain lab switched experiments), merkle_checked {root, txid, valid, malformed,
-//              editedSibling, failedAt}, nodes_revealed {stage: 'tie'|'extend'|'switch', prediction, correct},
-//              double_spend_run {share, confirmations, attempts, reversed},
-//              signature_checked {valid, signer, checkedWith, messageChanged, signatureChanged}, lesson_reset
-//   Workbench: transaction_created, miner_backed {name}, block_mined {backedWon, epoch},
-//              block_tampered {blockIndex, signed, newest},
-//              block_remined {blockIndex, chainValid, hashesAndLinksValid, signatureInvalid, editPresent},
-//              edit_undone, fee_market_checked {chainValid, waiting, packages, acceptedBlock, confirmed},
-//              difficulty_changed {direction: 'up'|'down'} (automatic adjustment only;
-//              events with manual: true are ignored), reset (simulator reset)
-// Only the active mission's current step can advance. Everything else is free play
-// and leaves progress untouched.
+// Events are plain objects with a `type` (LessonEvent). Only the active mission's current step
+// can advance. Everything else is free play and leaves progress untouched.
+
+/**
+ * @import { ForkScenario, BranchId } from './forkLab'
+ * @import { WaitReason } from './blockTemplate'
+ * Text for both tones, or one per tone (textOf).
+ * @typedef {string | { readonly plain: string, readonly technical: string }} Text
+ * @typedef {typeof CHAPTERS[number]['id']} ChapterId
+ * @typedef {keyof typeof SOLUTIONS} MissionId
+ * @typedef {'basics' | 'hash-lab' | 'chain-lab' | 'workbench'} MissionView
+ * @typedef {'repair' | 'fork' | 'merkle' | 'nodes' | 'confirmations' | 'keys'} ChainExperiment  A tab of the Chain lab.
+ * @typedef {'plain' | 'technical'} Tone
+ * `target` names the element the step needs (components/workbench/CoachMark.jsx), `coach` the words at its mark.
+ * @typedef {{ readonly id: string, readonly coach?: string, readonly text: Text, readonly target: string }} Step
+ * @typedef {{ readonly id: MissionId, readonly title: string, readonly chapter: ('basics' | 'proof-of-work' | 'simulator' | 'deeper'),
+ *   readonly view: MissionView, readonly hintKey?: string, readonly steps: readonly Step[], readonly hint: Text, readonly result: Text,
+ *   readonly reward: { readonly xp: number, readonly badge?: string } }} Mission
+ * What a view reports: an action of the learner, or a result.
+ * @typedef {{ type: 'copy_tried', kind: 'photo' | 'double-spend' | 'rejected' }
+ *   | { type: 'fingerprint_made', hash: string, baseline?: boolean }
+ *   | { type: 'fingerprints_compared', changed: number, left: string, right: string }
+ *   | { type: 'manual_hash_found', hash: string }
+ *   | { type: 'draw_finished', winner: string, rolls: number }
+ *   | { type: 'seals_checked', valid: boolean, edited: boolean, page: number, zeros: number, pageOneBroken: boolean }
+ *   | { type: 'seals_repaired', valid: boolean, hashes: number, zeros: number, pageOneWasBroken: boolean }
+ *   | { type: 'lesson_reset' }} BasicsEvent
+ * `fork_reset`: the Chain lab switched to another experiment.
+ * @typedef {{ type: 'work_found', difficulty: number, attempts: number }
+ *   | { type: 'chain_checked', consistent: boolean, changedFirstBlock: boolean }
+ *   | { type: 'fork_round', scenario: ForkScenario, rounds: number, originalWork: number, alternativeWork: number,
+ *     selected: BranchId | null, reorganized: boolean }
+ *   | { type: 'fork_reset' }
+ *   | { type: 'merkle_checked', root: string, txid: string, valid: boolean, malformed: boolean, editedSibling: boolean, failedAt: number | null }
+ *   | { type: 'nodes_revealed', stage: 'tie' | 'extend' | 'switch', prediction: string, correct: boolean }
+ *   | { type: 'double_spend_run', share: number, confirmations: number, attempts: number, reversed: number }
+ *   | { type: 'signature_checked', valid: boolean, signer: string, checkedWith: string, messageChanged: boolean, signatureChanged: boolean }} LabEvent
+ * Of the simulator. `reset` starts a new chain; a difficulty change with `manual` is the learner's own and counts for nothing.
+ * @typedef {{ type: 'transaction_created' | 'edit_undone' | 'reset' }
+ *   | { type: 'miner_backed', name: string }
+ *   | { type: 'block_mined', backedWon: boolean | null, epoch: number }
+ *   | { type: 'block_tampered', blockIndex: number, signed: boolean, newest: boolean }
+ *   | { type: 'block_remined', blockIndex: number, chainValid: boolean, hashesAndLinksValid: boolean, signatureInvalid: boolean, editPresent: boolean }
+ *   | { type: 'fee_market_checked', chainValid: boolean, waiting: { txid: string, reason: WaitReason | undefined, rate: number | null }[],
+ *     packages: { parent: string, child: string, higherFee: boolean, selected: boolean }[], acceptedBlock: string | null, confirmed: string[] }
+ *   | { type: 'difficulty_changed', direction: 'up' | 'down', manual?: boolean }} WorkbenchEvent
+ * The learner's answer before a mission (`predict`) and after it (`explain`).
+ * @typedef {{ type: 'predict' | 'explain', id: MissionId, choice: number }} AnswerEvent
+ * @typedef {BasicsEvent | LabEvent | WorkbenchEvent | AnswerEvent} LessonEvent
+ * What a rule remembers between its steps. Every rule keeps other facts, so their types are open.
+ * @typedef {Record<string, any>} Facts
+ * @typedef {{ step: number, data: Facts } | null} Advance
+ */
 
 export const STORAGE_KEY = 'proofofwork-missions';
 export const PROGRESS_VERSION = 2;
 
+/** @type {<Value>(value: Value) => Value} */
 const freeze = value => {
   if (value && typeof value === 'object') {
     Object.values(value).forEach(freeze);
@@ -48,6 +83,7 @@ export const CHAPTERS = freeze([
   { id: 'deeper', get title() { return t('Going deeper'); } }
 ]);
 
+/** @type {readonly Mission[]} */
 export const MISSIONS = freeze([
   {
     id: 'copy-problem', get title() { return t('The copy problem'); }, chapter: 'basics', view: 'basics',
@@ -400,18 +436,26 @@ export const MISSIONS = freeze([
   }
 ]);
 
+/** @type {Map<string, number>} */
 const BY_ID = new Map(MISSIONS.map((mission, index) => [mission.id, index]));
+/** @param {unknown} value @returns {value is object} */
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isIndex = value => Number.isSafeInteger(value) && value >= 0;
-const isCount = value => Number.isSafeInteger(value) && value > 0;
+/** @typedef {number | null | undefined} Reading  Of an event: the checks below hold for a malformed one too. */
+const isIndex = (/** @type {Reading} */ value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const isCount = (/** @type {Reading} */ value) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+/** @param {string | null | undefined} value @returns {value is string} */
 const isHash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 // Settings of the Chain lab experiments the mission rules accept (doubleSpendLab.js, signatureLab.js).
+/** @type {readonly number[]} */
 export const CONFIRMATION_SHARES = Object.freeze([10, 25, 40]);
+/** @type {readonly number[]} */
 export const CONFIRMATION_COUNTS = Object.freeze([0, 1, 2, 3, 6]);
+/** @type {readonly string[]} */
 const SIGNERS = Object.freeze(['alice', 'bob']);
 
 // Per mission: advance(stepIndex, data, event) returns the next {step, data} or null to
 // ignore the event. step === steps.length completes the mission.
+/** @type {Record<MissionId, { advance(step: number, data: Facts, event: LessonEvent): Advance }>} */
 const RULES = {
   'copy-problem': {
     advance(step, data, event) {
@@ -452,7 +496,7 @@ const RULES = {
   },
   'sealed-pages': {
     advance(step, data, event) {
-      if (![0, 2, 3].includes(event.zeros)) return null;
+      if (!('zeros' in event) || ![0, 2, 3].includes(event.zeros)) return null;
       if (event.type === 'seals_checked') {
         if (event.edited !== true || event.page !== 1 || typeof event.valid !== 'boolean' ||
           typeof event.pageOneBroken !== 'boolean' || (event.valid && event.pageOneBroken)) return null;
@@ -476,7 +520,7 @@ const RULES = {
     advance(step, data, event) {
       if (event.type !== 'fee_market_checked' || event.chainValid !== true) return null;
       if (step === 0) {
-        const waiting = Array.isArray(event.waiting) && event.waiting.find(entry => isObject(entry) && isHash(entry.txid) && entry.reason === 'full' && entry.rate > 0 && entry.rate < 2);
+        const waiting = Array.isArray(event.waiting) && event.waiting.find(entry => isObject(entry) && isHash(entry.txid) && entry.reason === 'full' && entry.rate !== null && entry.rate > 0 && entry.rate < 2);
         return waiting ? { step: 1, data: { parent: waiting.txid } } : null;
       }
       if (step === 1) {
@@ -572,7 +616,7 @@ const RULES = {
         !isCount(event.originalWork) || event.originalWork < 48 || event.originalWork % 16 !== 0 ||
         !isCount(event.alternativeWork) || event.alternativeWork < 16 || event.alternativeWork % 16 !== 0 ||
         event.originalWork + event.alternativeWork !== (4 + event.rounds) * 16 ||
-        !['original', 'alternative'].includes(event.selected) || typeof event.reorganized !== 'boolean') return null;
+        (event.selected !== 'original' && event.selected !== 'alternative') || typeof event.reorganized !== 'boolean') return null;
       if (step === 0) return { step: 1, data: { rounds: event.rounds } };
       return event.rounds > data.rounds && event.reorganized && event.selected === 'alternative' &&
         event.alternativeWork > event.originalWork ? { step: 2, data } : null;
@@ -615,25 +659,39 @@ const RULES = {
 
 // Mission order before the Basics course (progress version 1). Version 1 stored an
 // in-order prefix of exactly this list.
+/** @type {readonly string[]} */
 const V1_ORDER = Object.freeze(['change-fingerprint', 'earn-proof-of-work', 'send-first-coin', 'win-mining-race',
   'change-the-past', 'forge-a-block', 'survive-halving', 'beat-difficulty-adjustment', 'follow-stronger-chain',
   'get-payment-in', 'prove-a-payment', 'test-a-signature']);
 
-const skippedOf = progress => progress.skipped ?? [];
+const skippedOf = (/** @type {Progress} */ progress) => progress.skipped ?? [];
 // Known, unique ids in track order.
-const inTrackOrder = ids => MISSIONS.filter(mission => ids.includes(mission.id)).map(mission => mission.id);
+const inTrackOrder = (/** @type {readonly string[]} */ ids) => MISSIONS.filter(mission => ids.includes(mission.id)).map(mission => mission.id);
 
 /**
  * A text field (title, step text, hint, result) is a string or { plain, technical }.
  * Returns the variant for the tone ('plain' | 'technical'); a missing variant falls
  * back to the other one, a string is returned as is.
  */
-export function textOf(value, tone = 'technical') {
-  if (!isObject(value)) return value;
+export function textOf(/** @type {Text} */ value, /** @type {Tone} */ tone = 'technical') {
+  if (typeof value === 'string') return value;
   return tone === 'plain' ? value.plain ?? value.technical : value.technical ?? value.plain;
 }
 
-/** Fresh progress: mission 1 active at its first step, nothing completed or skipped. */
+/**
+ * The learner's track: `step` and `data` belong to the active mission. The rest is there only in
+ * guided work: the prediction, the mission in review with what was observed and a wrong answer to
+ * it (`retry`), and the mission just finished (`recap`).
+ * @typedef {{ version: number, step: number, data: Facts, completed: MissionId[], skipped: MissionId[],
+ *   prediction?: number, review?: MissionId, observation?: ReturnType<typeof observationOf>, retry?: number, recap?: MissionId }} Progress
+ * Where the coach points: the current step of the active mission.
+ * @typedef {{ mission: Mission, step: Step, view: MissionView, target: string, instruction?: string }} Guide
+ */
+
+/**
+ * Fresh progress: mission 1 active at its first step, nothing completed or skipped.
+ * @returns {Progress}
+ */
 export function initialProgress() {
   return { version: PROGRESS_VERSION, completed: [], skipped: [], step: 0, data: {} };
 }
@@ -642,13 +700,13 @@ export function initialProgress() {
  * The mission that events can advance: the first in track order that is neither
  * completed nor skipped, or null when none is left.
  */
-export function activeMission(progress) {
+export function activeMission(/** @type {Progress} */ progress) {
   const skipped = skippedOf(progress);
   return MISSIONS.find(mission => !progress.completed.includes(mission.id) && !skipped.includes(mission.id)) ?? null;
 }
 
 /** 'done' | 'skipped' | 'active' | 'locked' for a mission id. */
-export function missionStatus(progress, id) {
+export function missionStatus(/** @type {Progress} */ progress, /** @type {MissionId} */ id) {
   if (!BY_ID.has(id)) return 'locked';
   if (progress.completed.includes(id)) return 'done';
   if (skippedOf(progress).includes(id)) return 'skipped';
@@ -656,10 +714,11 @@ export function missionStatus(progress, id) {
 }
 
 /** Coach ring position: the active mission's current step, or null when all are done. */
-export function activeStep(progress) {
+export function activeStep(/** @type {Progress} */ progress) {
   const mission = activeMission(progress);
   if (!mission) return null;
   const step = mission.steps[progress.step];
+  /** @type {Guide} */
   const guide = { mission, step, view: mission.view, target: step.target };
   if (step.id === 'wait-six' && progress.data.share) {
     guide.instruction = t('Choose 6 confirmations. Keep the attacker at {p0}% and run 100 attempts. Compare both rows.', { p0: progress.data.share });
@@ -667,19 +726,24 @@ export function activeStep(progress) {
   return guide;
 }
 
-// Funding is a prerequisite for the first payment, not a saved mission step.
-export function guideFirstPayment(active, needsFunds, canStartDemo) {
-  if (!needsFunds) return active;
+// What a step needs first is not a saved mission step of its own: coins for the first payment, and
+// on a new chain a first block. There the button that mines it says Start demo.
+/** @type {(active: Guide, chain: { needsFunds: boolean, canStartDemo: boolean, busy: boolean }) => Guide} */
+export function guideNewChain(active, { needsFunds, canStartDemo, busy }) {
+  const waits = canStartDemo && !busy && ['workbench.mine', 'workbench.selected-block.tamper'].includes(active?.target);
+  if (!needsFunds && !waits) return active;
   return canStartDemo
     ? { ...active, target: 'workbench.start-demo', instruction: t('Press Start demo to mine the first block and give the wallets coins to spend.') }
     : { ...active, target: 'workbench.mine', instruction: t('Press Mine block to earn coins that a wallet can spend.') };
 }
 
 // The Chain lab experiment each mission runs in; every other mission opens the repair.
+/** @type {Partial<Record<MissionId, ChainExperiment>>} */
 const EXPERIMENTS = Object.freeze({
   'follow-stronger-chain': 'fork', 'predict-two-nodes': 'nodes', 'wait-for-confirmations': 'confirmations',
   'prove-a-payment': 'merkle', 'sign-a-payment': 'keys'
 });
+/** @type {{ readonly id: ChainExperiment, readonly name: string }[]} */
 export const CHAIN_TABS = [
   { id: 'repair', get name() { return t('Change the past'); } },
   { id: 'fork', get name() { return t('Competing branches'); } },
@@ -688,16 +752,23 @@ export const CHAIN_TABS = [
   { id: 'confirmations', get name() { return t('Double spend'); } },
   { id: 'keys', get name() { return t('Sign a payment'); } },
 ];
+/** @type {readonly ChainExperiment[]} */
 export const CHAIN_EXPERIMENTS = Object.freeze(['repair', ...Object.values(EXPERIMENTS)]);
 // Missions whose experiment state is lost when Chain lab switches to another experiment.
+/** @type {readonly MissionId[]} */
 const RESTART_ON_SWITCH = Object.freeze(['follow-stronger-chain', 'predict-two-nodes', 'wait-for-confirmations', 'sign-a-payment']);
 
 // The Hash lab lesson each mission runs in; every other mission opens the Hash lab in free play.
+/** @type {Partial<Record<MissionId, 'work'>>} */
 const LESSONS = Object.freeze({ 'earn-proof-of-work': 'work' });
 
+// A mission id can come from an old save: only the table's own names count.
+/** @type {<Value>(table: Partial<Record<MissionId, Value>>, id: MissionId | null | undefined) => Value | undefined} */
+const own = (table, id) => (id && Object.hasOwn(table, id) ? table[id] : undefined);
+
 /** The Chain lab experiment ('repair' | 'fork' | 'nodes' | 'confirmations' | 'merkle' | 'keys') for a mission id (or none). */
-export function experimentOf(missionId) {
-  return Object.hasOwn(EXPERIMENTS, missionId ?? '') ? EXPERIMENTS[missionId] : 'repair';
+export function experimentOf(/** @type {MissionId | null | undefined} */ missionId) {
+  return own(EXPERIMENTS, missionId) ?? 'repair';
 }
 
 /**
@@ -705,19 +776,18 @@ export function experimentOf(missionId) {
  * experiment it opens (experimentOf) and its Hash lab lesson ('work', or undefined for free
  * play). App and the labs ask here instead of listing mission ids (issue #111).
  */
-export function screenOf(missionId) {
-  const view = BY_ID.has(missionId) ? MISSIONS[BY_ID.get(missionId)].view : null;
-  const lesson = Object.hasOwn(LESSONS, missionId ?? '') ? LESSONS[missionId] : undefined;
-  return { view, experiment: experimentOf(missionId), lesson };
+export function screenOf(/** @type {MissionId | null | undefined} */ missionId) {
+  const view = MISSIONS.find(mission => mission.id === missionId)?.view ?? null;
+  return { view, experiment: experimentOf(missionId), lesson: own(LESSONS, missionId) };
 }
 
-const completedMissions = progress => MISSIONS.filter(mission => progress.completed.includes(mission.id));
+const completedMissions = (/** @type {Progress} */ progress) => MISSIONS.filter(mission => progress.completed.includes(mission.id));
 
-export function totalXp(progress) {
+export function totalXp(/** @type {Progress} */ progress) {
   return completedMissions(progress).reduce((sum, mission) => sum + mission.reward.xp, 0);
 }
 
-export function earnedBadges(progress) {
+export function earnedBadges(/** @type {Progress} */ progress) {
   return completedMissions(progress).map(mission => mission.reward.badge).filter(Boolean);
 }
 
@@ -725,7 +795,7 @@ export function earnedBadges(progress) {
  * Marks the known, not completed mission ids as skipped. When that changes the active
  * mission, its step and data restart. Returns the same object when nothing changes.
  */
-export function skip(progress, ids) {
+export function skip(/** @type {Progress} */ progress, /** @type {readonly string[]} */ ids) {
   return Array.isArray(ids) ? setSkipped(progress, [...skippedOf(progress), ...ids]) : progress;
 }
 
@@ -734,11 +804,12 @@ export function skip(progress, ids) {
  * missions skipped before become open again). Completed missions stay completed. When that
  * changes the active mission, its step and data restart. Returns the same object when
  * nothing changes.
+ * @type {(progress: Progress, ids: readonly string[]) => Progress}
  */
 export function setSkipped(progress, ids) {
   if (!Array.isArray(ids)) return progress;
   const before = skippedOf(progress);
-  const skipped = inTrackOrder(ids.filter(id => !progress.completed.includes(id)));
+  const skipped = inTrackOrder(ids).filter(id => !progress.completed.includes(id));
   if (skipped.length === before.length && skipped.every((id, index) => id === before[index])) return progress;
   const next = { ...progress, skipped };
   return activeMission(next) === activeMission(progress) ? next : { ...initialProgress(), completed: next.completed, skipped };
@@ -747,11 +818,13 @@ export function setSkipped(progress, ids) {
 /**
  * Applies one event. Returns the same object when nothing changes, so callers can
  * skip re-renders and saves. Never throws on unknown or malformed events.
+ * @type {(progress: Progress, event: LessonEvent, mode?: 'practice' | 'guided') => Progress}
  */
 export function reduce(progress, event, mode = 'practice') {
   const mission = activeMission(progress);
   if (!mission || !isObject(event) || typeof event.type !== 'string') return progress;
   const id = mission.id;
+  /** @type {Progress} */
   const restart = { ...initialProgress(), completed: progress.completed, skipped: skippedOf(progress) };
   const finish = () => ({ ...restart, completed: inTrackOrder([...progress.completed, id]) });
   // Practice ends at the observation. Guided work keeps the result until the
@@ -790,6 +863,7 @@ export const SOLUTIONS = Object.freeze({
 });
 
 // Local figures only, never the learner's input, wallet, hash or signed data.
+/** @type {(event: LessonEvent, data: Facts) => string | number | (number | null)[] | null | undefined} */
 function observationOf(event, data) {
   switch (event.type) {
     case 'work_found': return [data.attempts[1], event.attempts];
@@ -802,10 +876,12 @@ function observationOf(event, data) {
   }
 }
 
-function normalize(stored) {
+function normalize(/** @type {any} from storage, checked here */ stored) {
   const fresh = initialProgress();
-  if (!isObject(stored) || (stored.version !== 1 && stored.version !== 2) || !Array.isArray(stored.completed)) return fresh;
+  if (!stored || (stored.version !== 1 && stored.version !== 2) || !Array.isArray(stored.completed)) return fresh;
+  /** @type {MissionId[]} */
   let completed;
+  /** @type {MissionId[]} */
   let skipped = [];
   if (stored.version === 1) {
     // Version 1 counted only an in-order prefix of the old track as completed.
@@ -814,11 +890,11 @@ function normalize(stored) {
     completed = inTrackOrder(V1_ORDER.slice(0, count));
   } else {
     completed = inTrackOrder(stored.completed);
-    skipped = Array.isArray(stored.skipped) ? inTrackOrder(stored.skipped.filter(id => !completed.includes(id))) : [];
+    skipped = Array.isArray(stored.skipped) ? inTrackOrder(stored.skipped).filter(id => !completed.includes(id)) : [];
   }
   // A returning learner is never thrown back into the course: every Basics mission
   // before a completed mission that is not completed itself counts as skipped.
-  const last = Math.max(-1, ...completed.map(id => BY_ID.get(id)));
+  const last = Math.max(-1, ...completed.map(id => BY_ID.get(id) ?? -1));
   const passed = MISSIONS.filter((mission, index) => mission.chapter === 'basics' && index < last &&
     !completed.includes(mission.id)).map(mission => mission.id);
   // Reload creates fresh labs. A restored ledger alone is not evidence that
@@ -833,7 +909,7 @@ function normalize(stored) {
 }
 
 /** Reads progress from a Storage-like object; missing, blocked or corrupt storage starts fresh. */
-export function load(storage) {
+export function load(/** @type {Pick<Storage, 'getItem'> | null | undefined} */ storage) {
   try {
     const raw = storage?.getItem(STORAGE_KEY);
     return typeof raw === 'string' ? normalize(JSON.parse(raw)) : initialProgress();
@@ -843,7 +919,7 @@ export function load(storage) {
 }
 
 /** Writes progress; returns false when storage is missing or refuses the write. */
-export function save(storage, progress) {
+export function save(/** @type {Pick<Storage, 'setItem'> | null | undefined} */ storage, /** @type {Progress} */ progress) {
   try {
     if (!storage) return false;
     const { completed, step, data } = progress;

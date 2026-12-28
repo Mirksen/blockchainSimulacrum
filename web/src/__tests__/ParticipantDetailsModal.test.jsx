@@ -54,7 +54,7 @@ it('shows a miner\'s share and opens its miner details instead of a second hashp
   const onOpenMiner = vi.fn();
   render(<ParticipantDetailsModal participant={participant} blocks={[]} onClose={() => {}} share={42} onOpenMiner={onOpenMiner} />);
   expect(screen.queryByRole('slider')).toBeNull();
-  expect(screen.getByText('42 %')).toBeTruthy();
+  expect(screen.getByText('42%')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Miner details' }));
   expect(onOpenMiner).toHaveBeenCalledWith('Fixture Miner');
 });

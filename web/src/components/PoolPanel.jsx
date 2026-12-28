@@ -56,22 +56,40 @@ function BoardName({ name, onOpenProfile }) {
   }}>{name}</a>;
 }
 
+/**
+ * The board and how fresh it is: `recent` and `allTime` keep the last answer while a new one fails.
+ * @import { Leaderboard } from '../../../shared/pool-proof.mjs'
+ * @typedef {'loading' | 'ready' | 'unavailable' | 'retrying'} LoadState
+ * @typedef {Leaderboard & { state: LoadState }} Board
+ * What the stage says instead of the record. After a failure it always offers to try again.
+ * @typedef {{ title: string, text: string }} Message
+ * @typedef {Message & { retry: string }} Failure
+ * @typedef {{ empty: () => Message } & Record<Exclude<LoadState, 'loading' | 'ready'>, () => Failure>} Messages
+ */
+
+const failure = (/** @type {string} */ retry) => ({ title: t('Leaderboard unavailable'), text: t('You can keep mining locally in Panorama.'), retry });
+/** @type {Messages} */
+const MESSAGES = {
+  empty: () => ({ title: t('No entries yet'), text: t('Mine the first block. Every accepted block counts.') }),
+  unavailable: () => failure(t('Reload leaderboard')),
+  retrying: () => failure(t('Loading the leaderboard…'))
+};
+
+/** @param {{ board: Board, onOpenProfile?: (name: string) => void, onRetry: () => void, joined: boolean }} props */
 function AllTimeRecord({ board, onOpenProfile, onRetry, joined }) {
   const row = board.allTime[0];
-  if (board.state === 'loading') return <div className="pool-panel-record" aria-hidden="true"><span className="pool-panel-record-seal is-empty" /></div>;
-  if (board.state !== 'ready') {
-    const loading = board.state === 'retrying';
+  const state = board.state === 'ready' && !row ? 'empty' : board.state;
+  if (state === 'loading') return <div className="pool-panel-record" aria-hidden="true"><span className="pool-panel-record-seal is-empty" /></div>;
+  if (state !== 'ready') {
+    const { title, text, retry = '' } = /** @type {Message & Partial<Failure>} only a failure has a retry */ (MESSAGES[state]());
+    const blocked = state === 'retrying' || joined;
     return <div className="pool-panel-message">
-      <h3>{t('Leaderboard unavailable')}</h3>
-      <p>{t('You can keep mining locally in Panorama.')}</p>
-      <button type="button" className="btn btn-default" aria-disabled={loading || joined}
-        onClick={() => { if (!loading && !joined) onRetry(); }}>{loading ? t('Loading the leaderboard…') : t('Reload leaderboard')}</button>
+      <h3>{title}</h3>
+      <p>{text}</p>
+      {retry && <button type="button" className="btn btn-default" aria-disabled={blocked}
+        onClick={() => { if (!blocked) onRetry(); }}>{retry}</button>}
     </div>;
   }
-  if (!row) return <div className="pool-panel-message">
-    <h3>{t('No entries yet')}</h3>
-    <p>{t('Mine the first block. Every accepted block counts.')}</p>
-  </div>;
   return <section className="pool-panel-record" aria-labelledby="pool-panel-record-title">
     <SealDisc hash={row.bestHash} className="pool-panel-record-seal" />
     <div className="pool-panel-record-facts">
@@ -157,13 +175,13 @@ function BoardTable({ id, rows, ownName, open, onToggle, onOpenProfile }) {
 export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
   profile = null, onOpenProfile, onCloseProfile }) {
   const [triedJoin, setTriedJoin] = useState(false);
-  const [phase, setPhase] = useState('idle');
+  const [phase, setPhase] = useState(/** @type {'idle' | 'connecting' | 'searching' | 'submitting' | 'stopped' | 'unavailable' | 'error'} */ ('idle'));
   const [round, setRound] = useState(null);
   const [miningError, setMiningError] = useState(null);
   // The last name the server refused; its message stays until the name changes.
   const [refusedName, setRefusedName] = useState('');
   const [stats, setStats] = useState(emptyStats);
-  const [board, setBoard] = useState({ state: 'loading', recent: null, allTime: [] });
+  const [board, setBoard] = useState(/** @type {Board} */ ({ state: 'loading', recent: null, allTime: [] }));
   const [openRow, setOpenRow] = useState(null);
   const [retry, setRetry] = useState(0);
   const record = useRef(null);
@@ -213,12 +231,11 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
 
   useEffect(() => {
     const controller = new AbortController();
-    // State changes only once the server has answered.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- State changes only once the server has answered.
     void refreshLeaderboard(controller.signal);
     return () => controller.abort();
     // Load per opening and per block from the workbench; later refreshes follow accepted blocks and new rounds.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The function is new on every render.
   }, [refreshKey, retry]);
   useEffect(() => () => { run.current?.abort(); run.current = null; }, []);
 
@@ -454,8 +471,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
           <BoardTable id="pool-panel-board-title" rows={board.allTime} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
         <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
           {t('Genesis {hash}, points to Bitcoin block {height}.',
-            { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}
-          {GENESIS.status === 'bridge' && t(' A bridge until the final genesis is mined on 31 October 2026; the board starts again then.')}</p>
+            { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}</p>
       </section>
       <RoundHistory refreshKey={refreshKey + stats.accepted} />
     </div>

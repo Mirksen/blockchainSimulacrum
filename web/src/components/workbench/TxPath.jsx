@@ -1,11 +1,9 @@
 import { t } from '../../i18n.js';
+import { personName } from './blockView';
 import { colorFor } from './minerDetailsModel';
 
-// describeTransaction reports a lost sender or receiver as the English word.
-const named = name => (name === 'Unknown' ? t('Unknown') : name);
-
 // Use the same participant key as WalletsCard, including after a rename.
-export function TxPath({ tx, people = [], future = false }) {
+export function TxPath({ tx = undefined, people = [], future = false }) {
   const reward = future || tx.coinbase;
   function person(name, role) {
     const who = people.find((p) => p.name === name);
@@ -19,7 +17,7 @@ export function TxPath({ tx, people = [], future = false }) {
             style={{ '--av-color': colorFor(who) }}
           />
         )}
-        <span className="tx-name">{named(name)}</span>
+        <span className="tx-name">{personName(name)}</span>
       </span>
     );
   }
@@ -27,7 +25,7 @@ export function TxPath({ tx, people = [], future = false }) {
     <span
       className="tx-path"
       role="img"
-      aria-label={`${reward ? 'Coinbase' : named(tx.from)} → ${future ? t('winner') : named(tx.to)}`}
+      aria-label={`${reward ? 'Coinbase' : personName(tx.from)} → ${future ? t('winner') : personName(tx.to)}`}
     >
       {reward ? (
         <span className="tx-person tx-from tx-reward">

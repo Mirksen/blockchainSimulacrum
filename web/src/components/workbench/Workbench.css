@@ -5,7 +5,7 @@
   --rail-cur: var(--rail-w);
   --wb-max: 2160px;
   --page-x: clamp(12px, 2.2vw, 36px);
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -20,7 +20,8 @@
   display: grid;
   grid-template-columns: var(--rail-cur) minmax(0, 1fr);
 }
-.wb-rail { min-width: 0; min-height: 0; background: var(--bg-2); }
+/* The last line of the rail moves with the height of the page: the browser must not hold on to it. */
+.wb-rail { min-width: 0; min-height: 0; background: var(--bg-2); overflow-anchor: none; }
 .wb-main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: main / inline-size; }
 .wb-band { flex: none; }
 /* Rule changes follow the cards without squeezing the chain. */

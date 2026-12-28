@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PackageChallenge } from '../lessons/PackageChallenge.jsx';
 import { feeRound } from '../lessons/feeRound.js';

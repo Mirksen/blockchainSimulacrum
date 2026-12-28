@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import './DetailsModal.css';
+import './Modal.css';
 
 // Native dialogs provide focus containment/restoration and nested-modal Escape
 // handling without manually overriding the browser's keyboard behavior.
@@ -11,6 +11,7 @@ export function Modal({ children, onClose, label }) {
         // Close before React detaches the dialog so the browser restores opener focus.
         return () => dialog.close();
     }, []);
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a click beside the dialog; Escape does the same through onCancel
     return <dialog ref={ref} className="modal-overlay" aria-label={label}
         onCancel={event => { event.stopPropagation(); event.preventDefault(); onClose(); }}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}>

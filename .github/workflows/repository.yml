@@ -1,0 +1,35 @@
+name: Repository checks
+# Without path filters: these checks are about what other changes forget.
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  repository:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            package-lock.json
+      # Misspelled English words, exceptions in _typos.toml.
+      - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+      - run: node --test .github/scripts/*.test.mjs
+      - run: node .github/scripts/check-repo.mjs
+      - run: npm --prefix web ci
+      - run: npm --prefix web run lint
+      # Also covers the terminal program, which no other workflow watches.
+      - run: npm --prefix web run check:types
+      - run: npm --prefix web exec -- knip --directory web --production --no-progress
+      # The terminal program. This changes tracked files in node_modules/, only on this runner.
+      - run: npm ci
+      - run: npm test

@@ -41,7 +41,6 @@
 .chain-band h2 { margin: 0; }
 .chain-band-inner { padding: var(--s-3) var(--chain-band-page-x) 10px; }
 .chain-band-mono { font-family: var(--mono); font-size: calc(11 * var(--u, 1px)); }
-.chain-band-sep { color: var(--text-3); }
 .chain-band-zero { color: var(--proof-color); font-weight: 700; }
 .chain-band-bad { color: var(--red); font-weight: 700; }
 
@@ -52,7 +51,8 @@
 }
 .chain-band-header h2 { font-size: 13px; font-weight: 600; color: var(--text); }
 .chain-band-stats {
-  margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0;
+  /* Takes what the title and the pill leave; a figure that does not fit wraps out of sight. */
+  flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; min-width: 0; max-height: 18px;
   overflow: hidden; color: var(--text-3);
 }
 .chain-band-stats b { color: var(--text-2); font-weight: 600; }
@@ -68,6 +68,11 @@
   pointer-events: none;
 }
 .chain-band-scroll::-webkit-scrollbar { display: none; }
+/* Safari only swipes a scroller that takes the touch itself; fingers open no tooltips below it. */
+@media (pointer: coarse) {
+  .chain-band { --chain-band-below: 2px; }
+  .chain-band .chain-band-scroll { pointer-events: auto; }
+}
 .chain-band-scroll > * { pointer-events: auto; }
 
 /* ---------- row: [#0] [link #1] … [link cand depth]; the strip uses the same items ---------- */
@@ -78,7 +83,7 @@
   min-width: calc((var(--blocks) + 1) * (var(--chain-band-tile-w) + var(--chain-band-link-w)) - var(--chain-band-link-w));
 }
 .chain-band-item { position: relative; display: flex; flex: none; }
-.chain-band-depth { flex: 0 0 var(--block-depth); }
+.chain-band-depth { flex: none; width: var(--block-depth); }
 /* stands for --skip blocks out of view; Genesis has no link before it (useBlockWindow.js) */
 .chain-band-gap { flex: none; width: calc(var(--skip) * (var(--chain-band-tile-w) + var(--chain-band-link-w))); }
 .chain-band-gap.is-first { width: calc(var(--skip) * (var(--chain-band-tile-w) + var(--chain-band-link-w)) - var(--chain-band-link-w)); }
@@ -179,12 +184,12 @@
 }
 
 /* ---------- hairline link: 1 px line at mid-height + 6 px dot ---------- */
-/* The width is set as well as the flex basis: WebKit sizes the block's flex item from its
-   children's widths and would leave out an empty link, so the tiles overlapped in Safari. */
-.chain-band-link { position: relative; flex: 0 0 var(--chain-band-link-w); width: var(--chain-band-link-w); min-width: 0; cursor: help; }
+/* A width, not a flex basis: WebKit sizes the block's flex item from its children's
+   widths and would leave out an empty link, so the tiles overlapped in Safari. */
+.chain-band-link { position: relative; flex: none; width: var(--chain-band-link-w); min-width: 0; cursor: help; }
 .chain-band:not(.is-checking) .chain-band-link:not(.is-broken, .is-dependent) {
-  --link-line: color-mix(in srgb, var(--text-3) 78%, var(--panel)); --link-dot: var(--text-3);
-  --link-line-hover: var(--text-2); --pend-line: var(--text-3);
+  /* stylelint-disable-next-line pow/theme-colours-on-root -- intact links stay neutral at rest and take their colour with the checks */
+  --link-line: color-mix(in srgb, var(--text-3) 78%, var(--panel)); --link-dot: var(--text-3); --link-line-hover: var(--text-2); --pend-line: var(--text-3);
 }
 .chain-band-link::before {
   content: ""; position: absolute; left: 0; right: 0; top: var(--chain-band-link-y); height: 1px; background: var(--link-line);
@@ -303,6 +308,19 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band-health-line .chain-band-health-sum b { color: inherit; }
 .chain-band-health-sum i { width: var(--link-dot-size); height: var(--link-dot-size); border-radius: 50%; background: currentColor; }
 .chain-band-health.is-invalid .chain-band-health-sum { color: var(--red); border-color: var(--red); background: var(--red-bg); }
+/* The header with the checks open: it is there before the checks themselves arrive (ChainChecks.css). */
+.chain-band.is-checking .chain-band-header { flex-wrap: wrap; height: auto; }
+@media (min-width: 900px) {
+  .is-panorama .chain-band.is-checking .chain-band-health-line { flex: 1 1 380px; }
+  .is-panorama .chain-band.is-checking .chain-band-health-text { flex: 1 1 240px; }
+}
+.chain-band-health.is-open .chain-band-health-line { flex-wrap: wrap; height: auto; min-width: 0; max-width: 100%; gap: 6px 12px; }
+.chain-band-health.is-open .chain-band-health-text { display: flex; flex-wrap: wrap; white-space: normal; gap: 5px 12px; overflow: visible; }
+.chain-band-health-text > span { display: inline-flex; gap: 4px; align-items: center; }
+.chain-band-health-text .is-pass svg { color: var(--green); }
+.chain-band-health-text .is-fail { color: var(--red); }
+.chain-cause { min-height: 24px; background: none; color: var(--red); padding: 3px 0; border: 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.chain-band.is-checking:not(.is-invalid) .chain-band-health-sum i { box-shadow: 0 0 9px var(--green); }
 
 .chain-band-strip { align-items: center; margin-top: var(--s-3); }
 .chain-band-strip.is-invalid, .chain-band-health.is-invalid .chain-band-strip { align-items: stretch; }
@@ -316,7 +334,7 @@ button.chain-band-health-sum:focus-visible { outline: 2px solid var(--focus); ou
 .chain-band-chk.is-pending { border-style: dashed; border-color: var(--pend-line); background: transparent; color: var(--text-3); }
 .chain-band-chk.is-broken { background: var(--red-bg); }
 .chain-band-chk.is-dependent { border-style: dashed; background: var(--amber-bg); }
-.chain-band-chk-link { position: relative; flex: 0 0 var(--chain-band-link-w); width: var(--chain-band-link-w); min-height: 26px; }
+.chain-band-chk-link { position: relative; flex: none; width: var(--chain-band-link-w); min-height: 26px; }
 .chain-band-chk-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--link-line); }
 .chain-band-chk-link.is-pending::before { background: repeating-linear-gradient(90deg, var(--link-line) 0 3px, transparent 3px 6px); }
 .chain-band-chk-link.is-dependent::before { background: var(--chain-band-amber-line); }

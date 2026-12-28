@@ -8,7 +8,7 @@ import { verifyLongChain } from './long-chain.acceptance.mjs';
 // (scripts/acceptance.mjs) does not see engine-specific layout. Today: the blocks of the
 // chain band stand apart, with the link between them, on a phone and on a desktop.
 // Pool and telemetry requests are refused, so no live data changes.
-import { asReturningVisitor, assertSealCentered, isolateNetwork, menu, workbench } from './workbench.helpers.mjs';
+import { assertSealCentered, atOnce, eventually, expect, menu, openContext, optOut, pageIn, workbench } from './workbench.helpers.mjs';
 import { webkit, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp } from 'node:fs/promises';
@@ -24,11 +24,10 @@ let server, browser;
 
 // Mines blocks #2–#3 after the demo and returns the left/right edges of every tile in the row.
 const tileEdges = async (context, band) => {
-  const page = await context.newPage();
+  const page = await pageIn(context);
   page.setDefaultTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await isolateNetwork(page);
   await page.goto(baseURL);
   const wb = workbench(page);
   await page.getByRole('button', { name: 'Start demo', exact: true }).click();
@@ -52,19 +51,21 @@ const tileEdges = async (context, band) => {
     await card.getByText('Hash mismatch', { exact: true }).waitFor();
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
-      const hashes = await card.locator('.selected-block-hash').evaluateAll(nodes => nodes.map(node => {
-        const row = node.closest('dd').getBoundingClientRect();
-        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-        const range = document.createRange();
-        let fits = true;
-        while (walker.nextNode()) {
-          range.selectNodeContents(walker.currentNode);
-          fits &&= [...range.getClientRects()].every(rect => rect.left >= row.left - 0.5 && rect.right <= row.right + 0.5);
-        }
-        return { length: node.textContent.length, fits };
-      }));
-      assert.equal(hashes.length, 3, 'Current, stored and previous hashes are shown');
-      assert.deepEqual(hashes, Array(3).fill({ length: 64, fits: true }), `All hash characters fit at ${width}px`);
+      await eventually(async () => {
+        const hashes = await card.locator('.selected-block-hash').evaluateAll(nodes => nodes.map(node => {
+          const row = node.closest('dd').getBoundingClientRect();
+          const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          let fits = true;
+          while (walker.nextNode()) {
+            range.selectNodeContents(walker.currentNode);
+            fits &&= [...range.getClientRects()].every(rect => rect.left >= row.left - 0.5 && rect.right <= row.right + 0.5);
+          }
+          return { length: node.textContent.length, fits };
+        }));
+        assert.equal(hashes.length, 3, 'Current, stored and previous hashes are shown');
+        assert.deepEqual(hashes, Array(3).fill({ length: 64, fits: true }), `All hash characters fit at ${width}px`);
+      });
     }
   }
   assert.deepEqual(errors, []);
@@ -76,49 +77,52 @@ const tileEdges = async (context, band) => {
 // "I know what a hash is" the first and the widest Basics scene (Sealed pages) fit without
 // horizontal overflow.
 const firstVisit = async (context, label) => {
-  const page = await context.newPage();
+  const page = await pageIn(context);
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await isolateNetwork(page);
   await page.goto(baseURL);
   await page.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
   await menu(page, 'Starting point');
   const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
   await question.waitFor();
-  // A configured build asks about usage sharing first; answer it so it covers nothing.
-  const notice = page.locator('.usage-consent');
-  if (await notice.count()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
+  await optOut(page);
   const fits = async what => {
-    const size = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
-    assert.ok(size.page <= size.viewport, `${label} ${what}: horizontal overflow ${JSON.stringify(size)}`);
+    await eventually(async () => {
+      const size = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
+      assert.ok(size.page <= size.viewport, `${label} ${what}: horizontal overflow ${JSON.stringify(size)}`);
+    });
   };
   await fits('start question');
-  const boxes = await question.locator('.start-choice-option').evaluateAll(options => options.map(option => {
-    const box = option.getBoundingClientRect();
-    return [Math.round(box.left), Math.round(box.right), Math.round(box.top), Math.round(box.bottom)];
-  }));
-  const width = await page.evaluate(() => innerWidth);
-  assert.equal(boxes.length, 3, `${label}: three answers`);
-  for (let i = 0; i < boxes.length; i++) {
-    assert.ok(boxes[i][0] >= 0 && boxes[i][1] <= width, `${label}: answer ${i + 1} inside the screen: ${JSON.stringify(boxes)}`);
-    if (i) assert.ok(boxes[i][2] >= boxes[i - 1][3] || boxes[i][0] >= boxes[i - 1][1], `${label}: answer ${i + 1} clear of answer ${i}: ${JSON.stringify(boxes)}`);
-  }
+  await eventually(async () => {
+    const boxes = await question.locator('.start-choice-option').evaluateAll(options => options.map(option => {
+      const box = option.getBoundingClientRect();
+      return [Math.round(box.left), Math.round(box.right), Math.round(box.top), Math.round(box.bottom)];
+    }));
+    const width = await page.evaluate(() => innerWidth);
+    assert.equal(boxes.length, 3, `${label}: three answers`);
+    for (let i = 0; i < boxes.length; i++) {
+      assert.ok(boxes[i][0] >= 0 && boxes[i][1] <= width, `${label}: answer ${i + 1} inside the screen: ${JSON.stringify(boxes)}`);
+      if (i) assert.ok(boxes[i][2] >= boxes[i - 1][3] || boxes[i][0] >= boxes[i - 1][1], `${label}: answer ${i + 1} clear of answer ${i}: ${JSON.stringify(boxes)}`);
+    }
+  });
   await question.getByRole('button', { name: /^I know what a hash is/ }).click();
   await page.getByRole('heading', { level: 2, name: 'The copy problem', exact: true }).waitFor();
   await fits('Basics scene 1');
   await page.getByRole('button', { name: /^Scene 6: / }).click();
   await page.getByRole('heading', { level: 2, name: 'Sealed pages', exact: true }).waitFor();
   await fits('Basics scene 6');
-  if (width < 768) {
+  if (page.viewportSize().width < 768) {
     await page.setViewportSize({ width: 320, height: 680 });
     await page.goto(new URL('/de/lessons/fork/', baseURL).href);
     await page.locator('.prediction label').first().tap();
     await page.locator('.prediction button').tap();
     await page.getByRole('button', { name: 'Netzwerk abspielen' }).tap();
     await page.getByLabel('Tempo', { exact: true }).waitFor();
-    const heights = await page.locator('.net-lab select').evaluateAll(fields => fields.map(field => field.offsetHeight));
-    assert.ok(heights.length >= 5 && heights.every(height => height >= 44), `Network touch targets: ${heights}`);
+    await eventually(async () => {
+      const heights = await page.locator('.net-lab select').evaluateAll((/** @type {HTMLElement[]} */ fields) => fields.map(field => field.offsetHeight));
+      assert.ok(heights.length >= 5 && heights.every(height => height >= 44), `Network touch targets: ${heights}`);
+    });
     await fits('network replay');
   }
   assert.deepEqual(errors, []);
@@ -128,7 +132,7 @@ const firstVisit = async (context, label) => {
 // Three things only Safari on iPhone does: it keeps a legend as wide as before the phone
 // turned, it shows the focus ring after a tap, and it zooms into fields under 16 px.
 const iPhone = async context => {
-  const page = await context.newPage();
+  const page = await pageIn(context);
   page.setDefaultTimeout(60000);
   const { width, height } = page.viewportSize();
   await page.setViewportSize({ width: 734, height: 343 });
@@ -136,24 +140,25 @@ const iPhone = async context => {
   await page.locator('.stage-view .stage').waitFor();
   await page.setViewportSize({ width, height });
   await page.waitForFunction(value => document.documentElement.clientWidth === value, width);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'Two nodes fits after the phone turns upright');
+  await eventually(async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'Two nodes fits after the phone turns upright'));
   const large = page.locator('.stage-input').first();
   await page.goto(new URL('/?lang=de#/hash-lab', baseURL).href);
   await large.waitFor();
-  assert.ok(await large.evaluate(field => parseFloat(getComputedStyle(field).fontSize)) >= 20, 'The large field of the Hash lab keeps its size');
+  await eventually(async () => assert.ok(await large.evaluate(field => parseFloat(getComputedStyle(field).fontSize)) >= 20, 'The large field of the Hash lab keeps its size'));
 
   await page.goto(new URL('/?lang=de', baseURL).href);
   await page.locator('.mempool-card-action button').first().tap();
   const fields = page.locator('.mempool-card :is(input:not([type=checkbox], [type=radio]), select)');
   await fields.first().waitFor();
-  const sizes = await fields.evaluateAll(all => all.map(field => parseFloat(getComputedStyle(field).fontSize)));
-  assert.ok(sizes.length >= 4 && sizes.every(size => size >= 16), `Payment fields on touch: ${sizes}`);
+  await eventually(async () => {
+    const sizes = await fields.evaluateAll(all => all.map(field => parseFloat(getComputedStyle(field).fontSize)));
+    assert.ok(sizes.length >= 4 && sizes.every(size => size >= 16), `Payment fields on touch: ${sizes}`);
+  });
   await page.locator('.wallets-card-row').first().tap();
   const close = page.getByRole('dialog').getByRole('button', { name: 'Details schließen', exact: true });
   await close.waitFor();
   await page.waitForFunction(() => document.activeElement?.closest('[role=dialog], dialog'));
-  await page.waitForTimeout(500);
-  assert.equal(await page.getByRole('tooltip').count(), 0, 'Opening a wallet by tap covers nothing with a hint');
+  await atOnce(async () => assert.equal(await page.getByRole('tooltip').count(), 0, 'Opening a wallet by tap covers nothing with a hint'), { page, after: 500 });
   await context.close();
 };
 
@@ -182,36 +187,29 @@ try {
     assert.ok(ready, `Preview did not start: ${log}`);
   }
   browser = await webkit.launch({ headless: true });
-  for (const [label, options] of [['phone', devices['iPhone 13']], ['desktop', { viewport: { width: 1512, height: 860 } }]]) {
-    const context = await browser.newContext({ ...options, reducedMotion: 'reduce' });
-    await isolateNetwork(context);
+  for (const [label, options] of /** @type {[string, import('playwright').BrowserContextOptions][]} */ ([['phone', devices['iPhone 13']], ['desktop', { viewport: { width: 1512, height: 860 } }]])) {
+    const context = await openContext(browser, 'first', { ...options, reducedMotion: 'reduce' });
     await firstVisit(context, label);
   }
-  const turned = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
-  await isolateNetwork(turned);
-  await asReturningVisitor(turned);
+  const turned = await openContext(browser, 'returning', { ...devices['iPhone 13'], reducedMotion: 'reduce' });
   await iPhone(turned);
-  const phone = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
-  await isolateNetwork(phone);
-  await asReturningVisitor(phone);
+  const phone = await openContext(browser, 'returning', { ...devices['iPhone 13'], reducedMotion: 'reduce' });
   // compact band: 16 px link
   assertApart('phone', await tileEdges(phone, '.chain-band.is-compact'), 16);
-  const desktop = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
-  await isolateNetwork(desktop);
-  await asReturningVisitor(desktop);
+  const desktop = await openContext(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   // full band: 32 px link
   assertApart('desktop', await tileEdges(desktop, '.chain-band:not(.is-compact)'), 32);
   // The German legend must fit its column when the seal moves beside the payment.
-  const keys = await desktop.newPage();
+  const keys = await pageIn(desktop);
   await keys.goto(new URL('/?lang=de#/chain-lab/keys', baseURL).href);
   const legend = keys.locator('.signature-lab-seal legend');
   await legend.waitFor();
-  assert.equal(await keys.getAttribute('html', 'lang'), 'de');
+  await expect(keys.locator('html')).toHaveAttribute('lang', 'de');
   await keys.evaluate(() => document.fonts.ready);
   for (const width of [1024, 1080]) {
     await keys.setViewportSize({ width, height: 768 });
-    assert.ok(await legend.evaluate(el => el.getBoundingClientRect().right <=
-      el.closest('.signature-lab-seal').getBoundingClientRect().right + 1), `German key legend at ${width}px`);
+    await eventually(async () => assert.ok(await legend.evaluate(el => el.getBoundingClientRect().right <=
+      el.closest('.signature-lab-seal').getBoundingClientRect().right + 1), `German key legend at ${width}px`));
   }
   await keys.close();
   await verifyMerkleMission(browser, baseURL, process.env.SCREENSHOT_DIR || '/tmp', false);
