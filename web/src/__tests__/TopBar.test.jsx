@@ -117,6 +117,11 @@ describe('overflow menu', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Restart chain' }));
     fireEvent.keyDown(document.activeElement, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(screen.getByText(/^Usage sharing:/));
+    // Taken from the browser: it would scroll the menu away under the focus.
+    expect(fireEvent.keyDown(document.activeElement, { key: 'End' })).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Restart chain' }));
+    expect(fireEvent.keyDown(document.activeElement, { key: 'Home' })).toBe(false);
+    expect(document.activeElement).toBe(panorama);
 
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: 'Restart chain' })).toBeNull();
