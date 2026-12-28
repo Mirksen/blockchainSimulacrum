@@ -6,7 +6,7 @@ import App from '../App';
 import { playRecordSound } from '../lib/sound';
 
 // The real App wiring between an accepted block and the leaderboard refresh after it.
-// The ticker hands its rows up through `onBoard`; the identity reports accepted blocks.
+// The ticker hands its answer up through `onBoard`; the identity reports accepted blocks.
 const hooks = vi.hoisted(() => ({ onBoard: null, onAccepted: null }));
 vi.mock('../hooks/useMinerIdentity', () => ({ useMinerIdentity: ({ onAccepted }) => {
   hooks.onAccepted = onAccepted;
@@ -32,7 +32,7 @@ vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker:
 vi.mock('../lib/sound', () => ({ unlockMiningAudio: vi.fn(async () => true), playMiningSuccessSound: vi.fn(), playRecordSound: vi.fn() }));
 
 const others = [{ name: 'test-top', rank: 1, bestZeros: 9 }, { name: 'test-second', rank: 2, bestZeros: 7 }];
-const board = (...rows) => act(() => hooks.onBoard(rows));
+const board = (...rows) => act(() => hooks.onBoard({ allTime: rows }));
 const accepted = () => act(() => hooks.onAccepted());
 const celebration = () => document.querySelector('.record-celebration');
 
@@ -60,6 +60,23 @@ describe('App record celebration', () => {
     accepted();
     board({ name: 'test-visitor', rank: 1, bestZeros: 10 }, ...others.map(row => ({ ...row, rank: row.rank + 1 })));
     await waitFor(() => expect(celebration()?.textContent).toContain('Rank #1 of all time!'));
+  });
+
+  it('does not credit a later refresh to an acceptance before the first answer', () => {
+    accepted();
+    board(...others);
+    board(...others, { name: 'test-visitor', rank: 3, bestZeros: 4 });
+    expect(celebration()).toBeNull();
+    expect(playRecordSound).not.toHaveBeenCalled();
+  });
+
+  it('does not count a regular poll as a failed refresh after an acceptance', () => {
+    board(...others);
+    accepted();
+    act(() => hooks.onBoard(null));
+    board(...others, { name: 'test-visitor', rank: 3, bestZeros: 4 });
+    expect(celebration()).toBeNull();
+    expect(playRecordSound).not.toHaveBeenCalled();
   });
 
   it('stays quiet for a regular ticker refresh and for an accepted block without a record', () => {

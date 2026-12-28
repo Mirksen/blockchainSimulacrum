@@ -76,7 +76,8 @@ export const ROUTES = {
   '/api/health': { gets: [{ path: '/api/health' }] },
   '/api/challenge': { gets: [{ path: '/api/challenge?name=new-rig' }] },
   '/api/leaderboard': {
-    gets: [{ path: '/api/leaderboard', passes: 2, why: 'one ranking for the window, one for all time' }],
+    gets: ['/api/leaderboard', '/api/leaderboard?view=ticker'].map(path =>
+      ({ path, passes: 2, why: 'one ranking for the window, one for all time' })),
     totals(body, rows) {
       const scopes = [['recent', body.recent.rows, rows.filter(({ isRecent }) => isRecent)], ['allTime', body.allTime, rows]];
       return {

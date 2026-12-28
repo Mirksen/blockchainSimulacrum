@@ -111,6 +111,24 @@ describe('pool API client', () => {
     expect(await getLeaderboard()).toEqual({ recent: null, allTime: [] });
   });
 
+  it('accepts only well-formed summaries for the ticker and still requires proofs on the full board', async () => {
+    const { name, bestHash, bestZeros, difficulty, proofs, foundAt } = row();
+    const good = { name, bestHash, bestZeros, difficulty, proofs, foundAt, rank: 3 };
+    const bad = [null, { ...good, name: '!' }, { ...good, bestHash: 'abc' }, { ...good, bestHash: [bestHash] },
+      { ...good, bestZeros: 65 }, { ...good, difficulty: Infinity },
+      { ...good, proofs: 0 }, { ...good, foundAt: 'late' }, { ...good, rank: -1 }];
+    fetchMock.mockResolvedValue(answer({ recent: { ...RECENT, rows: [good, ...bad] }, allTime: [...bad, good] }));
+    expect(await getLeaderboard({ ticker: true })).toEqual({ recent: { ...RECENT, rows: [good] }, allTime: [good] });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/api/leaderboard?view=ticker`);
+    expect(fetchMock.mock.calls[0][1].cache).toBe('no-store');
+    expect(await getLeaderboard()).toEqual({ recent: { ...RECENT, rows: [] }, allTime: [] });
+    // The previous server ignores the query and returns full rows during deployment.
+    fetchMock.mockResolvedValue(answer({ recent: null, allTime: [row()] }));
+    expect((await getLeaderboard({ ticker: true })).allTime).toMatchObject([{ name, bestHash, bestZeros, difficulty, proofs, foundAt }]);
+    fetchMock.mockResolvedValue(answer({ recent: { ...RECENT, rows: 'missing' }, allTime: [] }));
+    await refusal(getLeaderboard({ ticker: true }));
+  });
+
   it('drops malformed rows and keeps the valid ones', async () => {
     const good = row();
     const bad = [null, 'row', row({ name: 'x' }), row({ name: 'with space' }), row({ round: { height: -1, hash: ROUND.hash } }),

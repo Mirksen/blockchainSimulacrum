@@ -47,13 +47,14 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
   // Counts the finds: a late answer about an older one never replaces what the last one shows.
   const finds = useRef(0);
   const offer = useRef(/** @type {{ answer: Challenge, at: number } | null} */ (null));
-  const attempt = useRef(/** @type {{ at: number, controller: AbortController | null }} */ ({ at: -Infinity, controller: null }));
+  // Null while the name settles. Keep the start time for offline retries after the request finishes.
+  const attempt = useRef(/** @type {{ name: string, at: number, controller: AbortController | null } | null} */ (null));
   // An answer that arrives after unmount changes nothing: the request is aborted and late
   // results are dropped, so no state is set on a component (or test page) that is gone.
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; attempt.current.controller?.abort(); };
+    return () => { alive.current = false; attempt.current?.controller?.abort(); };
   }, []);
   const [outbox] = useState(() => createBlockOutbox(submitProof));
   useEffect(() => outbox.listen(onAccepted), [onAccepted, outbox]);
@@ -64,9 +65,9 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
   const entry = sent.name === name ? sent.entry : null;
 
   const ask = useCallback(async (/** @type {string} */ minerName) => {
-    attempt.current.controller?.abort();
+    if (attempt.current?.controller) return;
     const controller = new AbortController();
-    attempt.current = { at: Date.now(), controller };
+    attempt.current = { name: minerName, at: Date.now(), controller };
     try {
       const answer = await getChallenge(minerName, { signal: controller.signal });
       if (controller.signal.aborted || !alive.current) return;
@@ -85,12 +86,15 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
         return;
       }
       setAnswered({ name: minerName, pool: refused ? 'refused' : 'offline' });
+    } finally {
+      if (attempt.current?.controller === controller) attempt.current.controller = null;
     }
   }, []);
 
   useEffect(() => {
     offer.current = null;
-    attempt.current.controller?.abort();
+    attempt.current?.controller?.abort();
+    attempt.current = null;
     if (!valid) return undefined;
     storeName(name);
     // The name a visit starts with is asked about at once: the first block must not miss it.
@@ -102,7 +106,7 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
   // pool only leaves blocks unsigned. Asking again happens beside the next block.
   const signer = useMemo(/** @type {() => Signer} */ (() => ({
     current() {
-      if (!valid) return null;
+      if (!valid || !alive.current || attempt.current?.name !== name) return null;
       const age = offer.current ? Date.now() - offer.current.at : Infinity;
       if (offer.current ? age > OFFER_MAX_AGE_MS : Date.now() - attempt.current.at > OFFLINE_RETRY_MS) void ask(name);
       return offer.current ? signatureOf(offer.current.answer) : null;

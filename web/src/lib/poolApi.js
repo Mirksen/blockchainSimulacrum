@@ -11,8 +11,9 @@ export const MAX_ROUNDS = 20;
 
 export const POOL_API = (import.meta.env?.VITE_POOL_API || 'https://api.proofofwork.fyi').replace(/\/+$/, '');
 export const POOL_TIMEOUT_MS = 10_000;
+export const LEADERBOARD_REFRESH_MS = 60_000;
 /**
- * @import { Round, BlockProof, BoardRow, FinishedRound, Leaderboard, MinerAnswer, MinerSummary } from '../../../shared/pool-proof.mjs'
+ * @import { Round, BlockProof, BoardRow, FinishedRound, Leaderboard, TickerBoard, TickerRow, MinerAnswer, MinerSummary } from '../../../shared/pool-proof.mjs'
  * @typedef {{ signal?: AbortSignal }} Cancel
  * @typedef {any} Answer  JSON of the server before the checks below, so nothing is known about it.
  * A failed call. `status` is 0 when no readable answer came.
@@ -140,14 +141,22 @@ const invalidAnswer = () => poolError(0, 'The leaderboard server sent an unreada
 const HASH = /^[0-9a-f]{64}$/;
 /** @param {Answer} round @returns {round is Round} */
 const isRound = round => Boolean(round) && Number.isSafeInteger(round.height) && round.height >= 0 && HASH.test(round.hash ?? '');
+const hasScore = (/** @type {Answer} */ row) => typeof row.bestHash === 'string' && HASH.test(row.bestHash) && Number.isInteger(row.bestZeros) &&
+  Number.isFinite(row.difficulty) && Number.isInteger(row.proofs);
 /** @param {Answer} row @returns {row is Omit<BoardRow, 'name'>} */
 const isBlock = row => Boolean(row) && isRound(row.round) && /^[0-9a-f]{160}$/.test(row.header ?? '') &&
   /^[0-9a-f]+$/.test(row.coinbase ?? '') && Array.isArray(row.branch) && row.branch.every((/** @type {Answer} */ node) => HASH.test(node)) &&
-  HASH.test(row.bestHash ?? '') && Number.isInteger(row.bestZeros) && Number.isFinite(row.difficulty) && Number.isInteger(row.proofs);
+  hasScore(row);
 /** @param {Answer} row @returns {row is BoardRow} */
 const isRow = row => isBlock(row) && isValidPoolName(/** @type {Answer} */ (row).name);
 /** @param {Answer} rank @returns {rank is number | null} */
 const isRank = rank => rank === null || (Number.isSafeInteger(rank) && rank >= 1);
+
+// An older server may answer the ticker request with full rows during an update.
+/** @param {Answer} row @returns {row is TickerRow} */
+const isTickerRow = row => isValidPoolName(row?.name) && hasScore(row) && row.bestZeros >= 0 && row.bestZeros <= 64 &&
+  row.difficulty >= 0 && Number.isSafeInteger(row.proofs) && row.proofs > 0 &&
+  (row.foundAt === undefined || Number.isFinite(row.foundAt)) && (row.rank === undefined || isRank(row.rank));
 
 /** @param {Answer} summary @returns {summary is MinerSummary} */
 const isSummary = summary => Boolean(summary) &&
@@ -176,18 +185,21 @@ export function submitProof({ name, round }, proof, { signal } = {}) {
 }
 
 // { recent: { from, to, rows } | null, allTime: rows }; malformed rows are dropped.
-/** @type {(options?: Cancel) => Promise<Leaderboard>} */
-export async function getLeaderboard({ signal } = {}) {
+/** @overload @param {Cancel & { ticker: true }} options @returns {Promise<TickerBoard>} */
+/** @overload @param {Cancel & { ticker?: false }} [options] @returns {Promise<Leaderboard>} */
+/** @param {Cancel & { ticker?: boolean }} [options] */
+export async function getLeaderboard({ signal, ticker = false } = {}) {
   return observe('leaderboard', async () => {
-    const board = await request('/api/leaderboard', { signal });
+    const board = await request(ticker ? '/api/leaderboard?view=ticker' : '/api/leaderboard', { signal });
+    const valid = ticker ? isTickerRow : isRow;
     const recentOk = board?.recent === null || (Number.isSafeInteger(board?.recent?.from) && Number.isSafeInteger(board.recent.to) &&
       board.recent.from <= board.recent.to && Array.isArray(board.recent.rows));
     if (!board || !Array.isArray(board.allTime) || !recentOk) {
       throw invalidAnswer();
     }
     return {
-      recent: board.recent ? { from: board.recent.from, to: board.recent.to, rows: board.recent.rows.filter(isRow) } : null,
-      allTime: board.allTime.filter(isRow),
+      recent: board.recent ? { from: board.recent.from, to: board.recent.to, rows: board.recent.rows.filter(valid) } : null,
+      allTime: board.allTime.filter(valid),
     };
   });
 }

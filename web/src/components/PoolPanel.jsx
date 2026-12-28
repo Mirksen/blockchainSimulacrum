@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { le } from '../../../shared/bitcoin-block.mjs';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
@@ -65,6 +65,9 @@ function BoardName({ name, onOpenProfile }) {
  * @typedef {Message & { retry: string }} Failure
  * @typedef {{ empty: () => Message } & Record<Exclude<LoadState, 'loading' | 'ready'>, () => Failure>} Messages
  */
+
+/** @type {Board} */
+const loadingBoard = { state: 'loading', recent: null, allTime: [] };
 
 const failure = (/** @type {string} */ retry) => ({ title: t('Leaderboard unavailable'), text: t('You can keep mining locally in Panorama.'), retry });
 /** @type {Messages} */
@@ -171,7 +174,7 @@ function BoardTable({ id, label, rows, ownName, open, onToggle, onOpenProfile })
 
 // `profile` is the miner name whose profile replaces the two lists (from the URL, `#/pool/<name>`);
 // a name on the board calls onOpenProfile, the profile's back link onCloseProfile.
-export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
+export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, onBoard, refreshKey = 0, refreshMs = 0, firstGoalZeros = FIRST_GOAL_ZEROS,
   profile = null, onOpenProfile, onCloseProfile }) {
   const [triedJoin, setTriedJoin] = useState(false);
   const [phase, setPhase] = useState(/** @type {'idle' | 'connecting' | 'searching' | 'submitting' | 'stopped' | 'unavailable' | 'error'} */ ('idle'));
@@ -180,7 +183,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey
   // The last name the server refused; its message stays until the name changes.
   const [refusedName, setRefusedName] = useState('');
   const [stats, setStats] = useState(emptyStats);
-  const [board, setBoard] = useState(/** @type {Board} */ ({ state: 'loading', recent: null, allTime: [] }));
+  const [board, setBoard] = useState(loadingBoard);
   const [openRow, setOpenRow] = useState(null);
   const [retry, setRetry] = useState(0);
   const record = useRef(null);
@@ -205,37 +208,72 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey
     nameField.current.focus();
   }
 
-  function markUnavailable() {
+  const reading = useRef(null);
+  // A search can outlive the switch between the table and a profile.
+  const tableVisible = profile === null;
+  const needsProofs = useRef(tableVisible);
+  const markUnavailable = useCallback(() => {
+    reading.current?.controller.abort();
     run.current?.abort();
     run.current = null;
     setPhase('unavailable');
     setBoard(current => ({ ...current, state: 'unavailable' }));
-  }
+    onBoard?.(null);
+  }, [onBoard]);
 
-  async function refreshLeaderboard(signal) {
+  // A read after a write always starts afresh. Stopping a search still lets its last
+  // accepted block reach the board, but a newer read supersedes both success and failure.
+  const refreshLeaderboard = useCallback(async (background = false) => {
+    reading.current?.controller.abort();
+    const controller = new AbortController();
+    const request = { controller, full: needsProofs.current };
+    reading.current = request;
+    const { signal } = controller;
     try {
-      const next = await getLeaderboard({ signal });
-      if (!signal.aborted) {
+      if (request.full) {
+        const next = await getLeaderboard({ signal });
+        if (signal.aborted) return;
         if (record.current?.querySelector('button:focus')) record.current.focus({ preventScroll: true });
         setBoard({ state: 'ready', ...next });
-        setPhase(current => current === 'unavailable' ? 'idle' : current);
+        onBoard?.(next);
+      } else {
+        const summary = await getLeaderboard({ signal, ticker: true });
+        if (signal.aborted) return;
+        // A summary supersedes the last full answer but can never back a Verify button.
+        setBoard(loadingBoard);
+        onBoard?.(summary);
       }
-      return true;
+      setPhase(current => current === 'unavailable' ? 'idle' : current);
     } catch (error) {
-      if (isAbort(error) || signal.aborted) return false;
-      markUnavailable();
-      return false;
+      // A missed periodic update keeps the last shared answer and the search running.
+      if (!background && !signal.aborted && !isAbort(error)) markUnavailable();
+    } finally {
+      if (reading.current === request) reading.current = null;
     }
-  }
+  }, [markUnavailable, onBoard]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    const returning = tableVisible && !needsProofs.current;
+    needsProofs.current = tableVisible;
+    // A quick look at a profile can reuse the table until a newer summary is requested.
+    const missing = reading.current ? !reading.current.full : board.state === 'loading';
+    if (returning && missing) void refreshLeaderboard();
+  }, [tableVisible, board.state, refreshLeaderboard]);
+
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- State changes only once the server has answered.
-    void refreshLeaderboard(controller.signal);
-    return () => controller.abort();
-    // Load per opening and per block from the workbench; later refreshes follow accepted blocks and new rounds.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- The function is new on every render.
-  }, [refreshKey, retry]);
+    void refreshLeaderboard();
+    return () => reading.current?.controller.abort();
+  }, [refreshKey, retry, refreshLeaderboard]);
+
+  useEffect(() => {
+    const profileSummary = !tableVisible && board.state === 'loading';
+    if (!refreshMs || !(board.state === 'ready' || profileSummary)) return;
+    const timer = setInterval(() => {
+      if (!reading.current) void refreshLeaderboard(true);
+    }, refreshMs);
+    return () => clearInterval(timer);
+  }, [board, tableVisible, refreshMs, refreshLeaderboard]);
   useEffect(() => () => { run.current?.abort(); run.current = null; }, []);
 
   async function mine(minerName, controller) {
@@ -268,7 +306,8 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey
         roundAttempts = 0;
         setRound(offer.round);
         setStats(previous => ({ ...previous, attempts: 0, rate: 0, bestHash: null }));
-        if (!await refreshLeaderboard(signal)) return;
+        await refreshLeaderboard();
+        if (!current()) return;
       }
       setPhase('searching');
       // Each search runs until a proof, Stop, or the next round check.
@@ -328,7 +367,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey
       best = result.hash;
       setStats(previous => ({ ...previous, accepted: previous.accepted + 1, bestHash: result.hash }));
       onAccepted?.();
-      if (!await refreshLeaderboard(signal)) return;
+      await refreshLeaderboard();
     }
   }
 
@@ -427,7 +466,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey
   </section>;
 
   if (profile !== null) return <section className="pool-panel stage-view" aria-labelledby="miner-profile-title">
-    <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey} onBack={onCloseProfile} />
+    <MinerProfile key={profile} name={profile} ownName={name} refreshKey={refreshKey + stats.accepted} onBack={onCloseProfile} />
     {mining}
   </section>;
 
