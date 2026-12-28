@@ -9,7 +9,7 @@
       "web/src/components/workbench/BlockModel.jsx",
       "web/src/components/workbench/{base-chalk,lid-chalk,body}.webp"
     ],
-    "hash": "708214dcd011066a"
+    "hash": "0fb09de7d4184836"
   },
   "web/public/og-image.png": {
     "how": "follow the comment in web/scripts/og-image.mjs",
@@ -18,7 +18,7 @@
       "web/src/components/workbench/{BlockModel,ChainBand}.jsx",
       "web/src/components/workbench/{base-chalk,lid-chalk,body,circuit}.webp"
     ],
-    "hash": "1b79ce819ce68893"
+    "hash": "8628d03e6f6ddbfd"
   },
   "web/src/components/workbench/*.{webp,png}": {
     "original": "rendered or drawn outside this repository"
