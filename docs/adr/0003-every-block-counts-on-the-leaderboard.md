@@ -44,6 +44,15 @@ land on the leaderboard, with the name directly visible while mining: "jeder Blo
    best block are stored, so this adds no personal data to the board.
 8. **Mining never waits for the server.** The round is fetched beside the mining, not before it.
    An unreachable server leaves blocks unsigned and says so; the simulator keeps working.
+   A signed block that meets an outage, a time limit or too many requests waits in the open page
+   and is sent again (`web/src/lib/blockOutbox.js`, added 2026-12-28); a reload forgets it.
+
+9. **A block counts once, however often it arrives** (added 2026-12-28). The server remembers the
+   hashes of the last 20,000 counted blocks <!-- = server/src/leaderboard.js: MAX_COUNTED = # --> in the table `counted` and answers a repeat with
+   409. Before, only a repeat of the best block of a round was noticed, so a visitor whose answer
+   got lost could not send a block again without counting it twice. The limits per address leave
+   room for a class behind one school connection: 30 browsers on Auto-mine send about 170 blocks a
+   minute, and at the earlier limit of 120 a quarter of their blocks was lost.
 
 ## Consequences
 
@@ -53,5 +62,6 @@ land on the leaderboard, with the name directly visible while mining: "jeder Blo
 - Anyone can mine blocks under any name; names are not accounts, as before. A script can fill the
   20,000 rows by rotating names, but only real work moves it up the board, and weak rows lose their
   block count when they are dropped.
+- `counted` is an additional table: older code ignores it, and data version 1 stays.
 - The table `blocks` is added next to the unread `proofs` and `shares`; data version 1 stays, since
   older code ignores the new table.

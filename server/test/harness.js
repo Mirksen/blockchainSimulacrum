@@ -147,7 +147,7 @@ export const GETS = Object.entries(ROUTES).flatMap(([route, { gets }]) => gets.m
 /** Tables no public request writes: hidden_names belongs to admin.js. */
 export const OPERATOR_TABLES = ['hidden_names'];
 /** How to fill each table a public request writes. Its limit is the exported MAX_<TABLE>. */
-export const FILL = { blocks: fillBlocks };
+export const FILL = { blocks: fillBlocks, counted: fillCounted };
 
 export const tablesOf = (db) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({ name }) => name);
 export const countOf = (db, table) => db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get().n;
@@ -192,6 +192,14 @@ export function fillBlocks(db, tip, count, seed = 1) {
   }
   db.exec('COMMIT');
   createHiddenNames(db).hide(HIDDEN, T0);
+}
+
+/** `count` blocks that were counted before. */
+export function fillCounted(db, _tip, count) {
+  const insert = db.prepare('INSERT INTO counted (hash) VALUES (?)');
+  db.exec('BEGIN');
+  for (let i = 0; i < count; i += 1) insert.run(`f${i.toString(16).padStart(63, '0')}`);
+  db.exec('COMMIT');
 }
 
 /** The rows of `blocks` that anyone may see; `isRecent` when the row's round is in the window now. */

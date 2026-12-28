@@ -292,6 +292,20 @@ function parts(browser, base, { add, counts, before, only }) {
     const { report } = states.get(page);
     let last = await page.evaluate(() => globalThis.moves.stop());
     if (!last || last.choice || !entries.some(({ id }) => id === last.id)) return;
+    // A key that the menu does not know scrolls it, and the next step then lies out of sight. From the
+    // top this shows on any machine: End, and at once one entry up.
+    const press = async key => { await page.keyboard.press(key); return page.evaluate(() => globalThis.moves.stop()); };
+    let top = await press('ArrowDown');
+    if (top && top.id !== last.id) {
+      for (let n = 0; n < entries.length && top && top.id !== entries[0].id; n++) top = await press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      count('keys');
+      // Both keys within one picture: the scrolling of the first arrives after the second.
+      await Promise.all(['End', 'ArrowUp'].map(key => page.keyboard.press(key)));
+      await rest(page, 6);
+      last = await page.evaluate(() => globalThis.moves.stop()) ?? last;
+      if (last.fault) report('key-hidden', last.key, `ArrowUp right after End leads to "${last.label}", which ${last.fault}`);
+    }
     for (const [arrow, far] of [['ArrowDown', 'End'], ['ArrowUp', 'Home']]) {
       let stuck = false;
       for (let n = 0; n <= entries.length; n++) {

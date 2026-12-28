@@ -44,6 +44,9 @@ function poolError(status, message, code) {
   return Object.assign(new Error(message), { status, ...(code ? { code } : {}) });
 }
 
+/** The leaderboard gave no verdict (no connection or answer, a server fault, too many requests), so the same request may succeed later. */
+export const isUnavailable = (/** @type {{ status?: number }} */ error) => !error?.status || error.status >= 500 || error.status === 429;
+
 export const NAME_UNAVAILABLE_MESSAGE = 'This name is not available. Please choose another.';
 export const UNKNOWN_MINER_MESSAGE = 'No blocks for this name yet.';
 // What the leaderboard views say while the server cannot answer.

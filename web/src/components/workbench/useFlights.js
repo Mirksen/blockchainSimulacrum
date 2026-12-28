@@ -56,7 +56,8 @@ export function useFlights(session, moment, panorama = false) {
           clock.current = null;
         }
       })
-      .finally(() => document.removeEventListener('visibilitychange', clear));
+      // Now the clock watches the page itself. After leaving, the cleanup below has removed it already.
+      .finally(() => { if (mounted) document.removeEventListener('visibilitychange', clear); });
     const unsubscribe = session.subscribe((events, snapshot) => {
       const active = clock.current;
       if (!active || !events.length) return;
