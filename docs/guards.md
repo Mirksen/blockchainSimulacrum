@@ -34,6 +34,10 @@ no subjects.
   and visits. Random steps start from a fixed seed; a failure prints the steps that led to it.
   A test never waits for a fixed time or a single round: `await screen.findBy…`, or with a fake clock
   `await arrived(() => screen.queryBy…)` (`src/__tests__/arrived.js`).
+  A file ends only when what it loads on demand has arrived (`src/__tests__/chance.js`), or that code
+  runs on a page that is gone.
+  No unit test leaves this computer (`src/__tests__/offline.js`). Until that was so, every run put the
+  blocks it mined on the real leaderboard.
 - **Pages.** A rule in `scripts/page-rules.page.js` looks at the open page and names no component.
   What needs a hand, such as hovering or tabbing, is in `scripts/moves.page.js`.
   A part that loads on demand has a placeholder with `data-loading`; the checks wait until it is gone.
