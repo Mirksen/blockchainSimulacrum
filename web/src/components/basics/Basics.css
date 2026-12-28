@@ -240,7 +240,7 @@
 /* Reached by keyboard, its button must show, however tall the bar is. */
 .basics-next:has(:focus-visible) { bottom: calc(12px + var(--banner-room, 0px)); }
 /* The keyboard scrolls a control above the bar, not behind it. */
-html:has(.basics-next:is(.is-ready, .is-done)) { scroll-padding-bottom: 96px; }
+html:has(.basics-next:is(.is-ready, .is-done)) { scroll-padding-bottom: calc(96px + var(--banner-room, 0px)); }
 .basics-next p { margin: 0; text-wrap: pretty; }
 .basics-next b { margin-right: 8px; color: var(--text); font-weight: 650; }
 .basics-next .btn { flex: none; }

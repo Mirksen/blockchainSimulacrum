@@ -44,11 +44,13 @@ body:has(.hint-help-banner):not(:has(.top-bar-menu)) .hint-layer { pointer-event
   box-shadow: 0 18px 40px -10px var(--shadow); font: 13px/19px var(--ui);
 }
 /* Room at the end of the page, so that its last control does not stay behind the banner, whose height
-   HintLayer.jsx measures. A bar that sticks to the lower edge moves up by the same. */
-body:has(.hint-help-banner) {
+   HintLayer.jsx measures. A bar that sticks to the lower edge moves up by the same, and what Tab
+   reaches stops above it. */
+html:has(.hint-help-banner) {
   --banner-room: calc(var(--banner-height, 52px) + 12px + max(12px, env(safe-area-inset-bottom)));
-  padding-bottom: var(--banner-room);
+  scroll-padding-bottom: var(--banner-room);
 }
+body:has(.hint-help-banner) { padding-bottom: var(--banner-room); }
 .hint-help-banner b { color: var(--text); font-weight: 600; }
 .hint-help-banner .btn { flex: none; }
 
