@@ -297,7 +297,14 @@ decision, 2026-10-27):
   ("Your name") (Mirko, 2026-11-03). An emptied field returns to the generated
   name. It locks
   during a race. One line says what happens to the next block and what
-  became of the last one, with the rank. The Leaderboard tab shows the same
+  became of the last one, with the rank. While the leaderboard has not answered it says
+  that a start now counts only locally. A block found without its signature stays local for
+  good: the line names it and says separately from when on finds count. The status keeps its rows,
+  and the cards appear only together with this line, so nothing moves under a finger
+  (`nameLine.js`, `stepsLoading.test.jsx`). Every field for the public name states the same rule with
+  its characters and an umlaut example (`nameRule` in `src/lib/poolApi.js`). An invalid name is never
+  shown as an owner or a finder: the pill then reads "Check name" and a find "Only local"
+  (`FindNotice.test.jsx`). The Leaderboard tab shows the same
   name.
 - **Every block counts** (Mirko, 2026-11-01): every block this browser mines
   carries the name in the coinbase and goes to the leaderboard,
@@ -351,8 +358,11 @@ decision, 2026-10-27):
   An empty board invites the first block. The band disappears during an outage.
   When shown, the short hash keeps every leading zero so it agrees with
   the count beside it. While a find of this browser is announced, the rows fade
-  out and the message stands alone in the middle (`LeaderboardTicker.jsx`,
-  `Panorama.css`; `LeaderboardTicker.test.jsx`, `scripts/panorama.acceptance.mjs`).
+  out and the message stands alone in the middle, in free play and Step by step. Without the band it
+  sits on the upper edge of the Next block card, elsewhere at the top of the view, and never over the
+  tools. It takes no press, moves no focus and is read aloud once. Only a find the leaderboard accepted
+  gets a rank; one it never received says "Only local" (`FindNotice.jsx`, `FindNotice.css`;
+  `FindNotice.test.jsx`, `scripts/panorama.acceptance.mjs`, `scripts/mining-feedback.acceptance.mjs`).
   A separate button hides the moving rows across visits. Keep the band height,
   link and announcement of a personal find. Clicking the link opens the Leaderboard tab. The visitor's own row shows their
   name in the accent with a quiet "you" except in the compact static strip.
@@ -800,7 +810,10 @@ decision, 2026-10-27):
   focuses the action without starting it or clearing the draft.
   Keep both wallet selections tied to their keys across name changes. Validate
   the amount and reference before pricing a payment. Show the first error at
-  the field and focus it on submit. Closing a wallet or miner name form returns
+  the field and focus it on submit. A miner name begun before a run stays in its field, switched
+  off, and is offered again afterwards; Cancel, a created miner, a new chain and a full race drop it. Both
+  name forms keep their label in view and suggest a name only while it is free
+  (`CreateNameForm.jsx`). Closing a wallet or miner name form returns
   focus to its opener or the next available mining action. Check with
   `MempoolCard.test.jsx`, `NextBlockCard.test.jsx` and `WalletsCard.test.jsx`.
   The form offers a **Fee rate** (1 sat/B
@@ -1232,7 +1245,7 @@ device.
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1260 it spans Mempool and Wallets, so an iPad on its side shows every lane. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
 | 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
-| < 768 wide | On phones, stack the compact top bar, mission bar, compact band, Next block, Mempool and Wallets. In short landscape windows use the layout below. At 350–445 px, keep the default target and + Miner on the same row. Long block numbers and targets may wrap (`Panorama.css`). |
+| < 768 wide | On phones, stack the compact top bar, mission bar, compact band, Next block, Mempool and Wallets. The page source has the same order at every width, for Tab and screen readers (rule `reading-order` in `scripts/page-rules.page.js`). In short landscape windows use the layout below. At 350–445 px, keep the default target and + Miner on the same row. Long block numbers and targets may wrap (`Panorama.css`). |
 | ≤ 480 tall and 560–1023 wide | In free play, show the chain beside the race, with Mempool and Wallets below. In windows up to 666 px wide or 340 px tall, put the Missions bar above the race so the block stays in view. The top bar is one row and the views are in the menu, as on every phone (`hooks/media.js`). The chain controls show icons only and move below a long chain name or the open checks. Block details put the block beside the figures. The menu uses two columns. The mission sheet uses the full height. In Basics the step bar scrolls with the scene until there is something to do. `lib/phoneLandscape.js` loads `PhoneLandscape.css` on small screens only (`phoneLandscape.test.js`, `scripts/viewports.acceptance.mjs`, `scripts/viewport-details.acceptance.mjs`). |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
 
@@ -1379,6 +1392,7 @@ column names the source and the check; “review” means hands-on review.
 | Payment proof | On narrow screens retain the wire endpoints and use separate rows of payment buttons. One pressed choice matches exactly one endpoint. | `MerkleTree.jsx`, `MerkleProof.css`; review all 16 selections by touch and keyboard |
 | Chain header | Keep owner and pencil beside status in free play. Only the name may ellipsize. At ≤ 480 px give List, Details and Network a second row. The status chevron follows `aria-expanded`; put open counts below, never four permanent badges. | `Panorama.css`, `ChainBand.css`; `scripts/design.acceptance.mjs`, `scripts/panorama.acceptance.mjs`, review invalid and long names |
 | Race and undo | In compact free play, keep the target digits together when they wrap below the label. At 320 × 568 review whether the first mining action fits on screen. Quiet 34 px Back buttons use metadata type. Only the pressed choice has a check and accent. Keep empty boxes dashed, ticks 2 × 12 px and rail 4 px. A long Undo wraps beside its 14 px icon. It never promises to repair a forgery. | `Panorama.css`, `TargetInspector.jsx`, `NextBlockCard.css`, `NextBlockCard.jsx`, `scripts/design.acceptance.mjs`, review live, paused, ten targets and multi-digit block numbers |
+| Field to write in | Edge in `--text-3`, at least 3:1 to the field and to what is around it; read-only fields keep the quiet line. Examples in `--text-2` or `--text-3` with full opacity, at least 4.5:1 in every browser. Errors keep red, focus its ring | `Stage.css`, `cardKit.css`, `SettingsDialog.css`, `lessons.css`; rule `faint-field` in `scripts/page-rules.page.js` |
 | Transaction | Distinguish field borders from errors. Up to 740 px use 16 px input text and ≥ 42 px fields and actions. Accent the enabled submit, not Cancel. | `Panorama.css`, `cardKit.css`; review disabled, ready and invalid states |
 | Leaderboard and profile | Keep a single copyable 64-character record with highlighted zeros. Use two rows of 32 when they fit, otherwise four of 16. | `PoolPanel.css`; `scripts/design.acceptance.mjs` measures character positions on both surfaces |
 | Predictions and network | Align 20 px radios with the first line even when answers wrap. The whole label selects the answer. Reinforce the checked border. On phones use a full-width submit. In the network dialog keep language and close by the title, modes below, playback together above speed and elapsed time. | `lessons.css`, `NetworkReplay.css`, `scripts/lessons.acceptance.mjs`, `scripts/design.acceptance.mjs`. Review all four predictions with enlarged text and check Replay |
