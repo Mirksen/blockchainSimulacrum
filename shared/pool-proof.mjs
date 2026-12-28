@@ -9,6 +9,11 @@
 // `sha256d` maps a hex string of bytes to the hex of their double SHA-256 in internal order.
 
 /**
+ * @template Row
+ * @typedef {{ recent: { from: number, to: number, rows: Row[] } | null, allTime: Row[] }} Standings
+ */
+
+/**
  * The Bitcoin block a proof is tied to.
  * @typedef {{ height: number, hash: string }} Round
  * What the server checks and the board stores of a mined block: hex header, hex coinbase, merkle branch.
@@ -19,7 +24,9 @@
  * @typedef {BlockProof & { round: Round, bestHash: string, bestZeros: number, difficulty: number, proofs: number,
  *   foundAt?: number, rank?: number | null, inWindow?: boolean }} BestBlock  The best block of a name and how many it has.
  * @typedef {BestBlock & { name: string }} BoardRow
- * @typedef {{ recent: { from: number, to: number, rows: BoardRow[] } | null, allTime: BoardRow[] }} Leaderboard
+ * @typedef {Pick<BoardRow, 'name' | 'bestHash' | 'bestZeros' | 'difficulty' | 'proofs' | 'foundAt' | 'rank'>} TickerRow
+ * @typedef {Standings<BoardRow>} Leaderboard
+ * @typedef {Standings<TickerRow>} TickerBoard  Only the leader of the current window and the all-time rows.
  * @typedef {{ bestHash: string | null, bestZeros: number | null, proofs: number, rounds: number }} MinerSummary
  * @typedef {{ name: string, summary?: { allTime: MinerSummary, window: MinerSummary | null },
  *   rank: { window: number | null, allTime: number | null }, blocks: (BestBlock & { foundAt: number, inWindow: boolean })[] }} MinerAnswer

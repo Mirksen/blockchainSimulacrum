@@ -11,6 +11,7 @@ import { blockHash, HEADER_HEX_LENGTH, leadingHexZeros, MAX_BRANCH_LENGTH, MAX_C
 /**
  * @import { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http'
  * @import { NameLists } from './names.js'
+ * @import { BoardRow, Leaderboard, TickerBoard, TickerRow } from '../../shared/pool-proof.mjs'
  * @typedef {typeof POOL_ERRORS[keyof typeof POOL_ERRORS]} PoolErrorCode
  */
 
@@ -170,6 +171,20 @@ function parseShare(/** @type {string} */ raw) {
     throw new HttpError(400, 'invalid branch');
   }
   return { name, round: { height, hash }, proof: { header, coinbase, branch } };
+}
+
+// Project the cached standings without changing them. Only the full board needs proof data.
+/** @param {BoardRow} row @returns {TickerRow} */
+function tickerRow({ name, bestHash, bestZeros, difficulty, proofs, foundAt, rank }) {
+  return { name, bestHash, bestZeros, difficulty, proofs, foundAt, rank };
+}
+
+/** @param {Leaderboard} board @returns {TickerBoard} */
+function forTicker({ recent, allTime }) {
+  return {
+    recent: recent && { from: recent.from, to: recent.to, rows: recent.rows.slice(0, 1).map(tickerRow) },
+    allTime: allTime.map(tickerRow),
+  };
 }
 
 /**
@@ -368,7 +383,8 @@ export function createApp({
       }
       if (pathname === '/api/leaderboard') {
         if (req.method !== 'GET') throw new HttpError(405, 'method not allowed');
-        return send(res, 200, leaderboard.standings());
+        const board = leaderboard.standings();
+        return send(res, 200, url.searchParams.get('view') === 'ticker' ? forTicker(board) : board);
       }
       if (pathname === '/api/rounds') {
         if (req.method !== 'GET') throw new HttpError(405, 'method not allowed');

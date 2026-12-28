@@ -23,7 +23,7 @@ import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
 import { keepFocus } from './lib/keepFocus';
 import { hasFlag, RAIL_KEY, readFlag, STEPS_KEY, writeFlag } from './lib/storedFlags';
-import { minerProfileHash, POOL_HASH } from './lib/poolApi';
+import { LEADERBOARD_REFRESH_MS, minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { colorOf } from './components/workbench/minerColors';
 import { HintLayer } from './components/HintLayer';
 import './index.css';
@@ -171,25 +171,30 @@ function App() {
   const { session, snapshot } = useWorkbenchSession(INITIAL_CONFIG, { storage: browserStorage() });
   const { actions } = session;
   const [boardKey, setBoardKey] = useState(0);
-  const [boardRows, setBoardRows] = useState(null);
+  // The panel shares its answer with the ticker. Elsewhere the ticker reads summaries.
+  const [board, setBoard] = useState(undefined);
+  const boardRows = board?.allTime ?? null;
   const [record, setRecord] = useState(null);
   // A record is what the board gained between the rows before and after an accepted block of
   // this browser; the ticker's own refreshes and other miners' blocks celebrate nothing.
   const awaitingBoard = useRef(false);
   const lastRows = useRef(null);
   const signingName = useRef(null);
-  const onBlockAccepted = useCallback(() => { awaitingBoard.current = true; setBoardKey(key => key + 1); }, []);
-  const onBoard = useCallback(rows => {
+  const expectBoard = useCallback(() => { awaitingBoard.current = true; }, []);
+  const onBlockAccepted = useCallback(() => { expectBoard(); setBoardKey(key => key + 1); }, [expectBoard]);
+  const onBoard = useCallback(answer => {
+    const rows = answer?.allTime;
     if (rows && awaitingBoard.current && lastRows.current) {
-      awaitingBoard.current = false;
       const found = recordOf(ownRow(lastRows.current, signingName.current), ownRow(rows, signingName.current));
       if (found) {
         setRecord({ ...found, name: signingName.current, id: Date.now() });
         void playRecordSound(soundEnabled.current);
       }
     }
-    if (rows) lastRows.current = rows;
-    setBoardRows(rows);
+    // Only this refresh belongs to the acceptance, even if it failed or had no baseline.
+    awaitingBoard.current = false;
+    lastRows.current = rows ?? null;
+    setBoard(answer);
   }, []);
   const identity = useMinerIdentity({ onAccepted: onBlockAccepted });
   const minerCoinName = coinNameFor(identity);
@@ -481,7 +486,8 @@ function App() {
         onWelcome={atDesk && !stepByStep ? () => { actions.pause(); setWelcome(true); } : null} onOpenSettings={() => setShowSettings(true)}
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
       {!showWelcome && <UsageConsent theme={theme} />}
-      {!QUIET_VIEWS.includes(view) && <LeaderboardTicker onOpenPool={() => navigate('pool')} onBoard={onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
+      {!QUIET_VIEWS.includes(view) && <LeaderboardTicker board={board} onOpenPool={() => navigate('pool')}
+        onBoard={view === 'pool' ? null : onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
@@ -523,7 +529,7 @@ function App() {
               onClose={() => navigate('workbench')} />
           </div>}
           {view === 'pool' && <div className="wb-view"><PoolPanel name={identity.name} onNameChange={identity.setName} refreshKey={boardKey}
-            onAccepted={onBlockAccepted} onUnsent={identity.sendLater}
+            onAccepted={expectBoard} onUnsent={identity.sendLater} onBoard={onBoard} refreshMs={LEADERBOARD_REFRESH_MS}
             profile={profile} onOpenProfile={openProfile} onCloseProfile={closeProfile} /></div>}
           <StepFocus request={focusRequest} />
           </Suspense>
