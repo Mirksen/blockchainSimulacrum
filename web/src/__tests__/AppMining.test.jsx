@@ -511,7 +511,7 @@ describe('mining feedback', () => {
     expect(document.querySelector('.is-found')).toBeNull();
     await completeDemo();
     const first = document.querySelector('.pan-success');
-    expect(first.textContent).toMatch(/^Only localMiner One mined #1 · \d+ zeros?$/);
+    expect(first.textContent).toMatch(/^Local onlyMiner One mined #1 · \d+ zeros?$/);
     // Without the ticker the word sits at the Next block card, never over the tools.
     expect(first.closest('.wb-next')).not.toBeNull();
     expect(document.querySelector('.chain-band-item.is-found').dataset.index).toBe('1');

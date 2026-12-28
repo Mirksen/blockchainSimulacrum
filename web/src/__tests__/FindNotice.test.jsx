@@ -44,8 +44,8 @@ it('names the visitor only for a block that goes to the leaderboard', () => {
 it('calls a block under an invalid name local and leaves the name out', () => {
   const name = 'Alpengrün';
   render(<FindNotice find={{ ...find, name }} identity={identity('local', { signingName: name, valid: false })} />);
-  expect(parts()).toEqual(['Only local', 'Hal mined #3 · 2 zeros']);
-  expect(said()).toBe('Only local: Hal mined #3 · 2 zeros');
+  expect(parts()).toEqual(['Local only', 'Hal mined #3 · 2 zeros']);
+  expect(said()).toBe('Local only: Hal mined #3 · 2 zeros');
 });
 
 it('says each find once: a later answer changes the line, not what is read aloud', () => {

@@ -303,7 +303,7 @@ decision, 2026-10-27):
   and the cards appear only together with this line, so nothing moves under a finger
   (`nameLine.js`, `stepsLoading.test.jsx`). Every field for the public name states the same rule with
   its characters and an umlaut example (`nameRule` in `src/lib/poolApi.js`). An invalid name is never
-  shown as an owner or a finder: the pill then reads "Check name" and a find "Only local"
+  shown as an owner or a finder: the pill then reads "Check name" and a find "Local only"
   (`FindNotice.test.jsx`). The Leaderboard tab shows the same
   name.
 - **Every block counts** (Mirko, 2026-11-01): every block this browser mines
@@ -361,7 +361,7 @@ decision, 2026-10-27):
   out and the message stands alone in the middle, in free play and Step by step. Without the band it
   sits on the upper edge of the Next block card, elsewhere at the top of the view, and never over the
   tools. It takes no press, moves no focus and is read aloud once. Only a find the leaderboard accepted
-  gets a rank; one it never received says "Only local" (`FindNotice.jsx`, `FindNotice.css`;
+  gets a rank; one it never received says "Local only" (`FindNotice.jsx`, `FindNotice.css`;
   `FindNotice.test.jsx`, `scripts/panorama.acceptance.mjs`, `scripts/mining-feedback.acceptance.mjs`).
   A separate button hides the moving rows across visits. Keep the band height,
   link and announcement of a personal find. Clicking the link opens the Leaderboard tab. The visitor's own row shows their
