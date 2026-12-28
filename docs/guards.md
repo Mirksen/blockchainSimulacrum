@@ -77,8 +77,8 @@ contains the current `master` and three checks are green on that state: `reposit
 `web-ready`. Nobody is exempt. `web-ready` answers for every other job in `web.yml`, whose names
 change with their parts, and the release waits for it too.
 
-The names are also in `REQUIRED_CHECKS` in `check-repo.mjs`. To rename one, change both places. A
-required check has no path filter: GitHub would wait forever for a check that never starts.
+The names are also in `check-repo.mjs` (rule `required-checks`). To rename one, change both places.
+A required check has no path filter: GitHub would wait forever for a check that never starts.
 
 `probe` and `advisories` are not required. They also go red when the live site is down or a new
 vulnerability becomes known, and must not hold back the pull request that repairs it.
