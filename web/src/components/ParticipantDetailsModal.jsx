@@ -30,6 +30,7 @@ const ChevronIcon = () => (
 );
 
 const amountText = value => localDecimal(String(value));
+const signed = (sign, value) => `${Number(value) > 0 ? sign : ''}${formatAmount(value)}`;
 
 // Only the wallet's initial travels. Links without a visible row use a short fade.
 function enterWallet(panel, name) {
@@ -155,13 +156,13 @@ export function ParticipantDetailsModal({
                     <div className="details-modal-stats">
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                +{formatAmount(totalReceived)}
+                                {signed('+', totalReceived)}
                             </div>
                             <div className="details-modal-stat-label" {...term('details.received')}>{t('Total received')}</div>
                         </div>
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                -{formatAmount(totalSent)}
+                                {signed('-', totalSent)}
                             </div>
                             <div className="details-modal-stat-label" {...term('details.sent')}>{t('Total sent')}</div>
                         </div>
@@ -191,7 +192,9 @@ export function ParticipantDetailsModal({
                                 const amount = formatAmount(item.amount);
                                 return <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
                                     className="details-modal-row" onClick={() => setSelectedTransaction(item)}
-                                    aria-label={item.isMiningReward ? `${title}: ${amount}` : t('{p0}, block {p1}: {p2}', { p0: title, p1: item.blockIndex, p2: amount })}
+                                    aria-label={item.isMiningReward ? `${title}: ${amount}`
+                                        : item.view.memo ? t('{p0}, block {p1}: {p2}, reference: {p3}', { p0: title, p1: item.blockIndex, p2: amount, p3: item.view.memo })
+                                        : t('{p0}, block {p1}: {p2}', { p0: title, p1: item.blockIndex, p2: amount })}
                                     {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}>
                                     <span className="details-modal-row-icon">
                                         {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
@@ -203,7 +206,7 @@ export function ParticipantDetailsModal({
                                         )}
                                     </span>
                                     <span className="details-modal-row-amount">
-                                        {item.isIncoming ? '+' : '-'}{amount}
+                                        {signed(item.isIncoming ? '+' : '-', item.amount)}
                                     </span>
                                     <ChevronIcon />
                                 </button>;

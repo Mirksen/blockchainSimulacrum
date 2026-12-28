@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MempoolCard } from '../components/workbench/MempoolCard';
+import { setLanguage } from '../i18n.js';
 
 afterEach(cleanup);
 
@@ -62,6 +63,34 @@ describe('MempoolCard', () => {
     expect(screen.getAllByText('being mined into #5')).toHaveLength(2);
     expect(card().textContent).toContain('2 in #5');
     expect(newTx().classList.contains('is-quiet')).toBe(true);
+  });
+
+  it('a row names way, amount and purpose apart and is described by where it goes', async () => {
+    const chosen = { id: 'a', tx: { id: 'a' }, from: 'Alice', to: 'Bob', amount: 0.00000001, reference: 'Rent Split' };
+    const late = { id: 'b', tx: { id: 'b' }, from: 'Bob', to: 'Chris', amount: 0.1, waits: 'full' };
+    const view = props => <MempoolCard transactions={[chosen, late]} nextIndex={2} participants={participants} onOpenTransaction={vi.fn()} {...props} />;
+    const { rerender } = render(view({}));
+    const row = name => screen.getByRole('button', { name });
+    const first = 'Details of Alice to Bob, 0.00000001, reference: Rent Split';
+    const goal = name => document.getElementById(row(name).getAttribute('aria-describedby')).textContent.trim();
+    expect(goal(first)).toBe('goes into #2');
+    rerender(view({ mining: true }));
+    expect(goal(first)).toBe('being mined into #2');
+    expect(goal('Details of Bob to Chris, 0.10')).toBe('waits · block full');
+    expect(card().querySelector('[aria-live], li [role=status]')).toBeNull();
+    try {
+      await act(async () => { await setLanguage('de'); });
+      rerender(view({ mining: true }));
+      expect(goal('Details: von Alice an Bob, 0,00000001, Verwendungszweck: Rent Split')).toBe('im Mining für #2');
+      expect(screen.getByText('Rent Split')).toBeTruthy();
+    } finally { await act(async () => { await setLanguage('en'); }); }
+    rerender(view({}));
+    expect(goal(first)).toBe('goes into #2');
+    // While the chain is broken no next block takes it, and a receipt has no next block.
+    rerender(view({ paused: true }));
+    expect(row(first).getAttribute('aria-describedby')).toBeNull();
+    rerender(view({ settled: 2 }));
+    expect(row(first).getAttribute('aria-describedby')).toBeNull();
   });
 
   it('empty: says what is recorded and the next step', () => {

@@ -50,6 +50,97 @@ async function verifyBlockDetails(browser, base) {
   } finally { await page.close(); }
 }
 
+// Every payment row in Step by step: the way, then the purpose on lines of its own, then where the payment goes.
+const WIDTHS = [320, 350, 375, 390, 430, 740, 768, 1260, 1366, 1512];
+const readRows = page => page.locator('.mempool-card-list').evaluate(list => [...list.querySelectorAll('.mempool-card-tx')].map(row => {
+  const box = selector => {
+    const part = row.querySelector(selector);
+    return part && { ...part.getBoundingClientRect().toJSON(), cut: part.scrollWidth - part.clientWidth };
+  };
+  const { top, bottom, height } = row.getBoundingClientRect();
+  const [way, purpose, amount, state] = ['b', '.tx-reference', '.mempool-card-amt', '.mempool-card-state'].map(box);
+  return {
+    place: [top - list.getBoundingClientRect().top + list.scrollTop, height].map(Math.round), state: row.querySelector('.mempool-card-state')?.textContent,
+    fits: row.scrollWidth <= row.clientWidth && row.querySelector('.mempool-card-what').scrollWidth <= row.querySelector('.mempool-card-what').clientWidth &&
+      way.right <= amount.left && amount.top < way.bottom && way.top >= top && [way, purpose, amount, state].every(part => !part || part.bottom <= bottom) &&
+      (!purpose || (purpose.top >= way.bottom && purpose.cut <= 0 && purpose.right <= amount.left)) && (!state || state.top >= (purpose ?? way).bottom)
+  };
+}));
+
+async function verifyPaymentRows(browser, base) {
+  const page = await openPage(browser, 'returning', { ...phone, viewport: { width: 390, height: 784 } });
+  /** @type {(value?: unknown) => void} */
+  let release = () => {};
+  try {
+    await page.goto(base);
+    const open = page.locator('.mempool-card-action .btn-tinted');
+    const start = page.locator('.next-block-action .btn-primary');
+    const form = page.locator('.mempool-card-form');
+    await open.click();
+    await form.locator('[name=amount]').fill('1,5');
+    const jump = form.getByRole('button', { name: 'Zum Mining', exact: true });
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 784 });
+      await eventually(async () => assert.ok((await jump.boundingBox()).height >= 44, `Zum Mining is a full target at ${width}px`));
+    }
+    await page.setViewportSize({ width: 390, height: 784 });
+    for (const go of [() => jump.press('Enter'), () => jump.tap()]) {
+      await go();
+      await expect(start).toBeFocused();
+      await expect(start).toBeInViewport({ ratio: 1 });
+      await expect(form.locator('[name=amount]')).toHaveValue('1,5');
+      await atOnce(async () => assert.equal(await page.locator('.next-block.is-mining, .mempool-card.is-mining').count(), 0, 'The jump starts nothing'), { page, after: 300 });
+    }
+    await open.click();
+    await start.click();
+    const rows = page.locator('.mempool-card-tx[data-txid]');
+    await expect(rows).toHaveCount(5);
+
+    await open.click();
+    const word = 'Workshop2026EineLangeReferenzOhneLeerzeichen0123456789';
+    const from = await page.locator('.next-block-lane.is-winner').getAttribute('data-miner');
+    await form.locator('[name=from]').selectOption(from);
+    await form.locator('[name=to]').selectOption('Alice');
+    await form.locator('[name=amount]').fill('0,00000001');
+    await form.locator('[name=reference]').fill(word);
+    await form.locator('[type=submit]').click();
+    await expect(rows).toHaveCount(6);
+    await expect(rows.getByRole('button', { name: `an Alice, 0,00000001, Verwendungszweck: ${word}` })).toHaveCount(1);
+    const measure = async (/** @type {RegExp} */ states, /** @type {Record<number, unknown>} */ before = {}) => {
+      /** @type {Record<number, unknown>} */
+      const places = {};
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        places[width] = await eventually(async () => {
+          const found = await readRows(page);
+          assert.ok(found.length === 7 && found.every(row => row.fits), `Every part of a payment is in its row at ${width}px: ${JSON.stringify(found)}`);
+          assert.match(found.map(row => row.state ?? '').join('|'), states);
+          const place = found.map(row => row.place);
+          if (before[width]) assert.deepEqual(place, before[width], `A search moves no payment at ${width}px`);
+          return place;
+        });
+      }
+      return places;
+    };
+    const waiting = /^(für Block #2\|){5}wartet · Block voll\|$/;
+    const places = await measure(waiting);
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/*powSearch.worker*', async route => { await gate; await route.continue(); });
+    await start.click();
+    await measure(/^(im Mining für #2\|){5}wartet · Block voll\|$/, places);
+    await eventually(async () => assert.equal(await page.locator('.mempool-card-list').locator('[role=status], [aria-live]').count(), 0, 'No row announces itself'));
+    await expect(rows.first().getByRole('button')).toHaveAccessibleDescription('im Mining für #2');
+    await start.click();
+    await measure(waiting, places);
+    release();
+    await start.click();
+    await expect(rows, 'Only a found block takes its payments out of the queue').toHaveCount(1);
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 export async function verifyViewportDetails(browser, base) {
   const page = await openPage(browser, 'first', { ...phone, viewport: { width: 568, height: 320 } });
   try {
@@ -141,5 +232,8 @@ export async function verifyViewportDetails(browser, base) {
   } finally { await page.close(); }
 
   // The demo only runs against a local preview, with the pool and analytics blocked.
-  if (['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname)) await verifyBlockDetails(browser, base);
+  if (['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname)) {
+    await verifyBlockDetails(browser, base);
+    await verifyPaymentRows(browser, base);
+  }
 }

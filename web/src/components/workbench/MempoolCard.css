@@ -10,6 +10,7 @@
 }
 .mempool-card-form { flex: none; }
 .mempool-first { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--blue-bg); font: 500 14px/1.45 var(--ui); }
+.mempool-card-form .mempool-first button.card-kit-btn { display: flex; min-height: 44px; margin-top: 8px; }
 .mempool-card-form button:disabled { opacity: .55; cursor: not-allowed; }
 .mempool-card-fields { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; gap: var(--s-2); }
 .mempool-card-ref { grid-column: span 2; }
@@ -20,27 +21,29 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3);
   flex: 1 1 44px; min-height: 36px; max-height: 96px; padding: 4px var(--s-4); border-bottom: 1px solid var(--line-2);
 }
-.mempool-card-tx.is-mining, .mempool-card-tx.is-waiting { grid-template-columns: minmax(0, 1fr) auto auto; }
 .mempool-card-what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mempool-card-what b { font-size: var(--type-body); font-weight: 500; }
-.mempool-card-what small { font-size: var(--type-meta); color: var(--text-3); margin-left: var(--s-2); }
-.mempool-card-what small.mempool-card-spend { display: block; margin-left: 0; line-height: 1.35; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; }
+/* The way comes first; what the payment is for wraps on lines of its own. */
+.mempool-card-what small { display: block; margin-top: 2px; font-size: var(--type-meta); line-height: 1.35; color: var(--text-3); white-space: normal; overflow-wrap: anywhere; }
+.mempool-card-what .mempool-card-spend { font-family: var(--mono); }
 .mempool-card-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .mempool-card-open:hover b { text-decoration: underline; }
 .mempool-card-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .mempool-card-preview { margin: var(--s-2) 0 0; font-family: var(--mono); overflow-wrap: anywhere; }
-.mempool-card-amt { font: 500 var(--type-body)/1.3 var(--mono); }
-.mempool-card-tx.is-coinbase { border-bottom: 0; }
+.mempool-card-amt { grid-area: 1 / 2; font: 500 var(--type-body)/1.3 var(--mono); }
+.mempool-card-tx.is-coinbase { flex: none; border-bottom: 0; }
 .mempool-card-tx.is-coinbase b { font-weight: 400; color: var(--text-2); }
 /* The explained term is the word Coinbase, not the whole line to the winner. */
 .is-coinbase b[data-hint-term] { text-decoration: none; }
 .is-coinbase b[data-hint-term] .tx-name { text-decoration: underline dotted 1px var(--text-3); text-underline-offset: 3px; }
 .mempool-card-tx.is-coinbase .mempool-card-amt { color: var(--text-2); }
-.mempool-card-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-meta); line-height: 1.25; color: var(--coach); white-space: nowrap; }
+.mempool-card-state { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-meta); line-height: 1.25; color: var(--coach); white-space: nowrap; }
 .mempool-card-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
 .mempool-card-empty { flex: none; border-bottom: 1px solid var(--line-2); }
+/* Before and after a search the row says where the payment goes, on the same line as during it. */
+.mempool-card-state.is-next i { background: none; box-shadow: inset 0 0 0 1px; }
 /* A transfer without room in the next block: the state names why, the row steps back. */
-.mempool-card-state.is-full, .mempool-card-state.is-parent { color: var(--text-2); }
+.mempool-card-state:is(.is-next, .is-full, .is-parent) { color: var(--text-2); }
 .mempool-card-state.is-full i, .mempool-card-state.is-parent i { background: var(--amber); }
 .mempool-card-state.is-invalid { color: var(--red); }
 .mempool-card-state.is-invalid i { background: var(--red); }
@@ -61,11 +64,7 @@
   .mempool-card-action { margin-left: auto; }
   .mempool-card-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .mempool-card-form-hint { display: none; }
-  /* The same room in every state: a search that starts moves no payment. */
   .mempool-card-tx { padding-block: 6px; }
-  .mempool-card-tx.is-mining, .mempool-card-tx.is-waiting { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; }
-  .mempool-card-tx.is-mining .mempool-card-state, .mempool-card-tx.is-waiting .mempool-card-state { grid-column: 1; grid-row: 2; }
-  .mempool-card-tx.is-mining .mempool-card-amt, .mempool-card-tx.is-waiting .mempool-card-amt { grid-column: 2; grid-row: 1 / 3; }
 }
 
 /* New transaction with the Repeat toggle joined to its right, as Mining and Auto-mine. */
@@ -74,14 +73,4 @@
 .mempool-card-action .btn-tinted { border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .mempool-card-action .repeat-toggle {
   height: 28px; border: 1px solid var(--blue-line); border-left: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0;
-}
-@container mempool-card (max-width: 520px) {
-  /* one line per transfer, the same as in the block card; coins and change give way first */
-  .mempool-card-tx { flex: 1 1 30px; min-height: 30px; max-height: 44px; }
-  .mempool-card-what { display: flex; }
-  .mempool-card-what small { margin-left: 0; }
-  .mempool-card-tx.is-coinbase .mempool-card-what small { margin-left: var(--s-2); }
-  .mempool-card-what small.mempool-card-spend { min-width: 0; white-space: nowrap; }
-  /* A row with a state line under it keeps both lines; the list scrolls instead of squeezing it. */
-  .mempool-card-tx.is-mining, .mempool-card-tx.is-waiting { flex: none; min-height: 46px; max-height: none; }
 }

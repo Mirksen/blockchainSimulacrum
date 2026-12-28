@@ -435,7 +435,8 @@ decision, 2026-10-27):
 - **Wallet details** put balance and transaction history ahead of the demo
   keys. Show all twelve demo words with the warning and how they lead to the signing key.
   Only the key path and recovery check start collapsed (`ParticipantDetailsModal.test.jsx`,
-  `scripts/acceptance.mjs`). A payment shows the same value flow from any entry point when the
+  `scripts/acceptance.mjs`). Sums and history show every satoshi, and a zero has no sign. A history
+  row is read with direction, other side, block, amount and reference. A payment shows the same value flow from any entry point when the
   inputs and outputs balance. In the mempool, scripts and raw bytes start collapsed;
   the block’s technical link opens both (`App.jsx`, `scripts/acceptance.mjs`). Block details keep the stored seal beside the
   full hash, even when the current content no longer matches it. See
@@ -467,7 +468,8 @@ decision, 2026-10-27):
   fills the empty mempool with sample transactions between rounds.
   **Repeat toggle form** (Mirko, 2026-11-03, workshop round 1, variant 1): a slim add-on
   joined to the right of its action, an icon and the visible label "Auto" (the accessible
-  name stays "Auto-mine" or "Auto-transact"). On takes the look of the action it joins
+  name stays "Auto-mine" or "Auto-transact"). On also changes the shape of the icon: two arrows become one round arrow
+  with a check mark, so it shows without color. On takes the look of the action it joins
   (Mirko, 2026-11-03): beside Mine block it uses the same filled accent as Mine block, and the joined
   pair glows; beside the tinted New transaction it is tinted. An inset seam separates the two.
 - **Auto-transact** follows the same initial setting. Its Repeat toggle is joined to the right of "New
@@ -792,8 +794,7 @@ decision, 2026-10-27):
   "+ Wallet" (Create wallet) stays in its header as a quiet tinted pill matching "+ Transaction"
   (`WalletsCard.jsx`, `WalletsCard.css`, `cardKit.css`; `scripts/panorama.acceptance.mjs`). Role, blocks won and hash rate appear
   where the card is wider; blocks won and the share of a miner are in the wallet details.
-- **Mempool:** pending transactions with their coins, change, fee, size and fee rate, one line
-  each where the card is narrow, in the order the next block's miner takes them, and the coinbase
+- **Mempool:** pending transactions with their coins, change, fee, size and fee rate, in the order the next block's miner takes them, and the coinbase
   line "added when #N is mined" with reward plus the fees of what fits. In free play, chain Details
   reveals block space and the pending/waiting breakdown; Step by step keeps them visible
   (`Workbench.jsx`, `MempoolCard.jsx`, `scripts/panorama.acceptance.mjs`). Under the header a quiet
@@ -802,12 +803,16 @@ decision, 2026-10-27):
   when not all fit. The candidate and Next block count only selected payments. While mining,
   the pill says "5 in #7" and the block-space line retains "8 pending · 3 waiting" at every card width; only selected rows
   say "being mined into #7". During re-mining, Next block counts the historical block's
-  payments and the mempool remains pending. A transfer without room steps back (secondary text) and names why with an amber
+  payments and the mempool remains pending. In Step by step a row starts with the way and the amount;
+  below them the reference wraps on lines of its own, then the coins and fee, then the state: "goes into #7" with an
+  open dot, "being mined into #7" with a filled one. Both take the same line, so a search moves no payment. The
+  state describes the row's button and is not announced. Free play keeps one line per payment
+  (`scripts/viewport-details.acceptance.mjs`). A transfer without room steps back (secondary text) and names why with an amber
   dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
   mining, only the rows that fit read "being mined into #N", and every row keeps its height
   (`MempoolCard.css`). Before the first reward,
-  explain the empty wallets above the form and disable submission. Go to mining
-  focuses the action without starting it or clearing the draft.
+  explain the empty wallets above the form and disable submission. Go to mining,
+  a row of its own at least 44 px high, focuses the action without starting it or clearing the draft.
   Keep both wallet selections tied to their keys across name changes. Validate
   the amount and reference before pricing a payment. Show the first error at
   the field and focus it on submit. A miner name begun before a run stays in its field, switched
@@ -1360,7 +1365,7 @@ and validity states are semantic tokens.
 | Chain health | One pill, four independent counts, aligned checks and one focused comparison |
 | Card | Panel surface, 1 px line, no shadow; header with title, status pill and at most one action |
 | Next block card | Miner name, primary action, Auto-mine, difficulty control, race lanes; live race state; repair state |
-| Repeat toggle | "Auto" with the repeat icon, joined right of its action; pressed takes the look of that action (filled beside Mine block, tinted beside New transaction); the card gives height, border and outer corners |
+| Repeat toggle | "Auto" with the repeat icon, joined right of its action; pressed has a check mark in the icon and takes the look of that action (filled beside Mine block, tinted beside New transaction); the card gives height, border and outer corners |
 | Race lane | Miner (opens its drawer), nonce, current hash with checked leading characters, progress, Back action, result |
 | Miner drawer | Session name, share slider, attempts per second, newest attempts, Freeze, Slow motion, best hash, zero histogram, luck and the header with its ticking nonce |
 | Coach ring | Ring plus small label on the element a mission step needs |

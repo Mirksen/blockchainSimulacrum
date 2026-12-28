@@ -243,39 +243,14 @@
   vertical-align: middle;
   overflow: hidden;
 }
-@container mempool-card (max-width:520px) {
-  .mempool-card-what {
-    align-items: center;
-    gap: 6px;
-  }
-  .mempool-card-what > :first-child {
-    flex: 0 0 auto;
-    max-width: 100%;
-  }
-  .mempool-card-what small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  .mempool-card-what small.mempool-card-spend {
-    flex: 1 2 auto;
-    min-width: 0;
-  }
-}
 @container mempool-card (max-width:350px) {
-  .mempool-card-what {
-    gap: 5px;
-  }
-  .mempool-card-what .tx-path {
-    gap: 4px;
-  }
-  .mempool-card-what .tx-person {
+  .mempool-card-what :is(.tx-path, .tx-person) {
     gap: 4px;
   }
 }
 
-.is-coinbase .tx-path {
+.is-coinbase .tx-path,
+.is-stepped .mempool-card-tx .tx-path {
   flex-wrap: wrap;
 }
 .tx-short {
@@ -287,35 +262,6 @@
   }
   :is(.is-coinbase, .is-demo) .tx-short {
     display: inline;
-  }
-  .mempool-card-what .tx-reference {
-    flex: 0 1 auto;
-    max-width: 32%;
-  }
-  .mempool-card-what small.mempool-card-spend {
-    flex: 1 1 auto;
-  }
-}
-@container mempool-card (max-width:320px) {
-  .is-demo .mempool-card-what .mempool-card-spend {
-    display: none;
-  }
-}
-@container mempool-card (max-width:380px) {
-  .mempool-card-what .tx-input-count {
-    display: none;
-  }
-  .mempool-card-what .tx-reference {
-    flex-shrink: 0;
-    max-width: 23%;
-  }
-  .mempool-card-what .mempool-card-spend {
-    text-align: right;
-  }
-}
-@container mempool-card (max-width:320px) {
-  .mempool-card-tx.is-coinbase .tx-short {
-    display: none;
   }
 }
 
