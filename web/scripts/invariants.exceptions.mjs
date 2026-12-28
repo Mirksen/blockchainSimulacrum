@@ -14,13 +14,11 @@ import { pathToFileURL } from 'node:url';
  */
 export const EXCEPTIONS = [
   { rule: 'covered', detail: 'hint-help-', why: 'Explain mode catches every tap on purpose: it explains the control instead of pressing it.' },
-  { rule: 'covered', where: 'top-bar-menu-nav', detail: 'hint-layer', why: 'The entry with the focus explains itself; the bubble moves on with the next key.' },
   { rule: 'cut-label', where: 'pan-identity', why: 'The name the visitor chose, up to twenty letters; a press opens it in full.' },
   { rule: 'cut-label', where: 'pan-name', why: 'The same name above the visitor\'s chain; a press opens it in full.' },
   { rule: 'cut-label', where: 'tx-name', why: 'A wallet name of up to twenty letters; the row opens the payment with both names.' },
   { rule: 'cut-label', where: 'block-tx-row > small', why: 'A preview of the data; the row opens all of it.' },
   { rule: 'cut-label', where: 'leaderboard-ticker-name', why: 'The name of another miner; the leaderboard behind the strip shows it in full.' },
-  { rule: 'cut-label', where: 'pan-success > strong', why: 'The visitor\'s own miner name, up to twenty letters, on the line of the strip after a found block.' },
   { rule: 'first-screen', where: 'next-block-repair-row', why: 'The visitor broke the chain a moment ago: first the broken block, then the way back.' },
   { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
   { rule: 'first-screen', at: /^[345]\d\d × .* listed$/, why: 'In a narrow window the list was chosen to read the chain: the next block stands below its thirteen rows.' },
