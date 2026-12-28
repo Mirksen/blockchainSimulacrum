@@ -44,6 +44,8 @@ land on the leaderboard, with the name directly visible while mining: "jeder Blo
    best block are stored, so this adds no personal data to the board.
 8. **Mining never waits for the server.** The round is fetched beside the mining, not before it.
    An unreachable server leaves blocks unsigned and says so; the simulator keeps working.
+   A signed block that meets an outage, a time limit or too many requests waits in the open page
+   and is sent again (`web/src/lib/blockOutbox.js`, added 2026-12-28); a reload forgets it.
 
 9. **A block counts once, however often it arrives** (added 2026-12-28). The server remembers the
    hashes of the last 20,000 counted blocks <!-- = server/src/leaderboard.js: MAX_COUNTED = # --> in the table `counted` and answers a repeat with
