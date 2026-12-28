@@ -130,9 +130,10 @@ export async function settled(page, frames = 3) {
     if (!loading.get(page)?.size && await page.evaluate(arrived)) return;
   }
 }
-// What a control has opened is there, and nothing stands in for a part any more: React shows a part up
-// to a third of a second after it has loaded.
-const arrived = () => !document.querySelector('[data-loading]') && [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].every(opener => document.getElementById(opener.getAttribute('aria-controls')));
+// What a control has opened is there, and nothing stands in for a part any more. React shows a part up to
+// 300 ms after it has loaded, and one that has no placeholder says nothing until then.
+const arrived = () => performance.now() - Math.max(0, ...performance.getEntriesByType('resource').filter(({ name }) => name.endsWith('.js')).map(entry => /** @type {PerformanceResourceTiming} */ (entry).responseEnd)) > 350
+  && !document.querySelector('[data-loading]') && [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].every(opener => document.getElementById(opener.getAttribute('aria-controls')));
 const quiet = (page, frames) => page.evaluate(frames => new Promise(resolve => {
   let quiet = 0, last = '';
   const look = () => {

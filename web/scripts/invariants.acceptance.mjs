@@ -302,6 +302,7 @@ function presses(browser, base) {
           if (!await press(page, key, `${at}: ${key}`)) {
             await page.context().close();
             page = await fresh();
+            await page.waitForFunction(key => globalThis.invariants.presses().includes(key), key, { timeout: 2000 }).catch(() => {});
             if (!await press(page, key, `${at}: ${key}`)) found.add([{ rule: 'runner', where: key, detail: 'was there on the first page, and nobody could press it on a new one' }], at);
           }
           if (page.url() !== url) { await page.goBack(); await settled(page, 6); }
