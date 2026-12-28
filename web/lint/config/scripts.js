@@ -54,6 +54,10 @@ export default [
           message: 'Something is pressed only if it happens to be there: with one build and not with the other, or a moment too late, and it takes the focus with it. The script knows what this visitor sees: seed the storage, or use `optOut(page)`.',
         },
         {
+          selector: 'CallExpression[callee.name="atOnce"][arguments.length=1] MemberExpression[property.name="activeElement"]',
+          message: 'When a pressed control goes away, the page moves the focus three frames later (`src/lib/keepFocus.js`), so one look sees either place. Wait with `eventually`, or give a late change its time: `atOnce(check, { page, after })`.',
+        },
+        {
           selector: 'BinaryExpression[operator=/^[!=]==?$/][left.property.name=/^(startTime|currentTime)$/][right.property.name=/^(startTime|currentTime)$/]',
           message: 'Animation times differ in the last digits. Compare them with a tolerance.',
         },

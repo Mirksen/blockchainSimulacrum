@@ -56,7 +56,7 @@ export async function verifyPaymentJourney(browser, base, audit) {
       await dialog.getByText(waits ? 'Proposed for block #3' : 'Confirmed in block #2', { exact: true }).waitFor();
       await expect(dialog.getByText('Correct', { exact: true })).toHaveCount(1);
       await atOnce(async () => assert.equal(await original.evaluate((/** @type {HTMLDialogElement} */ el) => el.open && el.isConnected), true));
-      await atOnce(async () => assert.ok(await scripts.evaluate(el => el === document.activeElement && /** @type {HTMLDetailsElement} */ (el.parentElement).open)));
+      await atOnce(async () => assert.ok(await scripts.evaluate(el => el === document.activeElement && /** @type {HTMLDetailsElement} */ (el.parentElement).open)), { page, after: 100 });
       await atOnce(async () => assert.ok(Math.abs(await scripts.evaluate(el => el.getBoundingClientRect().top) - before) < 3, 'Keep the focused line in place'));
       if (waits) await dialog.getByText(/Left out of #2/).waitFor();
       await page.clock.fastForward(1550);
