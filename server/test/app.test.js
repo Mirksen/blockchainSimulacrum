@@ -213,6 +213,22 @@ describe('share verification', () => {
     assert.equal(srv.db.prepare("SELECT COUNT(*) AS n FROM blocks WHERE name = 'dup-miner'").get().n, 1);
   });
 
+  // A visitor whose answer got lost sends the same block again, whichever block it was.
+  test('no counted block counts a second time, neither the best of its round nor any other', async () => {
+    const name = 'again-miner';
+    const first = mine(srv.prefix(name));
+    const second = mine(srv.prefix(name), { start: first.nonce + 1 });
+    const third = mine(srv.prefix(name), { start: second.nonce + 1 });
+    const statuses = async () => {
+      const answers = [];
+      for (const { block } of [first, second, third]) answers.push((await postShare(srv, { name, round: ROUND_B, ...block })).status);
+      return answers;
+    };
+    assert.deepEqual(await statuses(), [200, 200, 200]);
+    assert.deepEqual(await statuses(), [409, 409, 409]);
+    assert.equal(srv.db.prepare('SELECT proofs FROM blocks WHERE name = ?').get(name).proofs, 3);
+  });
+
   test('a block that misses the target is 422 hash misses target; client hash and zeros are ignored', async () => {
     const before = countProofs(srv);
     const bad = miss(srv.prefix('forger-01'), 1);
@@ -604,9 +620,9 @@ describe('rate limiting', () => {
   });
   after(() => srv.close());
 
-  test('30 challenge requests per minute per client, then 429', async () => {
+  test('120 challenge requests per minute per client, then 429', async () => {
     const client = { 'cf-connecting-ip': '198.51.100.10' };
-    for (let i = 0; i < 30; i += 1) {
+    for (let i = 0; i < 120; i += 1) {
       assert.equal((await getChallenge(srv, 'rate-miner', client)).status, 200, `request ${i + 1}`);
     }
     const limited = await getChallenge(srv, 'rate-miner', client);
@@ -617,14 +633,34 @@ describe('rate limiting', () => {
     assert.equal((await getChallenge(srv, 'rate-miner', client)).status, 200);
   });
 
-  test('120 share requests per minute per client, then 429', async () => {
+  test('300 share requests per minute per client, then 429', async () => {
     const client = { 'cf-connecting-ip': '198.51.100.20' };
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 300; i += 1) {
       assert.equal((await postShare(srv, '{}', client)).status, 400, `request ${i + 1}`);
     }
     const limited = await postShare(srv, '{}', client);
     assert.equal(limited.status, 429);
     assert.deepEqual(limited.body, { error: 'rate limited' });
+  });
+
+  // Every block counts (ADR 0003), also from a school whose browsers share one address: each
+  // opens the page and chooses a name in the first minute, then mines on Auto-mine at the
+  // usual pace, one block about every 11.5 s (10 s target, 1.5 s pause).
+  test('a class of 30 behind one address is never refused', async () => {
+    const client = { 'cf-connecting-ip': '198.51.100.40' };
+    const requests = [];
+    for (let pupil = 0; pupil < 30; pupil += 1) {
+      requests.push({ at: pupil * 1000, ask: true }, { at: 30_000 + pupil * 1000, ask: true });
+      for (let at = 5000 + pupil * 383; at < 5 * 60_000; at += 11_500) requests.push({ at, ask: false });
+    }
+    const start = srv.clock.t;
+    const refused = [];
+    for (const { at, ask } of requests.sort((a, b) => a.at - b.at)) {
+      srv.clock.t = start + at;
+      const { status } = ask ? await getChallenge(srv, 'class-miner', client) : await postShare(srv, '{}', client);
+      if (status === 429) refused.push(at);
+    }
+    assert.deepEqual(refused, []);
   });
 
   test('60 miner profiles per minute per client, then 429; the leaderboard has no limit', async () => {
