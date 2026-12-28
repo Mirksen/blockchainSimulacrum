@@ -245,6 +245,8 @@
   .is-panorama .wb-grid .wallets-card-list > li:not(.card-kit-empty) { flex: none; height: var(--row); }
   .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx { flex: none; height: var(--row); padding-block: 0; }
   .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-waiting { align-content: center; row-gap: 1px; }
+  /* The coinbase is the last row: in a narrow column its way takes two lines and nothing below moves. */
+  .is-panorama .wb-grid:not(.is-stepped) .mempool-card-tx.is-coinbase { height: auto; min-height: var(--row); padding-block: 4px; }
 }
 /* A short window keeps the race in view: small blocks (Workbench.jsx) and tighter rows. */
 @media (max-height: 799.98px) {
