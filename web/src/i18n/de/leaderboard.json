@@ -44,7 +44,7 @@
   "The block was too large to send.": "Der Block war zu groß zum Senden.",
   "The leaderboard did not accept this block.": "Die Bestenliste hat diesen Block abgelehnt.",
   "The leaderboard answered with an unexpected error.": "Die Bestenliste hat einen unerwarteten Fehler gemeldet.",
-  "Use 3–20 characters: letters, digits or hyphens.": "Verwende 3–20 Zeichen: Buchstaben, Ziffern oder Bindestriche.",
+  "Use 3–20 characters: A–Z, a–z, 0–9 or hyphens. For example, write “ue” instead of “ü”.": "Verwende 3–20 Zeichen: A–Z, a–z, 0–9 oder Bindestriche. Schreib zum Beispiel „ue“ statt „ü“.",
   "Choose the public name for your blocks, then start mining.": "Wähle einen öffentlichen Namen für deine Blöcke und starte das Mining.",
   "Loading the current mining round…": "Aktuelle Mining-Runde wird geladen…",
   "Trying new nonces in round {round}.": "Dein Browser probiert in Runde {round} neue Nonces aus.",

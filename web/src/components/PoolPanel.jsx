@@ -4,7 +4,7 @@ import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
 import { shortHash } from '../lib/shortHash';
 import { MAX_NONCE } from '../lib/blockHeader';
-import { getChallenge, getLeaderboard, isValidPoolName, minerProfileHash, submitProof } from '../lib/poolApi';
+import { getChallenge, getLeaderboard, isValidPoolName, minerProfileHash, nameRule, submitProof } from '../lib/poolApi';
 import { GENESIS, leadingZeros, poolCandidate, proofScore, signatureOf, verifyRow } from '../lib/poolProof';
 import { formatFindDifficulty } from '../lib/shareFind';
 import { runSearch } from '../lib/powSearch';
@@ -367,7 +367,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, refreshKey = 0, firs
   }
 
   const unavailable = t('The leaderboard server is unavailable right now. The simulator keeps working.');
-  const nameHint = t('Use 3–20 characters: letters, digits or hyphens.');
+  const nameHint = nameRule();
   let status = t('Choose the public name for your blocks, then start mining.');
   if (phase === 'connecting') status = t('Loading the current mining round…');
   if (phase === 'searching') status = t('Trying new nonces in round {round}.', { round: round?.height });

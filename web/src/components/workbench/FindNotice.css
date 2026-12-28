@@ -1,0 +1,13 @@
+/* The word about a found block (FindNotice.jsx). Nobody has to reach through it: it takes no press. */
+.leaderboard-ticker-button, .wb-next { position: relative; }
+.pan-success {
+  position: absolute; left: 50%; z-index: 1; transform: translateX(-50%); display: flex; gap: 10px; max-width: 85%;
+  padding: 4px 12px; border-radius: 8px; font: 500 13px var(--ui); color: var(--text); white-space: nowrap; overflow: hidden; pointer-events: none;
+}
+.pan-success strong { color: var(--proof-color); }
+/* The find has the band to itself: the running rows step aside while it shows. */
+.leaderboard-ticker-button:has(.pan-success) .leaderboard-ticker-viewport { opacity: 0; }
+/* Without the band it sits on the upper edge of the card, or at the top of another view. */
+.wb-next > .pan-success, .find-notice > .pan-success { top: -15px; max-width: 100%; border: 1px solid var(--line-3); background: var(--panel-3); }
+.find-notice { position: sticky; top: 0; z-index: 40; height: 0; }
+.find-notice > .pan-success { top: 4px; }

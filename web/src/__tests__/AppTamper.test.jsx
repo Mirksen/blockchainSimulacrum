@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { reduce } from '../lib/missions';
-import { arrived } from './arrived';
+import { arrived, loadNameLine } from './arrived';
 
 // Real App, session and chain; the search is held and released through the real hasher (as in
 // AppMining.test.jsx). `refuse` makes every tamper ask the chain for a sub-satoshi amount,
@@ -40,6 +40,7 @@ vi.mock('../lib/sound', () => ({ unlockMiningAudio: vi.fn(async () => true), pla
 vi.mock('../components/workbench/ChainEvidence', async load => { await controlled.evidence.promise; return load(); });
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 
+beforeAll(() => loadNameLine(<App />));
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));

@@ -151,7 +151,7 @@
 .basics-compare-count { text-align: center; color: var(--text-2); }
 .basics-compare-count .basics-count { max-width: 18ch; }
 .basics-compare-count strong { display: block; color: var(--text); font: 650 clamp(44px, 6cqi, 84px)/1 var(--mono); letter-spacing: -.06em; }
-.stage-view input[readonly] { background: var(--panel-2); color: var(--text-2); }
+.stage-view :is(input, textarea)[readonly] { background: var(--panel-2); border-color: var(--line-3); color: var(--text-2); }
 
 /* ---------- 4 guess ---------- */
 .basics-die { flex: none; display: grid; justify-items: center; gap: 6px; width: var(--seal); margin: 0; color: var(--text-2); font-size: 14px; }

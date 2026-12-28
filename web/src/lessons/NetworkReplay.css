@@ -15,7 +15,7 @@
 .net-desk .btn { border-radius: 30px; font-weight: 600; }
 .net-desk label { display: flex; align-items: center; gap: 8px; }
 .net-desk summary { padding: 9px 0; cursor: pointer; font-weight: 600; }
-.net-desk select { border: 1px solid var(--line-3); background: var(--panel-2); color: var(--text); font: inherit; border-radius: var(--r-md); }
+.net-desk select { border: 1px solid var(--text-3); background: var(--panel-2); color: var(--text); font: inherit; border-radius: var(--r-md); }
 .net-desk input { accent-color: var(--blue); }
 .net-desk :focus-visible, .net-detail :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .net-desk caption { text-align: left; padding-bottom: 10px; }

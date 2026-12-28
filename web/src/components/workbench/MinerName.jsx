@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '../../i18n.js';
 import { hint } from '../../lib/hints';
+import { nameRule } from '../../lib/poolApi';
 import './MinerName.css';
 
 // The visitor's name at the top of the Next block card (web/DESIGN.md, "Miner name"): it
@@ -39,11 +40,13 @@ const unavailableName = () => t('This name is not available. Please choose anoth
 
 // One line that says what happens to the next block, or what became of the last one.
 function statusOf({ generated, valid, pool, entry }, rank, welcome) {
-  if (!valid) return { text: t('Use 3–20 characters: letters, digits or hyphens.'), problem: true };
+  if (!valid) return { text: nameRule(), problem: true };
   if (pool === 'refused') return { text: unavailableName(), problem: true };
   if (pool === 'offline') return { text: t('The leaderboard server is unavailable right now. Your blocks stay in your chain.'), problem: true };
   if (welcome && !entry) return { text: t('Your miner name and verified work appear on the public leaderboard.') };
-  if (pool !== 'ready') return { text: t('Connecting to the leaderboard…') };
+  const local = entry?.state === 'local' ? t('Block #{height} stays local.', { height: entry.height }) + ' ' : '';
+  if (pool !== 'ready') return { text: local + t('Connecting to the leaderboard… A start now counts only locally.') };
+  if (local) return { text: local + t('From the next block on, your finds go to the leaderboard.') };
   if (entry?.state === 'sending') return { text: t('Sending block #{height} to the leaderboard…', { height: entry.height }) };
   if (entry?.state === 'failed') return { text: t('Block #{height} did not reach the leaderboard. {message}', { height: entry.height, message: failureText(entry.message) }).trim(), problem: true };
   const place = rank ? t(' · rank #{rank}', { rank }) : '';

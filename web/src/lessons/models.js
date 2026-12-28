@@ -1,4 +1,7 @@
 import { pending, replay, tip } from './network.js';
+import { topics } from './topics.js';
+
+export { topics };
 
 // Expected intervals, not a random sample. An ideal proportional adjustment
 // ignores elapsed-window boundaries and limits. It is not the workbench retarget.
@@ -11,7 +14,6 @@ export function payouts(fees) {
   return [8, 4].map(subsidy => ({ subsidy, fees, total: subsidy + fees }));
 }
 
-export const topics = ['fees', 'fork', 'power', 'halving'];
 const answers = {
   fees: () => pending(replay('fees', 1).peers.B).includes('X') ? 1 : 0,
   fork: () => tip(replay('fork', 4).peers.C) === 'B2' ? 0 : 1,

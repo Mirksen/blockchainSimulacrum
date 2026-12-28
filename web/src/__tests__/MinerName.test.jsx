@@ -66,7 +66,7 @@ describe('MinerName', () => {
   });
 
   it.each([
-    ['a name in the wrong form', { name: 'no', valid: false, pool: 'idle' }, 'Use 3–20 characters: letters, digits or hyphens.'],
+    ['a name in the wrong form', { name: 'no', valid: false, pool: 'idle' }, 'Use 3–20 characters: A–Z, a–z, 0–9 or hyphens. For example, write “ue” instead of “ü”.'],
     ['a refused name', { pool: 'refused' }, 'This name is not available. Please choose another.'],
     ['an unreachable server', { pool: 'offline' }, 'The leaderboard server is unavailable right now. Your blocks stay in your chain.'],
     ['a block that failed', { entry: { state: 'failed', height: 4, zeros: 3, message: 'This round is over.' } }, 'Block #4 did not reach the leaderboard. This round is over.'],
@@ -74,6 +74,19 @@ describe('MinerName', () => {
     show(values);
     expect(status().textContent).toBe(text);
     expect(status().classList.contains('is-problem')).toBe(true);
+  });
+
+  it('keeps a find without a signature apart from what the next one does', () => {
+    const local = { state: 'local', height: 1, zeros: 2 };
+    const view = show({ pool: 'connecting', entry: local });
+    expect(status().textContent).toBe('Block #1 stays local. Connecting to the leaderboard… A start now counts only locally.');
+    view.rerender(<MinerName identity={identity({ entry: local })} />);
+    expect(status().textContent).toBe('Block #1 stays local. From the next block on, your finds go to the leaderboard.');
+    // The same for a visitor who still has the generated name.
+    view.rerender(<MinerName identity={identity({ entry: local, generated: true })} />);
+    expect(status().textContent).toContain('Block #1 stays local.');
+    view.rerender(<MinerName identity={identity({ entry: { state: 'accepted', height: 2, zeros: 2 } })} />);
+    expect(status().textContent).toBe('Block #2 is on the leaderboard: 2 zeros.');
   });
 
   it('marks only a badly formed name as invalid input', () => {
@@ -87,7 +100,7 @@ describe('MinerName', () => {
   it('follows a block to the leaderboard and shows the rank the board gives', () => {
     const rows = [{ name: 'someone-else' }, { name: 'Mirko' }];
     const view = show({ pool: 'connecting' });
-    expect(status().textContent).toBe('Connecting to the leaderboard…');
+    expect(status().textContent).toBe('Connecting to the leaderboard… A start now counts only locally.');
     view.rerender(<MinerName identity={identity()} rows={rows} />);
     expect(status().textContent).toBe('Every block you mine now carries this name · rank #2.');
     view.rerender(<MinerName identity={identity({ entry: { state: 'sending', height: 5, zeros: 1 } })} rows={rows} />);

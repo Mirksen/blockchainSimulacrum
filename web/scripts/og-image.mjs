@@ -30,7 +30,7 @@ try {
   }
   await page.mouse.move(0, 0);
   // A passing notice would cover the corner of the picture.
-  const band = await page.locator('section.chain-band').screenshot({ animations: 'disabled', style: '.wb-announce { visibility: hidden !important; }' });
+  const band = await page.locator('section.chain-band').screenshot({ animations: 'disabled', style: '.pan-success { visibility: hidden !important; }' });
 
   // The card renders at its final size; the band was taken at twice the density and is scaled down.
   const card = await openPage(browser, 'first', { viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });

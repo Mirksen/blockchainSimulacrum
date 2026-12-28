@@ -175,18 +175,6 @@
 }
 .is-panorama .pan-inspector .wb-selected { container: inspector / inline-size; }
 .pan-model { position: relative; width: 100%; aspect-ratio: 1; }
-.is-panorama .leaderboard-ticker-button { position: relative; }
-.pan-success {
-  display: flex; gap: 10px; padding: 4px 12px; border-radius: 8px; font: 500 13px var(--ui);
-  color: var(--text); background: var(--panel-3); overflow-wrap: anywhere;
-}
-/* The find has the band to itself: the running rows step aside while it shows. */
-.leaderboard-ticker-button .pan-success {
-  position: absolute; left: 50%; max-width: 85%; z-index: 1; transform: translateX(-50%);
-  background: transparent; white-space: nowrap; overflow: hidden;
-}
-.leaderboard-ticker-button:has(.pan-success) .leaderboard-ticker-viewport { opacity: 0; }
-.pan-success strong { color: var(--proof-color); }
 .pan-ember {
   position: absolute; top: 0; left: 0; pointer-events: none; height: 5px; border-radius: 70%;
   background: linear-gradient(to bottom, var(--lamp-shine), var(--lamp-halo) 42%, transparent);
@@ -203,7 +191,6 @@
 }
 @media (max-width: 740px) {
   .is-panorama .wb-main .wb-grid { display: flex; flex-direction: column; }
-  .is-panorama .wb-grid > .wb-wallets { order: 3; }
   .pan-inspector { display: block; padding: 16px; }
   .is-panorama .pan-inspector { padding: 16px 8px; }
   .pan-model { width: min(100%, 282px); margin: auto; }
@@ -287,7 +274,6 @@
 }
 .is-panorama form .card-kit-btn { height: 38px; border-radius: 22px; }
 .is-panorama form .card-kit-btn[type=submit] { color: var(--text); background: var(--blue-bg); border-color: var(--blue-line); }
-.is-panorama .mempool-card-form :is(.card-kit-input, .card-kit-select):not([aria-invalid=true]) { border-color: var(--text-3); }
 .is-panorama .mempool-card-form .card-kit-btn[type=submit]:not(:disabled) { color: var(--blue); }
 .is-panorama .mempool-card-form .card-kit-form-actions { flex-wrap: wrap; }
 .is-panorama .mempool-card-fields { gap: 12px; }

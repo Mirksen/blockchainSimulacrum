@@ -1,7 +1,7 @@
-import { topics } from './models.js';
+import { experiments } from './topics.js';
 
 export const languages = ['en', 'de'];
-export const pages = ['', ...topics, 'fee-boost', 'challenge', 'classroom'];
+export const pages = ['', ...experiments, 'challenge', 'classroom'];
 export const url = (lang, page = '') => `${lang === 'de' ? '/de' : ''}/lessons/${page ? `${page}/` : ''}`;
 export const other = lang => lang === 'de' ? 'en' : 'de';
 

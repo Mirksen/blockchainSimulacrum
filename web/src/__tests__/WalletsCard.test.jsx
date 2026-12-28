@@ -58,7 +58,7 @@ describe('WalletsCard', () => {
     fireEvent.change(screen.getByLabelText('Wallet name'), { target: { value: ' Alice ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(onCreateWallet).toHaveBeenCalledWith('Alice');
-    expect(screen.getByRole('alert').textContent).toBe('A wallet named Alice already exists.');
+    expect(screen.getByRole('alert').textContent).toBe('A participant named Alice already exists.');
     expect(screen.getByLabelText('Wallet name').value).toBe(' Alice ');
   });
 

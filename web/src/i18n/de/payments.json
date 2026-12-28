@@ -198,7 +198,6 @@
   "Select + Wallet to add one.": "Wähle „+ Wallet“, um eine hinzuzufügen.",
   "Open {name}, balance {balance} {coinName}": "{name} öffnen, Guthaben: {balance} {coinName}",
   "Wallet name": "Wallet-Name",
-  "Wallet name, e.g. Dana": "Wallet-Name, z. B. Dana",
   "Starts with no coins. Use 2–16 letters or digits.": "Die Wallet startet ohne Coins. Nutze 2–16 Buchstaben (A–Z) oder Ziffern.",
   "Replay last block": "Letzten Block erneut abspielen",
   "Miner · 1 block won": "Miner · 1 Block gefunden",

@@ -140,7 +140,7 @@ function CheckedHash({ hash, difficulty }) {
 export function NextBlockCard({
   nextBlock, panorama = false, detailsOpen = false, mode = 'idle', index, txCount = 0, reward, difficulty = 2, onDifficulty, autoMine = false, onAutoMine, repeating = false,
   onStartDemo, onMine, onPause, onRemine, repair = null, miners = [], race = null, lastRound = null, payment = null,
-  backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onShare, onOpenMiner, openMinerName,
+  backedMiner = null, onBack, coach = null, signature = null, onCreateMiner, minersFull = false, onShare, onOpenMiner, openMinerName, participants = miners, restarts = 0,
   slowMotion = false, onSlowMotion, loweringStartsNewChain = false, suggestion = null
 }) {
   const isMining = mode === 'mining';
@@ -190,7 +190,16 @@ export function NextBlockCard({
   const createButton = useRef(null);
   const mineButton = useRef(null);
   const [creating, setCreating, close] = useCreation(createDisabled ? mineButton : createButton);
-  if (creating && createDisabled) setCreating(false);
+  // A name begun before a run waits, switched off, until the run is over. A restart of the chain
+  // (`restarts` counts them) and a full race drop it.
+  const [draft, setDraft] = useState('');
+  const [chain, setChain] = useState(restarts);
+  if (chain !== restarts) {
+    setChain(restarts);
+    setDraft('');
+    setCreating(false);
+  } else if (minersFull && draft) setDraft('');
+  else if (creating && createDisabled && !draft) setCreating(false);
   const startsDemo = isFresh;
   const repairNext = repair?.next ?? repair?.order?.[0];
   const shortcut = useMineKey(isRepair
@@ -232,7 +241,7 @@ export function NextBlockCard({
           <span className="hint-wrap next-block-end" {...hint('next.create-miner', minersFull)}>
             <button ref={createButton} type="button" className={`btn-tinted ${creating ? 'is-open' : 'is-quiet'}`}
               aria-label={t('Create miner')} aria-expanded={creating} disabled={createDisabled}
-              onClick={() => setCreating(open => !open)}><PlusIcon />{t('Miner')}</button>
+              onClick={() => { setDraft(''); setCreating(open => !open); }}><PlusIcon />{t('Miner')}</button>
           </span>
         )}
         {headStatus}
@@ -256,7 +265,7 @@ export function NextBlockCard({
             onOpenMiner={onOpenMiner} openMinerName={openMinerName} />}
       {creating && onCreateMiner && (
         <div className="next-block-create">
-          <CreateNameForm noun="miner" label={t('New miner name')} placeholder={t('New miner, e.g. Hal')}
+          <CreateNameForm noun="miner" label={t('New miner name')} draft={draft} onDraft={next => setDraft(next.draft)} locked={createDisabled} example="Mira" people={participants}
             hint={t('Joins the next race with an equal share of the hashpower and no coins. Use 2–16 letters or digits.')}
             onCreate={onCreateMiner} onClose={close} />
         </div>

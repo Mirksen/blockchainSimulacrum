@@ -121,7 +121,7 @@ button.stage-model { cursor: pointer; }
 .wb-view .coach-mark.is-active .btn:focus-visible { outline-offset: 7px; }
 
 .stage-view :where(textarea, select, input:not([type="radio"], [type="checkbox"], [type="range"])) {
-  display: block; width: 100%; min-width: 0; padding: 10px 13px; border: 1px solid var(--line-3); border-radius: 12px;
+  display: block; width: 100%; min-width: 0; padding: 10px 13px; border: 1px solid var(--text-3); border-radius: 12px;
   background: var(--panel); color: var(--text); font: 400 16px/1.5 var(--ui);
 }
 .stage-view textarea { resize: vertical; min-height: 0; max-height: 240px; }

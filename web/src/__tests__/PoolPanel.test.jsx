@@ -509,8 +509,8 @@ describe('PoolPanel', () => {
   it('blocks Join for an invalid name and explains the rule', async () => {
     render(<Panel />);
     fireEvent.click(screen.getByRole('button', { name: 'Start mining' }));
-    expect(screen.getByRole('alert').textContent).toBe('Use 3–20 characters: letters, digits or hyphens.');
-    for (const name of ['ab', 'bad name!', 'under_score']) {
+    expect(screen.getByRole('alert').textContent).toBe('Use 3–20 characters: A–Z, a–z, 0–9 or hyphens. For example, write “ue” instead of “ü”.');
+    for (const name of ['ab', 'bad name!', 'under_score', 'Alpengrün']) {
       join(name);
       expect(screen.getByRole('alert')).toBeTruthy();
       expect(screen.getByLabelText('Name on the leaderboard').getAttribute('aria-invalid')).toBe('true');
