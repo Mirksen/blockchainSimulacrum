@@ -261,7 +261,7 @@ async function verifyExplainRoom(browser, baseURL) {
 async function verifyMenuExplanations(browser, baseURL) {
   // A page of its own for each size: what follows a new window size closes the bubble. In English the
   // last entry has the tallest explanation, which needs all of the room.
-  for (const { width, height, locale } of [{ width: 320, height: 568, locale: 'en-US' }, { width: 390, height: 760, locale: 'de-DE' }, { width: 568, height: 320, locale: 'de-DE' }]) {
+  for (const { width, height, locale } of [{ width: 320, height: 568, locale: 'en-US' }, { width: 390, height: 760, locale: 'de-DE' }, { width: 568, height: 320, locale: 'de-DE' }, { width: 844, height: 390, locale: 'en-US' }]) {
     const phone = await openPage(browser, 'returning', { viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', locale });
     try {
       await phone.goto(new URL('/#/start', baseURL).href);

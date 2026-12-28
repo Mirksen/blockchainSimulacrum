@@ -1,10 +1,14 @@
+import { PHONE } from '../../hooks/media';
+
 // The bubble of a menu entry has a place of its own below the folded menu (web/DESIGN.md, "Hints").
 // Only windows that are narrow and tall enough have it; TopBar.css asks for the same sizes.
 export const HINT_GAP = 10;
 export const HINT_EDGE = 8;
 
-export const menuFolds = () => window.innerWidth < 768;
-export const menuHasRoom = () => menuFolds() && window.innerHeight >= 480;
+const folds = () => window.innerWidth < 768;
+export const menuHasRoom = () => folds() && window.innerHeight >= 480;
+/** A phone on its side, or a narrow window as low: no place beside or below the menu. */
+export const menuIsLow = () => !menuHasRoom() && (folds() || PHONE[1]());
 
 /** The lower end of what a bubble may use: the banner of explain mode or the window. */
 export const hintFloor = () => document.querySelector('.hint-help-banner')?.getBoundingClientRect().top || window.innerHeight;

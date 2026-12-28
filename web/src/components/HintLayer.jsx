@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { locale, t } from '../i18n.js';
 import { focusVisible } from '../lib/focusVisible';
 import { setHelpMode, useHelpMode } from '../lib/hints/helpMode';
-import { HINT_EDGE as EDGE, HINT_GAP as GAP, hintFloor, leaveHintRoom, menuBox, menuFolds, menuHasRoom } from '../lib/hints/menuRoom';
+import { HINT_EDGE as EDGE, HINT_GAP as GAP, hintFloor, leaveHintRoom, menuBox, menuHasRoom, menuIsLow } from '../lib/hints/menuRoom';
 import { onResize } from '../lib/onResize';
 import './HintLayer.css';
 
@@ -131,7 +131,7 @@ export function HintLayer() {
     const onFocusIn = event => {
       const target = targetOf(event.target);
       // A low window has no place beside or below the menu: there an entry explains itself only on request.
-      if (menuOf(target) && menuFolds() && !menuHasRoom()) return;
+      if (menuOf(target) && menuIsLow()) return;
       // Safari marks the button a closing or opening dialog focuses as focus-visible after a tap.
       if (target && target !== s.target && !s.touched && focusVisible(event.target)) show(target);
     };

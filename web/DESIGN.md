@@ -149,7 +149,7 @@ for fun: nothing is at stake", not "Back this miner".
   `HintLayer.test.jsx`, `scripts/panorama.acceptance.mjs`).
 - Below 768 px the bubble of a menu entry has its own place under the list. The
   menu is shortened by its tallest explanation and keeps that height from entry
-  to entry. Below 480 px of height there is no such place: a menu entry explains
+  to entry. Below 480 px of height, as on a phone on its side, there is no such place: a menu entry explains
   itself on request only, not on keyboard focus (`lib/hints/menuRoom.js`,
   `TopBar.css`, `scripts/panorama.acceptance.mjs`).
 - The arrow of the bubble shows only where it points at its element.
