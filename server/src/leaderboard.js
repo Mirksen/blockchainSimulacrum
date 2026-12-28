@@ -8,6 +8,8 @@ export const MINER_ROUNDS = 200;
 export const HISTORY_ROUNDS = 20;
 // Keeps the database well inside its filesystem, whatever a script sends (ADR 0003).
 export const MAX_BLOCKS = 20_000;
+/** How many counted blocks are remembered, so that a repeat of any of them counts once (ADR 0003). */
+export const MAX_COUNTED = 20_000;
 
 /**
  * @import { Round, BlockProof, Leaderboard, MinerAnswer, FinishedRound } from '../../shared/pool-proof.mjs'
@@ -54,6 +56,10 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
       UNIQUE (genesis_hash, name, round_height, round_hash)
     );
     CREATE INDEX IF NOT EXISTS blocks_window ON blocks (genesis_hash, round_height);
+    CREATE TABLE IF NOT EXISTS counted (
+      id INTEGER PRIMARY KEY,
+      hash TEXT NOT NULL UNIQUE
+    );
   `);
 
   // Synchronous only: keep a multi-query read on one snapshot, or commit a new row and
@@ -106,22 +112,30 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
     if (total > maxBlocks) dropWorst.run(from, finished > maxBlocks / 2 ? 1 : 0);
   }
 
-  // The caller has already checked the name, round and proof. Only a repeat of
-  // the retained best is detectable as a duplicate (ADR 0003).
+  // A visitor whose answer got lost sends the block again. Only the best block of a round
+  // keeps its row, so the hashes of the last counted blocks are remembered beside it. The
+  // oldest go first; ids only grow, so the newest id tells which ones.
+  const rememberCounted = db.prepare('INSERT INTO counted (hash) VALUES (?) ON CONFLICT DO NOTHING');
+  const forgetOldest = db.prepare(`DELETE FROM counted WHERE id <= (SELECT MAX(id) FROM counted) - ${MAX_COUNTED}`);
+
+  // The caller has already checked the name, round and proof. False for a block that
+  // counted before. The kept best is asked too: it may be older than what is remembered.
   /** @param {{ name: string, round: Round, proof: BlockProof, hash: string, zeros: number }} block */
   function recordVerifiedBlock({ name, round, proof, hash, zeros }) {
     const place = [genesisHash, name, round.height, round.hash];
     const stored = /** @type {Row | undefined} */ (selectBlock.get(...place));
     const fields = [proof.header, proof.coinbase, JSON.stringify(proof.branch), hash, zeros, now()];
     if (stored?.hash === hash) return false;
-    if (!stored) {
-      transaction(() => {
+    return transaction(() => {
+      if (rememberCounted.run(hash).changes === 0) return false;
+      forgetOldest.run();
+      if (!stored) {
         insertBlock.run(...place, ...fields);
         trimBlocks();
-      });
-    } else if (hash < stored.hash) replaceBest.run(...fields, ...place);
-    else countBlock.run(...place);
-    return true;
+      } else if (hash < stored.hash) replaceBest.run(...fields, ...place);
+      else countBlock.run(...place);
+      return true;
+    });
   }
 
   // Best block per name: the smallest hash, which means the most leading zeros and,
