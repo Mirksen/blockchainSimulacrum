@@ -224,9 +224,99 @@ async function verifyPhoneControls(browser, baseURL) {
   } finally { await phone.close(); }
 }
 
+// The banner of explain mode hides nothing at the end of the page, whatever its height.
+async function verifyExplainRoom(browser, baseURL) {
+  for (const { width, locale, enlarged } of [{ width: 320, locale: 'de-DE', enlarged: true }, { width: 390, locale: 'en-US', enlarged: false }]) {
+    const phone = await openPage(browser, 'returning', { viewport: { width, height: 755 }, hasTouch: true, reducedMotion: 'reduce', locale });
+    try {
+      await phone.goto(new URL('/#/start', baseURL).href);
+      const last = phone.locator('.start-questions a').last();
+      await last.waitFor();
+      if (enlarged) await phone.evaluate(() => {
+        const large = new CSSStyleSheet();
+        large.replaceSync('.hint-help-banner, .hint-help-banner .btn { font-size: 26px !important; line-height: 38px !important; }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, large];
+      });
+      const height = () => phone.evaluate(() => document.documentElement.scrollHeight);
+      const before = await height();
+      await phone.locator('.top-bar-explain').tap();
+      const banner = phone.locator('.hint-help-banner');
+      await eventually(async () => {
+        await phone.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+        const link = await last.boundingBox();
+        assert.ok(link.y + link.height < (await banner.boundingBox()).y, `The last link ends above the banner at ${width}px`);
+      });
+      const link = await last.boundingBox();
+      await phone.locator('.hint-help-catch').tap({ position: { x: link.x + link.width / 2, y: link.y + link.height / 2 } });
+      await phone.locator('.hint-layer').getByText(await last.getAttribute('data-hint'), { exact: true }).waitFor();
+      await banner.getByRole('button').tap();
+      await banner.waitFor({ state: 'detached' });
+      await eventually(async () => assert.equal(await height(), before, 'The room goes with the banner'));
+      await atOnce(async () => assert.equal(new URL(phone.url()).hash, '#/start', 'The tap opened nothing'));
+    } finally { await phone.close(); }
+  }
+}
+
+// The explanation of a menu entry has its place below the folded menu; a low window has none.
+async function verifyMenuExplanations(browser, baseURL) {
+  // A page of its own for each size: what follows a new window size closes the bubble. In English the
+  // last entry has the tallest explanation, which needs all of the room.
+  for (const { width, height, locale } of [{ width: 320, height: 568, locale: 'en-US' }, { width: 390, height: 760, locale: 'de-DE' }, { width: 568, height: 320, locale: 'de-DE' }]) {
+    const phone = await openPage(browser, 'returning', { viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', locale });
+    try {
+      await phone.goto(new URL('/#/start', baseURL).href);
+      await phone.locator('.start-questions a').last().waitFor();
+      const more = phone.locator('.top-bar-more'), menuBox = phone.locator('.top-bar-menu'), bubble = phone.locator('.hint-layer');
+      const look = () => phone.evaluate(() => {
+        const menu = document.querySelector('.top-bar-menu'), box = menu.getBoundingClientRect(), focus = document.activeElement;
+        const bubble = document.querySelector('.hint-layer')?.getBoundingClientRect(), row = focus.getBoundingClientRect();
+        return { height: menu.offsetHeight, hinted: Boolean(focus.closest('[data-hint]')), bubble: Boolean(bubble),
+          apart: !bubble || (bubble.top >= box.bottom && bubble.bottom <= innerHeight), seen: menu.contains(focus) && row.top >= box.top && row.bottom <= box.bottom };
+      });
+      for (const key of ['ArrowDown', 'Tab']) {
+        await more.press('Enter');
+        await menuBox.waitFor();
+        const entries = await eventually(async () => {
+          const count = await menuBox.locator('a:visible, button:visible, summary:visible').count();
+          assert.ok(count > 10, `${count} entries`);
+          return count;
+        });
+        const heights = new Set();
+        for (let index = 0; index < entries; index++) {
+          if (index) await phone.keyboard.press(key);
+          const { height: tall } = await eventually(async () => {
+            const now = await look();
+            assert.ok(now.apart && now.seen && now.bubble === (now.hinted && height >= 480), `${width} × ${height}, ${key} ${index}: ${JSON.stringify(now)}`);
+            return now;
+          });
+          heights.add(tall);
+        }
+        assert.equal(heights.size, 1, `The menu keeps its height: ${[...heights]}`);
+        await phone.keyboard.press('Escape');
+        await menuBox.waitFor({ state: 'detached' });
+        await expect(more).toBeFocused();
+      }
+      if (height < 480) continue;
+      // A finger scrolls the menu itself in explain mode, and a tap explains instead of acting.
+      await more.tap();
+      await phone.locator('.top-bar-explain').tap();
+      const reset = menuBox.locator('.top-bar-session button');
+      await reset.tap();
+      await bubble.getByText(await reset.getAttribute('data-hint'), { exact: true }).waitFor();
+      await expect(phone.locator('dialog[open]')).toHaveCount(0);
+      await eventually(async () => {
+        const [list, hint, banner] = await Promise.all([menuBox, bubble, phone.locator('.hint-help-banner')].map(part => part.boundingBox()));
+        assert.ok(list.y + list.height <= hint.y && hint.y + hint.height <= banner.y, `${width} × ${height}: menu, explanation and banner stand below each other`);
+      });
+    } finally { await phone.close(); }
+  }
+}
+
 export async function verifyPanorama(browser, baseURL, output) {
   await verifyPanoramaMotion(browser, baseURL);
   await verifyPhoneControls(browser, baseURL);
+  await verifyExplainRoom(browser, baseURL);
+  await verifyMenuExplanations(browser, baseURL);
   const page = await openPage(browser, 'first', { viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

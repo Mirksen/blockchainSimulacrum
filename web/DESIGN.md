@@ -129,7 +129,7 @@ for fun: nothing is at stake", not "Back this miner".
 - The texts live in `src/lib/hints/` (one catalog per area); components take
   them with `hint(key)` for controls and `term(key)` for words and labels.
   A view that loads on demand ships its catalog with it (the labs, the
-  leaderboard page, the Basics course) and takes `hint` and `term` from that
+  leaderboard page, the Basics course, Starting point) and takes `hint` and `term` from that
   catalog; the first page carries only its own.
   `term()` adds a quiet dotted underline, so a learner sees what explains
   itself. An unknown key throws.
@@ -143,8 +143,18 @@ for fun: nothing is at stake", not "Back this miner".
   The home link and Missions bar have their own hints. A tap, Enter, Space
   or assistive activation explains the target without running its action.
   If there is no hint, the banner says so. Tab still moves focus. Done,
-  Escape or **?** ends the mode (`HintLayer.jsx`, `TopBar.jsx`, `MissionRail.jsx`,
+  Escape or **?** ends the mode. Focus and place on the page stay. The page
+  keeps room below its end for the measured height of the banner, so its last
+  control can be explained too. An open menu still scrolls (`HintLayer.jsx`, `TopBar.jsx`, `MissionRail.jsx`,
   `HintLayer.test.jsx`, `scripts/panorama.acceptance.mjs`).
+- Below 768 px the bubble of a menu entry has its own place under the list. The
+  menu is shortened by its tallest explanation and keeps that height from entry
+  to entry. Below 480 px of height there is no such place: a menu entry explains
+  itself on request only, not on keyboard focus (`lib/hints/menuRoom.js`,
+  `TopBar.css`, `scripts/panorama.acceptance.mjs`).
+- The arrow of the bubble shows only where it points at its element.
+- The select that replaces the tabs of the Chain lab on narrow screens explains
+  the current experiment on its label (`ChainLab.test.jsx`).
 - A control that can be disabled carries its hint on a `.hint-wrap` span.
 - Native `title` stays only where it reveals raw data (a full txid) and
   inside the chain tiles and links, which have their own tooltip; elsewhere
@@ -187,7 +197,7 @@ heading visible. ARIA references must resolve in the current state
   **Resume Basics** and the next scene title appear above the starting choices and carry the filled
   action. Each choice shows a picture of what it opens: a copied coin, a fingerprint, the open
   housing. **Try a question without changing your starting point** below offers direct links
-  to questions and the experiment catalog without changing the learner’s choice or skips. The page has no Panorama entry of its own; tab and logo lead there
+  to questions and the experiment catalog without changing the learner’s choice or skips. Every choice and question has its own hint (`lib/hints/start.js`). It has to hold for a returning visitor with progress too. The page has no Panorama entry of its own; tab and logo lead there
   (`StartChoice.test.jsx`, `missions-visibility.acceptance.mjs`).
 - **Basics is the course before the simulator** (see
   [Basics course](#basics-course)): six scenes in their own view.
@@ -1385,7 +1395,7 @@ and validity states are semantic tokens.
 | Stage head | Question, verdict pill (quiet, ok, warn or bad, always worded), reset and share, one lead sentence |
 | Pill row | Raised selection for short choices. In Hash lab add a short line and border. Keyboard focus takes precedence. Keep proof digits in their own color. In the light theme use `--panel` behind the selected zeros. Review the digits in Text and Block header for ≥ 4.5:1 against the actual fill (`HashLab.css`, `Stage.css`). |
 | Tooltip | Overlay surface, mono content, Copy |
-| Hint | Overlay surface, bold title, plain explaining text in the UI font, arrow to its element; one at a time (see "Hints") |
+| Hint | Overlay surface, bold title, plain explaining text in the UI font, arrow where it points at its element; one at a time (see "Hints") |
 
 Rules for every workbench component (`src/components/workbench/`):
 

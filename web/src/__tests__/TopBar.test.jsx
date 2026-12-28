@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TopBar } from '../components/workbench/TopBar';
+import { setHelpMode } from '../lib/hints/helpMode';
 
 afterEach(cleanup);
 
@@ -100,6 +101,18 @@ describe('saved chain note', () => {
 });
 
 describe('overflow menu', () => {
+  it('leaves room for its explanations before the first one opens', () => {
+    renderBar({ compact: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const room = () => screen.getByRole('group', { name: 'Menu' }).style.getPropertyValue('--hint-room');
+    // Nothing hovers here, so a finger gets the longer list until it asks for explanations.
+    expect(room()).toBe('');
+    act(() => setHelpMode(true));
+    expect(room()).toMatch(/px$/);
+    act(() => setHelpMode(false));
+    expect(room()).toBe('');
+  });
+
   it('opens with focus on the first item, closes on Escape and returns focus to More', () => {
     renderBar();
     expect(more().getAttribute('aria-expanded')).toBe('false');

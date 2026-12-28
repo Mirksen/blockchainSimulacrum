@@ -24,6 +24,7 @@
 .hint-layer[data-side="below"]::before { top: -6px; border-left: 1px solid var(--line-3); border-top: 1px solid var(--line-3); }
 .hint-layer[data-side="above"]::before { bottom: -6px; border-right: 1px solid var(--line-3); border-bottom: 1px solid var(--line-3); }
 .hint-layer[data-side="left"]::before { left: auto; right: -6px; top: 12px; border-right: 1px solid var(--line-3); border-top: 1px solid var(--line-3); }
+.hint-layer[data-astray]::before { display: none; }
 @keyframes hint-layer-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hint-layer { animation: none; } }
 
@@ -31,6 +32,10 @@
    explains instead of acting; the page still scrolls under it. The banner names the mode
    and ends it. Open modal dialogs stay above both and keep working. */
 .hint-help-catch { position: fixed; inset: 0; z-index: 900; background: transparent; cursor: help; }
+/* An open menu scrolls by itself, so it takes its taps: the capture listener in HintLayer.jsx explains them. */
+body:has(.top-bar-menu) .hint-help-catch { pointer-events: none; }
+/* Elsewhere a tap on the last bubble explains what lies under it at once. */
+body:has(.hint-help-banner):not(:has(.top-bar-menu)) .hint-layer { pointer-events: none; }
 .hint-help-banner {
   position: fixed; z-index: 910; left: 50%; bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box;
@@ -38,9 +43,12 @@
   border-radius: 16px; border: 1px solid var(--focus); background: var(--panel); color: var(--text-2);
   box-shadow: 0 18px 40px -10px var(--shadow); font: 13px/19px var(--ui);
 }
-/* Room at the end of the page, so that its last control does not stay behind the banner. A bar
-   that sticks to the lower edge moves up by the same. */
-body:has(.hint-help-banner) { --banner-room: 76px; padding-bottom: var(--banner-room); }
+/* Room at the end of the page, so that its last control does not stay behind the banner, whose height
+   HintLayer.jsx measures. A bar that sticks to the lower edge moves up by the same. */
+body:has(.hint-help-banner) {
+  --banner-room: calc(var(--banner-height, 52px) + 12px + max(12px, env(safe-area-inset-bottom)));
+  padding-bottom: var(--banner-room);
+}
 .hint-help-banner b { color: var(--text); font-weight: 600; }
 .hint-help-banner .btn { flex: none; }
 

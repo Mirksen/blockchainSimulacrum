@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HintLayer } from '../components/HintLayer';
 import { StartChoice } from '../components/StartChoice';
+import { setHelpMode } from '../lib/hints/helpMode';
 
 afterEach(cleanup);
 
@@ -25,6 +27,26 @@ describe('StartChoice', () => {
     expect(questions.map(link => link.getAttribute('href'))).toEqual([
       '#/basics/copy-problem', '#/chain-lab/repair', '#/chain-lab/nodes', '#/chain-lab/confirmations', '/lessons/'
     ]);
+  });
+
+  it('explains every choice and question by itself, and explain mode chooses nothing', () => {
+    const onChoose = vi.fn(), follow = vi.fn(event => event.preventDefault());
+    render(<div onClick={follow}><HintLayer /><StartChoice onChoose={onChoose} /></div>);
+    const questions = within(screen.getByRole('region', { name: 'Try a question without changing your starting point' })).getAllByRole('link');
+    const all = [...options(), ...questions];
+    act(() => setHelpMode(true));
+    const texts = all.map(control => {
+      fireEvent.keyDown(control, { key: 'Enter' });
+      fireEvent.click(control);
+      return screen.getByRole('tooltip').querySelector('.hint-layer-text').textContent;
+    });
+    expect(new Set(texts).size).toBe(8);
+    for (const text of texts.slice(0, 3)) expect(text).toMatch(/stay completed.*Change this any time under Starting point/);
+    for (const text of texts.slice(3, 7)) expect(text).toContain('Your starting point and completed missions stay as they are.');
+    expect([onChoose.mock.calls.length, follow.mock.calls.length]).toEqual([0, 0]);
+    act(() => setHelpMode(false));
+    fireEvent.click(all[2]);
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith('play');
   });
 
   it('asks one question with three choices, each with a title and one line', () => {

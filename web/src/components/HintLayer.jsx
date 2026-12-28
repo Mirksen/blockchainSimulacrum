@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { locale, t } from '../i18n.js';
 import { focusVisible } from '../lib/focusVisible';
 import { setHelpMode, useHelpMode } from '../lib/hints/helpMode';
+import { HINT_EDGE as EDGE, HINT_GAP as GAP, hintFloor, leaveHintRoom, menuBox, menuFolds, menuHasRoom } from '../lib/hints/menuRoom';
+import { onResize } from '../lib/onResize';
 import './HintLayer.css';
 
 // One explaining bubble for the whole app (web/DESIGN.md, "Hints"). Any element with a
@@ -22,9 +24,8 @@ import './HintLayer.css';
 const SHOW_DELAY = 350;
 // After one bubble closed, the next one opens without delay for a short while.
 const WARM_MS = 500;
-const GAP = 10;
-const EDGE = 8;
 
+const menuOf = target => target?.closest('.top-bar-menu');
 const targetOf = node => (node instanceof Element ? node.closest('[data-hint]') : null);
 // A tap on these acts, so a term inside one does not open on touch.
 const ACTIVE = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"], [data-hint-term])';
@@ -54,7 +55,8 @@ export function HintLayer() {
   const [shown, setShown] = useState(null);
   const [missing, setMissing] = useState(false);
   const bubbleRef = useRef(null);
-  const state = useRef({ target: null, timer: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null, touched: false });
+  const bannerRef = useRef(null);
+  const state = useRef({ target: null, timer: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null, touched: false, asked: null, top: 0, rest: null });
   const explaining = useHelpMode();
 
   const hide = useCallback(() => {
@@ -92,9 +94,10 @@ export function HintLayer() {
     };
     // Typing, a click, a panel that collapses or a bubble that closes can bring another control under a
     // stationary mouse. Only a mouse that moves asks for an explanation. A zoomed page counts parts of a pixel.
-    let rest = null, passed = false;
-    const rests = event => rest && Math.abs(event.clientX - rest.x) < 1 && Math.abs(event.clientY - rest.y) < 1;
-    const remember = event => { if (event.pointerType !== 'touch') rest = { x: event.clientX, y: event.clientY }; };
+    let passed = false;
+    const rests = event => s.rest && Math.abs(event.clientX - s.rest.x) < 1 && Math.abs(event.clientY - s.rest.y) < 1;
+    // After a tap Safari reports a mouse at the same place once the page moves.
+    const remember = event => { s.rest = { x: event.clientX, y: event.clientY }; };
     const onPointerOver = event => {
       if (event.pointerType === 'touch') return;
       passed = Boolean(rests(event));
@@ -127,6 +130,8 @@ export function HintLayer() {
     };
     const onFocusIn = event => {
       const target = targetOf(event.target);
+      // A low window has no place beside or below the menu: there an entry explains itself only on request.
+      if (menuOf(target) && menuFolds() && !menuHasRoom()) return;
       // Safari marks the button a closing or opening dialog focuses as focus-visible after a tap.
       if (target && target !== s.target && !s.touched && focusVisible(event.target)) show(target);
     };
@@ -156,7 +161,12 @@ export function HintLayer() {
       if (s.target || s.timer) hide();
       else setHelpMode(false);
     };
-    const onMove = () => { if (s.target || s.timer) hide(); };
+    const onMove = event => {
+      // The event of a scroll comes late, often after the tap or the key that opened the bubble. It
+      // closes nothing in explain mode or in the folded menu while the element stands where it stood.
+      if (event.type === 'scroll' && s.target && (explaining || (menuOf(s.target) && menuHasRoom())) && s.target.getBoundingClientRect().top === s.top) return;
+      if (s.target || s.timer) hide();
+    };
     document.addEventListener('pointerover', onPointerOver);
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerout', onPointerOut);
@@ -203,6 +213,7 @@ export function HintLayer() {
       }
       event.preventDefault();
       event.stopPropagation();
+      state.current.asked = event.target;
       const target = targetOf(event.target);
       if (target) show(target);
       else { hide(); setMissing(true); }
@@ -213,6 +224,21 @@ export function HintLayer() {
       for (const type of events) document.removeEventListener(type, explain, true);
     };
   }, [explaining, hide, show]);
+
+  // The page keeps room for the banner as tall as it is: its text wraps, changes and can be enlarged.
+  useLayoutEffect(() => {
+    const banner = bannerRef.current;
+    if (!explaining || !banner) return undefined;
+    state.current.asked = null;
+    const page = document.documentElement;
+    const measure = () => page.style.setProperty('--banner-height', `${banner.offsetHeight}px`);
+    measure();
+    const stop = onResize([banner], measure);
+    return () => {
+      stop();
+      page.style.removeProperty('--banner-height');
+    };
+  }, [explaining]);
 
   // A re-render can remove the target or translate its hint while the bubble is open.
   useEffect(() => {
@@ -234,11 +260,20 @@ export function HintLayer() {
     if (supportsPopover() && !bubble.matches(':popover-open')) {
       try { bubble.showPopover(); } catch { /* not connected or already shown */ }
     }
+    // A menu explanation must leave the other actions clickable. On narrow
+    // screens it sits below the menu; on a desktop it sits beside it.
+    const menu = menuOf(shown.target);
+    const docks = menu && menuHasRoom();
+    if (docks) {
+      leaveHintRoom(menu);
+      if (shown.target.contains(document.activeElement)) shown.target.scrollIntoView({ block: 'nearest' });
+    }
     const rect = shown.target.getBoundingClientRect();
+    state.current.top = rect.top;
     const width = bubble.offsetWidth;
     const height = bubble.offsetHeight;
     const viewW = document.documentElement.clientWidth || window.innerWidth;
-    const viewH = document.querySelector('.hint-help-banner')?.getBoundingClientRect().top || window.innerHeight;
+    const viewH = hintFloor();
     // Leave the byte counts below the header visible while explaining their sum.
     const preferAbove = shown.target.matches('.header-bytes-heading');
     const below = rect.top - GAP - height < EDGE || (!preferAbove && rect.bottom + GAP + height <= viewH - EDGE);
@@ -248,21 +283,22 @@ export function HintLayer() {
     const band = shown.target.closest('.chain-band')?.getBoundingClientRect();
     const minLeft = band && band.left + width <= viewW - EDGE ? Math.max(EDGE, band.left) : EDGE;
     let left = Math.max(minLeft, Math.min(center - width / 2, viewW - EDGE - width));
-    let side = below ? 'below' : 'above';
-    // A menu explanation must leave the other actions clickable. On narrow
-    // screens it sits below the menu; on a desktop it sits beside it.
-    const menu = shown.target.closest('.top-bar-menu')?.getBoundingClientRect();
+    let side = below ? 'below' : 'above', aims = true;
     if (menu) {
-      if (menu.left - GAP - width >= EDGE) {
-        left = menu.left - GAP - width;
+      const box = docks ? menuBox(menu) : menu.getBoundingClientRect();
+      if (!docks && box.left - GAP - width >= EDGE) {
+        left = box.left - GAP - width;
         top = Math.max(EDGE, Math.min(rect.top, viewH - EDGE - height));
         side = 'left';
-      } else if (menu.bottom + GAP + height <= viewH - EDGE) {
-        top = menu.bottom + GAP;
+      } else if (box.bottom + GAP + height <= viewH - EDGE) {
+        top = box.bottom + GAP;
         side = 'below';
-      } else if (menu.top - GAP - height >= EDGE) {
-        top = menu.top - GAP - height;
+        aims = false;
+        if (docks) left = Math.max(EDGE, Math.min(box.left, viewW - EDGE - width));
+      } else if (box.top - GAP - height >= EDGE) {
+        top = box.top - GAP - height;
         side = 'above';
+        aims = false;
       }
       // When neither fits, keep the position relative to the focused item.
       // Pinning the hint to the viewport top would cover the first links.
@@ -280,8 +316,13 @@ export function HintLayer() {
     }
     bubble.style.top = `${Math.round(top)}px`;
     bubble.style.left = `${Math.round(left)}px`;
-    bubble.style.setProperty('--hint-arrow', `${Math.round(Math.max(12, Math.min(center - left, width - 12)))}px`);
+    const arrow = Math.max(12, Math.min(center - left, width - 12));
+    bubble.style.setProperty('--hint-arrow', `${Math.round(arrow)}px`);
     bubble.dataset.side = side;
+    // An arrow that would point at something else stays away (HintLayer.css has its 17px).
+    if (side === 'left') aims = top + 17 >= rect.top;
+    else if (left + arrow < rect.left || left + arrow > rect.right) aims = false;
+    bubble.toggleAttribute('data-astray', !aims);
   }, [shown]);
 
   // Every way out of explain mode starts with a tap (which closes the bubble) or Escape.
@@ -292,14 +333,26 @@ export function HintLayer() {
     else if (target !== state.current.downShown) show(target);
   };
 
+  const onDone = () => {
+    const s = state.current;
+    if (bannerRef.current.contains(document.activeElement)) {
+      // Back to what the keyboard asked about, without explaining it once more.
+      s.touched = true;
+      (s.asked?.isConnected ? s.asked : document.querySelector('[data-hint-help-toggle]'))?.focus({ preventScroll: true });
+    }
+    setHelpMode(false);
+  };
+  // A tap on the layer or on Done leaves the focus on the page.
+  const keepFocus = event => event.preventDefault();
+
   return (
     <>
       {explaining && (
         <>
-          <div className="hint-help-catch" data-hint-help-ui="" aria-hidden="true" onClick={onExplainTap} />
-          <div className="hint-help-banner" data-hint-help-ui="" role="status">
+          <div className="hint-help-catch" data-hint-help-ui="" aria-hidden="true" onMouseDown={keepFocus} onClick={onExplainTap} />
+          <div ref={bannerRef} className="hint-help-banner" data-hint-help-ui="" role="status">
             <span><b>{t('Explain mode.')}</b> {missing ? t('No explanation here. Try another item.') : t('Tap anything to see what it means.')}</span>
-            <button type="button" className="btn btn-emphasized" onClick={() => setHelpMode(false)}>{t('Done')}</button>
+            <button type="button" className="btn btn-emphasized" onMouseDown={keepFocus} onClick={onDone}>{t('Done')}</button>
           </div>
         </>
       )}

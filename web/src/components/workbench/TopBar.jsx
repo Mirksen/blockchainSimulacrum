@@ -5,6 +5,7 @@ import { AnalyticsControl } from '../AnalyticsControl';
 import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
+import { leaveHintRoom } from '../../lib/hints/menuRoom';
 import { canMove } from './motion';
 import './TopBar.css';
 
@@ -102,10 +103,20 @@ export function TopBar({
     return () => animation.cancel();
   }, [open]);
 
+  // Where a pointer rests or a tap explains, the menu has its height before the first bubble. A finger
+  // that only opens it gets the longer list; the keyboard makes room with its first bubble (HintLayer.jsx).
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!open || !(explaining || globalThis.matchMedia?.('(hover: hover)').matches)) return undefined;
+    leaveHintRoom(menu);
+    return () => menu.style.removeProperty('--hint-room');
+  }, [open, explaining]);
+
   useEffect(() => {
     if (!open) return undefined;
     menuRef.current?.querySelector(FOCUSABLE)?.focus();
-    const onPointerDown = event => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
+    // A tap on the bubble of an entry closes only the bubble.
+    const onPointerDown = event => { if (!rootRef.current?.contains(event.target) && !event.target.closest?.('.hint-layer')) setOpen(false); };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);

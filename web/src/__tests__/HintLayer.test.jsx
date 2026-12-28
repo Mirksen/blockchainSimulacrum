@@ -8,10 +8,11 @@ import { setHelpMode } from '../lib/hints/helpMode';
 import { DETAILS_HINTS } from '../lib/hints/details';
 import { LAB_HINTS, hint as labHint } from '../lib/hints/labs';
 import { POOL_HINTS, hint as poolHint } from '../lib/hints/pool';
+import { START_HINTS } from '../lib/hints/start';
 import { WORKBENCH_HINTS } from '../lib/hints/workbench';
 
 // Every catalog: the first page's (HINTS) and those that ship with a lazily loaded view.
-const CATALOGS = { WORKBENCH_HINTS, DETAILS_HINTS, BASICS_HINTS, LAB_HINTS, POOL_HINTS };
+const CATALOGS = { WORKBENCH_HINTS, DETAILS_HINTS, BASICS_HINTS, LAB_HINTS, POOL_HINTS, START_HINTS };
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => { vi.useRealTimers(); cleanup(); });
@@ -201,6 +202,17 @@ describe('HintLayer on touch screens', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('nothing is at stake');
   });
 
+  it('explains nothing for the mouse that Safari reports where the last tap was', () => {
+    render(<Page />);
+    const at = { clientX: 60, clientY: 80 };
+    act(() => setHelpMode(true));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Done' }), { ...at, pointerType: 'touch' });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.pointerOver(backHal(), { ...at, pointerType: 'mouse' });
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('a tap on a term inside a control stays a plain click', () => {
     const onClick = vi.fn();
     render(<><HintLayer /><button type="button" onClick={onClick}><span {...term('block.nonce')}>Nonce</span></button></>);
@@ -240,6 +252,34 @@ describe('HintLayer on touch screens', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps room for the banner as tall as it is, only while explain mode is on', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(94);
+    render(<HintLayer />);
+    const room = () => document.documentElement.style.getPropertyValue('--banner-height');
+    expect(room()).toBe('');
+    act(() => setHelpMode(true));
+    expect(room()).toBe('94px');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(room()).toBe('');
+    height.mockRestore();
+  });
+
+  it('gives the focus back to what was explained when the keyboard presses Done', () => {
+    render(<Page />);
+    act(() => setHelpMode(true));
+    act(() => backHal().focus());
+    fireEvent.keyDown(backHal(), { key: 'Enter' });
+    const done = screen.getByRole('button', { name: 'Done' });
+    act(() => done.focus());
+    fireEvent.click(done);
+    expect(document.activeElement).toBe(backHal());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    // A tap does not move the focus at all.
+    act(() => setHelpMode(true));
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Done' }))).toBe(false);
+    expect(fireEvent.mouseDown(document.querySelector('.hint-help-catch'))).toBe(false);
+  });
+
   it('a tap on the explain toggle in explain mode ends it, and so does Escape', () => {
     render(<><HintLayer /><button type="button" data-hint-help-toggle="" {...hint('menu.explain', true)}>Explain</button></>);
     act(() => setHelpMode(true));
@@ -250,5 +290,44 @@ describe('HintLayer on touch screens', () => {
     act(() => setHelpMode(true));
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(document.querySelector('.hint-help-catch')).toBeNull();
+  });
+});
+
+describe('HintLayer beside the folded menu', () => {
+  const size = [window.innerWidth, window.innerHeight];
+  const resize = (width, height) => Object.assign(window, { innerWidth: width, innerHeight: height });
+  const Menu = () => <><Page /><div className="top-bar-menu"><button type="button" {...hint('menu.tour')}>Tour</button></div></>;
+  const tour = () => screen.getByRole('button', { name: 'Tour' });
+  beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); });
+  afterEach(() => { act(() => setHelpMode(false)); delete Element.prototype.scrollIntoView; resize(...size); });
+
+  it('stands below the menu without an arrow and stays when the focus scrolls the menu', () => {
+    resize(390, 760);
+    render(<Menu />);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => tour().focus());
+    const bubble = screen.getByRole('tooltip'), menu = document.querySelector('.top-bar-menu');
+    expect([bubble.dataset.side, bubble.hasAttribute('data-astray')]).toEqual(['below', true]);
+    expect(menu.style.getPropertyValue('--hint-room')).toMatch(/px$/);
+    expect(document.querySelectorAll('.hint-layer')).toHaveLength(1);
+    // The late event of the scroll that brought the entry into view, then a scroll that moves it.
+    fireEvent.scroll(menu);
+    expect(screen.getByRole('tooltip')).toBe(bubble);
+    tour().getBoundingClientRect = () => new DOMRect(0, 40, 100, 40);
+    fireEvent.scroll(menu);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    backHal().getBoundingClientRect = () => new DOMRect(100, 100, 100, 40);
+    act(() => backHal().focus());
+    expect(screen.getByRole('tooltip').hasAttribute('data-astray')).toBe(false);
+  });
+
+  it('opens in a low window only on request', () => {
+    resize(568, 320);
+    render(<Menu />);
+    act(() => tour().focus());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => setHelpMode(true));
+    fireEvent.keyDown(tour(), { key: 'Enter' });
+    expect(screen.getByRole('tooltip').textContent).toContain('Tour of the simulator');
   });
 });
