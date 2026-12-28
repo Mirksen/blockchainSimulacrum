@@ -76,6 +76,33 @@
     return false;
   };
 
+  // Colors and what they lie on, as numbers.
+  const parts = color => {
+    const [, space, values] = /^(rgba?|color)\((?:srgb )?([\d.e\s,/-]+)\)$/.exec(color) ?? [];
+    if (!values) return null;
+    const [r, g, b, a = 1] = values.match(/[\d.e-]+/g).map(Number);
+    return space === 'color' ? [r * 255, g * 255, b * 255, a] : [r, g, b, a];
+  };
+  /** @type {(color: number[], ground: number[]) => number[]} */
+  const over = ([r, g, b, a = 1], [x, y, z]) => [r * a + x * (1 - a), g * a + y * (1 - a), b * a + z * (1 - a)];
+  const light = color => { const [r, g, b] = color.map(value => { const part = value / 255; return part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  // What an element lies on: every color a gradient below it may have there, or null where that cannot be told.
+  const groundsOf = element => {
+    const layers = [];
+    for (let node = element; node; node = node.parentElement) {
+      const { backgroundImage, backgroundColor, opacity, filter, mixBlendMode } = getComputedStyle(node), color = parts(backgroundColor);
+      const stops = [...backgroundImage.matchAll(/rgba?\([^)]*\)/g)].map(([stop]) => parts(stop));
+      if (/url\(|color\(|oklch|oklab|color-mix/.test(backgroundImage) || !color || opacity !== '1' || filter !== 'none' || mixBlendMode !== 'normal') return null;
+      let base = null;
+      if (stops.length) { if (stops.every(([, , , a = 1]) => a === 1)) base = stops; else layers.unshift(stops); }
+      if (!base) { if ((color[3] ?? 1) === 1) base = [color]; else if (color[3]) layers.unshift([color]); }
+      if (base) return layers.reduce((below, colors) => colors.flatMap(color => below.map(ground => over(color, ground))).slice(0, 32), base);
+    }
+    return null;
+  };
+  /** @type {(ink: number[], grounds: number[][]) => number} */
+  const contrast = (ink, grounds) => Math.max(...grounds.map(ground => { const [a, b] = [light(over(ink, ground)), light(ground)]; return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }));
+
   // Every text a sighted visitor can read, with a range around it.
   function* texts(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -469,34 +496,50 @@
     // Text stands out from what it lies on, in every state: WCAG 1.4.3. On a gradient the best of its
     // colors counts, so what is reported fails wherever it stands. Pictures are left out.
     'faint-text': (root, report) => {
-      const parts = color => {
-        const [, space, values] = /^(rgba?|color)\((?:srgb )?([\d.e\s,/-]+)\)$/.exec(color) ?? [];
-        if (!values) return null;
-        const [r, g, b, a = 1] = values.match(/[\d.e-]+/g).map(Number);
-        return space === 'color' ? [r * 255, g * 255, b * 255, a] : [r, g, b, a];
-      };
-      /** @type {(color: number[], ground: number[]) => number[]} */
-      const over = ([r, g, b, a = 1], [x, y, z]) => [r * a + x * (1 - a), g * a + y * (1 - a), b * a + z * (1 - a)];
-      const light = color => { const [r, g, b] = color.map(value => { const part = value / 255; return part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
       const pictures = [...root.querySelectorAll('*')].filter(node => node.matches('img, canvas, video, svg') || [null, '::before', '::after'].some(part => /url\(/.test(getComputedStyle(node, part).backgroundImage)))
         .map(picture => picture.getBoundingClientRect()).filter(box => box.width > 30 && box.height > 30);
       for (const { element, range } of texts(root)) {
         if (element.closest(':disabled, [aria-disabled="true"], [inert], label:has(:disabled)')) continue;
-        const style = getComputedStyle(element), ink = parts(style.color), layers = [], { left, top, width, height } = range.getBoundingClientRect();
+        const style = getComputedStyle(element), ink = parts(style.color), { left, top, width, height } = range.getBoundingClientRect();
         const x = left + width / 2, y = top + height / 2;
-        let known = Boolean(ink) && !pictures.some(box => x > box.left && x < box.right && y > box.top && y < box.bottom), base = null;
-        for (let node = element; node && known && !base; node = node.parentElement) {
-          const { backgroundImage, backgroundColor, opacity, filter, mixBlendMode } = getComputedStyle(node), color = parts(backgroundColor);
-          const stops = [...backgroundImage.matchAll(/rgba?\([^)]*\)/g)].map(([stop]) => parts(stop));
-          if (/url\(|color\(|oklch|oklab|color-mix/.test(backgroundImage) || !color || opacity !== '1' || filter !== 'none' || mixBlendMode !== 'normal') { known = false; break; }
-          if (stops.length) { if (stops.every(([, , , a = 1]) => a === 1)) base = stops; else layers.unshift(stops); }
-          if (!base) { if ((color[3] ?? 1) === 1) base = [color]; else if (color[3]) layers.unshift([color]); }
-        }
-        if (!known || !base) continue;
-        const grounds = layers.reduce((below, colors) => colors.flatMap(color => below.map(ground => over(color, ground))).slice(0, 32), base), size = sizeOf(element);
-        const ratio = Math.max(...grounds.map(ground => { const [a, b] = [light(over(ink, ground)), light(ground)]; return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }));
+        if (!ink || pictures.some(box => x > box.left && x < box.right && y > box.top && y < box.bottom)) continue;
+        const grounds = groundsOf(element), size = sizeOf(element);
+        if (!grounds) continue;
+        const ratio = contrast(ink, grounds);
         const least = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
         if (ratio < least - .05) report(element, `"${say(element)}" has a contrast of ${ratio.toFixed(2)}, not ${least}`);
+      }
+    },
+    // Where a field to write in begins is seen before it has the focus (WCAG 1.4.11), and its example can be
+    // read in every browser: their own gray for it is too faint.
+    'faint-field': (root, report) => {
+      for (const field of root.querySelectorAll('input:not([type]), input[type="text"], input[type="number"], textarea, select')) {
+        const style = getComputedStyle(field);
+        if (!seen(field) || hiddenFromAll(field) || field.disabled || field.readOnly || field.matches(':focus, [inert] *')) continue;
+        const edge = parts(style.borderLeftColor), ground = field.parentElement && groundsOf(field.parentElement), fill = groundsOf(field);
+        if (!edge || !ground || !fill) continue;
+        // A field without a line of its own says in another way that it can be changed, as the name with the pencil does.
+        if (parseFloat(style.borderLeftWidth)) {
+          const least = Math.min(contrast(edge, ground), contrast(edge, fill));
+          if (least < 2.95) report(field, `the edge of this field has a contrast of ${least.toFixed(2)}, not 3`);
+        }
+        const sample = 'placeholder' in field && field.placeholder && !field.value ? getComputedStyle(field, '::placeholder') : null, ink = sample && parts(sample.color);
+        if (!sample || !ink) continue;
+        ink[3] = (ink[3] ?? 1) * Number(sample.opacity);
+        const readable = contrast(ink, fill);
+        if (readable < 4.45) report(field, `the example "${field.placeholder}" has a contrast of ${readable.toFixed(2)}, not 4.5`);
+      }
+    },
+    // Tab and a screen reader follow the page source, the eye follows the screen: what comes later in the
+    // source never stands above what comes before it.
+    'reading-order': (root, report) => {
+      for (const parent of root.querySelectorAll('*')) {
+        if (parent.childElementCount < 2 || !/flex|grid/.test(getComputedStyle(parent).display)) continue;
+        const parts = [...parent.children].filter(part => seen(part) && !/absolute|fixed|sticky/.test(getComputedStyle(part).position) && [part, ...part.querySelectorAll(CONTROL)].some(control => control.matches(CONTROL) && control.tabIndex >= 0 && seen(control)));
+        parts.forEach((part, index) => {
+          const box = part.getBoundingClientRect(), before = parts.slice(0, index).find(other => { const { top } = other.getBoundingClientRect(); return box.height > 0 && box.bottom <= top + 1; });
+          if (before) report(part, `stands above ${name(before)} on the screen but comes after it with Tab`);
+        });
       }
     },
     // Assistive technology follows ids: each one exists.
