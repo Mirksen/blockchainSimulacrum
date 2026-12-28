@@ -28,7 +28,7 @@ vi.mock('../hooks/useWorkbenchSession', async importOriginal => {
     return actual.useWorkbenchSession(config, { store: memoryStore(), clock, search: inlineSearch(clock) });
   } };
 });
-vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: ({ onBoard }) => { hooks.onBoard = onBoard; return null; } }));
+vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: ({ onBoard }) => { hooks.onBoard = onBoard; return <div className="leaderboard-ticker" />; } }));
 vi.mock('../lib/sound', () => ({ unlockMiningAudio: vi.fn(async () => true), playMiningSuccessSound: vi.fn(), playRecordSound: vi.fn() }));
 
 const others = [{ name: 'test-top', rank: 1, bestZeros: 9 }, { name: 'test-second', rank: 2, bestZeros: 7 }];
@@ -51,7 +51,9 @@ describe('App record celebration', () => {
     accepted();
     board(...others, { name: 'test-visitor', rank: 3, bestZeros: 4 });
     await waitFor(() => expect(celebration()?.textContent).toContain('You are on the leaderboard!'));
-    expect(celebration().textContent).toContain('Rank #3 of all time with 4 leading zeros.');
+    expect(celebration().textContent).toContain('Rank #3 of all time with 4 leading zeros. Every block can take you higher.');
+    // On small screens the row hangs under the ticker, so it follows it on the page.
+    expect(document.querySelector('.leaderboard-ticker').nextElementSibling).toBe(celebration());
     expect(playRecordSound).toHaveBeenCalledTimes(1);
   });
 

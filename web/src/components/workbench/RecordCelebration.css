@@ -73,9 +73,21 @@
 }
 @keyframes record-celebration-fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* below 1024 px the ticker and the compact chain band stay on top: the card drops in under them */
+/* Below 1024 px one row hangs under the sticky ticker, over the missions bar: the new block stays
+   in view, and an open usage notice above keeps its buttons. The ticker names the visitor and
+   opens the leaderboard, so the row leaves both out. */
 @media (max-width: 1023.98px) {
-  .record-celebration { top: min(304px, 42vh); }
+  .record-celebration { position: sticky; top: 28px; height: 0; align-items: flex-start; padding: 0 var(--s-2); }
+  .record-celebration-card { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; padding: 6px var(--s-2); }
+  .record-celebration-badge { grid-row: auto; width: 36px; height: 36px; }
+  .record-celebration-badge svg { width: 20px; }
+  .record-celebration-badge b { font-size: 14px; }
+  .record-celebration-body { gap: 0; }
+  .record-celebration-title { font-size: 15px; line-height: 19px; }
+  .record-celebration-text { font-size: 12px; line-height: 16px; }
+  .record-celebration-actions { grid-column: auto; }
+  .record-celebration :is(.record-celebration-more, .record-celebration-name, .record-celebration-open) { display: none; }
+  .record-celebration-burst { left: 26px; top: 24px; }
 }
 
 @keyframes record-wave {

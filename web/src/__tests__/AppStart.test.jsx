@@ -90,6 +90,26 @@ describe('Panorama home', () => {
     expect(location.hash).toBe('#/start');
   });
 
+  it('starts dark on a device set to light', () => {
+    vi.stubGlobal('matchMedia', query => ({ matches: query.includes('prefers-color-scheme: light'), addEventListener() {}, removeEventListener() {} }));
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+
+  it('takes a newcomer from the welcome to the course without mining', async () => {
+    render(<App />);
+    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    fireEvent.click(await within(welcome).findByRole('button', { name: /^New to Bitcoin\? Take the course/ }, LOAD));
+    await findCourse();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(location.hash).toBe('#/basics');
+    expect(localStorage.getItem(START_KEY)).toBe('new');
+    expect(collapsed()).toBe(false);
+    expect(counted('welcome_closed')).toEqual([{ choice: 'course' }]);
+    expect(counted('start_chosen')).toEqual([{ choice: 'new' }]);
+    expect(telemetry.track.mock.calls.filter(([name]) => name.startsWith('mining_'))).toEqual([]);
+  });
+
   it('restores the light theme on reload and lets a returning player reopen the welcome', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);

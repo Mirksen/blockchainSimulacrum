@@ -63,11 +63,11 @@ export function RestartDialog({ onClose, onRestart }) {
  * What is not named here goes on to the Workbench.
  * @param {Omit<Parameters<typeof Workbench>[0], 'title' | 'panorama'> & { dock: Element | null, theme: string, onTheme: (theme: string) => void,
  *   muted: boolean, onMuted: (muted: boolean) => void, onSettings: () => void, onRestart: () => void,
- *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void,
+ *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void, onCourse: () => void,
  *   children: import('react').ReactNode }} props  children: what has to find the cards on the page, such as the focus on a step.
  */
 export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
-  stepByStep, welcome, onWelcomeClose, children, ...props }) {
+  stepByStep, welcome, onWelcomeClose, onCourse, children, ...props }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
   const { blocks, run, repeating, chainValid } = snapshot;
@@ -112,7 +112,13 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
   }
   const dismiss = choice => {
     const mine = choice === 'mine';
-    void telemetry.track('welcome_closed', { choice: mine ? 'mine' : 'close' });
+    const course = choice === 'course';
+    void telemetry.track('welcome_closed', { choice: mine || course ? choice : 'close' });
+    // The course replaces the desk, so no block lands there.
+    if (course) {
+      onWelcomeClose(skip);
+      return onCourse();
+    }
     const launch = prepareExit.current?.();
     const enter = () => {
       onWelcomeClose(skip);
