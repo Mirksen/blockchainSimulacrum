@@ -2,7 +2,7 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
@@ -278,6 +278,15 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     openTimeline(view === 'list' ? show : undefined);
     if (view !== 'list') show();
   };
+  // The switch sits in another place in each view. Hand on the focus it has at the moment it is replaced.
+  const switchFocus = useRef(false);
+  const switchRef = useCallback(node => {
+    if (switchFocus.current && focusIsFree()) node.focus({ preventScroll: true });
+    switchFocus.current = false;
+    return () => { switchFocus.current = document.activeElement === node; };
+  }, []);
+  // A wider window takes the switch away: a later one has nothing to do with it.
+  useLayoutEffect(() => { if (!narrow) switchFocus.current = false; }, [narrow]);
   const numberRef = useCallback(node => {
     if (!node || !switched.current) return;
     const same = switched.current === anchorHash;
@@ -450,7 +459,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   // Keep the experiment outside the responsive band so rotating a phone or
   // returning to the desk never remounts it. No ledger data enters the model.
   const bandTools = <>
-    {narrow && <ChainViewSwitch view={chainView} onChange={switchView} />}
+    {narrow && <ChainViewSwitch ref={switchRef} view={chainView} onChange={switchView} />}
     {panorama && <button className="chain-details-toggle" aria-label={t('Details for the chain')} aria-controls={detailsId}
       aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)} {...!detailsOpen && hint('chain.details')}
       onKeyDown={event => { if (event.key === 'Escape') setDetailsOpen(false); }}>

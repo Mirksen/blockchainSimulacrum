@@ -10,6 +10,7 @@ import {
 } from './blockView';
 import { Age, BandGap, BlockFacts, CandidateStart, CopyButton, DownIcon, HashText, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
+import { focusVisible } from '../../lib/focusVisible';
 import { onResize } from '../../lib/onResize';
 import { scrollBehavior } from './motion';
 import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
@@ -191,7 +192,9 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
         </span>
       </button>
       {state !== 'broken' && <PaceBar seconds={view.isGenesis ? null : view.seconds} pace={pace} />}
-      <div className={`chain-band-tip${tipEnd ? ' is-end' : ''}`} role="group" aria-label={t('Full hash of block {n}', { n: view.index })} id={tipId}>
+      {/* No browser scrolls to a button that is only half beyond the edge. A click must not move the row under the pointer. */}
+      <div className={`chain-band-tip${tipEnd ? ' is-end' : ''}`} role="group" aria-label={t('Full hash of block {n}', { n: view.index })} id={tipId}
+        onFocus={event => { if (focusVisible(event.target)) event.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }}>
         <div className="chain-band-tip-head">
           {t('Hash')}
           <CopyButton text={shownHash} label={t('Copy full hash of block {n}', { n: view.index })} />
@@ -262,20 +265,21 @@ function MiniCandidate({ candidate }) {
       <span className="chain-band-tile-top">
         <b className="chain-band-mini-num">#{candidate.index}</b>{copy.tag && <span className="chain-band-tag">{copy.tag}</span>}
       </span>
-      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> {t('tries')}</span> : <span>{copy.what.replace(' tx waiting', ' queued')}</span>}</span>
+      <span className="chain-band-tile-by">{copy.tries ? <span><b>{copy.tries}</b> {t('tries')}</span> : <span>{copy.brief ?? copy.what.replace(' tx waiting', ' queued')}</span>}</span>
       <span className="chain-band-time">{copy.action ?? copy.time}</span>
       <CandidateStart candidate={candidate} />
     </div>
   );
 }
 
-function Link({ link, epoch = false }) {
+// The compact row has no tooltips, so its links are read but are no tab stop.
+function Link({ link, epoch = false, compact }) {
   const [dismissed, tipEvents] = useTipDismissal();
   return (
-    <span className={`chain-band-link is-${link.state}${epoch ? ' is-epoch' : ''}${dismissed ? ' is-tip-dismissed' : ''}`} role="group" tabIndex={0} aria-label={link.label}
-      {...tipEvents}>
+    <span className={`chain-band-link is-${link.state}${epoch ? ' is-epoch' : ''}${dismissed ? ' is-tip-dismissed' : ''}`} aria-label={link.label}
+      role={compact ? 'img' : 'group'} tabIndex={compact ? undefined : 0} {...tipEvents}>
       <span className="chain-band-link-dot" aria-hidden="true" />
-      <span className="chain-band-ltip" role="tooltip"><b>{link.title}</b> · {link.text}</span>
+      {!compact && <span className="chain-band-ltip" role="tooltip"><b>{link.title}</b> · {link.text}</span>}
     </span>
   );
 }
@@ -452,7 +456,7 @@ export function ChainBand({
                     data-pair={checking && (view.index === checks.index || view.index === checks.index - 1) || undefined}>
                     {!view.isGenesis && (healthOpen ? <Suspense fallback={<span data-loading className="chain-band-link" />}>
                       <PulseLink view={view} previous={views[view.index - 1]} checks={checks} epoch={!condensed && Boolean(events[view.index]?.length)} />
-                    </Suspense> : <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
+                    </Suspense> : <Link compact={compact} link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
                     {compact
                       ? <MiniTile {...tile} numberRef={tile.selected ? numberRef : null} />
                       : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} />}
@@ -460,7 +464,7 @@ export function ChainBand({
                 );
               })}
               <div className="chain-band-item is-cand">
-                {count > 0 && <Link link={pendingLink(cand.index, cand.state)} epoch={!condensed && Boolean(events[cand.index]?.length)} />}
+                {count > 0 && <Link compact={compact} link={pendingLink(cand.index, cand.state)} epoch={!condensed && Boolean(events[cand.index]?.length)} />}
                 {compact ? <MiniCandidate candidate={cand} /> : <Candidate candidate={cand} condensed={condensed} upcoming={details ? [] : upcomingOf(keyFigures, events[cand.index])} />}
                 <span className="chain-band-depth" aria-hidden="true" />
               </div>

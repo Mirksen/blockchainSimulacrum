@@ -218,6 +218,139 @@ async function verifyEnlargedText(browser, base) {
   } finally { await page.close(); }
 }
 
+// Safari's engine tabs to buttons only with Alt.
+const tab = (page, browser) => page.keyboard.press(browser.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+
+async function verifyChainSwitch(browser, base) {
+  const page = await openPage(browser, 'returning', { ...phone, viewport: { width: 320, height: 568 } });
+  try {
+    // The list loads on demand: hold its code back until the script lets it go.
+    let hold = Promise.resolve();
+    await page.route('**/ChainTimeline-*.js', async route => { await hold; await route.fallback(); });
+    await page.goto(base);
+    // The German name of the reward fits the small tile, and the whole term stays in its accessible name.
+    const block = page.locator('.chain-band-cand');
+    const reward = block.locator('.chain-band-tile-by span');
+    for (const width of [320, 350, 390, 430, 600, 768, 1023, 1024, 1366, 1512]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expect(reward).toHaveText('Belohnung');
+      await eventually(async () => assert.ok(await reward.evaluate(text => text.scrollWidth <= text.clientWidth), `The reward fits at ${width}px`));
+    }
+    await expect(block).toHaveAttribute('aria-label', /enthält nur die Blockbelohnung/);
+    await page.setViewportSize({ width: 320, height: 568 });
+    // No empty stop between Genesis and the start.
+    await page.locator('.chain-band-tile-face').first().focus();
+    await tab(page, browser);
+    await expect(block.locator('.candidate-start')).toBeFocused();
+
+    let release = () => {};
+    hold = new Promise(resolve => { release = () => resolve(undefined); });
+    const change = page.locator('.chain-view-switch');
+    const list = page.getByRole('button', { name: 'Blöcke als Reihe anzeigen', exact: true });
+    const row = page.getByRole('button', { name: 'Blöcke als Liste anzeigen', exact: true });
+    await change.focus();
+    await page.keyboard.press('Enter');
+    // Whoever goes on while the list loads keeps the place.
+    const network = page.locator('.wb-network');
+    await network.focus();
+    release();
+    await list.waitFor();
+    await atOnce(async () => assert.ok(!await list.evaluate(button => button === document.activeElement), 'A late list does not take the focus'), { page, after: 200 });
+
+    const top = () => page.evaluate(() => scrollY);
+    for (const use of [button => button.press('Enter'), button => button.click()]) {
+      for (const next of [row, list]) {
+        const before = await top();
+        await use(change);
+        await expect(next).toBeFocused();
+        await atOnce(async () => assert.equal(await top(), before, 'The page stays where it is'), { page, after: 200 });
+      }
+    }
+    // Only its own use moves the focus: a turned tablet leaves it in the open settings.
+    await page.keyboard.press('Control+Home');
+    await page.locator('#top-settings, [aria-label="Einstellungen"]').first().click();
+    const field = page.getByRole('textbox', { name: 'Coin-Name' });
+    await field.focus();
+    for (const width of [1100, 700]) {
+      await page.setViewportSize({ width, height: 900 });
+      await change.waitFor({ state: width < 1024 ? 'visible' : 'detached' });
+      await atOnce(() => expect(field).toBeFocused(), { page, after: 200 });
+    }
+  } finally { await page.close(); }
+}
+
+async function verifyDifficultyPreview(browser, base) {
+  for (const [locale, active, text] of [['de-DE', 'Auto folgt', 'Vorschau 10 · Im Mittel etwa 1.099.511.627.776 Versuche.'],
+    ['en-US', 'Auto follows', 'Preview 10 · About 1,099,511,627,776 attempts on average.']]) {
+    const page = await openPage(browser, 'returning', { ...phone, locale, viewport: { width: 320, height: 800 } });
+    try {
+      await page.addInitScript(() => localStorage.setItem('proofofwork-step-by-step', '0'));
+      await page.goto(base);
+      await page.locator('[aria-label="Einstellungen"], [aria-label="Settings"]').first().click();
+      const estimate = page.locator('.settings-dialog-value');
+      const keys = page.locator('.block-time-presets.is-challenge button');
+      const ten = keys.last();
+      for (const width of [320, 390, 768, 1366]) {
+        await page.setViewportSize({ width, height: 800 });
+        const place = () => ten.evaluate((/** @type {HTMLElement} */ key) => key.offsetTop);
+        await expect(estimate).toContainText(active);
+        const before = await place();
+        await ten.focus();
+        await expect(estimate).toHaveText(text);
+        await atOnce(async () => assert.equal(await place(), before, `The keys stay still at ${width}px`));
+        await eventually(async () => assert.ok(await estimate.evaluate(line => line.scrollWidth <= line.clientWidth), `The preview fits at ${width}px`));
+        await expect(ten).toHaveAttribute('aria-pressed', 'false');
+        await keys.first().focus();
+      }
+    } finally { await page.close(); }
+  }
+}
+
+async function verifyLinkExplanation(browser, base) {
+  const page = await openPage(browser, 'returning', { locale: 'de-DE', reducedMotion: 'reduce', viewport: { width: 1366, height: 900 } });
+  try {
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Demo starten', exact: true }).first().click();
+    const links = page.locator('.chain-band-link');
+    await expect(links).toHaveCount(2);
+    const away = () => page.mouse.move(2, 2);
+    for (const link of [links.first(), links.last()]) {
+      const bubble = link.locator('.chain-band-ltip');
+      const dot = await link.locator('.chain-band-link-dot').boundingBox();
+      const from = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
+      const show = async () => {
+        await away();
+        await expect(bubble).toBeHidden();
+        await page.mouse.move(from.x, from.y, { steps: 3 });
+        await expect(bubble).toBeVisible();
+        return bubble.boundingBox();
+      };
+      // Straight up and to all corners, slowly enough to touch every pixel on the way.
+      for (const [across, down] of [[.5, .5], [.02, .9], [.98, .9], [.02, .1], [.98, .1], [.25, .5]]) {
+        const box = await show();
+        await page.mouse.move(box.x + box.width * across, box.y + box.height * down, { steps: 200 });
+        await atOnce(() => expect(bubble, `The explanation stays on the way to ${across}/${down}`).toBeVisible(), { page, after: 100 });
+      }
+      await page.keyboard.press('Escape');
+      await expect(bubble, 'Escape closes it without focus').toBeHidden();
+      // The block beside it takes the pointer, also right under the bubble.
+      await show();
+      const block = await link.locator('xpath=following-sibling::*[1]').boundingBox();
+      await page.mouse.move(block.x + 70, from.y, { steps: 40 });
+      await expect(bubble).toBeHidden();
+    }
+    // The keyboard goes from the link over the block and its Copy button to the next link.
+    await links.first().focus();
+    await away();
+    await expect(links.first().locator('.chain-band-ltip')).toBeVisible();
+    const mined = page.locator('.chain-band-item[data-index="1"]');
+    for (const next of [mined.locator('.chain-band-tile-face'), mined.locator('.chain-band-copy'), links.last()]) {
+      await tab(page, browser);
+      await expect(next).toBeFocused();
+    }
+  } finally { await page.close(); }
+}
+
 export async function verifyViewportDetails(browser, base) {
   await verifyEnlargedText(browser, base);
   const page = await openPage(browser, 'first', { ...phone, viewport: { width: 568, height: 320 } });
@@ -313,5 +446,8 @@ export async function verifyViewportDetails(browser, base) {
   if (['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname)) {
     await verifyBlockDetails(browser, base);
     await verifyPaymentRows(browser, base);
+    await verifyLinkExplanation(browser, base);
   }
+  await verifyChainSwitch(browser, base);
+  await verifyDifficultyPreview(browser, base);
 }

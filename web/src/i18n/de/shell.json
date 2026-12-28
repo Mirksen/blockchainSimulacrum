@@ -147,6 +147,7 @@
   "Compare from left to right. At the first different digit the hash must be smaller. An exact tie also counts.": "Vergleiche von links nach rechts. An der ersten unterschiedlichen Stelle muss der Hash kleiner sein. Ein exakt gleicher Hash gilt auch.",
   "Average attempts per block: {count}": "Ø Versuche pro Block: {count}",
   "Auto follows the target time. A number fixes the goal.": "Auto folgt der Zielzeit. Eine Zahl setzt ein festes Ziel.",
+  "Preview {n}": "Vorschau {n}",
   "About {count} attempts on average.": "Im Mittel etwa {count} Versuche.",
   "Each extra zero takes about 16× the work: 6 often takes minutes, 8 hours, 10 months.": "Jede weitere Null kostet etwa 16-mal so viel Arbeit: 6 dauern oft Minuten, 8 Stunden, 10 Monate.",
   "Challenge · {n} zeros": "Challenge · {n} Nullen",

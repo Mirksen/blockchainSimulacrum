@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsDialog } from '../components/workbench/SettingsDialog';
 
@@ -160,6 +160,25 @@ describe('SettingsDialog', () => {
     renderDialog({ stepByStep: false, chainValid: false });
     expect(key('6').disabled).toBe(true);
     expect(screen.getByText('Paused while the chain is invalid')).toBeTruthy();
+  });
+
+  it('names the difficulty it previews until the pointer or the focus leaves', () => {
+    renderDialog({ stepByStep: false, difficulty: 7, challenge: true });
+    const key = name => within(screen.getByRole('group', { name: 'Leading zeros' })).getByRole('button', { name });
+    const estimate = document.getElementById(key('10').getAttribute('aria-describedby'));
+    const active = 'About 268,435,456 attempts on average.';
+    const preview = 'Preview 10 · About 1,099,511,627,776 attempts on average.';
+    expect(estimate.textContent).toBe(active);
+    act(() => key('10').focus());
+    expect(estimate.textContent).toBe(preview);
+    act(() => key('7').focus());
+    expect(estimate.textContent, 'the active difficulty is no preview').toBe(active);
+    fireEvent.pointerEnter(key('10'));
+    expect(estimate.textContent).toBe(preview);
+    expect(key('7').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.pointerLeave(key('10'));
+    expect(estimate.textContent).toBe(active);
+    expect(estimate.closest('[aria-live], [role="status"], [role="alert"]'), 'hovering announces nothing').toBeNull();
   });
 
   it('shows the challenge in Step by step only while one is active', () => {

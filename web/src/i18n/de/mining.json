@@ -352,7 +352,7 @@
   "Race below": "Rennen unten",
   "Candidate block {index}, {progress}, {transactions}{count}": "Blockkandidat {index}, {progress}, {transactions}{count}",
   "not mined": "noch offen",
-  "reward only": "nur Belohnung",
+  "reward only": "nur Blockbelohnung",
   "Start demo below": "Unten Demo starten",
   "Candidate block {index}, not mined yet, it holds only the mining reward": "Blockkandidat {index}, noch nicht gefunden, enthält nur die Blockbelohnung",
   "{n} tx waiting": "{n} Tx offen",

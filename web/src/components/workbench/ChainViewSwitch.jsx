@@ -23,13 +23,17 @@ function RowIcon() {
   );
 }
 
-export function ChainViewSwitch({ view = 'row', onChange }) {
+export function ChainViewSwitch({ view = 'row', onChange, ref }) {
   const list = view === 'list';
   return (
-    <button type="button" className="chain-view-switch" aria-label={list
+    <button ref={ref} type="button" className="chain-view-switch" aria-label={list
       ? t('Show the blocks as a row')
       : t('Show the blocks as a list')}
-      {...hint('chain.view', list)} onClick={() => onChange?.(list ? 'row' : 'list')}>
+      {...hint('chain.view', list)} onClick={event => {
+        // Safari does not focus a clicked button, and the next switch takes the focus over from this one.
+        event.currentTarget.focus({ preventScroll: true });
+        onChange?.(list ? 'row' : 'list');
+      }}>
       {list ? <RowIcon /> : <ListIcon />}
       <span>{list ? t('Row') : t('List')}</span>
     </button>

@@ -328,7 +328,9 @@ export function candidateCopy(/** @type {Candidate} */ candidate, { short = fals
   const time = t('not mined');
   if (state === 'fresh') {
     // Block #1 of a fresh chain holds only its reward; Start demo mines it.
-    return { tag: null, time, what: t('reward only'), action: candidate.start ? t('Start demo') : null, down: t('Start demo below'),
+    // `brief` for the compact tile, whose line is too short for the German term.
+    const what = t('reward only');
+    return { tag: null, time, what, brief: locale() === 'de' ? t('reward') : what, action: candidate.start ? t('Start demo') : null, down: t('Start demo below'),
       label: t('Candidate block {index}, not mined yet, it holds only the mining reward', { index }) };
   }
   const what = t('{n} tx waiting', { n: txCount });

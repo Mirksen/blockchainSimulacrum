@@ -410,7 +410,8 @@ decision, 2026-10-27):
   Settings. Offer 2 s, 10 s, 1 min and 10 min beside a custom field (1–600 seconds).
   Put guidance on the label and field and the Bitcoin comparison on 10 min, as
   hover/focus hints. The row below, **Leading zeros**, offers Auto and a fixed 6–10 leading zeros;
-  hover or focus previews the attempts without moving a key. A challenge suspends the pace
+  hover or focus previews the attempts without moving a key, and "Preview 10" in front tells
+  them from those of the active choice. A challenge suspends the pace
   control until Auto resumes the adjustment. Step by step shows the row only while a
   challenge is active. The halving interval accepts whole numbers from
   2 to 100 and affects future rewards only.
@@ -611,8 +612,10 @@ decision, 2026-10-27):
   search, and between Auto rounds the lanes keep the last result (`flows` in
   `scripts/invariants.moves.mjs`). Keep the candidate's forecasts in the figures, not on the
   housing. The wide hash grows from 10 + 4 digits to 18 + 19 on two lines;
-  compact tiles keep 10 + 4. Hover or focus on a wide tile still shows the
-  full **Hash** with **Copy**. That popover and the open list row also show
+  compact tiles keep 10 + 4. In German the compact first
+  candidate shortens "reward only" to one word; its accessible name and the wide tile keep the
+  whole term. Hover or focus on a wide tile still shows the full **Hash** with **Copy**, and a
+  **Copy** beyond the edge scrolls into view when the keyboard reaches it. That popover and the open list row also show
   nonce, volume (payments plus coinbase, no change) and the block’s total fees.
   The coinbase already includes those fees. Keep warnings and the genesis anchor,
   not a second confirmation of a valid link (`ChainBand.jsx`, `ChainTimeline.jsx`,
@@ -628,7 +631,10 @@ decision, 2026-10-27):
   no "click a block …"; the band explains itself.
 - **At rest, links are a 1 px hairline with a 6 px neutral dot.** Solid line
   and filled dot for a stored reference; dashes and a hollow dot for pending.
-  No predecessor arrow or extra glow. Hover or focus explains the link. Raise
+  No predecessor arrow or extra glow. Hover or focus explains the link. The pointer
+  can move from the dot into the explanation, straight or slanting, and the blocks beside
+  it stay reachable. In the compact row a link is read with its state but is no tab stop;
+  the comparison buttons of the open checks are (`scripts/viewport-details.acceptance.mjs`). Raise
   contrast against the band, not stroke width. Keep broken, dependent and
   actively checked links separate (`ChainBand.css`, `ChainChecks.css`; review
   all five states in both themes).
@@ -1282,7 +1288,7 @@ device.
 | < 800 tall (e.g. 1366 × 657) | The chain uses the small blocks of the compact band at every width (`Workbench.jsx`). A row of the three cards takes 50 instead of 58 px, and their headers and Mine block follow (`--row` in `Panorama.css`). Type keeps its size. Wallets, payments and the last round continue below. |
 | 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1260 it spans Mempool and Wallets, so an iPad on its side shows every lane. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
-| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The race spans Mempool and Wallets on tablets. |
+| 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The new switch takes the focus over from the one that was used, without scrolling; a new window size never moves the focus (`AppChainView.test.jsx`). The race spans Mempool and Wallets on tablets. |
 | < 768 wide | On phones, stack the compact top bar, mission bar, compact band, Next block, Mempool and Wallets. The page source has the same order at every width, for Tab and screen readers (rule `reading-order` in `scripts/page-rules.page.js`). In short landscape windows use the layout below. At 350–445 px, keep the default target and + Miner on the same row. Long block numbers and targets may wrap (`Panorama.css`). |
 | ≤ 480 tall and 560–1023 wide | In free play, show the chain beside the race, with Mempool and Wallets below. In windows up to 666 px wide or 340 px tall, put the Missions bar above the race so the block stays in view. The top bar is one row and the views are in the menu, as on every phone (`hooks/media.js`). The chain controls show icons only and move below a long chain name or the open checks. Block details put the block beside the figures. The menu uses two columns. The mission sheet uses the full height. In Basics the step bar scrolls with the scene until there is something to do. `lib/phoneLandscape.js` loads `PhoneLandscape.css` on small screens only (`phoneLandscape.test.js`, `scripts/viewports.acceptance.mjs`, `scripts/viewport-details.acceptance.mjs`). |
 | < 1024 wide, scrolled | **Only the leaderboard ticker stays at the top** (Mirko, 2026-11-03, revised the same evening): top bar, mission bar, the compact band and the cards scroll away beneath it. The compact band's row swipes sideways on touch screens; the vertical list scrolls with the page the same way. Open checks add one line of pills under the small blocks. |
