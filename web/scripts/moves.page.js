@@ -518,11 +518,13 @@
         if (!cards.has(card)) cards.set(card, spot(card));
         const place = where(element), label = element === card ? '' : say(element).replace(/[\d.,]+/g, '#'), control = element.matches(CONTROL) || picture;
         const { x, y } = spot(target), { width, height } = target.getBoundingClientRect(), box = { left: x - cards.get(card).x, top: y - cards.get(card).y, width, height };
-        // A control is the same one when its text changes; a row is what it says.
-        for (const name of control ? [place, `${place} | ${label}`] : [`${place} | ${label}`]) {
+        // A control is the same one when its text changes; a row is what it says. A picture is the same one
+        // on the same block: each block that is found shows the one of its miner for a while.
+        const drawing = picture && `${place} ${element.getAttribute('viewBox')} ${element.closest('[data-index]')?.getAttribute('data-index')}`;
+        for (const name of drawing ? [drawing] : control ? [place, `${place} | ${label}`] : [`${place} | ${label}`]) {
           const n = count.get(name) ?? 0;
           count.set(name, n + 1);
-          const track = tracks.get(`${name} ${n}`) ?? { place, card: where(card), label, control: name === place, picture, shots: [] }, last = track.shots.at(-1);
+          const track = tracks.get(`${name} ${n}`) ?? { place, card: where(card), label, control: Boolean(drawing) || name === place, picture, shots: [] }, last = track.shots.at(-1);
           tracks.set(`${name} ${n}`, track);
           if (last?.to === frame - 1 && !shift(last.box, box)) { last.to = frame; last.time = performance.now(); }
           else track.shots.push({ box, from: frame, to: frame, start: performance.now(), time: performance.now() });
@@ -539,9 +541,8 @@
     const jumps = new Map(), flashes = new Map();
     for (const { place, card, label, control, picture, shots } of tracks.values()) for (const [index, shot] of shots.entries()) {
       const before = shots[index - 1], first = shots[index - 2], gone = before ? shot.start - before.time : 0;
-      // A picture may come for a moment, like a spark. One that stands there must not leave for a moment. The
-      // picture of the search is gone while a found block is shown, which takes more than a second.
-      if (alone && control && before && shot.from > before.to + 1 && gone < (picture ? Math.min(1000, (before.time - before.start) / 2) : 5000)) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
+      // A picture may come with a search and go with it. One that was there before the first must not leave in between.
+      if (alone && control && before && shot.from > before.to + 1 && gone < 5000 && (!picture || shots[0].from === 0)) flashes.set(place, ['flashes', place, `"${label}" is gone for a moment and comes back`]);
       // Automatic rounds put another block into the same card: what stays for a second is content, not a jump.
       const brief = !alone || (before && before.time - before.start < 1000);
       const by = !control && first && brief && !shift(first.box, shot.box) ? shift(first.box, before.box) : 0;
