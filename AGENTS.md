@@ -32,10 +32,11 @@ out of code, commits, issues and PRs.
 
 - The default branch is `master`. Use merge commits.
 - Before merging, the branch must contain the current `origin/master` and CI must be
-  green on that head. GitHub does not enforce this.
+  green on that head. GitHub enforces this for everyone, except for the checks that also
+  look outside this repository (`docs/guards.md`, "Before a merge"): read those yourself.
 - The startup CSS has little room left (limits in `web/scripts/check-bundle.mjs`).
   A pull request has to leave a reserve, so that the next one still fits beside it.
-- A merge that touches `web/` or `shared/` publishes the website <!-- describes .github/workflows/web.yml deploy 93782b7b -->.
+- A merge that touches `web/` or `shared/` publishes the website <!-- describes .github/workflows/web.yml deploy 67dd1a0b -->.
   An older run started again publishes nothing; to go back, revert the merge.
   Server changes only produce a release candidate; the live API needs a separate host
   update <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.

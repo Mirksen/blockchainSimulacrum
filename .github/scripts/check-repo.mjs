@@ -322,6 +322,29 @@ export function testsRun(repo) {
     .map((file) => ({ file, line: 1, message: 'is a test, but no workflow runs it on a pull request' }));
 }
 
+/** The checks GitHub waits for before a merge: the ruleset of `master` in the settings holds the same names. */
+export const REQUIRED_CHECKS = { 'repository.yml': 'repository', 'server.yml': 'server', 'web.yml': 'web-ready' };
+/** A required check comes on every pull request and answers for every job beside it: a missing one blocks the merge for good, a skipped one lets it through. */
+export function requiredChecks(repo, required = REQUIRED_CHECKS) {
+  const all = workflowsOf(repo);
+  return Object.entries(required).flatMap(([base, name]) => {
+    const file = `.github/workflows/${base}`;
+    const workflow = all.find((one) => one.file === file);
+    const gate = workflow?.jobs.find((job) => (job.job.name ?? job.name) === name);
+    if (!gate) return [{ file, line: 1, message: `GitHub waits for the check "${name}", but no job has that name; change it here and in the ruleset of master together` }];
+    const at = (message) => ({ file, line: gate.line, message });
+    const filters = Object.keys(workflow.on.pull_request ?? {}).filter((key) => /^(paths|branches)/.test(key));
+    const needs = [gate.job.needs ?? []].flat();
+    const beside = workflow.jobs.filter((job) => job !== gate && job.onPullRequest && !needs.includes(job.name));
+    return [
+      ...(!gate.onPullRequest ? [at(`GitHub waits for "${name}", but it does not run on pull requests`)] : []),
+      ...filters.map((key) => at(`GitHub waits for "${name}" on every pull request; without \`${key}\` under pull_request it also comes`)),
+      ...beside.map((job) => at(`a pull request can be merged while "${job.name}" is red; add it to the \`needs\` of "${name}"`)),
+      ...(needs.length && (gate.job.if !== 'always()' || !JSON.stringify(gate.steps).includes('toJSON(needs)')) ? [at(`"${name}" is skipped when an earlier job fails, and GitHub counts that as passed; give it \`if: always()\` and read \`toJSON(needs)\``)] : []),
+    ];
+  });
+}
+
 const PREPARES = ({ words }) => /^(apt|apt-get|dpkg|pip3?|gem|brew|snap|systemctl|service|add-apt-repository)$/.test(words[0]) && !/^--compare/.test(words[1] ?? '')
   || (/^(npm|pnpm|yarn)$/.test(words[0]) && words.some((word) => /^(-g|--global)$/.test(word)));
 /** What a job after the merge installs or changes on its machine was tried on the pull request, on the same machine. */
@@ -374,7 +397,7 @@ export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
   'repository.yml': { repository: 3 }, 'advisories.yml': { advisories: 1 },
   'live-browser.yml': { live_browser: 6.8 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
-  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, invariants: 6, exceptions: 0.3, webkit: 3.7, deploy: 8 },
+  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 10.7, invariants: 6, exceptions: 0.3, webkit: 3.7, 'web-ready': 0.1, deploy: 8 },
 };
 const ROOM = 1.5;
 /** A job has a limit, and room below it: a job at its limit is cancelled although every check is green. */
@@ -814,7 +837,7 @@ export function docReleases(repo) {
 }
 
 export const RULES = {
-  gitlinks, 'workflow-files': workflowFiles, 'workflow-is-checked': workflowIsChecked, 'inputs-are-watched': inputsAreWatched, 'tests-run': testsRun,
+  gitlinks, 'workflow-files': workflowFiles, 'workflow-is-checked': workflowIsChecked, 'inputs-are-watched': inputsAreWatched, 'tests-run': testsRun, 'required-checks': requiredChecks,
   'prepared-on-pull-requests': preparedOnPullRequests, 'published-is-read-back': publishedIsReadBack, 'published-in-order': publishedInOrder, 'job-timeouts': jobTimeouts, 'no-apt-in-jobs': noAptInJobs,
   'node-version': nodeVersion, 'playwright-image': playwrightImage, 'production-env': productionEnv, 'same-build': sameBuild, 'image-contents': imageContents, 'local-files': localFiles, 'html-headers': htmlHeaders,
   'first-page-imports': firstPageImports, 'unused-members': unusedMembers, 'generated-files': generatedFiles, 'logged-fields': loggedFields, 'dependabot-groups': dependabotGroups,
