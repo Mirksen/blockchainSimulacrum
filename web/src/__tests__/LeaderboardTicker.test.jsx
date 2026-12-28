@@ -1,13 +1,21 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LeaderboardTicker, TICKER_REFRESH_MS } from '../components/workbench/LeaderboardTicker';
+import { useCallback, useState } from 'react';
+import { LeaderboardTicker as Ticker } from '../components/workbench/LeaderboardTicker';
 import { setLanguage } from '../i18n.js';
 import { findsOf } from '../lib/poolProof';
-import { getLeaderboard } from '../lib/poolApi';
+import { getLeaderboard, LEADERBOARD_REFRESH_MS } from '../lib/poolApi';
 import { HINTS } from '../lib/hints';
 
 vi.mock('../lib/poolApi', async importOriginal => ({ ...(await importOriginal()), getLeaderboard: vi.fn() }));
+
+// The shell owns the last answer so it can also hand the panel's answer to the ticker.
+function LeaderboardTicker({ onBoard, ...props }) {
+  const [answer, setAnswer] = useState();
+  const publish = useCallback(next => { setAnswer(next); onBoard?.(next); }, [onBoard]);
+  return <Ticker {...props} board={answer} onBoard={publish} />;
+}
 
 const ROUND = { height: 900001, hash: `0000${'ab'.repeat(30)}` };
 const ROWS = [
@@ -88,7 +96,7 @@ describe('LeaderboardTicker', () => {
     render(<LeaderboardTicker onOpenPool={onOpenPool} onBoard={onBoard} />);
     await flush();
     expect(ticker().textContent).toContain('No blocks yet. Mine the first one.');
-    expect(onBoard).toHaveBeenCalledWith([]);
+    expect(onBoard).toHaveBeenCalledWith(answer);
     fireEvent.click(openButton('No blocks yet. Mine the first one.'));
     expect(onOpenPool).toHaveBeenCalledTimes(1);
   });
@@ -114,7 +122,7 @@ describe('LeaderboardTicker', () => {
     expect(findsOf({ recent: { rows: [] }, allTime: [rows[2]] }).map(find => find.label)).toEqual(['Latest find']);
   });
 
-  it('reads the board again when a block was accepted and hands the rows up', async () => {
+  it('reads the board again when a block was accepted and hands the answer up', async () => {
     vi.mocked(getLeaderboard).mockResolvedValue(board(ROWS));
     const onBoard = vi.fn();
     const view = render(<LeaderboardTicker onBoard={onBoard} refreshKey={0} />);
@@ -122,7 +130,7 @@ describe('LeaderboardTicker', () => {
     view.rerender(<LeaderboardTicker onBoard={onBoard} refreshKey={1} />);
     await flush();
     expect(getLeaderboard).toHaveBeenCalledTimes(2);
-    expect(onBoard).toHaveBeenLastCalledWith(ROWS);
+    expect(onBoard).toHaveBeenLastCalledWith(board(ROWS));
   });
 
   it('pauses on hover and focus and resumes after', async () => {
@@ -162,7 +170,7 @@ describe('LeaderboardTicker', () => {
     view.rerender(<LeaderboardTicker {...props} refreshKey={1} />);
     await flush();
     expect(onBoard).toHaveBeenCalledTimes(2);
-    expect(onBoard).toHaveBeenLastCalledWith(ROWS);
+    expect(onBoard).toHaveBeenLastCalledWith(board(ROWS));
     expect(ticker().querySelector('.leaderboard-ticker-button')).toBe(link);
     expect(ticker().querySelector('.leaderboard-ticker-track')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open the leaderboard' }));
@@ -231,15 +239,34 @@ describe('LeaderboardTicker', () => {
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
     const button = openButton(/2 miners/);
 
-    await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS - 1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(LEADERBOARD_REFRESH_MS - 1); });
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(getLeaderboard).toHaveBeenCalledTimes(2);
     expect(openButton('1 miner, leader test-miner-b with 3 zeros.')).toBe(button);
 
-    await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(LEADERBOARD_REFRESH_MS); });
     expect(getLeaderboard).toHaveBeenCalledTimes(3);
     expect(ticker()).toBeNull();
+  });
+
+  it('skips overlapping polls but starts a fresh read on acceptance and ignores the earlier result', async () => {
+    vi.useFakeTimers();
+    let finish;
+    vi.mocked(getLeaderboard).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce(board(ROWS));
+    const onBoard = vi.fn();
+    const view = render(<LeaderboardTicker onBoard={onBoard} refreshMs={100} />);
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(getLeaderboard).toHaveBeenCalledTimes(1);
+    const first = vi.mocked(getLeaderboard).mock.calls[0][0];
+    expect(first.ticker).toBe(true);
+    view.rerender(<LeaderboardTicker onBoard={onBoard} refreshMs={100} refreshKey={1} />);
+    await flush();
+    expect(first.signal.aborted).toBe(true);
+    expect(getLeaderboard).toHaveBeenCalledTimes(2);
+    await act(async () => finish(board([])));
+    expect(onBoard).toHaveBeenCalledExactlyOnceWith(board(ROWS));
   });
 
   it('cancels the request and stops refreshing on unmount', async () => {
@@ -249,7 +276,7 @@ describe('LeaderboardTicker', () => {
     const { unmount } = render(<LeaderboardTicker onOpenPool={() => {}} />);
     unmount();
     expect(signal.aborted).toBe(true);
-    await act(async () => { await vi.advanceTimersByTimeAsync(TICKER_REFRESH_MS * 2); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(LEADERBOARD_REFRESH_MS * 2); });
     expect(getLeaderboard).toHaveBeenCalledTimes(1);
   });
 });

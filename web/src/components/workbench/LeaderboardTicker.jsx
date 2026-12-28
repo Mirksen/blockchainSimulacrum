@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
-import { getLeaderboard } from '../../lib/poolApi';
+import { getLeaderboard, LEADERBOARD_REFRESH_MS } from '../../lib/poolApi';
 import { findsOf } from '../../lib/poolProof';
 import { shortHash } from '../../lib/shortHash';
 import { formatFindDifficulty } from '../../lib/shareFind';
@@ -11,10 +11,8 @@ import './LeaderboardTicker.css';
 // (web/DESIGN.md, "Existing features in the workbench"). It pauses on hover and
 // focus and is static under prefers-reduced-motion. An empty board still shows, as an
 // invitation, so the leaderboard can be found before its first block; only an unavailable
-// server hides the band. The visitor's own row (`ownName`) is marked "you". The only
-// component of the shell that fetches: on mount, every `refreshMs` and when `refreshKey`
-// changes (a block was accepted); `onBoard` hands the rows up.
-export const TICKER_REFRESH_MS = 60_000;
+// server hides the band. The visitor's own row (`ownName`) is marked "you".
+// When the pool panel owns the board, the band just shows its answer.
 const HIDDEN_KEY = 'proofofwork-ticker-hidden';
 // Keep the choice across visits to Basics (which unmounts the band) even if storage is blocked.
 let unsaved;
@@ -92,9 +90,7 @@ function Rows({ rows, finds, hidden = undefined, ownName }) {
   );
 }
 
-export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refreshMs = TICKER_REFRESH_MS, ownName = null }) {
-  // undefined: the first answer is still to come, null: the server is unavailable.
-  const [board, setBoard] = useState(/** @type {Awaited<ReturnType<typeof getLeaderboard>> | null | undefined} */ (undefined));
+export function LeaderboardTicker({ board, onOpenPool, onBoard, refreshKey = 0, refreshMs = LEADERBOARD_REFRESH_MS, ownName = null }) {
   const [hidden, setHidden] = useState(tickerHidden);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -102,20 +98,25 @@ export function LeaderboardTicker({ onOpenPool, onBoard, refreshKey = 0, refresh
   const reduced = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
 
   useEffect(() => {
+    if (!onBoard) return;
     const controller = new AbortController();
-    let alive = true;
+    const { signal } = controller;
+    let pending = false;
     const load = async () => {
+      if (pending) return;
+      pending = true;
       try {
-        const answer = await getLeaderboard({ signal: controller.signal });
-        if (alive) { setBoard(answer); onBoard?.(answer.allTime); }
+        const answer = await getLeaderboard({ signal, ticker: true });
+        if (!signal.aborted) onBoard(answer);
       } catch {
-        // Unavailable or cancelled: disappear quietly until the next refresh succeeds.
-        if (alive) { setBoard(null); onBoard?.(null); }
+        if (!signal.aborted) onBoard(null);
+      } finally {
+        pending = false;
       }
     };
     void load();
     const timer = setInterval(load, refreshMs);
-    return () => { alive = false; controller.abort(); clearInterval(timer); };
+    return () => { controller.abort(); clearInterval(timer); };
   }, [onBoard, refreshKey, refreshMs]);
 
   // The band keeps its place while the board loads, so nothing below it moves when it comes.

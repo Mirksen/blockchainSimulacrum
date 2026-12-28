@@ -686,6 +686,43 @@ describe('unusual request paths', () => {
   });
 });
 
+test('the ticker follows the same standings without the proofs, even when the window or hidden names change', async () => {
+  const srv = await startServer({ tip: fakeTip({ current: null }) });
+  const brief = ({ name, bestHash, bestZeros, difficulty, proofs, foundAt }) => ({ name, bestHash, bestZeros, difficulty, proofs, foundAt });
+  const compare = async () => {
+    const { body: full } = await getLeaderboard(srv);
+    const response = await fetch(`${srv.base}/api/leaderboard?view=ticker`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const ticker = await response.json();
+    assert.deepEqual(ticker, {
+      recent: full.recent && { from: full.recent.from, to: full.recent.to, rows: full.recent.rows.slice(0, 1).map(brief) },
+      allTime: full.allTime.map(brief),
+    });
+    assert.deepEqual((await getLeaderboard(srv)).body, full);
+    for (const row of full.allTime) assert.ok(row.header && row.coinbase && row.branch);
+    return ticker;
+  };
+  try {
+    assert.equal((await compare()).recent, null);
+    srv.tip.advance(ROUND_A);
+    assert.deepEqual((await compare()).recent.rows, []);
+    await prove(srv, 'first-rig');
+    await prove(srv, 'second-rig');
+    const board = await compare();
+    assert.equal(board.allTime.length, 2);
+    assert.equal(board.recent.rows.length, 1);
+    createHiddenNames(srv.db).hide('first-rig', T0);
+    assert.deepEqual((await compare()).allTime.map(row => row.name), ['second-rig']);
+    srv.tip.advance(ROUND_B);
+    srv.tip.advance(ROUND_C);
+    assert.deepEqual((await compare()).recent.rows, []);
+    assert.deepEqual(await (await fetch(`${srv.base}/api/leaderboard?view=other`)).json(), (await getLeaderboard(srv)).body);
+  } finally {
+    await srv.close();
+  }
+});
+
 describe('leaderboard answer kept in memory', () => {
   test('the board and profile follow a replacement round and a lower tip without losing all-time proofs', async () => {
     const srv = await startServer();
@@ -785,6 +822,8 @@ describe('leaderboard answer kept in memory', () => {
       assert.ok(folds > 0);
       folds = 0;
       assert.deepEqual(await names(), ['miner-one', 'miner-two']);
+      assert.equal(folds, 0);
+      assert.equal((await fetch(`${srv.base}/api/leaderboard?view=ticker`)).status, 200);
       assert.equal(folds, 0);
       createHiddenNames(other).hide('miner-one', T0);
       assert.deepEqual(await names(), ['miner-two']);

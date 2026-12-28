@@ -178,6 +178,75 @@ describe('useMinerIdentity', () => {
     expect(getChallenge).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a slow renewal in flight while signing, then switches to the new round', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await settle();
+    const next = { ...ROUND, height: ROUND.height + 1 };
+    vi.mocked(getChallenge).mockClear().mockImplementationOnce(name =>
+      new Promise(resolve => setTimeout(() => resolve({ ...offerFor(name), round: next }), 4500)));
+    await act(() => vi.advanceTimersByTimeAsync(OFFER_MAX_AGE_MS + 1));
+    for (let read = 0; read < 3; read++) {
+      expect(hook.result.current.signer.current().round).toEqual(ROUND);
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+    }
+    expect(getChallenge).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getChallenge).mock.calls[0][1].signal.aborted).toBe(false);
+    expect(hook.result.current.signer.current().round).toEqual(next);
+  });
+
+  it('allows another attempt after a timed-out renewal and the offline interval', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await settle();
+    vi.mocked(getChallenge).mockClear().mockRejectedValueOnce(httpError(0, 'timeout'));
+    await act(() => vi.advanceTimersByTimeAsync(OFFER_MAX_AGE_MS + 1));
+    await act(async () => { expect(hook.result.current.signer.current().round).toEqual(ROUND); });
+    expect(hook.result.current.pool).toBe('offline');
+    expect(hook.result.current.signer.current()).toBeNull();
+    expect(getChallenge).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(OFFLINE_RETRY_MS + 1));
+    await act(async () => { expect(hook.result.current.signer.current()).toBeNull(); });
+    expect(getChallenge).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.pool).toBe('ready');
+  });
+
+  it('respects the typing delay and drops a cancelled answer even after the next request has started', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await settle();
+    const first = hook.result.current.signer;
+    const pending = [];
+    vi.mocked(getChallenge).mockImplementation((name, { signal }) => new Promise(resolve => {
+      pending.push({ signal, finish: () => resolve(offerFor(name)) });
+    }));
+    await act(() => vi.advanceTimersByTimeAsync(OFFER_MAX_AGE_MS + 1));
+    first.current();
+    act(() => hook.result.current.setName('next-rig'));
+    expect(pending[0].signal.aborted).toBe(true);
+    expect(hook.result.current.signer.current()).toBeNull();
+    await settle();
+    expect(pending).toHaveLength(2);
+    await act(async () => pending[0].finish());
+    await act(() => vi.advanceTimersByTimeAsync(OFFLINE_RETRY_MS + 1));
+    expect(first.current()).toBeNull();
+    expect(hook.result.current.signer.current()).toBeNull();
+    expect(pending).toHaveLength(2);
+    expect(pending[1].signal.aborted).toBe(false);
+    await act(async () => pending[1].finish());
+    expect(hook.result.current.signer.current().name).toBe('next-rig');
+  });
+
+  it('does not renew during the typing delay after a long idle period', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await settle();
+    await act(() => vi.advanceTimersByTimeAsync(OFFLINE_RETRY_MS + 1));
+    vi.mocked(getChallenge).mockClear();
+    act(() => hook.result.current.setName('fresh-rig'));
+    expect(hook.result.current.signer.current()).toBeNull();
+    expect(getChallenge).not.toHaveBeenCalled();
+    await settle();
+    expect(getChallenge).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.signer.current().name).toBe('fresh-rig');
+  });
+
   it('sends a mined block, reports it and tells the app to refresh the board', async () => {
     const onAccepted = vi.fn();
     const hook = renderHook(() => useMinerIdentity({ onAccepted }));

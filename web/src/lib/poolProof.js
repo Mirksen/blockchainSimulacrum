@@ -17,7 +17,7 @@ export const GENESIS = genesis;
 
 /**
  * @import { Block } from './blockchain'
- * @import { Round, BlockProof, BoardRow, Leaderboard } from '../../../shared/pool-proof.mjs'
+ * @import { Round, BlockProof, BoardRow, TickerBoard, TickerRow } from '../../../shared/pool-proof.mjs'
  * What signs a block: the miner name, its round and the commitment to both.
  * @typedef {{ name: string, round: Round, commitment: string }} Signature
  */
@@ -67,13 +67,13 @@ export function verifyRow(row, genesisHash = GENESIS.hash) {
 }
 
 // Special finds beside the ranking, each from what the board already says.
-/** @param {Leaderboard} board */
+/** @param {TickerBoard} board */
 export function findsOf({ recent, allTime }) {
   const finds = [];
   const today = recent?.rows[0];
   // eslint-disable-next-line pow/plural-by-count -- the ticker reads the number and writes the words itself (findText)
   if (today) finds.push({ label: 'Best today', name: today.name, value: `${today.bestZeros} zeros` });
-  const none = /** @type {BoardRow | null} */ (null);
+  const none = /** @type {TickerRow | null} */ (null);
   const busiest = allTime.reduce((most, row) => (row.proofs > (most?.proofs ?? 1) ? row : most), none);
   if (busiest) finds.push({ label: 'Most blocks', name: busiest.name, value: busiest.proofs.toLocaleString('en-US') });
   const latest = allTime.reduce((newest, row) => ((row.foundAt ?? 0) > (newest?.foundAt ?? 0) ? row : newest), none);
