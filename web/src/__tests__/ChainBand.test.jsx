@@ -5,6 +5,7 @@ import './fixtures/patience';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainBand } from '../components/workbench/ChainBand';
 import { buildBlockViews } from '../components/workbench/blockView';
+import { setLanguage } from '../i18n.js';
 
 // Synthetic chain: Genesis + mined blocks, two miners, deterministic timestamps.
 const T0 = Date.parse('2026-01-02T12:00:00Z') / 1000;
@@ -545,6 +546,35 @@ describe('ChainBand compact (below 1024 px)', () => {
     expect(container.querySelector('.chain-band-cand.is-mini').getAttribute('aria-label')).toBe('Candidate block 5, not mined yet, 2 transactions waiting');
     // The pill carries the visible title; the heading stays for screen readers.
     expect(screen.getByRole('heading', { name: 'Chain' })).toBeTruthy();
+  });
+
+  it('reads every link with its state, and only a check between two blocks is a tab stop', async () => {
+    const { container, unmount } = renderBand({ compact: true, views: makeViews(5, { 3: 'link-broken' }) });
+    const links = [...container.querySelectorAll('.chain-band-link')];
+    expect(links).toHaveLength(5);
+    expect(links.some(link => link.hasAttribute('tabindex'))).toBe(false);
+    expect(screen.getAllByRole('img', { name: /^Link intact: / })).toHaveLength(3);
+    expect(screen.getByRole('img', { name: 'Link broken: block 3 does not store the hash of block 2' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Not linked yet: block 5 will store the hash of block 4' })).toBeTruthy();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    unmount();
+    renderBand({ compact: true, healthOpen: true });
+    await loadChecks();
+    expect(screen.getAllByRole('button', { name: /^Compare hashes: / }).map(button => button.tabIndex)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('shortens the reward of the first German block only on the small tile', async () => {
+    await setLanguage('de');
+    try {
+      const candidate = { index: 1, txCount: 0, state: 'fresh' };
+      for (const compact of [true, false]) {
+        const { container, unmount } = renderBand({ compact, views: makeViews(1), candidate });
+        const block = container.querySelector('.chain-band-cand');
+        expect(block.querySelector('.chain-band-tile-by').textContent).toBe(compact ? 'Belohnung' : 'nur Blockbelohnung');
+        expect(block.getAttribute('aria-label')).toContain('enthält nur die Blockbelohnung');
+        unmount();
+      }
+    } finally { await setLanguage('en'); }
   });
 
   it('marks a broken block on its tile and keeps the checks on one line under the tiles', async () => {

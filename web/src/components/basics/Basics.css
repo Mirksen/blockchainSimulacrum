@@ -7,7 +7,8 @@
 }
 
 /* ---------- six numbered steps: the title of every scene where it fits, else only the open one ---------- */
-.basics-stepper ol { display: flex; gap: 2px; width: max-content; max-width: 100%; margin: 0; padding: 3px; list-style: none; border-radius: 24px; background: var(--panel-2); }
+/* With wider text spacing the row wraps instead of widening the page. */
+.basics-stepper ol { display: flex; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; margin: 0; padding: 3px; list-style: none; border-radius: 24px; background: var(--panel-2); }
 .basics-step {
   display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 38px; padding: 4px 12px 4px 5px; border: 0; border-radius: 20px;
   background: none; color: var(--text-2); font: 500 14px/1.2 var(--ui); white-space: nowrap; cursor: pointer;
@@ -22,6 +23,8 @@
 .basics-step.is-skipped .basics-step-number { border-style: dashed; }
 .basics-step.is-done .basics-step-number { border-color: var(--green-line); background: var(--green-bg); color: var(--green); }
 .basics-step[aria-current="step"] { background: var(--panel-3); color: var(--text); font-weight: 650; box-shadow: inset 0 0 0 1px var(--blue-line); }
+/* All six German titles in one row, in Safari too. */
+@container stage-view (1300px < width <= 1330px) { .basics-step { padding-right: 8px; } }
 @container stage-view (max-width: 1300px) {
   .basics-step:not([aria-current]) { padding: 4px 8px; }
   .basics-step:not([aria-current]) .basics-step-title { display: none; }
@@ -151,7 +154,7 @@
 .basics-compare-count { text-align: center; color: var(--text-2); }
 .basics-compare-count .basics-count { max-width: 18ch; }
 .basics-compare-count strong { display: block; color: var(--text); font: 650 clamp(44px, 6cqi, 84px)/1 var(--mono); letter-spacing: -.06em; }
-.stage-view input[readonly] { background: var(--panel-2); color: var(--text-2); }
+.stage-view :is(input, textarea)[readonly] { background: var(--panel-2); border-color: var(--line-3); color: var(--text-2); }
 
 /* ---------- 4 guess ---------- */
 .basics-die { flex: none; display: grid; justify-items: center; gap: 6px; width: var(--seal); margin: 0; color: var(--text-2); font-size: 14px; }
@@ -226,23 +229,28 @@
 .basics-words td { font-size: clamp(16px, 1.4cqi, 20px); color: var(--text-2); }
 .basics-words td:last-child { color: var(--text); font-weight: 650; }
 
-/* ---------- the way on: one bar at the foot of every scene, always in view on a desktop ---------- */
+/* ---------- the way on: one bar at the foot of every scene, in view once there is a way on ---------- */
 .basics-next {
-  position: sticky; bottom: calc(12px + var(--banner-room, 0px)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 28px;
   padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 36px; background: var(--panel-2); color: var(--text-2);
-  box-shadow: 0 10px 26px 6px var(--bg);
 }
+/* During the task it stays in the page, so it never covers a control that is still needed.
+   A bar taller than 60% of the window (large text) shows its top, so the scene stays in view. */
+.basics-next:is(.is-ready, .is-done) { position: sticky; bottom: min(12px + var(--banner-room, 0px), 60dvh - var(--bar-height, 0px)); z-index: 4; box-shadow: 0 10px 26px 6px var(--bg); }
+/* Reached by keyboard, its button must show, however tall the bar is. */
+.basics-next:has(:focus-visible) { bottom: calc(12px + var(--banner-room, 0px)); }
 /* The keyboard scrolls a control above the bar, not behind it. */
-html:has(.basics-next) { scroll-padding-bottom: 96px; }
+html:has(.basics-next:is(.is-ready, .is-done)) { scroll-padding-bottom: calc(96px + var(--banner-room, 0px)); }
 .basics-next p { margin: 0; text-wrap: pretty; }
 .basics-next b { margin-right: 8px; color: var(--text); font-weight: 650; }
 .basics-next .btn { flex: none; }
 .basics-next .btn-emphasized { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-left: auto; padding-inline: 24px 20px; box-shadow: var(--glow-next); }
 .basics-next.is-ready { color: var(--text); font-weight: 600; }
-.basics-next.is-done { border-color: var(--green-line); background: linear-gradient(var(--green-bg), var(--green-bg)), var(--panel-2); color: var(--text); }
-.basics-next.is-done > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 24px; }
+.basics-next.is-done { flex-wrap: wrap; border-color: var(--green-line); background: linear-gradient(var(--green-bg), var(--green-bg)), var(--panel-2); color: var(--text); }
+/* The text keeps a readable width: first the title moves above it, then the button below. */
+.basics-next.is-done > div { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 24px; min-width: min-content; }
 .stage-view .basics-next h3 { margin: 0; color: var(--green); font: 600 18px/1.3 var(--ui); letter-spacing: -.03em; }
-.basics-next.is-done p { max-width: 96ch; font-size: 14px; }
+.basics-next.is-done p { flex: 1 1 18em; min-width: 18em; max-width: 96ch; font-size: 14px; }
 .basics-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 
 /* ---------- 6: a forged copy beside everyone else's ---------- */
@@ -288,8 +296,8 @@ html:has(.basics-next) { scroll-padding-bottom: 96px; }
   .basics-words :is(th, td) { padding: 9px 4px; }
   .basics-foot .btn { width: 100%; }
   .basics-next { flex-direction: column; align-items: stretch; padding: 12px 14px; border-radius: 22px; }
-  .basics-next:not(.is-done, .is-ready) { position: static; }
-  .basics-next.is-done > div { grid-template-columns: minmax(0, 1fr); }
+  .basics-next.is-done > div { flex: none; min-width: 0; }
+  .basics-next.is-done p { flex-basis: 100%; min-width: 0; }
   .basics-next .btn-emphasized { width: 100%; margin: 0; }
   .basics-others dl > div { grid-template-columns: minmax(0, 1fr) auto; }
   .basics-others dt { grid-column: 1 / -1; }
@@ -311,6 +319,3 @@ html:has(.basics-next) { scroll-padding-bottom: 96px; }
   @keyframes basics-chip-in { from { opacity: 0; transform: translateX(-16px) scale(.8); } to { opacity: 1; transform: none; } }
   @keyframes basics-die-in { from { transform: rotate(-22deg) scale(.94); } to { transform: none; } }
 }
-
-/* On a phone on its side the bar would cover a fifth of the scene before there is anything to do. */
-@media (orientation: landscape) and (max-height: 480px) { .basics-next:not(.is-done, .is-ready) { position: static; } }

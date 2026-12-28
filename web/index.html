@@ -21,10 +21,30 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="A chain of mined blocks under the words Mine a block in your browser" />
   <meta name="twitter:card" content="summary_large_image" />
+  <!-- Without the script nothing sets a theme, so the page follows the system. -->
+  <noscript><style>
+    html:root { color-scheme: light dark; --bg: light-dark(#f3f5f8, #101113); --text: light-dark(#1e2c3e, #faf8f5); --line: light-dark(#cfd7e1, #323336); }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 16px; font-size: 16px; }
+    main h1 { font-size: 24px; }
+    main section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+    main a { display: inline-block; margin-right: 20px; padding: 10px 0; color: inherit; font-weight: 600; text-underline-offset: 4px; }
+  </style></noscript>
 </head>
 
 <body>
-  <noscript><a href="/lessons/">Bitcoin experiments</a> · <a lang="de" href="/de/lessons/">Bitcoin-Experimente</a></noscript>
+  <noscript>
+    <main>
+      <h1>proofofwork.fyi</h1>
+      <section lang="de">
+        <p>Für den Simulator brauchst du JavaScript. Die Experimente kannst du auch ohne JavaScript nachlesen.</p>
+        <a href="/de/lessons/">Bitcoin-Experimente</a> <a href="/de/privacy.html">Datenschutz</a>
+      </section>
+      <section lang="en">
+        <p>The simulator needs JavaScript. You can still read the experiments without it.</p>
+        <a href="/lessons/">Bitcoin experiments</a> <a href="/privacy.html">Privacy</a>
+      </section>
+    </main>
+  </noscript>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

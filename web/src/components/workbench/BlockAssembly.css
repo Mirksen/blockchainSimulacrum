@@ -60,15 +60,15 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 
 /* Light reflected by the housing, the moving filament and the seam.
    Unlit blocks never request a light pass or allocate particle elements. */
-:is(.chain-band-cand:has(.candidate-start), .is-mining, .is-found, .wb-found-cube) .block-light {
+:is(.chain-band-cand:has(.candidate-start), .is-mining, .is-found) .block-light {
   background-image: url('./light.webp'); mix-blend-mode: screen;
 }
-:is(.is-found, .wb-found-cube) .block-lid::before {
+.is-found .block-lid::before {
   content: ""; position: absolute; inset: 7% 7% 48%; border-radius: 50%;
   background: radial-gradient(ellipse closest-side, transparent 37%, var(--bitcoin) 57%, transparent);
   mix-blend-mode: multiply; z-index: 1;
 }
-:is(.is-found, .wb-found-cube) .block-lid::after {
+.is-found .block-lid::after {
   content: ""; position: absolute; width: 48%; aspect-ratio: 1; left: 26%; top: var(--ring);
   translate: 0 -50%; scale: 1 .55; border-radius: 50%;
   z-index: 2; border: 2px solid var(--bitcoin); box-shadow: 0 0 7px 2px var(--bitcoin), 0 0 24px 6px var(--nova), inset 0 0 12px var(--nova);
@@ -78,12 +78,12 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
   .chain-band-tile .block-stamp { transition: transform .24s; }
   .is-found .block-body { --open: -3%; animation: forge-close .39s ease-in both; }
   .is-found .block-lid { --open: -7%; animation: forge-close .46s .08s ease-in both; }
-  .is-found .block-stamp, .wb-found-cube .block-stamp { animation: forge-seal .56s .32s both; }
+  .is-found .block-stamp { animation: forge-seal .56s .32s both; }
   /* Start turned while the stamp is hidden. Land at rest before is-found clears. */
   .is-found .block-stamp .seal-disc { animation: seal-turn .65s .33s ease-out backwards; }
-  :is(.is-found, .wb-found-cube) .block-lid::before,
-  :is(.is-found, .wb-found-cube) .block-lid::after,
-  :is(.is-found, .wb-found-cube) .block-light { animation: forge-flash .97s .62s both; }
+  .is-found .block-lid::before,
+  .is-found .block-lid::after,
+  .is-found .block-light { animation: forge-flash .97s .62s both; }
   .is-found .block-assembly::before, .is-found .block-assembly::after {
     content: ""; position: absolute; top: var(--ring); left: 50%; translate: -50% -50%;
     pointer-events: none; border-radius: 50%;
@@ -205,7 +205,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
 .chain-timeline-row:is(:hover, :focus-within, .is-selected) :is(.idle-lamp, .idle-accent) {
   opacity: 0; transition: opacity .14s;
 }
-:is(.is-found, .wb-found-cube, .pan-inspector, .is-broken, .is-dependent, [data-lifted=true]) :is(.idle-lamp, .idle-accent) {
+:is(.is-found, .pan-inspector, .is-broken, .is-dependent, [data-lifted=true]) :is(.idle-lamp, .idle-accent) {
   display: none;
 }
 .idle-lamp > span {

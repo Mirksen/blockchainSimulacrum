@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BasicsCourse } from '../components/basics/BasicsCourse';
+import { BASICS_HINTS } from '../lib/hints/basics';
 import { PAGE_TEXTS } from '../lib/sealedPages';
 import { MISSIONS, initialProgress, missionStatus, reduce, textOf } from '../lib/missions';
 
@@ -265,7 +266,9 @@ describe('Basics scenes complete their missions', () => {
   it('4 guess a fingerprint: rolls until a later roll starts with 0', () => {
     const { events, state } = renderCourse({ progress: progressAt('change-fingerprint') });
     const input = screen.getByLabelText('Your text');
-    expect(input.placeholder).toBe('Type your name');
+    expect(input.placeholder).toBe('e.g. Hello');
+    expect(BASICS_HINTS['basics.guess.input'].text).toContain('Hello 1, Hello 2, Hello 3');
+    expect(BASICS_HINTS['basics.guess.input'].text).not.toMatch(/your name/i);
     expect(screen.getByRole('button', { name: 'Roll' }).disabled).toBe(true);
     fireEvent.change(input, { target: { value: 'Learner A' } });
     expect(screen.getByRole('img', { name: `Die shows ${digest('Learner A')[0]}` })).toBeTruthy();

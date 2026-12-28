@@ -65,6 +65,12 @@ function waitLabel(reason) {
   if (reason === 'parent') return t('waits for another payment');
   if (reason === 'invalid') return t('invalid after an edit');
 }
+// The parts of a row, each with its own word, for a reader that hears them in one go.
+function rowName(tx) {
+  const [from, to, amount] = [personName(tx.from), personName(tx.to), formatAmount(tx.amount)];
+  return tx.reference ? t('Details of {p0} to {p1}, {p2}, reference: {p3}', { p0: from, p1: to, p2: amount, p3: tx.reference })
+    : t('Details of {p0} to {p1}, {p2}', { p0: from, p1: to, p2: amount });
+}
 
 // What the form will spend, before anything is signed.
 function SpendPreview({ plan, to }) {
@@ -208,7 +214,7 @@ function NewTransactionForm({ wallets, coinName, onCreate, onPreview, onClose, b
     <form inert={!!leaving} id="mempool-card-form" className="card-kit-form mempool-card-form" onSubmit={submit} aria-label={t('New transaction')} noValidate
       onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
       {beforeReward && <p className="mempool-first" role="status">
-        {t('No coins yet. The first reward goes to a wallet when block #1 is mined.')} <button type="button" className="card-kit-link"
+        {t('No coins yet. The first reward goes to a wallet when block #1 is mined.')} <button type="button" className="card-kit-btn"
           onClick={() => document.querySelector('.next-block .btn-primary')?.focus()}>{t('Go to mining')}</button>
       </p>}
       <div className="mempool-card-fields">
@@ -277,6 +283,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
     if (!tracking) return play?.();
   }, [tracking]);
   const demoRecapId = useId();
+  const stateId = useId();
   const closeForm = (tx, plan) => {
     // Only a successful manual submission has an arrival. Keep its now inert
     // form for the fold, including the preview from before the coins were spent.
@@ -296,6 +303,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   const suggestion = suggestFollowing && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>;
   const beforeReward = nextIndex === 1 && pending === 0;
   const selecting = mining;
+  const hasState = !settled && !paused;
   const included = space?.included ?? transactions.filter(tx => !tx.waits).length;
   return (
     <section className={`card-kit mempool-card${selecting ? ' is-mining' : ''}`} aria-label={t('Mempool')}>
@@ -358,7 +366,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
             <span className="mempool-card-what">
               {onOpenTransaction && tx.tx
                 ? <button type="button" className="mempool-card-open" aria-current={tx.id && tx.id === followed?.payment.txid ? 'true' : undefined}
-                    aria-label={t('Details of {p0} to {p1}, {p2}', { p0: personName(tx.from), p1: personName(tx.to), p2: formatAmount(tx.amount) })}
+                    aria-label={rowName(tx)} aria-describedby={hasState ? `${stateId}-${i}` : undefined}
                     {...hint(settled ? 'mempool.receipt' : 'mempool.tx')} onClick={event => {
                       const node = event.currentTarget.closest('li').querySelector('.mempool-card-amt');
                       onOpenTransaction(tx.tx, { node, box: visibleBox(node) });
@@ -366,14 +374,15 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
                     <b><TxPath tx={tx} people={people} /></b>
                   </button>
                 : <b><TxPath tx={tx} people={people} /></b>}
-              {tx.reference ? <small title={tx.reference} className="tx-reference">{tx.reference}</small> : null}
+              {tx.reference ? <small className="tx-reference">{tx.reference}</small> : null}
               {spendSummary(tx) && <small className="mempool-card-spend" title={spendSummary(tx)}>
                 <span className="tx-full">{spendSummary(tx)}</span>
-                {tx.rate != null && <span className="tx-short"><span className="tx-input-count">{coinCount(tx.inputs)} · </span>{formatRate(tx.rate)}</span>}
+                {tx.rate != null && <span className="tx-short">{coinCount(tx.inputs)} · {formatRate(tx.rate)}</span>}
               </small>}
             </span>
-            {tx.waits ? <span className={`mempool-card-state is-${tx.waits}`} {...hint('mempool.wait', tx.waits)}><i aria-hidden="true" />{waitLabel(tx.waits)}</span>
-              : selecting && <span className="mempool-card-state"><i aria-hidden="true" />{t('being mined into #')}{nextIndex}</span>}
+            {tx.waits ? <span id={`${stateId}-${i}`} className={`mempool-card-state is-${tx.waits}`} {...hint('mempool.wait', tx.waits)}><i aria-hidden="true" />{waitLabel(tx.waits)}</span>
+              : hasState && <span id={`${stateId}-${i}`} className={`mempool-card-state is-${selecting ? 'live' : 'next'}`}><i aria-hidden="true" />
+                {selecting ? t('being mined into #{n}', { n: nextIndex }) : t('goes into #{nextIndex}', { nextIndex })}</span>}
             <span className="mempool-card-amt">{formatAmount(tx.amount)}</span>
           </li>
         ))}

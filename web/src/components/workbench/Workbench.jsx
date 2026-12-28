@@ -2,11 +2,12 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
 import { WalletsCard } from './WalletsCard';
+import { loadMinerName, MinerName } from './nameLine';
 import { MempoolCard } from './MempoolCard';
 import { buildBlockViews, checkFor, formatAmount } from './blockView';
 import { ChevronIcon } from './blockParts';
@@ -39,7 +40,6 @@ function miningFailure(error) {
 }
 
 // Panorama needs the editor only in Welcome, the name dialog or Step by step.
-const MinerName = lazy(() => import('./MinerName').then(module => ({ default: module.MinerName })));
 const [ChainEvidence, openEvidence] = lazyPart(() => import('./ChainEvidence'));
 const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module => ({ default: module.SelectedBlockCard })));
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
@@ -138,7 +138,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const [inspection, storeInspection] = useViewState(session, 'inspection', null);
   // Another check, or none, also replaces one whose evidence is still loading.
   const setInspection = useCallback(next => { openEvidence(); storeInspection(next); }, [storeInspection]);
-  useEffect(() => () => { openEvidence(); openTimeline(); }, []);
+  useEffect(() => { loadMinerName(() => {}); return () => { openEvidence(); openTimeline(); }; }, []);
   const origin = useRef(null);
   const [detailsOpen, setDetailsOpen] = useViewState(session, 'chainDetails', false);
   const detailsId = useId();
@@ -148,6 +148,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const [blockMoment, setBlockMoment] = useState(/** @type {Moment | null} */ (null));
   const [lastFind, setLastFind] = useState(/** @type {Moment | null} */ (null));
   const [traced, traceWallet] = useState(null);
+  const [restarts, setRestarts] = useState(0);
   const inspectPayment = useFlights(session, blockMoment, !!panorama);
   useEffect(() => followBlocks(session, (events, movements) => {
     for (const event of events) {
@@ -182,6 +183,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
         setBlockMoment(null);
         setLastFind(null);
         traceWallet(null);
+        setRestarts(count => count + 1);
         setDismissedNotes(new Set());
       }
     }
@@ -276,6 +278,15 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     openTimeline(view === 'list' ? show : undefined);
     if (view !== 'list') show();
   };
+  // The switch sits in another place in each view. Hand on the focus it has at the moment it is replaced.
+  const switchFocus = useRef(false);
+  const switchRef = useCallback(node => {
+    if (switchFocus.current && focusIsFree()) node.focus({ preventScroll: true });
+    switchFocus.current = false;
+    return () => { switchFocus.current = document.activeElement === node; };
+  }, []);
+  // A wider window takes the switch away: a later one has nothing to do with it.
+  useLayoutEffect(() => { if (!narrow) switchFocus.current = false; }, [narrow]);
   const numberRef = useCallback(node => {
     if (!node || !switched.current) return;
     const same = switched.current === anchorHash;
@@ -448,7 +459,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   // Keep the experiment outside the responsive band so rotating a phone or
   // returning to the desk never remounts it. No ledger data enters the model.
   const bandTools = <>
-    {narrow && <ChainViewSwitch view={chainView} onChange={switchView} />}
+    {narrow && <ChainViewSwitch ref={switchRef} view={chainView} onChange={switchView} />}
     {panorama && <button className="chain-details-toggle" aria-label={t('Details for the chain')} aria-controls={detailsId}
       aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)} {...!detailsOpen && hint('chain.details')}
       onKeyDown={event => { if (event.key === 'Escape') setDetailsOpen(false); }}>
@@ -508,12 +519,8 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
           onStartDemo={startDemo} onMine={actions.mine} onPause={actions.pause} onRemine={actions.remine}
           repair={repair ? { ...repair, onUndo: actions.undo, signatureTest, explain: () => checks.open(repair.stuck ?? repair.next) } : null} miners={miners} race={race} lastRound={lastRound} payment={payment}
           backedMiner={backedMiner} onBack={actions.backMiner} coach={workbenchCoach} suggestion={suggestion}
-          onCreateMiner={actions.createMiner} openMinerName={openMinerName} onShare={actions.setMinerShare} onOpenMiner={openMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
-          signature={!panorama && <Suspense fallback={null}><MinerName identity={identity} rows={boardRows} locked={busy} /></Suspense>} />
-      </div>
-      <div className="wb-wallets" data-tour="wallets">
-        <WalletsCard onReplay={panorama ? null : replay} trace={traceWallet} incoming={incoming} pulse={blockMoment?.hash}
-          wallets={wallets} coinName={coinName} onOpenWallet={name => onOpen?.({ kind: 'wallet', name })} onCreateWallet={actions.createWallet} />
+          onCreateMiner={actions.createMiner} participants={participants} restarts={restarts} openMinerName={openMinerName} onShare={actions.setMinerShare} onOpenMiner={openMiner} slowMotion={busy && settings.slowMotion} onSlowMotion={actions.setSlowMotion} minersFull={!canAddMiner}
+          signature={!panorama && <MinerName identity={identity} rows={boardRows} locked={busy} />} />
       </div>
       <div className="wb-mempool" data-tour="mempool">
         <Pool paused={!!repair} onExplain={repair ? () => checks.open(repair.next) : null} {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} showSpace={!panorama || detailsOpen} nextIndex={nextIndex} mining={minesNew} remining={remining}
@@ -525,6 +532,10 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
             onStop: () => actions.followPayment(null) }}
           autoTransact={settings.autoTransact} onAutoTransact={actions.setAutoTransact}
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
+      </div>
+      <div className="wb-wallets" data-tour="wallets">
+        <WalletsCard onReplay={panorama ? null : replay} trace={traceWallet} incoming={incoming} pulse={blockMoment?.hash}
+          wallets={wallets} coinName={coinName} onOpenWallet={name => onOpen?.({ kind: 'wallet', name })} onCreateWallet={actions.createWallet} />
       </div>
       {!panorama && <div className="wb-selected" data-tour="block">
         <Suspense fallback={<p role="status" data-loading>{t('Loading block details…')}</p>}>{selection}</Suspense>

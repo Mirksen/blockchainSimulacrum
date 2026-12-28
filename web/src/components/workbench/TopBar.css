@@ -94,13 +94,15 @@
   .is-panorama .top-bar-menu { inset: calc(100% + 3px) 0 auto; margin-inline: auto; }
 }
 
-/* Leave room for keyboard hints below the folded navigation. */
-@media (max-width: 700px) {
-  .top-bar-menu { max-height: max(45dvh, 100dvh - 200px); }
+/* The bubble of an entry has its place below the folded menu. lib/hints/menuRoom.js measures it and
+   knows the same two sizes. */
+@media (max-width: 767.98px) and (min-height: 480px) {
+  .top-bar .top-bar-menu { max-height: max(160px, 100dvh - var(--hint-room, 106px)); }
 }
 
-@media (max-width: 700px) and (hover: none) {
-  .top-bar-menu { max-height: calc(100dvh - 106px); }
+/* In a low window the banner of explain mode would lie on the last entries. */
+@media (max-height: 479.98px) {
+  body:has(.hint-help-banner) .top-bar-menu { max-height: calc(100dvh - 68px - var(--banner-room)); }
 }
 
 /* Five tabs between 768 and 1023 px: tighter spacing keeps them on one line. */
@@ -123,3 +125,7 @@
   .top-bar:not(.is-compact) { gap: 6px; padding-inline: 8px; }
   .top-bar-tabs a { padding-inline: 5px; }
 }
+
+/* Enlarged text: what no longer fits goes to the next row, in the same order. */
+.is-learning :is(.top-bar, .top-bar-tabs) { flex-wrap: wrap; row-gap: 0; }
+.is-learning .top-bar { height: auto; min-height: 52px; }

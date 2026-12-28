@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ParticipantDetailsModal } from '../components/ParticipantDetailsModal';
-import { Participant } from '../lib/blockchain';
+import { candidateHash, createBlockchain, Participant } from '../lib/blockchain';
+import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
+import { setLanguage } from '../i18n.js';
 import { DETAILS_HINTS } from '../lib/hints/details';
 
 // Native dialog behavior is exercised by the browser acceptance checks.
@@ -57,4 +59,34 @@ it('shows a miner\'s share and opens its miner details instead of a second hashp
   expect(screen.getByText('42%')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Miner details' }));
   expect(onOpenMiner).toHaveBeenCalledWith('Fixture Miner');
+});
+
+it('shows one satoshi exactly on both sides, says it in words and gives a zero no sign', async () => {
+  const chain = createBlockchain({ participants: ['Miner', 'Bob', 'Chris'], miners: ['Miner'], miningDifficulty: 1 });
+  const mine = () => {
+    const candidate = chain.prepareCandidate(chain.getParticipantByName('Miner'));
+    let nonce = 0;
+    while (!meetsTarget(candidateHash(candidate, nonce), candidate.bits)) nonce++;
+    chain.acceptBlock(candidate, nonce, candidateHash(candidate, nonce));
+  };
+  mine();
+  chain.createTransaction('Miner', 'Bob', 0.00000001, 0, 'Rent split');
+  mine();
+  const show = name => {
+    cleanup();
+    render(<ParticipantDetailsModal participant={chain.getParticipantByName(name)} balance={chain.getAllBalances().find(b => b.name === name)}
+      blocks={chain.blockArray} describeTx={chain.describer()} onClose={() => {}} />);
+    return [...document.querySelectorAll('.participant-details-modal .details-modal-stat-value')].map(value => value.textContent);
+  };
+  const amount = name => screen.getByRole('button', { name }).querySelector('.details-modal-row-amount').textContent;
+  expect(show('Bob').slice(0, 2)).toEqual(['+0.00000001', '0.00']);
+  expect(amount('From: Miner, block 2: 0.00000001, reference: Rent split')).toBe('+0.00000001');
+  expect(show('Miner')[1]).toBe('-0.00000001');
+  expect(amount('To: Bob, block 2: 0.00000001, reference: Rent split')).toBe('-0.00000001');
+  expect(show('Chris').slice(0, 2)).toEqual(['0.00', '0.00']);
+  try {
+    await act(async () => { await setLanguage('de'); });
+    expect(show('Bob').slice(0, 2)).toEqual(['+0,00000001', '0,00']);
+    expect(amount('Von: Miner, Block 2: 0,00000001, Verwendungszweck: Rent split')).toBe('+0,00000001');
+  } finally { await act(async () => { await setLanguage('en'); }); }
 });

@@ -45,18 +45,6 @@ function Pool({ moment, onOpen, replay, ...props }) {
     onOpenTransaction={receipt ? (/** @type {import('../../lib/tx/describe').TxView} */ view) => onOpen({ kind: 'transaction', view, blockIndex: moment.index }) : props.onOpenTransaction} />;
 }
 
-function Success({ proof, identity, boardRows }) {
-  const ticker = document.querySelector('.leaderboard-ticker-button');
-  const place = boardRows?.findIndex(row => row.name === proof.name) ?? -1;
-  const rank = place < 0 ? null : boardRows[place].rank ?? place + 1;
-  const verified = identity.entry?.state === 'accepted' && identity.entry.height === proof.index && identity.signingName === proof.name;
-  const badge = <span role="status" className="pan-success">
-    <strong>{verified && rank ? `#${rank} · ` : ''}{proof.name}</strong>
-    <span>{proof.winner} {t('mined #')}{proof.index} · {proof.zeros} {proof.zeros === 1 ? t('zero') : t('zeros')}</span>
-  </span>;
-  return ticker ? createPortal(badge, ticker) : badge;
-}
-
 export function RestartDialog({ onClose, onRestart }) {
   return <Modal label={t('Restart chain')} onClose={onClose}>
     <div className="pan-dialog">
@@ -75,17 +63,17 @@ export function RestartDialog({ onClose, onRestart }) {
  * What is not named here goes on to the Workbench.
  * @param {Omit<Parameters<typeof Workbench>[0], 'title' | 'panorama'> & { dock: Element | null, theme: string, onTheme: (theme: string) => void,
  *   muted: boolean, onMuted: (muted: boolean) => void, onSettings: () => void, onRestart: () => void,
- *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void }} props
+ *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void,
+ *   children: import('react').ReactNode }} props  children: what has to find the cards on the page, such as the focus on a step.
  */
 export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
-  stepByStep, welcome, onWelcomeClose, ...props }) {
+  stepByStep, welcome, onWelcomeClose, children, ...props }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
   const { blocks, run, repeating, chainValid } = snapshot;
   const busy = run.kind !== 'idle';
   const [editingName, setEditingName] = useState(false);
   const [index, inspect] = useState(null);
-  const [proof, setProof] = useState(null);
   const [skip, setSkip] = useState(false);
   const prepareExit = useRef(null);
   const last = useRef(blocks.length);
@@ -106,25 +94,15 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     for (const event of events) {
       if (event.type === 'reset') {
         inspect(null);
-        setProof(null);
-        continue;
       }
-      if (event.type !== 'block-accepted') continue;
-      const zeros = event.block.hash.match(/^0*/)[0].length;
-      setProof({ name: identity.signingName, winner: event.winner, zeros, index: event.index });
     }
-  }), [session, identity.signingName]);
+  }), [session]);
   useLayoutEffect(() => {
     const grown = last.current + 1 === blocks.length;
     last.current = blocks.length;
     if (grown) return slide(blocks.length - 1);
   }, [blocks.length]);
   useEffect(() => sparks(), []);
-  useEffect(() => {
-    if (!proof) return;
-    const timer = setTimeout(() => setProof(null), 3600);
-    return () => clearTimeout(timer);
-  }, [proof]);
   function close() {
     setEditingName(false);
   }
@@ -151,7 +129,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     <span>{owner}</span><PencilIcon />
   </button></h2>;
   const controls = <div className="pan-tools">
-    <button className="pan-identity" {...hint('next.your-name')} onClick={name}>{identity.generated ? t('Enter your name') : identity.signingName}</button>
+    <button className="pan-identity" {...hint('next.your-name')} onClick={name}>{!identity.valid ? t('Check name') : identity.generated ? t('Enter your name') : identity.signingName}</button>
     <div className="pan-actions">
       <button type="button" className="round-button" aria-label={t('Settings')} {...hint('menu.settings')} onClick={onSettings}>
         <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="currentColor" aria-hidden="true">
@@ -173,9 +151,12 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
   </div>;
   return <>
     {dock ? createPortal(controls, dock) : controls}
-    {proof && !stepByStep && <Success proof={proof} identity={identity} boardRows={boardRows} />}
-    <Workbench {...props} session={session} identity={identity} boardRows={boardRows}
-      title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
+    {/* Nothing under the bar shows before the name line of Step by step (nameLine.js) is there. */}
+    <Suspense fallback={<p role="status" data-loading className="wb-view">{t('Loading blocks…')}</p>}>
+      <Workbench {...props} session={session} identity={identity} boardRows={boardRows}
+        title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
+      {children}
+    </Suspense>
     {welcome && <Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />

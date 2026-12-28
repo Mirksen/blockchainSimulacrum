@@ -30,14 +30,6 @@
 
 .wb-grid > * { min-width: 0; min-height: 0; }
 
-/* The single filled action of the view belongs to the Next block card; a short
-   live region announces found blocks without stealing focus. */
-.wb-announce {
-  position: fixed; right: var(--page-x); top: 52px; z-index: 40;
-  max-width: calc(100vw - 32px); overflow-wrap: anywhere; pointer-events: none;
-  padding: var(--s-2) var(--s-4); border-radius: 999px; border: 1px solid var(--line-3);
-  background: var(--panel-3); color: var(--text); font-size: 13px; box-shadow: 0 8px 24px -12px var(--shadow);
-}
 .wb-error {
   margin: var(--s-3) var(--page-x) 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-md);
   border: 1px solid var(--red); background: var(--red-bg); color: var(--text); font-size: 13px;
@@ -63,31 +55,15 @@
   .wb-rail { display: none; }
   .wb-notes { max-height: none; overflow: visible; }
   .wb-mbar { display: block; border-bottom: 1px solid var(--line); }
-  .wb-selected { order: 4; }
-  .wb-activity { order: 5; }
 }
 
 /* One short arrival per accepted block; repair and restored history stay still. */
-.wb-announce { display: flex; align-items: center; gap: 10px; }
-.wb-found-cube { position: relative; flex: none; width: 42px; height: 40px; }
-@media (max-width: 1023.98px) {
-  .wb-announce { padding: 4px 12px; }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .wb-announce { animation: wb-found-notice 240ms ease-out both, wb-orange-pulse 1.15s ease-out both; }
   .chain-band-item.is-found > .chain-band-tile,
   .chain-timeline-row.is-found { animation: wb-block-arrive 460ms cubic-bezier(.2,.8,.3,1) both; }
 }
-@keyframes wb-found-notice { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes wb-block-arrive {
   0% { opacity: .25; transform: translateY(-10px) scale(.94); }
   70% { opacity: 1; transform: translateY(2px) scale(1.02); }
   100% { transform: none; }
-}
-
-@keyframes wb-orange-pulse {
-  26% {
-    border-color: var(--bitcoin);
-    box-shadow: 0 0 24px -3px var(--bitcoin), inset 0 0 12px color-mix(in srgb, var(--bitcoin) 20%, transparent);
-  }
 }

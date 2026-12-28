@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { setLanguage } from '../i18n.js';
 import { MISSIONS, STORAGE_KEY, initialProgress } from '../lib/missions';
 import { START_KEY } from '../lib/startChoice';
 import { TOUR_KEY } from '../lib/tour';
 import { unlockMiningAudio, playMiningSuccessSound } from '../lib/sound';
-import { arrived } from './arrived';
+import { arrived, loadNameLine } from './arrived';
 
 const controlled = vi.hoisted(() => ({ runs: [], config: null, walletSequence: 0 }));
 // Keep real App, controls, hook and proof verification. Hold only the search
@@ -40,6 +40,7 @@ vi.mock('../lib/powSearch', async importOriginal => {
 vi.mock('../lib/sound', () => ({ unlockMiningAudio: vi.fn(async () => true), playMiningSuccessSound: vi.fn(), playRecordSound: vi.fn() }));
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 
+beforeAll(() => loadNameLine(<App />));
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));
@@ -509,18 +510,21 @@ describe('mining feedback', () => {
     render(<App />);
     expect(document.querySelector('.is-found')).toBeNull();
     await completeDemo();
-    const first = document.querySelector('.wb-announce');
-    expect(first.textContent).toBe('Miner One mined a block');
+    const first = document.querySelector('.pan-success');
+    expect(first.textContent).toMatch(/^Local onlyMiner One mined #1 · \d+ zeros?$/);
+    // Without the ticker the word sits at the Next block card, never over the tools.
+    expect(first.closest('.wb-next')).not.toBeNull();
     expect(document.querySelector('.chain-band-item.is-found').dataset.index).toBe('1');
     await wait(1500);
     await mineOnce();
-    expect(document.querySelector('.wb-announce')).not.toBe(first);
+    expect(document.querySelectorAll('.pan-success')).toHaveLength(1);
+    expect(document.querySelector('.pan-success')).not.toBe(first);
     expect(document.querySelectorAll('.chain-band-item.is-found')).toHaveLength(1);
     expect(document.querySelector('.chain-band-item.is-found').dataset.index).toBe('2');
-    await wait(1000); // The old winner's deadline has passed; the new win stays visible.
-    expect(document.querySelector('.wb-announce').textContent).toBe('Miner One mined a block');
+    await wait(2200); // The old find's deadline has passed; the new one stays visible.
+    expect(document.querySelector('.pan-success').textContent).toContain('Miner One mined #2');
     await wait(1400);
-    expect(document.querySelector('.wb-announce')).toBeNull();
+    expect(document.querySelector('.pan-success')).toBeNull();
     expect(document.querySelector('.is-found')).toBeNull();
   });
 
@@ -599,7 +603,13 @@ describe('mining feedback', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'More' })).getByRole('button', { name: 'Restart chain' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restart chain' }));
     expect(document.querySelector('.is-found')).toBeNull();
-    expect(document.querySelector('.wb-announce')).toBeNull();
+    expect(document.querySelector('.pan-success')).toBeNull();
+  });
+
+  it('reads the cards in the order of the page: next block, payments, wallets', () => {
+    render(<App />);
+    const cards = [...document.querySelectorAll('.wb-grid > *')].map(card => card.className);
+    expect(cards.slice(0, 3)).toEqual(['wb-next', 'wb-mempool', 'wb-wallets']);
   });
 });
 

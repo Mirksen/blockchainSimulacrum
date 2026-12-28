@@ -112,7 +112,7 @@ describe('MinerDrawer', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(onRename).toHaveBeenCalledWith('Hal', 'dorian');
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toBe('A wallet named Dorian already exists.');
+    expect(alert.textContent).toBe('A participant named Dorian already exists.');
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(field.getAttribute('aria-describedby')).toBe(alert.id);
     fireEvent.change(field, { target: { value: 'Quill' } });

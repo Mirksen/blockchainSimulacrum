@@ -69,7 +69,7 @@ export const BASICS_HINTS = {
   // ---------- guessing ----------
   get 'basics.guess.input'() { return {
     title: t('Your text'),
-    text: t('Type your name or anything else, then choose Roll. Each roll adds a new number, and the fingerprint starts with one of 16 characters, 0–9 or a–f.')
+    text: t('Type any text, e.g. Hello, then choose Roll. Each roll counts up: Hello 1, Hello 2, Hello 3. The fingerprint starts with one of 16 characters, 0–9 or a–f.')
   }; },
   get 'basics.guess.roll'() { return {
     title: t('Roll'),

@@ -278,6 +278,33 @@ describe('useMinerIdentity', () => {
     expect(hook.result.current.entry).toBeNull();
   });
 
+  it('keeps a find without a signature local, never sends it, and forgets it with the name', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await typed(hook, 'Mirko');
+    act(() => hook.result.current.signer.keep({ hash: `00${'ab'.repeat(31)}` }, 1));
+    expect(hook.result.current.entry).toEqual({ height: 1, zeros: 2, state: 'local' });
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(submitProof).not.toHaveBeenCalled();
+    await typed(hook, 'other-name');
+    expect(hook.result.current.entry).toBeNull();
+  });
+
+  it('shows the last find, whatever a late answer says about the one before', async () => {
+    const answers = [];
+    vi.mocked(submitProof).mockImplementation(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));
+    const hook = renderHook(() => useMinerIdentity());
+    await typed(hook, 'Mirko');
+    const signature = hook.result.current.signer.current();
+    const { block } = minedBlock(signature);
+    act(() => { void hook.result.current.signer.submit(block, signature, 1); });
+    act(() => { void hook.result.current.signer.submit(block, signature, 2); });
+    await act(async () => answers[0].reject(httpError(500)));
+    expect(hook.result.current.entry).toMatchObject({ height: 2, state: 'sending' });
+    act(() => hook.result.current.signer.keep(block, 3));
+    await act(async () => answers[1].resolve({}));
+    expect(hook.result.current.entry).toMatchObject({ height: 3, state: 'local' });
+  });
+
   it.each([['no connection', httpError(0, 'network')], ['too many requests', httpError(429)], ['a server fault', httpError(503)]])(
     'sends a block again after %s, and the board follows once it counts', async (_label, failure) => {
       vi.mocked(submitProof).mockRejectedValueOnce(failure);

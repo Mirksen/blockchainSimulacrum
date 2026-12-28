@@ -111,6 +111,7 @@ const PANELS = { nodes: NodeViews, confirmations: DoubleSpendExperiment, keys: S
 
 export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onLessonEvent, experiment, onExperimentChange, proofSource = null, onUseExample }) {
   const [localExperiment, setLocalExperiment] = useState(() => experimentOf(coach?.mission));
+  /** @type {import('../lib/missions').ChainExperiment} */
   const shownExperiment = experiment ?? localExperiment;
   // Mount on first visit. Hiding an Activity disconnects its effects, including
   // searches and replays. Guided experiments still unmount to withdraw evidence.
@@ -209,7 +210,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
 
   const link = { view: 'chain-lab', id: shownExperiment };
   return <section className="chain-lab stage-view" aria-labelledby={shownExperiment === 'repair' ? 'chain-lab-title' : undefined}>
-    <label className="chain-lab-picker">
+    <label className="chain-lab-picker" {...hint(`lab.chain.${shownExperiment}`)}>
       <span aria-hidden="true">{EXPERIMENTS.find(item => item.id === shownExperiment)?.name}</span>
       <b aria-hidden="true">{t('All {count}', { count: EXPERIMENTS.length })} ▾</b>
       <select aria-label={t('Chain lab experiment')} value={shownExperiment} onChange={event => switchExperiment(event.target.value)}>

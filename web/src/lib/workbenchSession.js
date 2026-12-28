@@ -41,7 +41,8 @@ import { deserializeChain, endRefusal, loadChain, saveChain, serializeChain, wat
  * @typedef {{ index: number, manualTxid: string | null, winner: string, nonce: number, attempts?: number, elapsedMs?: number, difficulty: Zeros,
  *   perMiner: Record<string, MinerProgress>, demo?: true }} Round
  * Signs the visitor's blocks for the leaderboard and sends them there (hooks/useMinerIdentity.js).
- * @typedef {{ current(): Signature | null, submit(block: MinedBlock, signature: Signature, height: number): unknown }} Signer
+ * @typedef {{ current(): Signature | null, submit(block: MinedBlock, signature: Signature, height: number): unknown,
+ *   keep?(block: MinedBlock, height: number): void }} Signer
  * @typedef {'manual' | 'auto' | 'demo' | 'remine'} RaceMode
  * @typedef {{ aborted: boolean, finished: boolean, startedAt: number, attempts: number, stop: AbortController, difficulty: Zeros, minerCount: number,
  *   transactionCount: number, backed: string | null, mode: RaceMode, height: number, operationId: number, slowMotion: boolean,
@@ -529,6 +530,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     });
     if (result.success === false) return { ...result, run };
     if (signature) void state.signer?.submit(result.block, signature, height);
+    else state.signer?.keep?.(result.block, height);
     return state.chain === chain ? { ...result, height, epoch: chain.epochAt(height), retarget, run } : { ...aborted(), run };
   }
 
@@ -913,7 +915,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       return done({});
     },
     // `signer` is { current() -> the signature of the next block or null, submit(block,
-    // signature, height) }. Re-mined blocks keep their coinbase and never reach it.
+    // signature, height), keep(block, height) for a find without a signature }. Re-mined blocks keep their coinbase and never reach it.
     /** @type {(signer: Signer | null | undefined) => ActionResult} */
     setSigner(signer) {
       state.signer = signer ?? null;

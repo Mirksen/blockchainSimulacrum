@@ -11,7 +11,7 @@ function Exercise({ lang, page }) {
   if (page === 'classroom') return <Classroom lang={lang} />;
   if (page === 'fee-boost') return <Suspense fallback={<p role="status" data-loading>{de ? 'Aufgabe wird geladen…' : 'Loading exercise…'}</p>}>
     <PackageChallenge lang={lang} lesson={catalog[lang][page]} />
-    <CopyLink key={lang} path={url(lang, page)} de={de} />
+    <CopyLink path={url(lang, page)} de={de} />
   </Suspense>;
   if (!page) return <a className="btn btn-emphasized" href={url(lang, 'challenge')}>
     {catalog[lang][''].challenge} →

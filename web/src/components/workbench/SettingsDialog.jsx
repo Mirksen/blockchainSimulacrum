@@ -92,8 +92,9 @@ function Challenge({ zeros, busy, chainValid, lockedBy, onDifficulty, onResume }
   return <div className="settings-dialog-field" role="group" aria-labelledby={labelId} aria-describedby={lockedBy ? `${helpId} ${lockedBy}` : helpId}>
     <span className="settings-dialog-label" id={labelId} {...term('settings.challenge')}>{t('Leading zeros')}</span>
     <span className="settings-dialog-value" id={valueId}>{!chainValid ? t('Paused while the chain is invalid') : shown
-      // eslint-disable-next-line pow/plural-by-count -- one zero already takes 16 attempts
-      ? t('About {count} attempts on average.', { count: (16 ** shown).toLocaleString(locale()) })
+      ? <>{shown !== zeros && <>{t('Preview {n}', { n: shown })} · </>}
+        {/* eslint-disable-next-line pow/plural-by-count -- one zero already takes 16 attempts */}
+        {t('About {count} attempts on average.', { count: (16 ** shown).toLocaleString(locale()) })}</>
       : t('Auto follows the target time. A number fixes the goal.')}</span>
     <div className="block-time-presets is-challenge">
       {key(0, t('Auto'), () => { if (zeros) onResume?.(); })}

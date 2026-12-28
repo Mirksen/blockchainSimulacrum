@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useCreation } from './creationMotion';
 import { locale, t } from '../../i18n.js';
 import { DEFAULT_COIN_NAME } from '../../lib/coinName';
@@ -32,6 +32,7 @@ function minerRole(blocks = 0) {
 export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], coinName = DEFAULT_COIN_NAME, onOpenWallet, onCreateWallet }) {
   const trigger = useRef(null);
   const [creating, setCreating, close] = useCreation(trigger);
+  const [draft, setDraft] = useState('');
   // The wallet under the pointer is traced first, then the one with the focus.
   const held = useRef({ pointer: null, focus: null });
   function hold(by, name) {
@@ -44,7 +45,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
         <h2 className="card-kit-title" {...term('wallets.title')}>{t('Wallets')}</h2>
         {onReplay && <button className="wallet-replay" type="button" aria-label={t('Replay last block')} title={t('Replay last block')} onClick={onReplay}><ReplayIcon /></button>}
         <span className="card-kit-aside wallets-card-aside">{wallets.length} {wallets.length === 1 ? t('wallet') : t('wallets')} · {coinName} {t('· virtual')}</span>
-        <button ref={trigger} type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-label={t('Create wallet')} aria-expanded={creating} {...hint('wallets.create')} onClick={() => setCreating(open => !open)}><PlusIcon />{t('Wallet')}</button>
+        <button ref={trigger} type="button" className={`wallets-card-new btn-tinted ${creating ? 'is-open' : 'is-quiet'}`} aria-label={t('Create wallet')} aria-expanded={creating} {...hint('wallets.create')} onClick={() => { setDraft(''); setCreating(open => !open); }}><PlusIcon />{t('Wallet')}</button>
       </div>
       <ul className="wallets-card-list" aria-label={t('Wallets')}>
         {wallets.length === 0 && <li className="card-kit-empty">{t('No wallets yet.')}<small>{t('Select + Wallet to add one.')}</small></li>}
@@ -74,7 +75,7 @@ export function WalletsCard({ trace, incoming, pulse, onReplay, wallets = [], co
         ))}
       </ul>
       {creating && <div className="wallets-card-create">
-        <CreateNameForm noun="wallet" label={t('Wallet name')} placeholder={t('Wallet name, e.g. Dana')}
+        <CreateNameForm noun="wallet" label={t('Wallet name')} draft={draft} onDraft={next => setDraft(next.draft)} example="Dana" people={wallets}
           hint={t('Starts with no coins. Use 2–16 letters or digits.')}
           onCreate={onCreateWallet} onClose={close} />
       </div>}

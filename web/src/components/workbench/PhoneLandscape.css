@@ -27,8 +27,7 @@
     & > .wb-grid { display: contents; }
     & > .wb-grid > .wb-next { grid-column: 2; grid-row: auto; }
     & > .wb-grid > .wb-mempool { grid-column: 1; grid-row: auto; }
-    /* Wallets come before Mempool in the page; placed after it they share its row. */
-    & > .wb-grid > .wb-wallets { grid-column: 2; grid-row: auto; order: 3; }
+    & > .wb-grid > .wb-wallets { grid-column: 2; grid-row: auto; }
     & .wb-grid .next-block { --type-title: 16px; padding-inline: 12px; }
     & .next-block-head { gap: 4px; padding-block: 5px !important; min-height: 44px !important; }
     & .next-block-head h2 { line-height: 1.15; }
@@ -43,7 +42,8 @@
     & .chain-band-header { flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-bottom: 0; }
     & .chain-band-health-sum { padding-inline: 8px; font-size: 12px; }
     & .chain-band.is-checking .chain-band-health-line { flex: 1 1 100%; }
-    & .chain-band-header h2 { max-width: 100%; flex: 1 1 auto; }
+    /* As high with a mouse as for a finger: level with the heading of the next block, also with a long name. */
+    & .chain-band-header h2 { max-width: 100%; flex: 1 1 auto; min-height: 36px; align-content: center; }
     & :is(.chain-view-switch, .chain-details-toggle, .wb-network) { width: 32px; padding: 0; justify-content: center; gap: 0; font-size: 0; margin: 0; }
   }
 }

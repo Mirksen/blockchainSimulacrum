@@ -9,15 +9,16 @@ import { useMissionProgress } from './hooks/useMissionProgress';
 import { useTrackedScreen } from './hooks/useTrackedScreen';
 import { playMiningSuccessSound, playRecordSound, unlockMiningAudio } from './lib/sound';
 import { ownRow, recordOf } from './lib/records';
+import { leadingZeros } from './lib/poolProof';
 import { telemetry } from './lib/telemetry';
 import * as missions from './lib/missions';
 import * as startChoice from './lib/startChoice';
 import * as tour from './lib/tour';
 import { evidenceOf } from './lib/missionEvidence';
 import { PHONE } from './hooks/media';
-import { BlockModel } from './components/workbench/BlockModel';
 import { TopBar } from './components/workbench/TopBar';
 import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
+import { FindNotice } from './components/workbench/FindNotice';
 import { UsageConsent } from './components/UsageConsent';
 import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
@@ -134,7 +135,7 @@ function App() {
   const clickedLink = useRef(null);
   const [view, setView] = useState(viewFromHash);
   const [profile, setProfile] = useState(profileFromHash);
-  const [winner, setWinner] = useState(null);
+  const [find, setFind] = useState(null);
   // Null until the visitor names the coin in Settings; until then it follows the miner name.
   const [ownCoinName, setOwnCoinName] = useState(readCoinName);
   const [restarting, setRestarting] = useState(false);
@@ -301,20 +302,21 @@ function App() {
   }, [touring]);
   useEffect(() => { if (tourSeen) void tour.markSeen(browserStorage()); }, [tourSeen]);
   useEffect(() => {
-    if (!winner) return;
-    const timer = setTimeout(() => setWinner(null), 2400);
+    if (!find) return;
+    const timer = setTimeout(() => setFind(null), 3600);
     return () => clearTimeout(timer);
-  }, [winner]);
+  }, [find]);
 
-  // What the session did: the winner notice with its sound, the lowering dialog and the
+  // What the session did: the notice of a found block with its sound, the lowering dialog and the
   // mission reports, all from its events.
   useEffect(() => session.subscribe((events, after) => {
     for (const event of events) {
       if (event.type === 'block-accepted' || event.type === 'block-remined') {
-        setWinner({ name: event.winner, id: event.block.hash });
+        const mined = event.type === 'block-accepted';
+        setFind({ id: event.block.hash, winner: event.winner, index: mined ? event.index : event.blockIndex, zeros: leadingZeros(event.block.hash), name: signingName.current, mined });
         void playMiningSuccessSound(soundEnabled.current);
       }
-      if (event.type === 'reset') { setWinner(null); setOpenPayment(null); }
+      if (event.type === 'reset') { setFind(null); setOpenPayment(null); }
       // A manual lowering waits for the learner to confirm the new chain (ADR 0004).
       if (event.type === 'difficulty-needs-reset') setLowerTo(event);
       if (!railCollapsed || event.type === 'reset' || event.type === 'edit-undone') {
@@ -495,6 +497,8 @@ function App() {
             collapsed={desktopCollapsed} preview={previewRail} onToggle={railCollapsed ? togglePreview : hideRail} onShowMe={showMe} />
         </div>
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
+          {/* Free play keeps a repair quiet: the block itself shows it. */}
+          <FindNotice find={atDesk && !stepByStep && !find?.mined ? null : find} identity={identity} boardRows={boardRows} />
           <h1 className="card-kit-sr">{[VIEW_LABELS[view], profile ?? pageName].filter(Boolean).join(' · ')}</h1>
           <div className="wb-mbar"><MissionRail progress={progress} saved={saved} report={report} guide={guide} tone={tone} variant="bar" touring={touring}
             collapsed={railCollapsed} onToggle={hideRail} onShowMe={showMe} /></div>
@@ -505,7 +509,7 @@ function App() {
                 setWelcome(false);
               }}
               onOpen={open} onNavigate={navigate} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
-              theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted} />}
+              theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted}><StepFocus request={focusRequest} /></Panorama>}
           <Suspense fallback={<p role="status" data-loading>{t('Loading')} {VIEW_LABELS[view]}…</p>}>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
             resume={resume ? missions.textOf(activeMission.title, tone) : null} onResume={showMe} /></div>}
@@ -531,11 +535,10 @@ function App() {
           {view === 'pool' && <div className="wb-view"><PoolPanel name={identity.name} onNameChange={identity.setName} refreshKey={boardKey}
             onAccepted={expectBoard} onUnsent={identity.sendLater} onBoard={onBoard} refreshMs={LEADERBOARD_REFRESH_MS}
             profile={profile} onOpenProfile={openProfile} onCloseProfile={closeProfile} /></div>}
-          <StepFocus request={focusRequest} />
+          {!atDesk && <StepFocus request={focusRequest} />}
           </Suspense>
         </main>
       </div>
-      {winner && (!atDesk || stepByStep) && <div key={winner.id} className="wb-announce" role="status"><span className="wb-found-cube" aria-hidden="true"><BlockModel hash={winner.id} /></span><span>{winner.name} {t('mined a block')}</span></div>}
       {record && <Suspense fallback={null}><RecordCelebration key={record.id} record={record} name={record.name} onClose={() => setRecord(null)}
         onOpenLeaderboard={() => openProfile(record.name)} /></Suspense>}
       {restarting && <RestartDialog onClose={() => setRestarting(false)} onRestart={() => {

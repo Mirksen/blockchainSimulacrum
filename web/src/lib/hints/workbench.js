@@ -2,6 +2,7 @@ import { ROUND_WINDOW } from '../../../../shared/pool-proof.mjs';
 // Hints for the top bar, the missions and the workbench cards. Format and tone: see ./index.js.
 import { statusSentence } from '../../components/workbench/blockView';
 import { t } from '../../i18n.js';
+import { EXPERIMENT_COUNT, PREDICTION_COUNT } from '../../lessons/topics.js';
 import { MAX_MINERS } from '../blockchain';
 
 export const WORKBENCH_HINTS = {
@@ -27,7 +28,7 @@ export const WORKBENCH_HINTS = {
 
   'lesson.copy': { get text() { return t('Share the starting example. Answers and simulator data stay in this browser.'); } },
   'lesson.resume': { get text() { return t('Open your next Basics scene with guidance and keep the starting point you chose.'); } },
-  'lesson.labs': { get text() { return t('Open four short experiments in English or German. Share the same challenge with a class, without an account.'); } },
+  'lesson.labs': { get text() { return t('Open {n} short experiments in English or German. The challenge asks for {q} predictions; share it with a class, without an account.', { n: EXPERIMENT_COUNT, q: PREDICTION_COUNT }); } },
   'lesson.questions': { get text() { return t('Open an experiment directly. The links keep your starting choice and completed missions.'); } },
   'menu.steps': { get title() { return t('Step by step'); }, get text() { return t('Pause automatic mining and payments and keep block details below the race. Missions use this setting.'); } },
   get 'mission.fee-market'() { return {
@@ -67,7 +68,7 @@ export const WORKBENCH_HINTS = {
   }; },
   get 'nav.pool'() { return {
     title: t('Leaderboard'),
-    text: t('A shared scoreboard for everyone on this site. Blocks you mine under your name are sent there; the hash with the most leading zeros ranks highest.')
+    text: t('A shared scoreboard for everyone on this site. Blocks you mine under your name are sent there. The smallest hash ranks first. When two hashes have the same number of leading zeros, the remaining digits decide.')
   }; },
   'menu.explain': (/** @type {boolean} */ on) => ({
     title: t('Explain mode'),
@@ -331,7 +332,7 @@ export const WORKBENCH_HINTS = {
       }),
   'next.your-name': (locked = false) => ({
     title: t('Your name'),
-    text: t('Your miner name on the shared leaderboard. It is written into every block you mine here, and each block is sent to the leaderboard under it. 3–20 letters, digits or hyphens.')
+    text: t('Your miner name on the shared leaderboard. It is written into every block you mine here, and each block is sent to the leaderboard under it. 3–20 characters: A–Z, a–z, 0–9 or hyphens.')
       + (locked ? ' ' + t('Locked while a block is being mined.') : '')
   }),
   'next.miner': (/** @type {string} */ name) => ({

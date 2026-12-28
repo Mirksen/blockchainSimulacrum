@@ -495,6 +495,12 @@ function parts(browser, base, { add, counts, before, only }) {
             await page.context().close();
             page = await begin(at, visit.path, visit);
             control = await ready();
+            // React may still hold back a part that has no placeholder, as the explanations below the workbench.
+            if (!control && !await find(page, key)) {
+              await page.evaluate(() => globalThis.moves.grows(globalThis.moves.size()));
+              await rest(page);
+              control = await ready();
+            }
             used = false;
           }
           // Nobody notices a control that is skipped: whoever loses one that the survey has seen says so.

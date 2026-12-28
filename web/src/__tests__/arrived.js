@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { vi } from 'vitest';
 
 // The real clock, read before a test puts a fake one in its place: loading takes real time.
@@ -21,4 +21,17 @@ export async function arrived(find) {
   const part = find();
   if (!part) throw new Error(`Nothing arrived within 4 seconds: ${find}`);
   return part;
+}
+
+/**
+ * Step by step waits for the line with the miner name. Loads it once for a file, so that every page after
+ * that stands there complete, as it does for a visitor who comes from free play.
+ * @param {import('react').ReactElement} page
+ */
+export async function loadNameLine(page) {
+  localStorage.setItem('proofofwork-step-by-step', '1');
+  render(page);
+  await arrived(() => document.querySelector('.miner-name'));
+  cleanup();
+  localStorage.clear();
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
@@ -45,6 +45,41 @@ describe('chain view switch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show the blocks as a row' }));
     expect(band().querySelector('.chain-band.is-compact')).not.toBeNull();
     expect(localStorage.getItem(KEY)).toBe('row');
+  });
+
+  it('hands the focus from switch to switch without scrolling', async () => {
+    screenWidth(true);
+    render(<App />);
+    const list = () => screen.findByRole('button', { name: 'Show the blocks as a row' }, { timeout: 5000 });
+    const row = () => screen.getByRole('button', { name: 'Show the blocks as a list' });
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      fireEvent.click(row());
+      expect(document.activeElement).toBe(await list());
+      fireEvent.click(await list());
+      expect(document.activeElement).toBe(row());
+      expect(focus.mock.calls.every(([options]) => options?.preventScroll), 'nothing scrolls').toBe(true);
+    } finally { focus.mockRestore(); }
+  });
+
+  it('leaves the focus alone when a new window size brings the switch', async () => {
+    const sizes = new Set();
+    let narrow = true;
+    vi.stubGlobal('matchMedia', query => ({
+      get matches() { return narrow && query.includes('max-width: 1023.98px'); }, media: query,
+      addEventListener: (_, listener) => sizes.add(listener), removeEventListener: (_, listener) => sizes.delete(listener), addListener: () => {}, removeListener: () => {}
+    }));
+    const resize = to => act(() => { narrow = to; [...sizes].forEach(listener => listener({ matches: to })); });
+    localStorage.setItem(KEY, 'list');
+    render(<App />);
+    const list = await screen.findByRole('button', { name: 'Show the blocks as a row' }, { timeout: 5000 });
+    act(() => list.focus());
+    resize(false);
+    expect(list.isConnected).toBe(false);
+    act(() => { /** @type {HTMLElement | null} */ (document.activeElement)?.blur(); });
+    resize(true);
+    const next = await screen.findByRole('button', { name: 'Show the blocks as a row' }, { timeout: 5000 });
+    expect(document.activeElement).not.toBe(next);
   });
 
   it('marks only the shared block number once per switch, respecting reduced motion', async () => {

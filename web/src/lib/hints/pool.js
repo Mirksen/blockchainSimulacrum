@@ -35,7 +35,7 @@ export const POOL_HINTS = {
   }; },
   get 'pool.name'() { return {
     title: t('Name on the leaderboard'),
-    text: t('The name your blocks count for. It is written into every block you mine and shown publicly. 3–20 letters, digits or hyphens. Names are not unique and there is no account. Locked while mining.')
+    text: t('The name your blocks count for. It is written into every block you mine and shown publicly. 3–20 characters: A–Z, a–z, 0–9 or hyphens. Names are not unique and there is no account. Locked while mining.')
   }; },
   get 'pool.join'() { return {
     title: t('Start mining'),

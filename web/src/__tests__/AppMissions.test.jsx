@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { CHAIN_EXPERIMENTS, experimentOf, initialProgress, MISSIONS, reduce, STORAGE_KEY } from '../lib/missions';
 import { START_KEY } from '../lib/startChoice';
 import { telemetry } from '../lib/telemetry';
 import { COMPLETE } from './fixtures/missionEvents';
+import { loadNameLine } from './arrived';
 
 // Keep real App, rail, start question, progress storage and Workbench with a test session. Lab
 // internals are covered separately; their evidence callbacks exercise the real App wiring here.
@@ -92,6 +93,7 @@ const reload = () => { cleanup(); render(<App />); };
 const course = () => screen.findByRole('region', { name: 'Basics course' }, LOAD);
 const completedCounts = () => telemetry.track.mock.calls.filter(([name]) => name === 'mission_completed').map(([, properties]) => properties);
 
+beforeAll(() => loadNameLine(<App />));
 beforeEach(() => {
   telemetry.track.mockClear();
   localStorage.clear();

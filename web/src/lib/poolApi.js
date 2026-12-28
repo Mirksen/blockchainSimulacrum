@@ -4,6 +4,7 @@
 import { NAME_RE, POOL_ERRORS } from '../../../shared/pool-proof.mjs';
 import { GENESIS, proofPrefix } from './poolProof';
 import { telemetry } from './telemetry';
+import { t } from '../i18n.js';
 
 /** So many finished rounds the server sends at most. */
 export const MAX_ROUNDS = 20;
@@ -25,7 +26,8 @@ export const LEADERBOARD_REFRESH_MS = 60_000;
 // The server's rule (shared/pool-proof.mjs): 3–20 letters, digits or hyphens.
 /** @param {unknown} name @returns {name is string} */
 export const isValidPoolName = name => typeof name === 'string' && NAME_RE.test(name);
-export const NAME_HINT = 'Use 3–20 characters: letters, digits or hyphens.';
+/** The same rule in words, for every field that takes the public name. */
+export const nameRule = () => t('Use 3–20 characters: A–Z, a–z, 0–9 or hyphens. For example, write “ue” instead of “ü”.');
 // The page addresses of the board and of one miner's profile (App.jsx reads them back).
 export const POOL_HASH = '#/pool';
 export const minerProfileHash = (/** @type {string} */ name) => `${POOL_HASH}/${encodeURIComponent(name)}`;

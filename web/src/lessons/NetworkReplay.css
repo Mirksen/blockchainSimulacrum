@@ -15,7 +15,7 @@
 .net-desk .btn { border-radius: 30px; font-weight: 600; }
 .net-desk label { display: flex; align-items: center; gap: 8px; }
 .net-desk summary { padding: 9px 0; cursor: pointer; font-weight: 600; }
-.net-desk select { border: 1px solid var(--line-3); background: var(--panel-2); color: var(--text); font: inherit; border-radius: var(--r-md); }
+.net-desk select { border: 1px solid var(--text-3); background: var(--panel-2); color: var(--text); font: inherit; border-radius: var(--r-md); }
 .net-desk input { accent-color: var(--blue); }
 .net-desk :focus-visible, .net-detail :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .net-desk caption { text-align: left; padding-bottom: 10px; }
@@ -26,6 +26,9 @@
 .net-invite { border-top: 1px solid var(--line); padding-top: var(--s-4); gap: var(--s-3); }
 .net-invite p { flex: 1 1 240px; font-size: 15px; }
 .net-invite .btn { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-line); }
+.net-modes { display: flex; gap: 6px; }
+.net-modes .btn { flex: 1 1 auto; gap: 4px; }
+.net-modes .btn[aria-pressed='true'] { color: var(--blue); background: var(--blue-bg); border-color: var(--blue); }
 .net-row > :first-child, .net-delays strong { margin-right: auto; }
 :is(#lesson .net-lab, .net-desk) :is(.btn, select) { padding-inline: var(--s-3); min-height: 44px; }
 /* WebKit's native menu can ignore min-height and shrink to a 23px target. */
@@ -151,13 +154,10 @@
   .net-desk > .net-row h2 { width: auto; font-size: 19px; }
   .net-desk > .net-row { gap: 6px; top: -14px; }
   .net-desk > p { font-size: 14px; }
-  .net-watch { grid-row: 2; gap: 4px; font-size: 13px; }
-  .net-stage:has(.net-compare) .net-watch { grid-row: 3; }
+  .net-watch { gap: 4px; font-size: 13px; }
   .net-watch label { width: 100%; }
   .net-watch b { display: block; margin: 0; }
   .net-watch > span { padding: 6px 2px; }
-  .net-compare { grid-row: 1; }
-  .net-stage:has(.net-compare) .net-figure { grid-row: 2; }
   .net-delays strong { width: 100%; }
   :is(#lesson,.net-desk) .net-delays label { flex-direction: column; }
   .net-controls span { font-size: 13px; }
@@ -167,8 +167,8 @@
 @media (max-width: 540px) {
   .net-desk > .net-row { display: grid; grid-template-columns: 1fr auto auto; }
   .net-desk > .net-row .net-dismiss { grid-area: 1 / 3; }
-  .net-desk > .net-row > .btn:not(.net-dismiss) { grid-row: 2; min-width: 0; }
-  .net-desk > .net-row > .btn + .btn { grid-column: 2 / 4; }
+  .net-desk > .net-row > .net-modes { grid-area: 2 / 1; }
+  .net-desk > .net-row > .btn { grid-area: 2 / 2 / auto / 4; }
   .net-desk > .net-row .language-switch { grid-area: 1 / 2; min-height: 40px; text-decoration: underline; text-underline-offset: 4px; }
   .net-desk .net-controls { display: grid; grid-template-columns: auto 1fr 1fr; scroll-margin-top: 116px; }
   .net-desk .net-controls span { grid-column: 2 / 4; }
@@ -177,6 +177,7 @@
   .net-row h2 { width: 100%; }
   :is(#lesson .net-lab, .net-desk) :is(.btn, select) { padding-inline: 8px; }
   .net-desk > .net-row h2 { font-size: 16px; }
+  .net-modes { gap: 4px; }
   .net-controls .btn-emphasized { min-width: 0; }
   :is(#lesson .net-lab, .net-desk) .net-controls .btn { padding-inline: 5px; }
   .net-delays { gap: 6px; }

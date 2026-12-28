@@ -1,4 +1,5 @@
 import { hint } from '../lib/hints';
+import { hint as startHint } from '../lib/hints/start';
 import { telemetry } from '../lib/telemetry';
 import { useId } from 'react';
 import { BlockModel } from './workbench/BlockModel';
@@ -13,7 +14,7 @@ const HELLO = '185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969'
 // The Starting point question (lib/startChoice.js). Rendered as the main content of the
 // `start` view, not as a dialog: it takes no focus and traps nothing, so the top bar
 // and the missions stay usable. The menu item Starting point opens it again.
-/** @type {[view: 'basics' | 'chain-lab', lesson: string, title: () => string][]} */
+/** @type {[view: 'basics' | 'chain-lab', lesson: 'copy-problem' | 'repair' | 'nodes' | 'confirmations', title: () => string][]} */
 const QUESTIONS = [
   ['basics', 'copy-problem', () => t('Can I spend the same coin twice?')],
   ['chain-lab', 'repair', () => t('Can I change an old block without anyone noticing?')],
@@ -40,6 +41,7 @@ function CoinCopies() {
 
 export function StartChoice({ current = null, onChoose, resume, onResume }) {
   const titleId = useId();
+  /** @type {{ id: import('../lib/startChoice').Choice, title: string, picture: import('react').ReactNode, text: string }[]} */
   const choices = [
     {
       id: 'new', title: t('Bitcoin is new to me'), picture: <CoinCopies />,
@@ -70,7 +72,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
           {choices.map(choice => (
             <li key={choice.id}>
               <button type="button" className={`start-choice-option${!resume && choice.id === 'new' ? ' is-primary' : ''}`}
-                aria-current={current === choice.id ? 'true' : undefined} onClick={() => onChoose?.(choice.id)}>
+                aria-current={current === choice.id ? 'true' : undefined} {...startHint(`start.${choice.id}`)} onClick={() => onChoose?.(choice.id)}>
                 <span className="start-choice-picture" aria-hidden="true">{choice.picture}</span>
                 <span className="start-choice-title">
                   {choice.title}
@@ -86,7 +88,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
       <section className="stage-card start-questions" aria-labelledby={`${titleId}-questions`}>
         <h3 id={`${titleId}-questions`}><span {...hint('lesson.questions')}>{t('Try a question without changing your starting point')}</span></h3>
         <ul>
-          {QUESTIONS.map(([view, lesson, title]) => <li key={lesson}><a className="btn btn-default" href={`#/${view}/${lesson}`}
+          {QUESTIONS.map(([view, lesson, title]) => <li key={lesson}><a className="btn btn-default" href={`#/${view}/${lesson}`} {...startHint(`start.${lesson}`)}
             onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title()}</a></li>)}
           <li><a className="btn btn-default" href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>{t('All Bitcoin experiments')} →</a></li>
         </ul>

@@ -124,7 +124,7 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
       {head(found && <StagePill tone="ok">{t('Found')}</StagePill>)}
       <section className="stage-card basics-entry">
         <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
-        <input id={inputId} className="stage-input" type="text" value={text} maxLength={200} placeholder={t('Type your name')}
+        <input id={inputId} className="stage-input" type="text" value={text} maxLength={200} placeholder={t('e.g. Hello')}
           {...hint('basics.guess.input')} onChange={event => type(event.target.value)} />
         <CoachMark target="basics.guess" coach={coach}>
           <span className="hint-wrap" {...hint('basics.guess.roll')}>

@@ -117,10 +117,12 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     const notes = page.getByRole('complementary', { name: 'What changed' });
     await notes.locator('.kf-note.is-up.is-live').waitFor();
     await notes.locator('.kf-note.is-halving.is-live').waitFor();
-    // Found-block notice appears at the top. Each block replaces the notice, so find and measure it in one step.
+    // The word about a found block stays off the tools. Each block replaces it, so find and measure it in one step.
     await page.waitForFunction(() => {
-      const box = document.querySelector('.wb-announce')?.getBoundingClientRect();
-      return box?.height > 0 && box.y < 150;
+      const box = document.querySelector('.pan-success')?.getBoundingClientRect();
+      if (!box?.height) return false;
+      return ![...document.querySelectorAll('.top-bar button, .wb-band button')].map(button => button.getBoundingClientRect())
+        .some(button => button.width && button.left < box.right && button.right > box.left && button.top < box.bottom && button.bottom > box.top);
     });
     const layout = await eventually(async () => {
       const layout = await page.evaluate(() => {
@@ -174,7 +176,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await wb.mine(12).waitFor();
     await eventually(async () => assert.equal(await page.locator('.chain-timeline-row.is-found').evaluate(el => getComputedStyle(el).animationName), 'none'));
     await atOnce(async () => assert.equal(await page.locator('.nova-flight, .pending-flights').count(), 0));
-    await expect(page.locator('.wb-announce'), 'Reduced motion retains the notice').toHaveCount(1);
+    await expect(page.locator('.pan-success'), 'Reduced motion retains the notice').toHaveCount(1);
     await eventually(async () => assert.equal(await page.locator('.chain-timeline-row.is-found .block-stamp').evaluate(el =>
       getComputedStyle(el).animationName), 'none'));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -185,7 +187,7 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     await page.screenshot({ path: join(output, 'mining-feedback-list.png'), fullPage: true });
     await page.reload();
     await wb.mine(13).waitFor();
-    await atOnce(async () => assert.equal(await page.locator('.is-found, .kf-note.is-live, .wb-announce').count(), 0, 'Restored history never celebrates'));
+    await atOnce(async () => assert.equal(await page.locator('.is-found, .kf-note.is-live, .pan-success').count(), 0, 'Restored history never celebrates'));
     await wb.mine(13).click();
     await wb.mine(14).waitFor();
     await expect(page.locator('.chain-timeline-row.is-found'), 'Restored chains celebrate their next live block').toHaveCount(1);

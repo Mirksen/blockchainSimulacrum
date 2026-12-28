@@ -10,6 +10,7 @@ import { prepareChain } from './lib/chainStore'
 import { learningLink } from './lib/learningLinks'
 import { watchLostParts } from './lib/staleTab'
 import { preparePhoneLandscape } from './lib/phoneLandscape'
+import { loadMinerName } from './components/workbench/nameLine'
 import { RAIL_KEY, readFlag, STEPS_KEY } from './lib/storedFlags'
 
 watchLostParts()
@@ -32,7 +33,8 @@ function render() {
 const guided = !readFlag(RAIL_KEY, true)
 const panels = [
   guided && import('./components/workbench/MissionQuestion'),
-  (guided || readFlag(STEPS_KEY)) && import('./components/workbench/MinerName'),
+  // On a slow connection the page comes without it and says what it waits for.
+  (guided || readFlag(STEPS_KEY)) && Promise.race([new Promise(resolve => loadMinerName(() => resolve(true))), new Promise(resolve => setTimeout(resolve, 300))]),
 ]
 
 // A long saved chain is read from IndexedDB first; without one this does nothing.

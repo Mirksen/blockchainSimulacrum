@@ -111,10 +111,77 @@ describe('NextBlockCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create miner' }));
     fireEvent.change(screen.getByLabelText('New miner name'), { target: { value: 'lars' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    expect(screen.getByRole('alert').textContent).toBe('A wallet named Lars already exists.');
+    expect(screen.getByRole('alert').textContent).toBe('A participant named Lars already exists.');
     rerender(<NextBlockCard {...base} mode="idle" onCreateMiner={onCreateMiner} minersFull />);
     expect(screen.getByRole('button', { name: 'Create miner' }).disabled).toBe(true);
     expect(screen.queryByRole('form', { name: 'Create miner' })).toBeNull();
+  });
+
+  describe('a miner name begun before a run', () => {
+    const view = props => <NextBlockCard {...base} mode="idle" onCreateMiner={vi.fn(() => ({ ok: true }))} {...props} />;
+    const opener = () => screen.getByRole('button', { name: 'Create miner' });
+    const field = () => screen.queryByLabelText('New miner name');
+    function begin() {
+      const { rerender } = render(view({}));
+      fireEvent.click(opener());
+      fireEvent.change(field(), { target: { value: 'Marianne' } });
+      return props => rerender(view(props));
+    }
+
+    it('waits through the run without a hand on it and can be created afterwards', () => {
+      const show = begin();
+      const start = screen.getByRole('button', { name: 'Mine block' });
+      start.focus();
+      for (const props of [{ mode: 'mining', race }, { repeating: true, lastRound }, { mode: 'repair' }]) {
+        show(props);
+        expect(field().value).toBe('Marianne');
+        expect(field().disabled).toBe(true);
+        expect(document.getElementById(field().getAttribute('aria-describedby')).textContent).toBe('Your entry stays here until you can add a miner again.');
+        expect(within(screen.getByRole('form')).getByRole('button', { name: 'Create' }).disabled).toBe(true);
+      }
+      start.focus();
+      show({ lastRound });
+      expect(field().value).toBe('Marianne');
+      expect(field().disabled).toBe(false);
+      expect(document.activeElement).toBe(start);
+    });
+
+    it('goes with Cancel, also during the run', () => {
+      const show = begin();
+      show({ mode: 'mining', race });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(field()).toBeNull();
+      show({ lastRound });
+      expect(field()).toBeNull();
+      fireEvent.click(opener());
+      expect(field().value).toBe('');
+    });
+
+    it('does not come back after a new chain or in a full race', () => {
+      const show = begin();
+      show({ mode: 'mining', race });
+      show({ restarts: 1 });
+      expect(field()).toBeNull();
+      fireEvent.click(opener());
+      expect(field().value).toBe('');
+      fireEvent.change(field(), { target: { value: 'Marianne' } });
+      show({ restarts: 1, minersFull: true });
+      expect(field()).toBeNull();
+      show({ restarts: 1 });
+      expect(field()).toBeNull();
+    });
+  });
+
+  it('suggests a name only while it is free, and names the field while typing too', () => {
+    const { rerender } = render(<NextBlockCard {...base} mode="idle" onCreateMiner={vi.fn()} participants={[{ name: 'Hal' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create miner' }));
+    const field = screen.getByLabelText('New miner name');
+    expect(field.placeholder).toBe('e.g. Mira');
+    expect(field.labels[0].classList.contains('card-kit-sr')).toBe(false);
+    fireEvent.change(field, { target: { value: 'Q' } });
+    rerender(<NextBlockCard {...base} mode="idle" onCreateMiner={vi.fn()} participants={[{ name: 'Hal' }, { name: 'mira' }]} />);
+    expect(field.placeholder).toBe('');
+    expect(field.value).toBe('Q');
   });
 
   it('keeps one Create miner in the header across live rounds and repeat gaps', () => {

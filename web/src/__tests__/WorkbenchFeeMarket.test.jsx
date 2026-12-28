@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Workbench } from '../components/workbench/Workbench';
 import { candidateHash, createBlockchain } from '../lib/blockchain';
 import { createTestClock, createWorkbenchSession, inlineSearch, memoryStore } from '../lib/workbenchSession';
+import { arrived } from './arrived';
 import { meetsTarget } from '../../../shared/bitcoin-block.mjs';
 
 const fixture = vi.hoisted(() => ({ wallet: 0 }));
@@ -47,6 +48,11 @@ function sessionOf(chain) {
   return { session, clock };
 }
 const props = { coinName: 'FixtureCoin' };
+// Step by step waits for the name line, also for this empty one.
+async function open(session) {
+  render(<Workbench {...props} session={session} />);
+  await arrived(() => document.querySelector('.wb-grid'));
+}
 
 describe('workbench fee-market counts', () => {
   it('describes only the visible activity tail, and reuses it during mining progress', async () => {
@@ -58,7 +64,7 @@ describe('workbench fee-market counts', () => {
     chain.describer = () => { const real = describer(); return tx => { describe(tx); return real(tx); }; };
     const genesisTx = chain.blockArray[0].transactions[0];
     const { session, clock } = sessionOf(chain);
-    render(<Workbench {...props} session={session} />);
+    await open(session);
     fireEvent.click(screen.getByRole('button', { name: /^Genesis block 0/ }));
     // A new snapshot of the chain (a raised difficulty) renders the activity again.
     describe.mockClear();
@@ -71,10 +77,10 @@ describe('workbench fee-market counts', () => {
     expect(session.getSnapshot().progress.total.iterations).toBeGreaterThan(0);
     expect(describe.mock.calls.filter(([tx]) => tx !== genesisTx)).toHaveLength(0);
   });
-  it('shows five candidate payments before and during mining, with eight still pending', () => {
+  it('shows five candidate payments before and during mining, with eight still pending', async () => {
     const chain = fundedBatch();
     const { session } = sessionOf(chain);
-    render(<Workbench {...props} session={session} />);
+    await open(session);
     expect(screen.getByRole('group', { name: /^Candidate block 3,/ }).getAttribute('aria-label')).toContain('5 transactions');
     expect(document.querySelector('.next-block-meta').textContent).toContain('5 tx selected');
     expect(screen.getByRole('region', { name: 'Mempool' }).textContent).toContain('8 pending');
@@ -85,13 +91,13 @@ describe('workbench fee-market counts', () => {
     expect(screen.getByRole('region', { name: 'Mempool' }).textContent).toContain('8 pending · 3 waiting');
   });
 
-  it('counts the historical block during repair and re-mining, keeping the mempool separate', () => {
+  it('counts the historical block during repair and re-mining, keeping the mempool separate', async () => {
     const chain = fundedBatch();
     // A broken header leaves the real signed ledger/payments intact, a repairable history fixture.
     chain.blockArray[2].hash = 'f'.repeat(64);
     expect(chain.inspectBlocks()[2].status).not.toBe('valid');
     const { session } = sessionOf(chain);
-    render(<Workbench {...props} session={session} />);
+    await open(session);
     expect(chain.blockArray[2].transactions).toHaveLength(4);
     expect(screen.getByRole('region', { name: 'Next block 2, paused while the chain is invalid' })).toBeTruthy();
     expect(document.querySelector('.next-block-meta').textContent).toContain('3 tx selected');

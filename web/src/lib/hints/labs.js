@@ -40,7 +40,7 @@ export const LAB_HINTS = {
   }; },
   get 'lab.text.nonce'() { return {
     title: t('Nonce'),
-    text: t('A number miners change to get another hash. In this text experiment you append it to your name. In a Bitcoin block it has its own field in the header.')
+    text: t('A number miners change to get another hash. In this text experiment you append it to your text: Hello 1, Hello 2, Hello 3. In a Bitcoin block it has its own field in the header.')
   }; },
   get 'lab.text.difficulty'() { return {
     title: t('Difficulty'),

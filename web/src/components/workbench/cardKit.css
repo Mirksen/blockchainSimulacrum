@@ -126,9 +126,10 @@
 .card-kit-form { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--bg-2); border-bottom: 1px solid var(--line-2); }
 .card-kit-field { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--text-3); }
 .card-kit-input, .card-kit-select {
-  width: 100%; min-width: 0; height: 30px; padding: 0 var(--s-2); border: 1px solid var(--line-3); border-radius: var(--r-sm);
+  width: 100%; min-width: 0; height: 30px; padding: 0 var(--s-2); border: 1px solid var(--text-3); border-radius: var(--r-sm);
   background: var(--panel); color: var(--text); font: 13px/1 var(--ui);
 }
+.card-kit-input::placeholder { color: var(--text-2); opacity: 1; }
 .card-kit-input.is-mono { font-family: var(--mono); }
 .card-kit-input[aria-invalid="true"] { border-color: var(--red); }
 .card-kit-form-actions { display: flex; align-items: center; gap: var(--s-2); }

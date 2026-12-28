@@ -1,11 +1,74 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { catalog, languages, pages, url } from '../src/lessons/catalog.js';
 import { topics } from '../src/lessons/models.js';
-import { atOnce, eventually, expect, openContext, pageIn } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openContext, openPage, pageIn } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
+
+// The start page without its script. The preview sends no headers, so the policy of the live site
+// comes with the page here: it also decides whether the styles count.
+async function verifyWithoutScript(browser, base) {
+  const policy = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').match(/Content-Security-Policy: (.+)/)[1];
+  for (const colorScheme of /** @type {const} */ (['light', 'dark'])) {
+    const page = await openPage(browser, 'first', { javaScriptEnabled: false, colorScheme });
+    await page.route(`${base}/`, async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': policy } });
+    });
+    await page.goto(`${base}/`);
+    for (const [lang, targets] of /** @type {const} */ ([['de', ['/de/lessons/', '/de/privacy.html']], ['en', ['/lessons/', '/privacy.html']]])) {
+      const part = page.locator(`main section[lang=${lang}]`);
+      await expect(part.locator('p')).toHaveText(/JavaScript/);
+      await expect(part.getByRole('link')).toHaveCount(targets.length);
+      for (const [index, target] of targets.entries()) {
+        await expect(part.getByRole('link').nth(index)).toHaveAttribute('href', target);
+        await eventually(async () => assert.equal((await fetch(base + target)).status, 200, target));
+      }
+    }
+    await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'light' ? 'rgb(243, 245, 248)' : 'rgb(16, 17, 19)');
+    for (const width of [320, 390, 1366]) {
+      await page.setViewportSize({ width, height: 700 });
+      for (const link of await page.getByRole('link').all()) {
+        await eventually(async () => {
+          const box = await link.boundingBox();
+          assert.ok(box.x >= 0 && box.x + box.width <= width && box.height >= 44, `Without a script: ${await link.textContent()} at ${width}px`);
+        });
+      }
+    }
+    await page.close();
+  }
+}
+
+// On paper there is nothing to fill in or to press, and a closed solution is not mentioned.
+async function verifyClassroomPrint(page, lang) {
+  const de = lang === 'de';
+  const solution = page.locator('#exercise details');
+  const title = de ? 'Lösungen und Transferfragen' : 'Answers and follow-up questions';
+  const input = page.getByRole('textbox');
+  await input.fill('AB');
+  await page.emulateMedia({ media: 'print' });
+  for (const shown of [page.locator('#exercise > a'), page.locator('#exercise > table')]) await expect(shown).toBeVisible();
+  await expect(page.locator('#exercise > p[role=status]')).toHaveText(de ? 'Gruppen: 1' : 'Pairs: 1', { useInnerText: true });
+  await expect(page.locator('#exercise :is(form, input, button, .actions)').filter({ visible: true })).toHaveCount(0);
+  await expect(solution).not.toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  await expect(input).toHaveValue('AB');
+  await solution.locator('summary').click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(solution.getByText(title, { exact: true })).toBeVisible();
+  // Black on white in both themes: `check` left the page in the dark one.
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(solution.locator('summary')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(solution.locator('section').filter({ visible: true })).toHaveCount(topics.length);
+  await page.emulateMedia({ media: 'screen' });
+  await expect(page.locator('#exercise form')).toBeVisible();
+}
+
 export async function verifyLessons(browser, base, audit) {
+  await verifyWithoutScript(browser, base);
   const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
   for (const lang of languages) {
     const context = await openContext(browser, 'first', { reducedMotion: 'reduce' });
@@ -144,6 +207,7 @@ export async function verifyLessons(browser, base, audit) {
         await page.locator('form button').last().click();
         await eventually(async () => assert.equal(await page.locator('td').first().textContent(), '1 / 1'));
         await check(`${lang}:tally`);
+        await verifyClassroomPrint(page, lang);
         await page.reload();
         await page.getByRole('textbox').waitFor();
         await expect(page.locator('table')).toHaveCount(0);

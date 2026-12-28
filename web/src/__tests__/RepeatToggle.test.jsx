@@ -20,6 +20,15 @@ describe('RepeatToggle', () => {
     expect(onToggle).toHaveBeenLastCalledWith(false);
   });
 
+  it('shows "on" by the shape of its icon, not only by a colour', () => {
+    const { rerender, container } = render(<RepeatToggle name="Auto-mine" />);
+    const shape = () => container.querySelector('path').getAttribute('d');
+    const off = shape();
+    rerender(<RepeatToggle name="Auto-mine" pressed />);
+    expect(shape()).not.toBe(off);
+    expect(container.querySelector('svg').getAttribute('width')).toBe('16');
+  });
+
   it('does nothing while disabled', () => {
     const onToggle = vi.fn();
     render(<RepeatToggle name="Auto-transact" disabled onToggle={onToggle} />);

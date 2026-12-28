@@ -23,7 +23,7 @@ async function run(start) {
 const accepted = outcome => outcome.events.find(event => event.type === 'block-accepted');
 function signed(signature = SIGNATURE, search) {
   const hook = renderHook(() => useWorkbenchSession(config, { search }));
-  const signer = { current: vi.fn(() => signature), submit: vi.fn() };
+  const signer = { current: vi.fn(() => signature), submit: vi.fn(), keep: vi.fn() };
   act(() => { hook.result.current.session.actions.setSigner(signer); });
   const actions = hook.result.current.session.actions;
   return { hook, signer, actions, snap: () => hook.result.current.snapshot };
@@ -81,6 +81,8 @@ describe('signing blocks with the visitor\'s name', () => {
     expect(snap().describeTx(block.transactions[0]).memo).toBe('Mining Reward');
     expect(block.transactions[0].outputs).toHaveLength(1);
     expect(signer.submit).not.toHaveBeenCalled();
+    // Whoever signs learns that this one stays here.
+    expect(signer.keep.mock.calls.map(([kept, height]) => [kept.hash, height])).toEqual([[block.hash, 1]]);
   });
 
   it('never sends a re-mined block again', async () => {

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HashLab } from '../components/HashLab';
+import { LAB_HINTS } from '../lib/hints/labs';
 
 const digest = text => createHash('sha256').update(text).digest('hex');
 const fingerprint = () => screen.getByRole('img', { name: /^SHA-256 hash:/ }).getAttribute('aria-label').slice(14);
@@ -31,6 +32,17 @@ describe('plain text hashing and manual mining', () => {
     expect(fingerprint()).toBe(digest('abc'));
     expect(screen.queryByLabelText(/Nonce/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try automatically' })).toBeNull();
+  });
+
+  it('suggests a neutral word instead of the name of the learner, and keeps what was typed', () => {
+    const { container } = render(<HashLab />);
+    const input = screen.getByLabelText('Your text');
+    expect(input.placeholder).toBe('e.g. Hello');
+    expect(container.textContent).toContain('Hello 1, Hello 2, Hello 3');
+    expect(LAB_HINTS['lab.text.nonce'].text).toContain('Hello 1, Hello 2, Hello 3');
+    expect(`${container.textContent}${LAB_HINTS['lab.text.nonce'].text}`).not.toMatch(/your name/i);
+    edit('A learner text');
+    expect(input.value).toBe('A learner text');
   });
 
   it('pairs the live print with all 64 characters, even after the first proof is saved', async () => {

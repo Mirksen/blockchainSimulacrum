@@ -148,7 +148,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
         <HashReadout hash={hash} label={t('SHA-256 hash')} changed={changed} zeros={zeros}
           input={<div className="stage-field">
             <label htmlFor="text-hash-input">{t('Your text')}</label>
-            <textarea id="text-hash-input" className="stage-input" value={text} maxLength={1000} rows={1} placeholder={t('Type your name')}
+            <textarea id="text-hash-input" className="stage-input" value={text} maxLength={1000} rows={1} placeholder={t('e.g. Hello')}
               aria-describedby={proof ? undefined : 'text-hash-help'} {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
           </div>}>
           <span className="stage-label" {...term('lab.text.hash')}>{t('SHA-256 hash')}</span>
@@ -165,7 +165,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
         <details><summary {...hint('lab.text.proof')}>{t('Your first proof')}</summary><pre>{proof.text}</pre><code>{proof.hash}</code></details>
       </section> : <section className="stage-card" aria-labelledby="text-hash-challenge">
         <h3 id="text-hash-challenge">{t('Your challenge')}</h3>
-        <p>{t('Make the hash start with {target}. Add a number and count up: your name 1, your name 2, your name 3…', { target: digit })}</p>
+        <p>{t('Make the hash start with {target}. Add a number and count up: Hello 1, Hello 2, Hello 3…', { target: digit })}</p>
         <p id="text-hash-help">{t('Change one letter, then change it back. The original hash returns. Even spaces count.')}</p>
       </section>}
       {proof && <section className="stage-card" aria-labelledby="text-hash-auto">

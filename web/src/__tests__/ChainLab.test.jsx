@@ -33,6 +33,20 @@ function checksOf(number) {
 const trace = () => within(screen.getByRole('list', { name: 'Stored seals and links' })).getAllByRole('listitem');
 
 describe('ChainLab interaction', () => {
+  it('explains the current experiment on the select of a narrow screen', () => {
+    render(<ChainLab freePlay />);
+    const select = screen.getByRole('combobox', { name: 'Chain lab experiment' });
+    const texts = [...select.options].map(({ value }) => {
+      fireEvent.change(select, { target: { value } });
+      const tab = document.querySelector('.stage-seg > [aria-pressed="true"]');
+      expect(select.closest('[data-hint]').className).toBe('chain-lab-picker');
+      expect(select.closest('[data-hint]').dataset).toMatchObject({ ...tab.dataset });
+      return tab.dataset.hint;
+    });
+    expect(new Set(texts).size).toBe(6);
+    expect(select.getAttribute('aria-label')).toBe('Chain lab experiment');
+  });
+
   it('retains the six free experiments for one visit and resets only the chosen experiment', () => {
     const change = name => fireEvent.click(screen.getByRole('button', { name, exact: true }));
     const write = (name, value) => fireEvent.change(screen.getByLabelText(name), { target: { value } });

@@ -208,7 +208,7 @@ function statusOf({ miner, isMining, winner }) {
 // Translate session errors on render, not when a rename is refused.
 function renameError(message) {
   const taken = /^A wallet named (.+) already exists\.$/.exec(message);
-  if (taken) return t('A wallet named {name} already exists.', { name: taken[1] });
+  if (taken) return t('A participant named {name} already exists.', { name: taken[1] });
   const missing = /^(.+) does not exist\.$/.exec(message);
   if (missing) return t('{name} does not exist.', { name: missing[1] });
   switch (message) {

@@ -16,18 +16,20 @@
 /* Chosen: the name steps back into a quiet line. */
 .miner-name.is-chosen { padding: 2px 0; border-color: transparent; background: transparent; }
 .miner-name.is-chosen .miner-name-label { font-weight: 500; color: var(--text-3); }
-.miner-name.is-chosen .miner-name-input { height: 28px; border-color: var(--line-2); background: transparent; }
+.miner-name.is-chosen .miner-name-input { height: 28px; background: transparent; }
 .miner-name.is-chosen .miner-name-status:not(.is-problem) { color: var(--text-3); }
 .miner-name-label { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
 .miner-name-input {
-  width: 100%; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line-3); border-radius: var(--r-sm);
+  width: 100%; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--text-3); border-radius: var(--r-sm);
   background: var(--bg); color: var(--text); font: 600 14px/1 var(--ui);
 }
 .miner-name-input::placeholder { color: var(--text-3); font-weight: 400; }
 .miner-name-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.miner-name-input[aria-invalid="true"] { border-color: var(--red); }
+.miner-name .miner-name-input[aria-invalid="true"] { border-color: var(--red); box-shadow: none; }
 .miner-name-input:disabled { opacity: .7; cursor: not-allowed; }
 .miner-name-status { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-2); }
+/* Room for the longest usual answer: what the leaderboard says later moves nothing below. */
+.wb-next .miner-name-status { min-height: 32px; }
 .miner-name-status.is-done { color: var(--green); }
 .miner-name-status.is-problem { color: var(--red); }
 
@@ -43,4 +45,5 @@
 @container next-block (max-width: 459.98px) {
   .miner-name { grid-template-columns: auto minmax(0, 1fr); }
   .miner-name-status { grid-column: 1 / -1; }
+  .wb-next .is-generated .miner-name-status { min-height: 48px; }
 }

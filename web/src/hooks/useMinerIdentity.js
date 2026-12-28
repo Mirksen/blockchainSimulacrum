@@ -23,8 +23,8 @@ function storeName(/** @type {string} */ name) {
 }
 
 // The visitor's miner name and what the leaderboard knows about it: the round offered for
-// that name (`pool`: idle, connecting, ready, refused or offline) and the last block sent
-// (`entry`: state sending, accepted or failed). Every visitor starts with a generated name, so
+// that name (`pool`: idle, connecting, ready, refused or offline) and the last block found
+// (`entry`: state sending, accepted or failed; local for one without a signature, which is never sent). Every visitor starts with a generated name, so
 // every first block reaches the board; the simulator mines without any of it. `name` is the
 // field's text; an empty field keeps signing as `fallback`.
 /**
@@ -33,7 +33,7 @@ function storeName(/** @type {string} */ name) {
  * @import { Signature } from '../lib/poolProof'
  * @import { BlockProof } from '../../../shared/pool-proof.mjs'
  * @typedef {'idle' | 'connecting' | 'ready' | 'refused' | 'offline'} PoolState
- * @typedef {{ height: number, zeros: number, state: 'sending' | 'accepted' | 'failed', message?: string }} Entry
+ * @typedef {{ height: number, zeros: number, state: 'sending' | 'accepted' | 'failed' | 'local', message?: string }} Entry
  * @typedef {ReturnType<typeof useMinerIdentity>} MinerIdentity
  */
 export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { onAccepted = undefined } = {}) {
@@ -44,6 +44,8 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
   // Both answers remember the name they belong to; a new name starts from nothing.
   const [answered, setAnswered] = useState(/** @type {{ name: string | null, pool: PoolState }} */ ({ name: null, pool: 'connecting' }));
   const [sent, setSent] = useState(/** @type {{ name: string | null, entry: Entry | null }} */ ({ name: null, entry: null }));
+  // Counts the finds: a late answer about an older one never replaces what the last one shows.
+  const finds = useRef(0);
   const offer = useRef(/** @type {{ answer: Challenge, at: number } | null} */ (null));
   // Null while the name settles. Keep the start time for offline retries after the request finishes.
   const attempt = useRef(/** @type {{ name: string, at: number, controller: AbortController | null } | null} */ (null));
@@ -109,11 +111,16 @@ export function useMinerIdentity(/** @type {{ onAccepted?: () => void }} */ { on
       if (offer.current ? age > OFFER_MAX_AGE_MS : Date.now() - attempt.current.at > OFFLINE_RETRY_MS) void ask(name);
       return offer.current ? signatureOf(offer.current.answer) : null;
     },
+    keep(block, height) {
+      finds.current++;
+      if (alive.current) setSent({ name, entry: { height, zeros: leadingZeros(block.hash), state: 'local' } });
+    },
     async submit(block, signature, height) {
       const shown = { height, zeros: leadingZeros(block.hash) };
+      const find = ++finds.current;
       const show = (/** @type {Pick<Entry, 'state' | 'message'>} */ state) => {
         const entry = { ...shown, ...state };
-        if (alive.current) setSent({ name: signature.name, entry });
+        if (alive.current && find === finds.current) setSent({ name: signature.name, entry });
         return entry;
       };
       show({ state: 'sending' });

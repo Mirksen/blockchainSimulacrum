@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MISSIONS, textOf } from '../src/lib/missions.js';
-import { atOnce, eventually, expect, menu, openContext, pageIn, settle } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openContext, openPage, pageIn, settle } from './workbench.helpers.mjs';
 
 // The Basics course (#/basics) in free play: every scene at 1440 px dark and 390 px light with
 // one screenshot each, no horizontal overflow at 320 px, the lucky first roll of scene 4, and
@@ -13,6 +14,99 @@ const SCENES = MISSIONS.filter(mission => mission.view === 'basics')
   .map(mission => ({ id: mission.id, title: textOf(mission.title, 'technical') }));
 const HASH_SKIPS = ['see-a-fingerprint', 'change-one-letter'];
 const sha = text => createHash('sha256').update(text).digest('hex');
+
+const VIEWS = [...SCENES.map(scene => scene.id), 'bridge'];
+const WINDOWS = [[320, 568], [390, 664], [740, 820], [820, 740], [1366, 657], [1512, 860]];
+
+// What the bar at the foot covers at any place of the page, from top to bottom.
+const covered = () => {
+  const bar = document.querySelector('.basics-next');
+  const found = new Set();
+  for (let top = 0; ; top += innerHeight / 3) {
+    scrollTo(0, top);
+    const own = bar.getBoundingClientRect();
+    for (const control of document.querySelectorAll('.basics :is(button, input, textarea, select, summary, a[href])')) {
+      const box = control.getBoundingClientRect();
+      if (!box.width || bar.contains(control)) continue;
+      if (Math.min(own.bottom, box.bottom) - Math.max(own.top, box.top) > .5 && Math.min(own.right, box.right) - Math.max(own.left, box.left) > .5) found.add(control.textContent || control.id);
+    }
+    if (top + innerHeight >= document.documentElement.scrollHeight) break;
+  }
+  scrollTo(0, 0);
+  return [...found];
+};
+
+// The bar covers no control during a task; wider text spacing wraps the steps instead of the page;
+// a finished scene and its way on stay in view with twice the text size.
+async function verifyRoom(browser, baseURL, locale) {
+  const page = await openPage(browser, 'returning', { locale, reducedMotion: 'reduce', viewport: { width: 1366, height: 657 } });
+  try {
+    await page.addInitScript({ path: fileURLToPath(new URL('./page-rules.page.js', import.meta.url)) });
+    const free = label => eventually(async () => assert.deepEqual(await page.evaluate(covered), [], `${label}: the bar covers a control`));
+    for (const id of VIEWS) {
+      await page.setViewportSize({ width: 1366, height: 657 });
+      await page.goto(new URL(`/#/basics/${id}`, baseURL).href);
+      await (id === 'bridge' ? page.locator('.basics-words') : page.locator(`.basics-step[aria-current]`).and(page.locator('.basics-step').nth(VIEWS.indexOf(id)))).waitFor();
+      for (const [width, height] of WINDOWS) {
+        await page.setViewportSize({ width, height });
+        await settle(page);
+        if (id !== 'bridge') await free(`${id} ${locale} ${width}`);
+        await page.evaluate(() => {
+          const wider = new CSSStyleSheet();
+          wider.replaceSync('* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }');
+          document.adoptedStyleSheets = [wider];
+        });
+        await eventually(async () => {
+          const spaced = await page.evaluate(() => ({ window: innerWidth, page: document.documentElement.scrollWidth,
+            steps: [...document.querySelectorAll('.basics-step')].filter(step => { const { left, right } = step.getBoundingClientRect(); return left >= 0 && right <= innerWidth; }).length }));
+          assert.ok(spaced.page <= spaced.window && spaced.steps === SCENES.length, `${id} ${locale} with wider spacing: ${JSON.stringify(spaced)}`);
+        });
+        await page.evaluate(() => { document.adoptedStyleSheets = []; });
+      }
+    }
+    // The titles of all scenes share one row wherever they are written out.
+    for (const width of [1420, 1440, 1512]) {
+      await page.setViewportSize({ width, height: 860 });
+      await eventually(async () => assert.equal(await page.locator('.basics-step').evaluateAll(steps => new Set(steps.map(step => step.getBoundingClientRect().top)).size), 1, `One row at ${width}`));
+    }
+
+    await page.goto(new URL('/#/basics/copy-problem', baseURL).href);
+    const photo = page.locator('.stage-cards .btn').nth(0), coin = page.locator('.stage-cards .btn').nth(1), carol = page.locator('.stage-cards .btn').nth(2);
+    await photo.click();
+    await coin.click();
+    await carol.waitFor();
+    for (const [width, height] of WINDOWS) {
+      await page.setViewportSize({ width, height });
+      await settle(page);
+      await free(`Carol ${locale} ${width}`);
+    }
+    await carol.click();
+    await page.getByRole('switch').check();
+    await coin.click();
+    await carol.click();
+    const bar = page.locator('.basics-next.is-done');
+    await bar.waitFor();
+    await page.evaluate(() => /** @type {any} */ (globalThis).invariants.enlarge());
+    for (const [width, height] of WINDOWS) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => scrollTo(0, 0));
+      await eventually(async () => {
+        const { y } = await bar.boundingBox();
+        assert.ok(y >= height * .3 && y < height - 40, `The finished scene and its result share the window at ${width}: ${y}`);
+      });
+      const way = bar.getByRole('button');
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await expect(way, `The end of the page shows the way on at ${width}`).toBeInViewport({ ratio: .9 });
+      await page.getByRole('switch').focus();
+      await page.evaluate(() => scrollTo(0, 0));
+      // Safari reaches buttons with Option and Tab.
+      await page.keyboard.press(browser.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+      await expect(way).toBeFocused();
+      await expect(way, `The keyboard shows the way on at ${width}`).toBeInViewport({ ratio: .9 });
+      await way.evaluate(button => button.blur());
+    }
+  } finally { await page.close(); }
+}
 
 export async function verifyBasics(browser, baseURL, output) {
   assert.equal(SCENES.length, 6, 'Six Basics scenes');
@@ -226,6 +320,8 @@ export async function verifyBasics(browser, baseURL, output) {
     await page.getByRole('heading', { level: 2, name: SCENES[1].title, exact: true }).waitFor();
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
-  return ['Basics: six scenes with their first results at 1440 px dark and 390 px light, one screenshot each; no horizontal overflow at 320 px; free play leaves the missions untouched',
+  for (const locale of ['en-US', 'de-DE']) await verifyRoom(browser, baseURL, locale);
+  return ['Basics: the bar covers no control during a task, steps wrap with wider text spacing, the way on stays in view with large text, in both languages',
+    'Basics: six scenes with their first results at 1440 px dark and 390 px light, one screenshot each; no horizontal overflow at 320 px; free play leaves the missions untouched',
     'Basics: "Learner" is a lucky first roll that is named and not counted, the next roll is not; "I know what a hash is" skips scenes 2 and 3 when continuing and keeps them open from the stepper'];
 }

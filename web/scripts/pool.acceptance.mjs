@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { eventually, expect, menu, openPage, openTab, POOL_HOST, POOL_ROUTE, settle, snapshot } from './workbench.helpers.mjs';
 
 const UNAVAILABLE = 'The leaderboard server is unavailable right now. The simulator keeps working.';
-const NAME_RULE = 'Use 3–20 characters: letters, digits or hyphens.';
+const NAME_RULE = 'Use 3–20 characters: A–Z, a–z, 0–9 or hyphens. For example, write “ue” instead of “ü”.';
 
 // Runs against the preview only: every pool request is refused locally, so no
 // leaderboard server (and no remote system) is ever contacted.
