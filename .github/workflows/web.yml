@@ -3,8 +3,8 @@ on:
   push:
     branches: [master]
     paths: ['web/**', 'shared/**', '.github/scripts/**', '.github/workflows/web.yml', '.github/workflows/production.yml']
+  # Without path filters: GitHub waits for `web-ready` on every pull request.
   pull_request:
-    paths: ['web/**', 'shared/**', '.github/scripts/**', '.github/workflows/web.yml', '.github/workflows/production.yml']
 permissions:
   contents: read
 jobs:
@@ -150,12 +150,23 @@ jobs:
       - run: node scripts/invariants.acceptance.mjs views mining
         env:
           BROWSER: webkit
+  # The one name GitHub requires before a merge (docs/guards.md, "Before a merge"). It runs
+  # even after a failure: a skipped job counts as passed there.
+  web-ready:
+    needs: [web, languages, invariants, exceptions, webkit]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success")'
+        env:
+          NEEDS: ${{ toJSON(needs) }}
   # A merge to master publishes the site once the checks above pass, then
   # accepts the live domain with the same browser flow (PostHog mocked, pool
   # requests refused, so no live data changes). Releases wait in line, and each one asks
   # first whether the site is already further: the checks of an older merge can end last.
   deploy:
-    needs: [web, languages, invariants, exceptions, webkit]
+    needs: web-ready
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

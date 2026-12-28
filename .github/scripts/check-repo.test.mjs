@@ -11,6 +11,8 @@ const workflow = (steps, { on = 'pull_request:', job = '' } = {}) => `on:\n  ${o
 const run = (...commands) => commands.map((command) => `run: ${command}`);
 const MERGE = "on:\n  push:\njobs:\n";
 const merged = (name, steps, lines = '') => `  ${name}:\n    if: github.event_name == 'push'\n    runs-on: ubuntu-24.04\n${lines}    steps:\n${steps.map((step) => `      - ${step}\n`).join('')}`;
+/** A job, and the one that answers for it. */
+const gated = ({ on, needs = 'web', when = '    if: always()\n', reads = '${{ toJSON(needs) }}' } = {}) => `${workflow(run('node a.mjs'), { on })}  ready:\n    needs: ${needs}\n${when}    runs-on: ubuntu-24.04\n    steps:\n      - run: echo "$NEEDS"\n        env:\n          NEEDS: ${reads}\n`;
 const DEPLOY = 'npx wrangler deploy --env production';
 const ORDER = 'id: order\n        run: node .github/scripts/release-order.mjs https://example.org "$SHA" owner/repo';
 const NEWEST = "steps.order.outputs.publish == 'true'";
@@ -62,6 +64,18 @@ const CASES = {
     bad: [
       [textRepo({ [WEB]: workflow(run('node --test tests/a.test.cjs')), 'tests/a.test.cjs': '', 'tests/b.test.cjs': '' }), /^tests\/b\.test\.cjs:1 .*no workflow runs it/],
       [textRepo({ [WEB]: `${MERGE}${merged('web', run('node --test tests/a.test.cjs'))}`, 'tests/a.test.cjs': '' }), /^tests\/a\.test\.cjs/],
+    ],
+  },
+  'required-checks': {
+    options: [{ 'web.yml': 'ready' }],
+    good: [textRepo({ [WEB]: gated() }), textRepo({ [WEB]: workflow(run('node a.mjs')).replace('  web:', '  ready:') })],
+    bad: [
+      [textRepo({ [WEB]: workflow(run('node a.mjs')) }), /waits for the check "ready", but no job has that name/],
+      [textRepo({ [WEB]: gated({ on: "pull_request:\n    paths: ['web/**']" }) }), /without `paths` under pull_request it also comes/],
+      [textRepo({ [WEB]: gated({ needs: '[]' }) }), /can be merged while "web" is red/],
+      [textRepo({ [WEB]: gated({ when: '' }) }), /is skipped when an earlier job fails/],
+      [textRepo({ [WEB]: gated({ reads: 'nothing' }) }), /read `toJSON\(needs\)`/],
+      [textRepo({ [WEB]: gated({ on: 'push:' }) }), /does not run on pull requests/],
     ],
   },
   'prepared-on-pull-requests': {
