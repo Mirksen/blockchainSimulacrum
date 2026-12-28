@@ -6,6 +6,7 @@ import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
 import { leaveHintRoom } from '../../lib/hints/menuRoom';
+import { loadMoves } from './lateMotion';
 import { canMove } from './motion';
 import './TopBar.css';
 
@@ -84,6 +85,7 @@ export function TopBar({
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = 'top-bar-menu';
+  useEffect(loadMoves, []);
 
   const close = (returnFocus = true) => {
     setOpen(false);

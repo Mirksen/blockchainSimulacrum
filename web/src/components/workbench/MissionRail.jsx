@@ -5,7 +5,7 @@ import { hint } from '../../lib/hints';
 import { CloseButton } from '../CloseButton';
 import { media } from '../../hooks/media';
 import { canMove, enterDialog } from './motion';
-import { resizeRail } from './railMotion';
+import { late } from './lateMotion';
 import { returnFocus } from './returnFocus';
 import { onResize } from '../../lib/onResize';
 import { focusIsFree } from '../../lib/keepFocus';
@@ -320,7 +320,7 @@ export function MissionRail({ progress, saved = true, report, guide = activeStep
     restore.current = null;
     if (!previous) return;
     button.current?.focus({ preventScroll: true });
-    if (previous.width) return resizeRail(previous.rail, previous.width);
+    if (previous.width) return late(previous.rail, moves => moves.resizeRail(previous.rail, previous.width));
   }, [collapsed]);
   useLayoutEffect(() => {
     if (!preview) return;

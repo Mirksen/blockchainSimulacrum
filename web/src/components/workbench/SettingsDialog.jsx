@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
+import { late } from './lateMotion';
 import { enterDialog } from './motion';
 import './SettingsDialog.css';
 import { hint, term } from '../../lib/hints';
@@ -117,8 +118,11 @@ function Dialog({ onClose, coinName, onCoinName, difficulty, onDifficulty, halvi
     const dialog = ref.current;
     dialog.showModal();
     enterDialog(dialog, { transform: 'translateY(-15px) scale(.978)', opacity: 0 }, 240, .76, 160);
-    // Close before React detaches the dialog so the browser restores opener focus.
-    return () => dialog.close();
+    return () => {
+      late(dialog, moves => moves.leaveDialog(dialog));
+      // Close before React detaches the dialog so the browser restores opener focus.
+      dialog.close();
+    };
   }, []);
   const lockedBy = busy ? busyId : undefined;
   const coinLabel = t('Coin name');

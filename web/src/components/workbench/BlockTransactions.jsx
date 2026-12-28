@@ -4,6 +4,7 @@ import { t } from '../../i18n.js';
 import { formatAmount, localDecimal } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
+import { useFold } from './useFold';
 import './BlockTransactions.css';
 
 // The transactions of the shown block, a part of its card (web/DESIGN.md, "Card grid").
@@ -62,6 +63,17 @@ function Flow({ tx }) {
   );
 }
 
+function Detail({ tx, still, onProve, onOpen }) {
+  return (
+    <div className="block-tx-detail" ref={useFold(still)}>
+      <Flow tx={tx} />
+      <div className="block-tx-id"><span className="block-tx-label" {...term('block.txid')}>{t('TXID')}</span><code>{tx.txid}</code></div>
+      {onProve && <button type="button" className="block-tx-more" {...hint('block.tx-proof')} onClick={onProve}>{t('Prove inclusion in Chain lab')}</button>}
+      <button type="button" className="block-tx-more" {...hint('block.tx-raw')} onClick={onOpen}>{t('Scripts, signature and raw bytes')}</button>
+    </div>
+  );
+}
+
 export function BlockTransactions({ issue, headingRef, people, onInspect, transactions = [], onOpenDetails, onProve, editedTx = [],
   focusPayment, onFocused }) {
   const [openId, setOpenId] = useState(null);
@@ -103,14 +115,7 @@ export function BlockTransactions({ issue, headingRef, people, onInspect, transa
                   : edited ? t('edited after mining') : summary(tx)}</small>
                 <span className="block-tx-amt">{formatAmount(tx.amount)}</span>
               </button>
-              {open && (
-                <div className="block-tx-detail">
-                  <Flow tx={tx} />
-                  <div className="block-tx-id"><span className="block-tx-label" {...term('block.txid')}>{t('TXID')}</span><code>{tx.txid}</code></div>
-                  {onProve && <button type="button" className="block-tx-more" {...hint('block.tx-proof')} onClick={() => onProve(i)}>{t('Prove inclusion in Chain lab')}</button>}
-                  <button type="button" className="block-tx-more" {...hint('block.tx-raw')} onClick={() => onOpenDetails?.(tx)}>{t('Scripts, signature and raw bytes')}</button>
-                </div>
-              )}
+              {open && <Detail tx={tx} still={requested === i} onProve={onProve && (() => onProve(i))} onOpen={() => onOpenDetails?.(tx)} />}
             </li>
           );
         })}
