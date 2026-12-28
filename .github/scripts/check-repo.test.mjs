@@ -12,6 +12,9 @@ const run = (...commands) => commands.map((command) => `run: ${command}`);
 const MERGE = "on:\n  push:\njobs:\n";
 const merged = (name, steps, lines = '') => `  ${name}:\n    if: github.event_name == 'push'\n    runs-on: ubuntu-24.04\n${lines}    steps:\n${steps.map((step) => `      - ${step}\n`).join('')}`;
 const DEPLOY = 'npx wrangler deploy --env production';
+const ORDER = 'id: order\n        run: node .github/scripts/release-order.mjs https://example.org "$SHA" owner/repo';
+const NEWEST = "steps.order.outputs.publish == 'true'";
+const QUEUE = '    concurrency:\n      group: site\n      queue: max\n';
 const scripts = (list) => JSON.stringify({ scripts: list });
 
 const HEADERS = '# comment\n/lessons/*\n  Cache-Control: public, max-age=0, no-transform\n';
@@ -73,6 +76,15 @@ const CASES = {
     bad: [
       [textRepo({ [WEB]: workflow(run(DEPLOY, 'curl --fail https://example.org')) }), /publishes the site and never reads it back/],
       [textRepo({ [WEB]: workflow(run('docker push "registry/image:$SHA"', 'docker pull "registry/image:$SHA"')) }), /publishes an image and never reads it back/],
+    ],
+  },
+  'published-in-order': {
+    good: [textRepo({ [WEB]: workflow([ORDER, `run: ${DEPLOY}\n        if: ${NEWEST}`], { job: QUEUE }) })],
+    bad: [
+      [textRepo({ [WEB]: workflow(run(DEPLOY), { job: QUEUE }) }), /without asking whether a newer commit is live/],
+      [textRepo({ [WEB]: workflow([ORDER, `run: ${DEPLOY}`], { job: QUEUE }) }), /runs although a newer commit may be live; add `if: steps\.order/],
+      [textRepo({ [WEB]: workflow([`run: ${DEPLOY}\n        if: ${NEWEST}`, ORDER], { job: QUEUE }) }), /before asking whether/],
+      [textRepo({ [WEB]: workflow([ORDER, `run: ${DEPLOY}\n        if: ${NEWEST}`], { job: QUEUE.replace('      queue: max\n', '') }) }), /without a place in line/],
     ],
   },
   'job-timeouts': {

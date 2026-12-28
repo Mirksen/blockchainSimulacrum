@@ -353,6 +353,22 @@ export function publishedIsReadBack(repo) {
   return some(found, 'publishing commands').filter(({ ok }) => !ok).map(({ file, line, message }) => ({ file, line, message }));
 }
 
+/** Checks of two merges end in any order: a release waits its turn, asks whether the site is already further, and then does nothing. */
+export function publishedInOrder(repo) {
+  const isSite = READ_BACK.find(({ what }) => what === 'the site').publishes;
+  const releases = workflowsOf(repo).flatMap(({ file, jobs }) => jobs.filter(({ commands }) => commands.some(isSite)).map((job) => ({ file, ...job })));
+  return some(releases, 'jobs that publish the site').flatMap(({ file, line, job, steps, commands }) => {
+    const findings = [];
+    if (!job.concurrency?.group || job.concurrency.queue !== 'max') findings.push({ file, line, message: 'publishes the site without a place in line; give the job a concurrency group with `queue: max`, or a waiting release is cancelled by an older one' });
+    const gate = commands.find((command) => nodeFiles(command)[0]?.endsWith('release-order.mjs'))?.step;
+    if (!gate?.id) return [...findings, { file, line, message: 'publishes the site without asking whether a newer commit is live; run .github/scripts/release-order.mjs in a step with an id first' }];
+    const asks = `steps.${gate.id}.outputs.publish == 'true'`;
+    return [...findings, ...steps.slice(steps.indexOf(gate) + 1).filter((step) => step.if !== asks)
+      .map((step) => ({ file, line: lineOf(step, step.run ? 'run' : 'uses'), message: `runs although a newer commit may be live; add \`if: ${asks}\`` })),
+    ...commands.filter((command) => isSite(command) && steps.indexOf(command.step) < steps.indexOf(gate)).map((command) => ({ file, line: command.line, message: 'publishes the site before asking whether a newer commit is live' }))];
+  });
+}
+
 /** The longest of the recent successful runs of each job, in minutes (`--durations` measures them again). */
 export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
@@ -799,7 +815,7 @@ export function docReleases(repo) {
 
 export const RULES = {
   gitlinks, 'workflow-files': workflowFiles, 'workflow-is-checked': workflowIsChecked, 'inputs-are-watched': inputsAreWatched, 'tests-run': testsRun,
-  'prepared-on-pull-requests': preparedOnPullRequests, 'published-is-read-back': publishedIsReadBack, 'job-timeouts': jobTimeouts, 'no-apt-in-jobs': noAptInJobs,
+  'prepared-on-pull-requests': preparedOnPullRequests, 'published-is-read-back': publishedIsReadBack, 'published-in-order': publishedInOrder, 'job-timeouts': jobTimeouts, 'no-apt-in-jobs': noAptInJobs,
   'node-version': nodeVersion, 'playwright-image': playwrightImage, 'production-env': productionEnv, 'same-build': sameBuild, 'image-contents': imageContents, 'local-files': localFiles, 'html-headers': htmlHeaders,
   'first-page-imports': firstPageImports, 'unused-members': unusedMembers, 'generated-files': generatedFiles, 'logged-fields': loggedFields, 'dependabot-groups': dependabotGroups,
   'doc-paths': docPaths, 'comment-paths': commentPaths, 'doc-scripts': docScripts, 'doc-identifiers': docIdentifiers, 'doc-labels': docLabels, 'doc-numbers': docNumbers,

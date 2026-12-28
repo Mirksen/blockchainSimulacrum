@@ -94,11 +94,20 @@ export async function asReturningVisitor(target, visitor = 'returning') {
 /**
  * Answers the usage notice of a first visit, before anything else is pressed: the answer takes the
  * focus. Only a build with a token asks, and EXPECT_POSTHOG says that this is one.
+ * The answered notice is gone at once, but the page finds the focus a new place three frames later
+ * (src/lib/keepFocus.js). This ends after that, so what follows sees the same page on every machine.
  * @param {import('playwright').Page} page
  */
 export async function optOut(page) {
   if (process.env.EXPECT_POSTHOG !== '1') return;
-  await page.locator('.usage-consent').getByRole('button', { name: /^(Opt out|Widersprechen)$/ }).click();
+  const notice = page.locator('.usage-consent');
+  await notice.getByRole('button', { name: /^(Opt out|Widersprechen)$/ }).click();
+  await playwrightExpect(notice).toHaveCount(0);
+  await page.evaluate(() => new Promise(resolve => {
+    let frames = 5;
+    const next = () => { if (frames--) requestAnimationFrame(next); else resolve(undefined); };
+    next();
+  }));
 }
 
 // The live mining pool and the analytics host. A browser acceptance run must reach neither:
