@@ -10,6 +10,8 @@ import {
 } from './blockView';
 import { Age, BandGap, BlockFacts, CandidateStart, CopyButton, DownIcon, HashText, HealthLine, MinerMark } from './blockParts';
 import { hint, term } from '../../lib/hints';
+import { onResize } from '../../lib/onResize';
+import { scrollBehavior } from './motion';
 import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
 import './ChainBand.css';
 
@@ -26,6 +28,7 @@ const PulseLink = lazy(() => loadChecks().then(module => ({ default: module.Puls
 function TileHash({ hash, miss = 0, short }) {
   return (
     <span className="chain-band-tile-hash">
+      {/* eslint-disable-next-line pow/one-home -- the wide tile shows the start and the end of the hash on two lines */}
       <HashText hash={short ? shortHash(hash, 10) : hash.slice(0, 18) + '…'}
         miss={short ? Math.min(miss, 10) : miss} zeroClass="chain-band-lz" missClass="chain-band-lz" />
       {!short && <><br />{hash.slice(-19)}</>}
@@ -58,7 +61,7 @@ function PaceBar({ seconds, pace }) {
 
 /* ---------- tile ---------- */
 
-function tileLabel(view, { newest, selected, repairPosition, events }) {
+function tileLabel(view, { newest, selected, repairPosition, events = undefined }) {
   const parts = [view.isGenesis ? t('Genesis block 0') : t('Block {n}', { n: view.index })];
   (events ?? []).forEach(event => parts.push(epochMark(event).title));
   if (newest) parts.push(t('newest'));
@@ -111,16 +114,26 @@ function FullHash({ hash, miss = 0 }) {
   );
 }
 
-// Escape closes a tooltip until the pointer comes back or focus returns. A layout shift can
-// slide the block under a resting pointer: that enters (2) but only a real move reopens (0).
-function useTipDismissal(face) {
+// Escape closes a tooltip until the pointer comes back or focus returns, wherever the focus is while
+// the pointer rests here. A layout shift can slide the block under a resting pointer: that enters (2)
+// but only a real move reopens (0).
+function useTipDismissal(face = undefined) {
   const [dismissed, setDismissed] = useState(0);
-  return [dismissed, {
-    onPointerEnter: () => setDismissed(now => now && 2),
+  const [pointed, setPointed] = useState(false);
+  useEffect(() => {
+    if (!pointed) return;
+    const close = event => { if (event.key === 'Escape') setDismissed(1); };
+    // First of all: the tooltip under the focus keeps this key to itself.
+    document.addEventListener('keydown', close, true);
+    return () => document.removeEventListener('keydown', close, true);
+  }, [pointed]);
+  return /** @type {const} */ ([dismissed, {
+    onPointerEnter: () => { setPointed(true); setDismissed(now => now && 2); },
+    onPointerLeave: () => setPointed(false),
     onPointerMove: () => setDismissed(now => now === 2 ? 0 : now),
     onFocus: () => setDismissed(0),
     onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); face?.current?.focus(); setDismissed(1); } },
-  }];
+  }]);
 }
 
 function Tile({ model, view, views, newest, selected, pinned, repairPosition, shade, onSelect, tipEnd, events, pace, condensed }) {
@@ -206,7 +219,7 @@ function Tile({ model, view, views, newest, selected, pinned, repairPosition, sh
 // Compact tile below 1024 px (web/DESIGN.md, "Screen sizes"): number, miner and short
 // hash on a small block; a tap selects it like a full tile and the Block card below
 // carries the details, so there is no tooltip.
-function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosition, shade, onSelect, pace, condensed }) {
+function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosition, events, shade, onSelect, pace, condensed }) {
   const state = stateOf(view);
   const mismatch = view.status === 'hash-mismatch';
   const classes = ['chain-band-tile', 'is-mini', newest && 'is-newest', selected && (pinned ? 'is-selected' : 'is-current'),
@@ -219,7 +232,7 @@ function MiniTile({ model, view, newest, selected, numberRef, pinned, repairPosi
         <span className={`chain-band-order${repairPosition === 1 ? ' is-next' : ''}`} aria-hidden="true">{repairPosition}</span>
       ) : null}
       <button type="button" className="chain-band-tile-face" aria-pressed={selected && pinned}
-        aria-label={tileLabel(view, { newest, selected, repairPosition })} onClick={() => onSelect?.(view.index)}>
+        aria-label={tileLabel(view, { newest, selected, repairPosition, events })} onClick={() => onSelect?.(view.index)}>
         {model}
         <span className="chain-band-tile-top">
           <b ref={numberRef} className="chain-band-mini-num">#{view.index}</b>
@@ -314,7 +327,8 @@ function tilesInView(scroller) {
 const END_SLACK = 48;
 
 export function ChainBand({
-  checks = {}, evidence, views = [], candidate = { index: 1, txCount: 0, state: 'idle' }, selectedIndex = null, pinned = true, onSelect,
+  checks = /** @type {import('./blockView').Checks} */ ({}), evidence, views = [],
+  candidate = /** @type {import('./blockView').Candidate} */ ({ index: 1, txCount: 0, state: 'idle' }), selectedIndex = null, pinned = true, onSelect,
   keyFigures, events = {}, healthOpen = false, onToggleHealth, coach = null, repairOrder = [], compact = false,
   viewSwitch = null, foundHash = null, title = null, details = null, numberRef
 }) {
@@ -351,7 +365,7 @@ export function ChainBand({
     if (!el || typeof el.scrollTo !== 'function') return;
     atEnd.current = true;
     following.current = true;
-    el.scrollTo({ left: el.scrollWidth, behavior: smooth && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'smooth' : 'auto' });
+    el.scrollTo({ left: el.scrollWidth, behavior: scrollBehavior(smooth) });
   };
   const mounted = useRef(false);
   // A new block, or letting go of a held one, brings the newest end into view.
@@ -363,22 +377,15 @@ export function ChainBand({
   // A resize moves the row's end; a row that was following stays on the newest block.
   useEffect(() => {
     const el = scrollRef.current;
-    if (pinned || checking || !el || typeof ResizeObserver !== 'function') return undefined;
-    // A turn while styles load can report a zero-sized row in WebKit. Reading
-    // clientWidth during delivery forces layout again, so measure in the frame too.
+    if (pinned || checking || !el) return undefined;
+    // A turn while styles load can report a zero-sized row in WebKit.
     let width = el.clientWidth;
-    let frame;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const next = el.clientWidth;
-        if (!next || next === width) return; // opening checks changes only the height
-        width = next;
-        if (atEnd.current) toEnd(false);
-      });
+    return onResize([el], () => {
+      const next = el.clientWidth;
+      if (!next || next === width) return; // opening checks changes only the height
+      width = next;
+      if (atEnd.current) toEnd(false);
     });
-    observer.observe(el);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [pinned, checking]);
   // A held or repaired block that sits outside the view scrolls in.
   useLayoutEffect(() => {
@@ -388,7 +395,7 @@ export function ChainBand({
     if (!el || !tile || typeof el.scrollTo !== 'function') return;
     const left = tile.offsetLeft;
     const right = left + tile.offsetWidth;
-    const behavior = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+    const behavior = scrollBehavior();
     if (left < el.scrollLeft) el.scrollTo({ left: left - END_SLACK, behavior });
     else if (right > el.scrollLeft + el.clientWidth) el.scrollTo({ left: right - el.clientWidth + END_SLACK, behavior });
   }, [selectedIndex, pinned, repairOrder.length, checking]);
@@ -425,6 +432,7 @@ export function ChainBand({
         {details?.panel}
 
         <CoachMark target="workbench.chain" coach={coach}>
+          {/* eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- touching the band only stops it from following the newest block */}
           <div className="chain-band-scroll" ref={scrollRef} onScroll={onScroll}
             {...focusEvents} onWheel={takeOver} onTouchStart={takeOver} onPointerDown={takeOver} onKeyDown={takeOver}>
             <div className="chain-band-row" style={{ '--blocks': count }}>
@@ -437,17 +445,17 @@ export function ChainBand({
                 const model = <BlockModel hash={view.storedHash} height={view.index} difficulty={view.difficulty}
                   halved={events[view.index]?.some(event => event.kind === 'halving')} winner={found ? view.minerName : null}
                   previousMiner={!newest && stateOf(view) === 'ok' ? view.minerName : null} />;
-                const tile = { view, model, newest, selected: selectedIndex === view.index, pinned,
+                const tile = { view, model, newest, events: events[view.index], selected: selectedIndex === view.index, pinned,
                   repairPosition: position || null, shade: shadeOf(view), onSelect, condensed, pace };
                 return (
                   <div key={view.index} className={`chain-band-item${view.isGenesis ? ' is-first' : ''}${found ? ' is-found' : ''}`} data-index={view.index}
                     data-pair={checking && (view.index === checks.index || view.index === checks.index - 1) || undefined}>
-                    {!view.isGenesis && (healthOpen ? <Suspense fallback={<span className="chain-band-link" />}>
+                    {!view.isGenesis && (healthOpen ? <Suspense fallback={<span data-loading className="chain-band-link" />}>
                       <PulseLink view={view} previous={views[view.index - 1]} checks={checks} epoch={!condensed && Boolean(events[view.index]?.length)} />
                     </Suspense> : <Link link={linkInto(view, views[view.index - 1])} epoch={!condensed && Boolean(events[view.index]?.length)} />)}
                     {compact
                       ? <MiniTile {...tile} numberRef={tile.selected ? numberRef : null} />
-                      : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} events={events[view.index]} />}
+                      : <Tile {...tile} views={views} tipEnd={view.index === newestIndex && count > 1} />}
                   </div>
                 );
               })}
@@ -457,7 +465,8 @@ export function ChainBand({
                 <span className="chain-band-depth" aria-hidden="true" />
               </div>
             </div>
-            {healthOpen && <Suspense fallback={null}>
+            {/* The room of the strip: its row of 30 px, 8 px padding and 6 px gap (ChainChecks.css). */}
+            {healthOpen && <Suspense fallback={<div data-loading style={{ height: 44 }} />}>
               <BandChecks id={stripId} views={views} slots={slots} candidate={cand} checks={checks} />
             </Suspense>}
           </div>

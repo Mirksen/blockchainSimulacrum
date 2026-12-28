@@ -7,7 +7,7 @@
 //   BASE_URL=http://localhost:4193 node scripts/og-image.mjs
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { asReturningVisitor, isolateNetwork, workbench } from './workbench.helpers.mjs';
+import { openContext, openPage, pageIn, workbench } from './workbench.helpers.mjs';
 
 const baseURL = process.env.BASE_URL || 'http://localhost:4193';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(baseURL)) throw new Error('og-image mines blocks: use a local preview, never the live site');
@@ -16,14 +16,9 @@ const output = fileURLToPath(new URL('../public/og-image.png', import.meta.url))
 
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
 try {
-  const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
-  await isolateNetwork(context);
-  await asReturningVisitor(context);
-  await context.addInitScript(() => {
-    localStorage.setItem('proofofwork-tour-seen', 'true');
-    localStorage.setItem('pow.analytics.enabled', 'false');
-  });
-  const page = await context.newPage();
+  const context = await openContext(browser, 'returning', { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
+  await context.addInitScript(() => localStorage.setItem('proofofwork-tour-seen', 'true'));
+  const page = await pageIn(context);
   page.setDefaultTimeout(120000);
   await page.goto(baseURL);
   const bench = workbench(page);
@@ -35,13 +30,10 @@ try {
   }
   await page.mouse.move(0, 0);
   // A passing notice would cover the corner of the picture.
-  await page.addStyleTag({ content: '.wb-announce { visibility: hidden !important; }' });
-  const band = await page.locator('section.chain-band').screenshot({ animations: 'disabled' });
+  const band = await page.locator('section.chain-band').screenshot({ animations: 'disabled', style: '.wb-announce { visibility: hidden !important; }' });
 
   // The card renders at its final size; the band was taken at twice the density and is scaled down.
-  const cardContext = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  await isolateNetwork(cardContext);
-  const card = await cardContext.newPage();
+  const card = await openPage(browser, 'first', { viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await card.setContent(`<!doctype html><html><head><style>
     body { margin: 0; width: 1200px; height: 630px; background: #0b1120; color: #e6ebf5;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; overflow: hidden; }

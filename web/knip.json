@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": ["scripts/lesson-pages.mjs!"],
+  "project": ["src/**/*.{js,jsx}!", "!src/**/__tests__/**!"],
+  "ignoreExportsUsedInFile": true,
+  "treatConfigHintsAsErrors": true,
+  "ignoreIssues": {
+    "src/components/HintLayer.jsx": ["exports", "duplicates"],
+    "src/components/workbench/ChainBand.jsx": ["exports", "duplicates"],
+    "src/components/workbench/ChainTimeline.jsx": ["duplicates"],
+    "src/components/workbench/blockView.js": ["exports"],
+    "src/lib/{blockchain,chainStore,missions,poolApi,powSearch,records,shareFind}.js": ["exports"],
+    "src/lib/workbenchSession.js": ["exports"]
+  }
+}

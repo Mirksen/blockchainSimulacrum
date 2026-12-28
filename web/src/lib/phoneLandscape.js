@@ -7,13 +7,13 @@ const SIDEWAYS = '(orientation: landscape) and (max-height: 480px) and (max-widt
 const PATIENCE = 2000;
 const styles = () => import('../components/workbench/PhoneLandscape.css');
 
-export function preparePhoneLandscape(match = query => globalThis.matchMedia?.(query), load = styles) {
+export function preparePhoneLandscape(match = (/** @type {string} */ query) => globalThis.matchMedia?.(query), load = styles) {
   const small = match(SMALL);
   if (!small) return null;
   const start = () => load().catch(() => {});
   if (small.matches) {
     const ready = start();
-    return match(SIDEWAYS).matches ? Promise.race([ready, new Promise(resolve => { setTimeout(resolve, PATIENCE); })]) : null;
+    return match(SIDEWAYS)?.matches ? Promise.race([ready, new Promise(resolve => { setTimeout(resolve, PATIENCE); })]) : null;
   }
   small.addEventListener('change', start, { once: true });
   return null;

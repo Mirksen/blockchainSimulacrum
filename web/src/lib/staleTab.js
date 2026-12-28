@@ -6,14 +6,14 @@ const lost = new WeakSet();
 
 /** Remembers which errors mean "a code part did not load" (Vite reports each before it throws). */
 export function watchLostParts(target = globalThis.window) {
-  const note = event => { if (event.payload && typeof event.payload === 'object') lost.add(event.payload); };
+  const note = (/** @type {Event & { payload?: object }} Vite's own event */ event) => { if (event.payload && typeof event.payload === 'object') lost.add(event.payload); };
   target.addEventListener('vite:preloadError', note);
   return () => target.removeEventListener('vite:preloadError', note);
 }
 
-export const isLostPart = error => Boolean(error) && typeof error === 'object' && lost.has(error);
+export const isLostPart = (/** @type {unknown} */ error) => typeof error === 'object' && error !== null && lost.has(error);
 
-const runningEntry = () => new URL(document.querySelector('script[type="module"][src]').src).pathname;
+const runningEntry = () => new URL(/** @type {HTMLScriptElement} */ (document.querySelector('script[type="module"][src]')).src).pathname;
 
 /**
  * Reloads when the server has another version than this tab, and says whether it did. Without a
@@ -21,7 +21,7 @@ const runningEntry = () => new URL(document.querySelector('script[type="module"]
  * caller shows and reports the error as usual.
  */
 export async function reloadIfOutdated({ entry = runningEntry, storage = () => globalThis.sessionStorage,
-  request = (...args) => globalThis.fetch(...args), reload = () => globalThis.location.reload() } = {}) {
+  request = /** @param {Parameters<typeof fetch>} args */ (...args) => globalThis.fetch(...args), reload = () => globalThis.location.reload() } = {}) {
   try {
     const response = await request('/', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     const next = response.ok && (await response.text()).match(/\/assets\/index-[\w-]+\.js/)?.[0];

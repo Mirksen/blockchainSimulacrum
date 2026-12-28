@@ -8,13 +8,13 @@ import { textHash } from './textHash';
 const PRIVATE_KEY = /^[0-9a-f]{64}$/i;
 
 /** SHA-256 of the text's UTF-8 bytes, as 64 hex characters. */
-export const messageHash = text => textHash(String(text));
+export const messageHash = (/** @type {string} */ text) => textHash(String(text));
 
 /**
  * A secp256k1 key pair: `privateKey` as 64 hex characters, `publicKey` compressed
  * (66 hex characters). Without an argument the private key is random.
  */
-export function createKeyPair(privateKeyHex) {
+export function createKeyPair(/** @type {string | undefined} */ privateKeyHex = undefined) {
   if (privateKeyHex === undefined) return { ...keyPairOf() };
   if (typeof privateKeyHex !== 'string' || !PRIVATE_KEY.test(privateKeyHex)) throw new RangeError('A private key is 64 hexadecimal characters.');
   try {
@@ -25,8 +25,8 @@ export function createKeyPair(privateKeyHex) {
 }
 
 /** The DER signature (hex, low S) of the text's SHA-256 with a private key. */
-export const signMessage = (privateKey, text) => signDigest(messageHash(text), createKeyPair(privateKey).privateKey);
+export const signMessage = (/** @type {string} */ privateKey, /** @type {string} */ text) => signDigest(messageHash(text), createKeyPair(privateKey).privateKey);
 
-/** Whether a DER signature (hex) fits this public key and exactly this text. Never throws. */
+/** Whether a DER signature (hex) fits this public key and exactly this text. Never throws. @type {(publicKey: string, text: string, signatureHex: string) => boolean} */
 export const verifyMessage = (publicKey, text, signatureHex) =>
   typeof text === 'string' && verifyDigest(messageHash(text), signatureHex, publicKey);

@@ -1,0 +1,13 @@
+/* The shell of every dialog: the native dialog fills the viewport, a click outside the panel closes. */
+dialog.modal-overlay {
+  position: fixed; inset: 0; z-index: 1000; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0; padding: var(--s-4); border: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  background: color-mix(in srgb, var(--bg) 76%, transparent); color: var(--text);
+}
+dialog.modal-overlay::backdrop { background: transparent; }
+dialog.modal-overlay:not([open]) { display: none; }
+
+@media (max-width: 600px) {
+  dialog.modal-overlay { padding: var(--s-2); }
+}

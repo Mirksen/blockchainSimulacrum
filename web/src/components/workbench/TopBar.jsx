@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { locale, t } from '../../i18n.js';
 import { AnalyticsControl } from '../AnalyticsControl';
+import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
 import { canMove } from './motion';
@@ -15,6 +16,7 @@ import './TopBar.css';
 // Presentational: the parent owns the view (and the URL hash), theme, sound and
 // settings. Navigation links carry their hash for "open in new tab"; a plain
 // click calls onNavigate(view) and leaves the hash to the parent.
+/** @type {{ id: 'basics' | 'workbench' | 'hash-lab' | 'chain-lab' | 'pool', label: () => string, href: string }[]} */
 const VIEWS = [
   { id: 'basics', label: () => t('Basics'), href: '#/basics' },
   { id: 'workbench', label: () => t('Panorama'), href: '#/' },
@@ -72,7 +74,7 @@ function NavLinks({ view, onSelect, className }) {
 }
 
 export function TopBar({
-  view = 'workbench', controlsRef, onNavigate, coinName = 'powfyicoin', saveState = null,
+  view = 'workbench', controlsRef, onNavigate, coinName = DEFAULT_COIN_NAME, saveState = null,
   theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, onWelcome, steps, onToggleSteps, compact = false,
 }) {
   const [open, setOpen] = useState(false);
@@ -211,7 +213,7 @@ export function TopBar({
             <div className="top-bar-menu-section top-bar-session">
               <div>
                 <p className="top-bar-menu-coin">{coinLabel}</p>
-                {SAVE_NOTES[saveState] && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]()}</p>}
+                {Object.hasOwn(SAVE_NOTES, saveState) && <p className="top-bar-menu-saved">{SAVE_NOTES[saveState]()}</p>}
               </div>
               <button type="button" className="top-bar-item" {...hint('menu.reset')} onClick={() => { close(); onReset?.(); }}>
                 {Icon.reset}<span>{t('Restart chain')}</span>

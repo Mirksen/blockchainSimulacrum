@@ -17,7 +17,8 @@ A successful push run on `master` publishes
 `ghcr.io/mirksen/proofofwork-lab:<full revision>` and the immutable artifact
 `lab-release-<run_id>-<run_attempt>/release.json`. The image has an OCI revision label;
 the declaration binds its repository digest, full revision, complete retained app+tunnel allocation,
-ARM64 platform, data version and exact successful workflow run. PRs only check and
+ARM64 platform, data version and exact successful workflow run
+<!-- describes .github/workflows/server.yml publish 9ef06c71 -->. PRs only check and
 produce the short-lived checked-image artifact; they do not publish a release.
 The package is intended for public anonymous pulls, matching this public source
 repository. Confirm package visibility and anonymous digest access before admission.
@@ -35,7 +36,8 @@ bash deploy/lab/proofofwork/test/image-check.sh proofofwork-lab:checked
 
 ## Operator admission and updates
 
-A merge produces a candidate artifact. The installed host operator independently
+A merge produces a candidate artifact <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.
+The installed host operator independently
 verifies the exact successful `server.yml` push run on `master`, its revision and
 artifact bytes. An operator-protected receipt is required for admission or update.
 Neither a mutable image tag nor a green unrelated workflow authorizes a release.
@@ -66,10 +68,11 @@ State is SQLite at `/data/leaderboard.sqlite`, using WAL and a bounded filesyste
 The image contains name moderation lists in `/app/data`; it contains no database,
 secrets, host paths or runtime environment files. `ALLOWED_ORIGINS` allows the
 intended browser origins; outgoing HTTPS to `mempool.space` supplies public round
-data. `CHALLENGE_SECRET` is no longer read.
+data. The server needs no secret.
 
 The server creates `blocks` and its index if absent: one row per name and round with
-that round's best block and a count, 20,000 rows at most (ADR 0003). The previous `proofs` and `shares`
+that round's best block and a count, 20,000 rows at most, and `counted`: the
+hashes of the last 20,000 counted blocks, so that a repeat counts once (ADR 0003). The previous `proofs` and `shares`
 tables are preserved but not read, so older code still starts on this data. Admission must preserve the original
 SQLite files under a writer stop; an empty leaderboard is not a backup. A snapshot
 captures the whole filesystem after every writer stops and the filesystem unmounts.
@@ -92,7 +95,7 @@ The declaration counts retained compressed content, unpacked ARM64 snapshots and
 available attestation content. Older `docker image inspect` versions report only
 packed bytes in `Size`; the bounded local Engine API query requests manifest
 summaries explicitly and rejects missing or incomplete allocation metadata. The
-existing 384 MiB combined app/tunnel ceiling remains unchanged. PR CI checks the
+existing 384 MiB <!-- = deploy/lab/proofofwork/make-release.py: MAX_IMAGE_BYTES = # * 1024**2 --> combined app/tunnel ceiling remains unchanged. PR CI checks the
 same measurement on the actual built image before publication can be reached.
 
 The publisher upgrades only its fresh hosted Docker daemon when it is older than

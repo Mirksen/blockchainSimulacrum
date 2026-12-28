@@ -18,21 +18,31 @@ export const MERKLE_BITS = bitsOfZeros(1); // One leading hex zero, like the oth
 const LAB_TIME = 1231006505;
 const HASH = /^[0-9a-f]{64}$/;
 
+/** @param {unknown} value @returns {value is string} */
 export const isHash = value => typeof value === 'string' && HASH.test(value);
 
+/** @type {(text: string) => string} */
 export const txidOf = text => displayHash(utf8Hex(text), sha256d);
 
 const PAYERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 /** The toy payment text of transaction `index` (synthetic demo wallets and shops). */
-export function paymentText(index) {
+export function paymentText(/** @type {number} */ index) {
+  // eslint-disable-next-line pow/plural-by-count -- part of the bytes that are hashed; other words would change every hash
   return `Payment ${index}: demo wallet ${PAYERS[index % PAYERS.length]} pays shop ${(index * 7) % 50 + 1} ${(index % 9) + 1} virtual coins.`;
 }
 
+/**
+ * One step of a proof: the hash beside the path and the side it sits on.
+ * @typedef {{ level: number, side: 'left' | 'right', hash: string }} ProofStep
+ */
+
+/** @type {(left: string, right: string) => string} */
 const parentOf = (left, right) => sha256d(left + right);
 
 /**
  * Every level of Bitcoin's merkle tree over display-order txids, leaves first, in display
  * order; the last level holds the root. An empty list has the all-zero root.
+ * @param {string[]} txids
  */
 export function merkleLevels(txids) {
   if (txids.length === 0) return [[ZERO_HASH]];
@@ -51,11 +61,15 @@ export function merkleLevels(txids) {
  * The proof that transaction `index` is in the tree `levels`: its txid, one sibling per
  * level with the side the sibling sits on, and the honest node hash of every level (txid
  * first, root last). On an odd level the last node is its own sibling.
+ * @param {string[][]} levels
+ * @param {number} index
  */
 export function proofFromLevels(levels, index) {
   const size = levels[0].length;
   if (!Number.isInteger(index) || index < 0 || index >= size) throw new RangeError(`Choose a transaction from 0 to ${size - 1}.`);
+  /** @type {ProofStep[]} */
   const path = [];
+  /** @type {string[]} */
   const nodes = [];
   let position = index;
   for (let level = 0; level < levels.length; level++) {
@@ -67,13 +81,13 @@ export function proofFromLevels(levels, index) {
     path.push({ level, side: left ? 'left' : 'right', hash: sibling });
     position = Math.floor(position / 2);
   }
-  return { index, txid: nodes[0], root: nodes.at(-1), path, levels: nodes };
+  return { index, txid: nodes[0], root: nodes[nodes.length - 1], path, levels: nodes };
 }
 
 /** A merkle tree over display-order txids with its root and proofs. */
-export function buildTree(txids) {
+export function buildTree(/** @type {string[]} */ txids) {
   const levels = merkleLevels(txids);
-  return { txids, levels, root: levels.at(-1)[0], proofFor: index => proofFromLevels(levels, index) };
+  return { txids, levels, root: levels[levels.length - 1][0], proofFor: (/** @type {number} */ index) => proofFromLevels(levels, index) };
 }
 
 /**
@@ -83,8 +97,13 @@ export function buildTree(txids) {
  * proof (`proofFor(index).levels`), names the first level whose hash differs from the
  * block's tree; without it a failed proof can only be located at the root. A malformed txid
  * or sibling stops the computation: that level and the ones above have no hash.
+ * @param {string} txid
+ * @param {ProofStep[]} path
+ * @param {string} root
+ * @param {string[] | null} [reference]
  */
 export function verifyProof(txid, path, root, reference = null) {
+  /** @type {{ level: number, hash: string | null }[]} */
   const steps = [];
   let node = isHash(txid) ? txid : null;
   let malformed = node ? null : { level: 0, what: 'txid' };
@@ -109,22 +128,25 @@ export function verifyProof(txid, path, root, reference = null) {
   return { steps, computedRoot, valid, failedAt, malformed };
 }
 
+/** @type {Map<number, ReturnType<typeof buildSample>>} */
 const blocks = new Map();
 /**
  * The sample block of `size` toy payments: texts, txids, tree, root and an 80-byte header
  * that commits to the root, mined at the labs' one-hex-zero target from nonce 0. Cached:
  * the example is fixed and never changes.
  */
-export function sampleBlock(size) {
+export function sampleBlock(/** @type {number} */ size) {
   if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) throw new RangeError(`Choose 1 to ${MAX_SIZE} transactions.`);
-  if (blocks.has(size)) return blocks.get(size);
+  const known = blocks.get(size) ?? buildSample(size);
+  blocks.set(size, known);
+  return known;
+}
+function buildSample(/** @type {number} */ size) {
   const texts = Array.from({ length: size }, (_, index) => paymentText(index));
   const tree = buildTree(texts.map(txidOf));
   const fields = { version: BLOCK_VERSION, previousHash: ZERO_HASH, merkleRoot: tree.root, time: LAB_TIME, bits: MERKLE_BITS };
   const prefix = headerPrefix(fields);
   let nonce = 0;
   while (!meetsTarget(hashAtNonce(prefix, nonce), MERKLE_BITS)) nonce++;
-  const block = { size, texts, ...tree, nonce, header: headerHex({ ...fields, nonce }), hash: hashAtNonce(prefix, nonce) };
-  blocks.set(size, block);
-  return block;
+  return { size, texts, ...tree, nonce, header: headerHex({ ...fields, nonce }), hash: hashAtNonce(prefix, nonce) };
 }

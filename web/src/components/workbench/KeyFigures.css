@@ -40,7 +40,7 @@
 .kf-note-body { min-width: 0; flex: 1 1 auto; }
 .kf-note-text { display: block; color: var(--text-3); }
 .kf-note-ok {
-  flex: none; height: 22px; padding: 0 var(--s-2); border-radius: 5px; border: 1px solid var(--line-3);
+  flex: none; height: 24px; padding: 0 var(--s-2); border-radius: 5px; border: 1px solid var(--line-3);
   background: transparent; color: var(--text-2); font: 12px/1 var(--ui); cursor: pointer;
 }
 .kf-note-ok:hover { border-color: var(--blue); color: var(--text); }

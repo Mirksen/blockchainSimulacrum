@@ -114,7 +114,7 @@ export function prepareLanding(art, light, index) {
   };
 }
 
-function fly({ source, compact, goal, tile, port, exit, back, front, block, layer, page, veil, colors }) {
+function fly({ source, compact, goal, tile = undefined, port, exit = undefined, back, front, block, layer, page, veil, colors }) {
   const flight = flightPath(source, goal, exit);
   const geometry = {
     tx: goal.left + goal.width / 2, ty: goal.top + goal.height / 2,

@@ -24,7 +24,7 @@ function playedChain() {
   mineNext(chain);
   chain.createTransactionAtRate('A', 'B', 0.25, 20);
   chain.renameParticipant('A', 'Ada');
-  chain.setMinerHashpower('Miner', 8);
+  chain.getParticipantByName('Miner').hashpower = 8;
   return chain;
 }
 const view = chain => ({

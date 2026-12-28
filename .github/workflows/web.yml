@@ -20,17 +20,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: web/.node-version
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run build
-        env:
-          VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject
+      - run: npm run build:checked
       - run: npm run test:languages
+      - run: node scripts/learning-views.acceptance.mjs
   web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: web
@@ -38,17 +37,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: web/.node-version
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: node --test ../.github/scripts/wait-for-release.test.mjs
       - run: npm run check
+      - run: node ../.github/scripts/check-repo.mjs html-headers --dist dist
       - run: google-chrome --version
       - run: npm run test:browser
         env:
-          VITE_POSTHOG_PROJECT_TOKEN: phc_syntheticproject
-          EXPECT_POSTHOG: '1'
           SCREENSHOT_DIR: ${{ github.workspace }}/web/screenshots
       # Uses the build from test:browser.
       - run: node scripts/quality.acceptance.mjs
@@ -63,14 +61,28 @@ jobs:
       - run: npm run deploy:check
         env:
           WRANGLER_LOG_PATH: /tmp/proofofwork-wrangler.log
-  # Safari on iPhone runs WebKit; the Chrome acceptance above does not see its layout.
-  # Playwright's image brings WebKit and its 221 MB of Ubuntu packages. Installing them
-  # with apt took between 39 s and over 8 min and ran into the job limit.
-  # The tag must match `playwright` in web/package-lock.json; a step checks it.
-  webkit:
+  # Rules that hold on every page, in every state, language and window size (docs/guards.md).
+  # Each part has a machine of its own: they are many small looks, not one flow.
+  invariants:
     runs-on: ubuntu-24.04
-    container: mcr.microsoft.com/playwright:v1.66.1-noble
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { parts: views, shard: 1/2 }
+          - { parts: views, shard: 2/2 }
+          - { parts: breakpoints mining, shard: 1/2 }
+          - { parts: breakpoints mining, shard: 2/2 }
+          - { parts: contrast, shard: 1/1 }
+          - { parts: presses, shard: 1/4 }
+          - { parts: presses, shard: 2/4 }
+          - { parts: presses, shard: 3/4 }
+          - { parts: presses, shard: 4/4 }
+          - { parts: moves, shard: 1/3 }
+          - { parts: moves, shard: 2/3 }
+          - { parts: moves, shard: 3/3 }
+          - { parts: flows, shard: 1/1 }
     defaults:
       run:
         working-directory: web
@@ -78,7 +90,52 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build:checked
+      - run: node scripts/invariants.acceptance.mjs ${{ matrix.parts }}
+        env:
+          SHARD: ${{ matrix.shard }}
+          REPORT: invariants-report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: invariants-${{ strategy.job-index }}
+          path: web/invariants-report.json
+          if-no-files-found: error
+          retention-days: 3
+  # Each part alone cannot know whether an exception is still needed: all of them together can.
+  exceptions:
+    needs: invariants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: invariants-*
+          path: reports
+      - run: node web/scripts/invariants.exceptions.mjs reports
+  # Safari on iPhone runs WebKit; the Chrome acceptance above does not see its layout.
+  # Playwright's image brings WebKit and its 221 MB of Ubuntu packages. Installing them
+  # with apt took between 39 s and over 8 min and ran into the job limit.
+  # The tag must match `playwright` in web/package-lock.json; a step checks it.
+  webkit:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: The image matches the locked Playwright version
@@ -88,11 +145,16 @@ jobs:
             || { echo "::error::Set the Playwright image in web.yml to v$locked-noble"; exit 1; }
       - run: npm ci
       - run: npm run test:webkit
+      # The same rules as in `invariants`, in this engine.
+      - run: npm run build:checked
+      - run: node scripts/invariants.acceptance.mjs views mining
+        env:
+          BROWSER: webkit
   # A merge to master publishes the site once the checks above pass, then
   # accepts the live domain with the same browser flow (PostHog mocked, pool
   # requests refused, so no live data changes).
   deploy:
-    needs: [web, languages, webkit]
+    needs: [web, languages, invariants, exceptions, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -106,7 +168,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: web/.node-version
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci

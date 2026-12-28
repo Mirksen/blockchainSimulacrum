@@ -21,6 +21,8 @@ import { LeaderboardTicker } from './components/workbench/LeaderboardTicker';
 import { UsageConsent } from './components/UsageConsent';
 import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
+import { keepFocus } from './lib/keepFocus';
+import { hasFlag, RAIL_KEY, readFlag, STEPS_KEY, writeFlag } from './lib/storedFlags';
 import { minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { colorOf } from './components/workbench/minerColors';
 import { HintLayer } from './components/HintLayer';
@@ -48,8 +50,6 @@ const INITIAL_CONFIG = {
   participants: ['Alice', 'Bob', 'Chris', 'Hal', 'Dorian', 'Laszlo'], miners: ['Hal', 'Dorian', 'Laszlo']
 };
 const VIEWS = { panorama: 'workbench', '': 'workbench', start: 'start', basics: 'basics', 'page-challenge': 'page-challenge', 'hash-lab': 'hash-lab', 'chain-lab': 'chain-lab', pool: 'pool' };
-const RAIL_KEY = 'proofofwork-rail-collapsed';
-const STEPS_KEY = 'proofofwork-step-by-step';
 const LIGHT_KEY = 'proofofwork-light';
 const VIEW_LABELS = { get start() { return t('Start'); }, get basics() { return t('Basics'); }, get 'page-challenge'() { return t('Page challenge'); }, get workbench() { return t('Panorama'); }, get 'hash-lab'() { return t('Hash lab'); }, get 'chain-lab'() { return t('Chain lab'); }, get pool() { return t('Leaderboard'); } };
 // Views without the leaderboard ticker: the start question and the beginner course.
@@ -67,26 +67,27 @@ function viewFromHash() {
   if (profileFromHash() !== null) return 'pool';
   return learningLink(path)?.view ?? (Object.hasOwn(VIEWS, path) ? VIEWS[path] : 'workbench');
 }
-function readFlag(key, fallback = false) {
-  try {
-    const stored = globalThis.localStorage?.getItem(key);
-    return stored === '1' ? true : stored === '0' ? false : fallback;
-  } catch { return fallback; }
-}
-function hasFlag(key) {
-  try { return globalThis.localStorage?.getItem(key) != null; } catch { return false; }
-}
-function writeFlag(key, value) { try { globalThis.localStorage?.setItem(key, value ? '1' : '0'); } catch { /* storage may be blocked */ } }
+// Empty: the coin follows the miner name again.
+const COIN_NAME_KEY = 'proofofwork-coin-name';
+function readCoinName() { try { return browserStorage()?.getItem(COIN_NAME_KEY) || null; } catch { return null; } }
+function writeCoinName(name) { try { browserStorage()?.setItem(COIN_NAME_KEY, name ?? ''); } catch { /* storage may be blocked */ } }
 const browserStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
 // What a mission step's coach mark (or the end of the tour) focuses inside its element.
 const STEP_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]';
 
+/** @returns {import('./components/workbench/CoachMark').Coach | null} */
 function coachOf(active, step) {
   if (!active) return null;
-  const label = active.mission.id === 'send-first-coin' ? null
+  const label = active.mission.id === 'send-first-coin' || active.target !== active.step.target ? null
     : t('Step {p0} · {p1}', { p0: step + 1, p1: active.step.coach });
   return { mission: active.mission.id, view: active.view, target: active.target, label };
+}
+
+/** The view a click on a link opens in this window, or null. */
+function followedHash({ target, button, metaKey, ctrlKey, shiftKey, altKey }) {
+  const hash = target.closest?.('a[href^="#/"]')?.getAttribute('href');
+  return hash && button === 0 && !(metaKey || ctrlKey || shiftKey || altKey) ? hash : null;
 }
 
 // Mount inside the same Suspense boundary as the lesson. One animation frame
@@ -94,15 +95,16 @@ function coachOf(active, step) {
 function StepFocus({ request }) {
   useEffect(() => {
     if (!request || document.querySelector('[data-tour-stop]')) return;
-    if (request.start) {
-      // Only a new start resets the viewport. Back and Forward restore their own positions.
-      if (!document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
+    if (request.start || request.top) {
+      // Only a new page resets the viewport. Back and Forward restore their own positions.
+      if (request.start && !document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
       if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
     const element = document.querySelector('[data-coach-target="' + request.target + '"].is-active');
     element?.scrollIntoView?.({ block: 'center' });
-    element?.querySelector(STEP_CONTROL)?.focus({ preventScroll: true });
+    // A step that is still switched off waits for what stands before it: the text to roll, say.
+    (element?.querySelector(STEP_CONTROL) ?? element?.closest('section')?.querySelector(STEP_CONTROL))?.focus({ preventScroll: true });
   }, [request]);
   return null;
 }
@@ -129,11 +131,12 @@ function App() {
     return link?.view === 'basics' ? link.id : null;
   });
   const [focusRequest, setFocusRequest] = useState(null);
+  const clickedLink = useRef(null);
   const [view, setView] = useState(viewFromHash);
   const [profile, setProfile] = useState(profileFromHash);
   const [winner, setWinner] = useState(null);
   // Null until the visitor names the coin in Settings; until then it follows the miner name.
-  const [ownCoinName, setOwnCoinName] = useState(null);
+  const [ownCoinName, setOwnCoinName] = useState(readCoinName);
   const [restarting, setRestarting] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   // A manual lowering waits here until the learner confirms the new chain.
@@ -159,8 +162,9 @@ function App() {
   const pageName = view === 'chain-lab' ? missions.CHAIN_TABS.find(tab => tab.id === chainExperiment)?.name
     : view === 'basics' ? scene === 'bridge' ? t("Your words, Bitcoin's words") : missions.MISSIONS.find(m => m.id === scene)?.title
       : null;
-  const title = [pageName, VIEW_LABELS[view], 'proofofwork.fyi'].filter(Boolean).join(' · ');
+  const title = [view === 'pool' ? profile : pageName, VIEW_LABELS[view], 'proofofwork.fyi'].filter(Boolean).join(' · ');
   useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => keepFocus(), []);
   // Below 768 px the top bar folds its tabs into the menu.
   const compact = useSyncExternalStore(...PHONE);
   const [panControls, setPanControls] = useState(null);
@@ -181,7 +185,7 @@ function App() {
       const found = recordOf(ownRow(lastRows.current, signingName.current), ownRow(rows, signingName.current));
       if (found) {
         setRecord({ ...found, name: signingName.current, id: Date.now() });
-        playRecordSound(soundEnabled.current);
+        void playRecordSound(soundEnabled.current);
       }
     }
     if (rows) lastRows.current = rows;
@@ -210,12 +214,12 @@ function App() {
   };
   const active = missions.activeStep(progress);
   const activeMission = active?.mission;
-  const firstPayment = activeMission?.id === 'send-first-coin';
+  const asksForPayment = active?.target === 'workbench.new-transaction';
   // Use the same spend plan as the form, including pending outputs and the fee for a one-satoshi payment.
-  const needsFunds = useMemo(() => firstPayment && chainValid &&
+  const needsFunds = useMemo(() => asksForPayment && chainValid &&
     !participants.some(({ name }) => previewTransaction(name, 1e-8)?.funded),
-  [firstPayment, chainValid, participants, previewTransaction]);
-  const guide = missions.guideFirstPayment(active, needsFunds, nextBlock.height === 1 && memPool.length === 0);
+  [asksForPayment, chainValid, participants, previewTransaction]);
+  const guide = missions.guideNewChain(active, { needsFunds, canStartDemo: nextBlock.height === 1 && memPool.length === 0, busy });
   const coach = railCollapsed || progress.review ? null : coachOf(guide, progress.step);
   const tone = startChoice.toneOf(choice);
   // The arrival tour opens by itself once, for a guided learner on the workbench with the
@@ -231,8 +235,15 @@ function App() {
 
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); }, [theme]);
   useEffect(() => { actions.setSigner(identity.signer); }, [identity.signer, actions]);
+  const popped = useRef(null);
   useEffect(() => {
-    const onHash = () => {
+    const onHash = event => {
+      // Browsers report one new address twice, the second time often a frame later. By then the
+      // visitor may be typing, and the focus stays with them.
+      const { hash } = globalThis.location;
+      const again = event.type === 'hashchange' && popped.current === hash;
+      popped.current = event.type === 'popstate' ? hash : null;
+      if (again) return;
       setPreviewRail(false);
       // A history entry represents a page, never the transient window above it.
       setShowSettings(false);
@@ -246,7 +257,9 @@ function App() {
       globalThis.requestAnimationFrame?.(() => document.getElementById('workbench')?.focus({ preventScroll: true }));
       const link = learningLink(pathOfHash());
       setScene(link?.view === 'basics' ? link.id : null);
-      setFocusRequest(null);
+      // A followed link opens its page at the top; Back and Forward keep their own positions.
+      setFocusRequest(clickedLink.current === hash ? { start: true } : null);
+      clickedLink.current = null;
       if (link?.view !== 'chain-lab' || !railCollapsed) setProofSource(null);
       if (link?.view === 'chain-lab') {
         const next = link.id ?? (proofSource && railCollapsed ? 'merkle' : missions.experimentOf(activeMission?.id));
@@ -270,7 +283,7 @@ function App() {
   const visibleStep = visibleMission ? active.step : null;
   const { enabled: usageSharing } = useSyncExternalStore(telemetry.subscribe, telemetry.getSnapshot);
   useEffect(() => { if (usageSharing && visibleMission?.view !== 'basics') seen(visibleMission, visibleStep); }, [usageSharing, visibleMission, visibleStep, seen]);
-  const tourTracking = useRef({ active: false, reason: 'left_view' });
+  const tourTracking = useRef(/** @type {{ active: boolean, reason: 'done' | 'skip' | 'empty' | 'left_view' }} */ ({ active: false, reason: 'left_view' }));
   useEffect(() => {
     if (tourTracking.current.active === touring) return;
     tourTracking.current.active = touring;
@@ -281,7 +294,7 @@ function App() {
       void telemetry.track('tour_ended', { reason: tourTracking.current.reason });
     }
   }, [touring]);
-  useEffect(() => { if (tourSeen) tour.markSeen(browserStorage()); }, [tourSeen]);
+  useEffect(() => { if (tourSeen) void tour.markSeen(browserStorage()); }, [tourSeen]);
   useEffect(() => {
     if (!winner) return;
     const timer = setTimeout(() => setWinner(null), 2400);
@@ -294,7 +307,7 @@ function App() {
     for (const event of events) {
       if (event.type === 'block-accepted' || event.type === 'block-remined') {
         setWinner({ name: event.winner, id: event.block.hash });
-        playMiningSuccessSound(soundEnabled.current);
+        void playMiningSuccessSound(soundEnabled.current);
       }
       if (event.type === 'reset') { setWinner(null); setOpenPayment(null); }
       // A manual lowering waits for the learner to confirm the new chain (ADR 0004).
@@ -304,9 +317,10 @@ function App() {
       }
     }
   }), [session, report, railCollapsed]);
-  const navigate = useCallback((next, lesson = null) => {
+  const navigate = useCallback(/** @type {import('./lib/learningLinks').Navigate} */ ((next, lesson) => {
     setPreviewRail(false);
-    setFocusRequest(null);
+    // The control that was pressed keeps the focus where it stays, as the tabs do.
+    setFocusRequest({ top: true });
     setScene(next === 'basics' ? lesson : null);
     // A copied block belongs to this free lab visit. Switching experiments
     // preserves it until the learner leaves, starts guidance or chooses the example.
@@ -316,8 +330,9 @@ function App() {
     if (globalThis.location.hash !== hash) globalThis.history.pushState(null, '', hash);
     setView(next);
     setProfile(null);
-  }, [railCollapsed]);
-  const openView = next => navigate(next, next === 'chain-lab' ? chainExperiment : null);
+  }), [railCollapsed]);
+  const openView = (/** @type {Parameters<typeof navigate>[0]} */ next) =>
+    next === 'chain-lab' ? navigate(next, chainExperiment) : next === 'basics' ? navigate(next, null) : navigate(next);
   const openProfile = useCallback(name => {
     const hash = minerProfileHash(name);
     if (globalThis.location.hash !== hash) globalThis.history.pushState(null, '', hash);
@@ -340,9 +355,9 @@ function App() {
   const showMe = () => {
     if (!guide) return;
     if (railCollapsed) expandRail();
-    const lesson = guide.view === 'chain-lab' ? missions.experimentOf(guide.mission.id)
-      : guide.view === 'basics' && view === 'basics' ? guide.mission.id : null;
-    navigate(guide.view, lesson);
+    if (guide.view === 'chain-lab') navigate(guide.view, missions.experimentOf(guide.mission.id));
+    else if (guide.view === 'basics') navigate(guide.view, view === 'basics' ? guide.mission.id : null);
+    else navigate(guide.view);
     setFocusRequest({ target: guide.target });
   };
   const openTour = () => {
@@ -378,7 +393,7 @@ function App() {
   // The answer to the start question: remembered, its skips replace those of an earlier
   // answer, and the learner lands on the first scene of the course or on the workbench.
   const chooseStart = next => {
-    startChoice.save(browserStorage(), next);
+    void startChoice.save(browserStorage(), next);
     setChoice(next);
     void telemetry.track('start_chosen', { choice: next });
     choose(next);
@@ -388,7 +403,7 @@ function App() {
     } else {
       expandRail();
       // The course opens its active scene, or its first one for a learner who is past it.
-      navigate('basics');
+      navigate('basics', null);
     }
     setFocusRequest({ start: true });
   };
@@ -406,13 +421,13 @@ function App() {
   const wallet = walletDetails && participants.find(p => p.name === walletDetails);
   const openMiner = name => setMinerKey(participants.find(p => p.name === name && p.isMiner)?.publicKey ?? null);
   // What the workbench opens: a proof, a transaction, a wallet or a miner's drawer.
-  const open = target => {
+  const open = (/** @type {import('./components/workbench/Workbench').Opened} */ target) => {
     if (target.kind === 'proof') {
       const block = blocks[target.blockIndex];
       if (!block?.transactions[target.transactionIndex]) return;
       setProofSource(captureBlockProof(block, target.blockIndex, describeTx, target.transactionIndex));
       setChainExperiment('merkle');
-      navigate('chain-lab');
+      navigate('chain-lab', null); // The experiment set above; naming it would drop the proof.
     } else if (target.kind === 'transaction') {
       if (target.txid || target.blockIndex === null) {
         const id = target.txid ?? target.tx.createHash();
@@ -457,7 +472,7 @@ function App() {
 
   return (
     <div className={`app-shell${atDesk ? ' is-panorama' : ' is-learning'}${atDesk && drawerMiner ? ' has-miner-drawer' : ''}${desktopCollapsed ? ' is-rail-collapsed' : ' is-rail-expanded'}`}
-      onClickCapture={prepareSound} onKeyDownCapture={prepareSound}>
+      onClickCapture={event => { prepareSound(); clickedLink.current = followedHash(event); }} onKeyDownCapture={prepareSound}>
       <a className="skip-link" href="#workbench" onClick={event => { event.preventDefault(); document.getElementById('workbench')?.focus(); }}>{t('Skip to content')}</a>
       <HintLayer />
       <TopBar view={view} controlsRef={setPanControls} onNavigate={openView} coinName={coinName} theme={theme} onTheme={changeTheme}
@@ -485,7 +500,7 @@ function App() {
               }}
               onOpen={open} onNavigate={navigate} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
               theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted} />}
-          <Suspense fallback={<p role="status">{t('Loading')} {VIEW_LABELS[view]}…</p>}>
+          <Suspense fallback={<p role="status" data-loading>{t('Loading')} {VIEW_LABELS[view]}…</p>}>
           {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
             resume={resume ? missions.textOf(activeMission.title, tone) : null} onResume={showMe} /></div>}
           {view === 'basics' && <div className="wb-view">
@@ -493,10 +508,11 @@ function App() {
               onVisible={usageSharing && visibleMission ? seen : undefined}
               onBridge={hashLesson ? loadHashLab : undefined}
               progress={progress} tone={startChoice.courseToneOf(choice)} coach={coach} onLessonEvent={railCollapsed ? undefined : report}
-              onContinue={continueFromBasics} onClose={() => navigate('workbench')} />
+              onContinue={continueFromBasics} />
           </div>}
           {view === 'page-challenge' && <div className="wb-view"><PageChallenge /></div>}
           {view === 'hash-lab' && <div className="wb-view">
+            {/* eslint-disable-next-line pow/identity-key -- the lesson opens with its own first step; what was found stays in workComparison */}
             <HashLab key={hashLesson ?? 'free'} lesson={hashLesson} onLessonEvent={hashLesson ? report : undefined}
               coach={hashLesson ? coach : null} onClose={() => navigate('workbench')}
               workComparison={workComparison} onWorkComparison={setWorkComparison} />
@@ -524,19 +540,19 @@ function App() {
         }
         setRestarting(false);
       }} />}
-      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={name => setOwnCoinName(name === minerCoinName ? null : name)}
+      {showSettings && <Suspense fallback={null}><SettingsDialog open stepByStep={stepByStep} challenge={nextBlock.challenge} chainValid={chainValid} onResume={actions.resumeAdjustment} onClose={() => setShowSettings(false)} coinName={coinName} onCoinName={name => { const own = name === minerCoinName ? null : name; setOwnCoinName(own); writeCoinName(own); }}
         difficulty={difficulty} onDifficulty={actions.setDifficulty} halvingInterval={halvingInterval} onHalvingInterval={actions.setHalvingInterval}
         targetBlockTime={targetSeconds} onTargetBlockTime={actions.setTargetBlockTime} busy={busy || snapshot.repeating} /></Suspense>}
       {lowerTo !== null && <Suspense fallback={null}><LowerDifficultyDialog from={difficulty} to={lowerTo.to} blockCount={blocks.length - 1}
         onConfirm={confirmLower} onCancel={() => setLowerTo(null)} /></Suspense>}
-      <Suspense fallback={<p role="status">{t('Loading transaction…')}</p>}>
-        {watching && <TransactionDetailsModal origin={openPayment.origin} height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
+      <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading transaction…')}</p>}>
+        {watching && <TransactionDetailsModal expanded={false} origin={openPayment.origin} height={validHeight} transaction={followed.transaction} blockIndex={followed.blockIndex}
           followed={followed} chainValid={followed.valid} onPredict={actions.predictPayment} onShowBlock={closePayment}
           onClose={() => closePayment()} onExplain={explainFailure} coinName={coinName} />}
         {blockTx && <TransactionDetailsModal expanded={atDesk} height={validHeight} transaction={blockTx.transaction} blockIndex={blockTx.blockIndex} chainValid={blockTx.blockIndex <= validHeight} onExplain={explainFailure}
           onClose={() => setBlockTx(null)} coinName={coinName} />}
       </Suspense>
-      {wallet && <Suspense fallback={<p role="status">{t('Loading wallet details…')}</p>}><ParticipantDetailsModal participant={wallet}
+      {wallet && <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading wallet details…')}</p>}><ParticipantDetailsModal participant={wallet}
         balance={balances.find(b => b.name === wallet.name)} blocks={blocks} validHeight={validHeight} onExplain={explainFailure} describeTx={describeTx} onClose={() => setWalletDetails(null)}
         toggleMiner={actions.toggleMiner} isMining={busy} coinName={coinName}
         share={wallet.isMiner && wallet.minerEnabled ? shareOfMiner(wallet) : null}

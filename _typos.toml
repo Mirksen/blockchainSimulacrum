@@ -1,0 +1,12 @@
+# Misspelled English words. The German texts have their own check (web/scripts/check-languages.mjs),
+# and the lessons, tests and language rules write both languages into one file.
+[files]
+extend-exclude = ["node_modules/", "package-lock.json", "web/src/i18n/de/", "web/public/de/", "web/src/lessons/", "web/src/__tests__/", "web/lint/", "web/scripts/*.acceptance.mjs", "server/data/blocked-names.txt", "*.svg"]
+[default.extend-words]
+remining = "remining" # mining again
+alikes = "alikes" # look-alikes
+ende = "ende" # the end of a text in a shell script
+smal = "smal" # a made-up name in a test
+[default.extend-identifiers]
+ue = "ue" # how German writes ü without the letter
+Ue = "Ue"

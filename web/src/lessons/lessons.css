@@ -2,7 +2,7 @@
   width: min(100% - 32px, 920px); margin: 0 auto; padding-bottom: 48px;
   font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-#lesson :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+#lesson :focus-visible:not(main) { outline: 2px solid var(--focus); outline-offset: 3px; }
 #lesson header, #lesson .actions, #lesson label, .prediction, .measure {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
 }
@@ -17,6 +17,8 @@
 #lesson h3 { font-size: 17px; }
 #lesson p { max-width: 72ch; color: var(--text-2); }
 #lesson main > * + *, #exercise > * + *, #exercise section > * + *, #exercise details > * + * { margin-top: var(--s-4); }
+/* What follows an exercise stays out of the window until the exercise is there. */
+#exercise:has(> [role="status"]:only-child) { min-height: 100svh; }
 #lesson .btn { min-height: 42px; border-radius: 24px; font-weight: 600; }
 #lesson video { width: 100%; height: auto; border-radius: var(--r-lg); }
 #lesson ol { padding-left: 24px; }

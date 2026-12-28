@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { asReturningVisitor, isolateNetwork } from './workbench.helpers.mjs';
+import { eventually, expect, openPage } from './workbench.helpers.mjs';
 import { mockLeaderboard } from './leaderboard-growth.acceptance.mjs';
 
 export async function verifyLabMotion(browser, base, output) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'no-preference', locale: 'en-US' });
-  await isolateNetwork(page);
-  await asReturningVisitor(page);
+  const page = await openPage(browser, 'returning', { viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'no-preference', locale: 'en-US' });
   await mockLeaderboard(page);
   const button = name => page.getByRole('button', { name, exact: true });
   const open = id => page.goto(base + '/#/chain-lab/' + id);
@@ -16,7 +14,7 @@ export async function verifyLabMotion(browser, base, output) {
     await button('Hide ticker').tap();
     await page.reload();
     await button('Show ticker').waitFor();
-    assert.equal(await page.locator('.leaderboard-ticker-track').count(), 0);
+    await expect(page.locator('.leaderboard-ticker-track')).toHaveCount(0);
     await button('Show ticker').tap();
     await page.locator('.leaderboard-ticker-track').waitFor();
 
@@ -24,15 +22,15 @@ export async function verifyLabMotion(browser, base, output) {
     await button('Deliver competing blocks').tap();
     await shot('prediction');
     // Read the actual animation timing in the same frame as the replay.
-    const timings = () => button('Show sequence').evaluate(control => {
+    const timings = () => button('Show sequence').evaluate((/** @type {HTMLElement} */ control) => {
       control.click();
       return [...document.querySelectorAll('[data-arrival]')].map(tile =>
         [tile.querySelector('.lab-block-id').textContent, tile.getAnimations()[0]?.effect.getTiming().delay ?? null]);
     });
-    assert.deepEqual(await timings(), [['#3A', 0], ['#3B', 420], ['#3A', 420], ['#3B', 0]]);
+    await eventually(async () => assert.deepEqual(await timings(), [['#3A', 0], ['#3B', 420], ['#3A', 420], ['#3B', 0]]));
     await shot('delivery');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert.ok((await timings()).every(([, delay]) => delay === null));
+    await eventually(async () => assert.ok((await timings()).every(([, delay]) => delay === null)));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     // A view change fires popstate and then hashchange, and each moves the focus in its next
@@ -49,8 +47,8 @@ export async function verifyLabMotion(browser, base, output) {
     const sibling = page.getByLabel(/^Sibling at level 1 /);
     await sibling.fill('f'.repeat(64));
     const local = sibling.locator('..');
-    await local.getByText(/First mismatch at level 2/).first().waitFor();
-    assert.ok(await sibling.evaluate(input => input === document.activeElement));
+    await expect(local.getByText(/First mismatch at level 2/).filter({ visible: true })).not.toHaveCount(0);
+    await expect(sibling).toBeFocused();
     await shot('mismatch');
     await local.getByRole('button').tap();
     await shot('proof');
@@ -62,9 +60,11 @@ export async function verifyLabMotion(browser, base, output) {
     await shot('fork');
     await button('Show sequence').tap();
     const tile = page.locator('.fork-experiment [data-arrival]');
-    const box = await tile.boundingBox();
-    const ticker = await page.locator('.leaderboard-ticker').boundingBox();
-    assert.ok(box.y >= ticker.y + ticker.height && box.y + box.height <= 844, JSON.stringify(box));
+    await eventually(async () => {
+      const box = await tile.boundingBox();
+      const ticker = await page.locator('.leaderboard-ticker').boundingBox();
+      assert.ok(box.y >= ticker.y + ticker.height && box.y + box.height <= 844, JSON.stringify(box));
+    });
     await shot('block');
     return ['Touch replay keeps block arrivals clear of the ticker, respects reduced motion and explains a broken proof at the edit'];
   } finally { await page.close(); }

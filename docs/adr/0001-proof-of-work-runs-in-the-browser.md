@@ -33,6 +33,6 @@ Measured on an Apple M1 Max with crypto-js (Node): about 24,000 hashes/s for the
 - Faster mining comes from client work (midstate, worker, header format), not from servers.
 - The simulator keeps working when the leaderboard server is down; only the pool view degrades.
 - Hashing rules exist once per runtime and are pinned by shared test vectors
-  (`shared/share-vectors.json`) used by both the server and the browser tests.
+  (`shared/block-proof-vectors.json`) used by both the server and the browser tests.
 - A future multiplayer network experiment follows the same pattern: browsers compute, a small
   room server relays and verifies.

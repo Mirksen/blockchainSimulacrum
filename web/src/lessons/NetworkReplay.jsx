@@ -8,15 +8,34 @@ import { Modal } from '../components/Modal.jsx';
 import { CloseButton } from '../components/CloseButton';
 import './NetworkReplay.css';
 
+/**
+ * @import { Dispatch } from 'react'
+ * @import { Frame, NetworkAction, TimedState } from './networkTime.js'
+ * `original` is the recorded run a variant split from at `split`.
+ * @typedef {{ frames: Frame[], time: number, playing: boolean, demo?: boolean, original?: Frame[], split?: number, example?: boolean }} Run
+ * @typedef {{ topic?: string, demo: boolean, panorama?: boolean }} Setup
+ * @typedef {NetworkAction | { type: 'pause' | 'play' | 'alternative' | 'compare' } | { type: 'seek', time: number } | { type: 'tick', ticks: number }
+ *   | { type: 'choose', original: boolean } | ({ type: 'reset' } & Setup)} ReplayAction
+ */
+
+/**
+ * @param {Setup} setup
+ * @returns {Run}
+ */
 function initial({ topic, demo, panorama }) {
   const frames = demo ? demonstration() : start(topic ? replay(topic, 0) : undefined);
   return { frames, time: 0, playing: demo && !panorama, demo };
 }
 
-function duration(run) {
+function duration(/** @type {Run} */ run) {
   return Math.max(end(run.frames), run.original ? end(run.original) : 0);
 }
 
+/**
+ * @param {Run} run
+ * @param {ReplayAction} action
+ * @returns {Run}
+ */
 function update(run, action) {
   const { frames, time, original } = run;
   switch (action.type) {
@@ -48,6 +67,7 @@ function update(run, action) {
   }
 }
 
+/** @param {{ run: Run, dispatch: Dispatch<ReplayAction>, de: boolean }} props */
 function Transport({ run, dispatch, de }) {
   const { time, frames, original, playing } = run;
   const [speed, setSpeed] = useState(1);
@@ -68,7 +88,7 @@ function Transport({ run, dispatch, de }) {
     return () => cancelAnimationFrame(request);
   }, [playing, speed, dispatch]);
   return <div className="net-transport">
-    <div className="net-controls">
+    <div className="net-controls" role="group" aria-label={de ? 'Wiedergabe' : 'Playback'}>
       <button className="btn btn-emphasized" disabled={!last} onClick={() => dispatch({ type: 'play' })}>
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2ZM10 1H14V15H10Z' : 'M3 1L15 8L3 15Z'} /></svg>
         {playing ? 'Pause' : time >= last && last ? (de ? 'Wiederholen' : 'Replay') : (de ? 'Abspielen' : 'Play')}
@@ -89,7 +109,7 @@ function Transport({ run, dispatch, de }) {
   </div>;
 }
 
-const PaymentWatch = memo(function PaymentWatch({ state, de }) {
+const PaymentWatch = memo(/** @param {{ state: TimedState, de: boolean }} props */ function PaymentWatch({ state, de }) {
   const [tx, setTx] = useState('X');
   return <div className="net-watch">
     <label>{de ? 'Zahlung verfolgen' : 'Track payment'}
@@ -108,7 +128,7 @@ const PaymentWatch = memo(function PaymentWatch({ state, de }) {
   </div>;
 });
 
-const Inspector = memo(function Inspector({ state, selected, de, dispatch }) {
+const Inspector = memo(/** @param {{ state: TimedState, selected: string, de: boolean, dispatch: Dispatch<ReplayAction> }} props */ function Inspector({ state, selected, de, dispatch }) {
   const peer = state.peers[selected];
   const waiting = pending(peer).sort((a, b) => rates[b] - rates[a]);
   const unsent = Object.keys(rates).filter(tx => !nodes.some(id => state.peers[id].pool.includes(tx)));
@@ -132,7 +152,7 @@ const Inspector = memo(function Inspector({ state, selected, de, dispatch }) {
   </div>;
 });
 
-const Traffic = memo(function Traffic({ state, time, dispatch, de }) {
+const Traffic = memo(/** @param {{ state: TimedState, time: number, dispatch: Dispatch<ReplayAction>, de: boolean }} props */ function Traffic({ state, time, dispatch, de }) {
   return <>
     <div className="net-delays">
       <strong>{de ? 'Laufzeit pro Nachricht' : 'Delay per message'}</strong>
@@ -154,7 +174,8 @@ const Traffic = memo(function Traffic({ state, time, dispatch, de }) {
   </>;
 });
 
-const Compare = memo(function Compare({ original, split, example, demo, frame, dispatch, de }) {
+/** @typedef {{ original?: Frame, split?: number, example?: boolean, demo?: boolean, frame: Frame, dispatch: Dispatch<ReplayAction>, de: boolean }} CompareProps */
+const Compare = memo(/** @param {CompareProps} props */ function Compare({ original, split, example, demo, frame, dispatch, de }) {
   if (!original) return <div className="net-tools">
     {demo && <button className="btn" onClick={event => {
       const controls = event.currentTarget.closest('.net-lab').querySelector('.net-controls');
@@ -185,7 +206,7 @@ const Compare = memo(function Compare({ original, split, example, demo, frame, d
   </div>;
 });
 
-const EventLog = memo(function EventLog({ frames, frame, dispatch, de }) {
+const EventLog = memo(/** @param {{ frames: Frame[], frame: Frame, dispatch: Dispatch<ReplayAction>, de: boolean }} props */ function EventLog({ frames, frame, dispatch, de }) {
   return <details><summary>{de ? 'Zu einem Ereignis springen' : 'Jump to an event'} · {frames.length}</summary>
     <div className="net-log">{frames.map(f => <button key={f.time} aria-current={f === frame ? 'step' : undefined}
       onClick={() => dispatch({ type: 'seek', time: f.time })}><b>{seconds(f.time, de)} s</b>{caption(f, de)}</button>)}</div>
@@ -198,7 +219,7 @@ function focusLab(heading) {
   heading.scrollIntoView?.({ block: 'start' });
 }
 
-export function NetworkReplay({ topic, demo, de = false, close, panorama = false, languageSwitch = null }) {
+export function NetworkReplay({ topic = undefined, demo, de = false, close, panorama = false, languageSwitch = null }) {
   const [run, dispatch] = useReducer(update, { topic, demo, panorama }, initial);
   const [selected, select] = useState('A');
   const frame = frameAt(run.frames, run.time);

@@ -6,6 +6,9 @@ import { CloseButton } from '../CloseButton';
 import { media } from '../../hooks/media';
 import { canMove, enterDialog } from './motion';
 import { resizeRail } from './railMotion';
+import { returnFocus } from './returnFocus';
+import { onResize } from '../../lib/onResize';
+import { focusIsFree } from '../../lib/keepFocus';
 import './MissionRail.css';
 
 // Mission rail (web/DESIGN.md, "Mission rail").
@@ -166,20 +169,8 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
       pane.scrollTop += progress.review || !step ? item.top - box.top : Math.max(start - box.top, step.bottom - box.bottom);
     };
     reveal();
-    if (typeof ResizeObserver === 'undefined') return;
-    // A lazy question can resize both the mission and its scroll pane in one
-    // layout pass. Scroll once after delivery, not inside WebKit's resize loop.
-    let frame;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(reveal);
-    });
-    observer.observe(pane);
-    observer.observe(active);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
+    // A lazy question can resize both the mission and its scroll pane in one layout pass.
+    return onResize([pane, active], reveal);
   }, [info.index, info.stepsDone, info.current?.target, tone, progress.review]);
 
   return (
@@ -223,7 +214,7 @@ function CollapsedAccess({ onToggle, button }) {
   );
 }
 
-function Footer({ saved, sheet }) {
+function Footer({ saved, sheet = undefined }) {
   return <div className="mission-rail-foot" aria-live="polite">
     {!saved ? t('Only for this visit. Your browser couldn’t save mission progress.')
       : sheet ? t('You can explore freely at any time. Your mission progress stays in this browser.')
@@ -241,6 +232,7 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
     return () => dialog.close();
   }, []);
   return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a click beside the dialog closes it, as Escape does (onCancel)
     <dialog ref={ref} className="mission-rail-sheet" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -259,27 +251,6 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
   );
 }
 
-// WebKit can ignore focus after dialog.close() while the first mission
-// question's stylesheet loads. Stop waiting on navigation or a new focus.
-function restoreSheetFocus(button) {
-  if (!button) return;
-  const focus = () => button.focus({ preventScroll: true });
-  focus();
-  if (document.activeElement !== document.body) return;
-  const pending = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(link => !link.sheet);
-  if (!pending.length) return;
-  const controller = new AbortController();
-  const stop = () => controller.abort();
-  const options = { once: true, signal: controller.signal };
-  document.addEventListener('focusin', stop, options);
-  window.addEventListener('hashchange', stop, options);
-  for (const link of pending) {
-    link.addEventListener('load', focus, options);
-    link.addEventListener('error', focus, options);
-  }
-  return stop;
-}
-
 function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onToggle, touring }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
@@ -289,15 +260,19 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
       // Restore focus after the dialog is removed and the new layout is committed.
       const button = returnTo.current;
       returnTo.current = null;
-      return restoreSheetFocus(button);
+      return returnFocus(button);
     }
     returnTo.current = trigger.current;
+    // Back leads to another page; the sheet belongs to this one, and so does its focus.
+    const leave = () => { returnTo.current = null; setOpen(false); };
+    window.addEventListener('hashchange', leave);
     // A native dialog in the hidden mobile bar would leave the desktop inert.
-    return onWideChange(({ matches }) => {
+    const unwatch = onWideChange(({ matches }) => {
       if (!matches) return;
       returnTo.current = document.querySelector('.wb-rail .mission-rail-icon-btn');
       setOpen(false);
     });
+    return () => { window.removeEventListener('hashchange', leave); unwatch(); };
   }, [open]);
   const { current, index, stepsDone, stepCount } = info;
   const title = current ? textOf(current.mission.title, tone) : '';
@@ -331,7 +306,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   </>);
 }
 
-export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission, variant = 'rail', touring = false }) {
+export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission = undefined, variant = 'rail', touring = false }) {
   const info = summarize(progress, guide, report, saved);
   const button = useRef(null);
   const restore = useRef(null);
@@ -352,7 +327,7 @@ export function MissionRail({ progress, saved = true, report, guide = activeStep
     return onWideChange(({ matches }) => {
       if (matches) return;
       onToggle?.();
-      if (document.activeElement === document.body || document.activeElement.closest('.wb-rail')) {
+      if (focusIsFree() || document.activeElement.closest('.wb-rail')) {
         document.querySelector('.mission-rail-bar')?.focus({ preventScroll: true });
       }
     });

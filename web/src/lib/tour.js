@@ -53,12 +53,12 @@ export const STOPS = Object.freeze([
 ].map(stop => Object.freeze({ ...stop, title: Object.freeze(stop.title), text: Object.freeze(stop.text) })));
 
 /** The stops with title and text in one tone ('plain' | 'technical'). */
-export function stopsFor(tone) {
+export function stopsFor(/** @type {'plain' | 'technical'} */ tone) {
   return STOPS.map(stop => ({ id: stop.id, title: textOf(stop.title, tone), text: textOf(stop.text, tone) }));
 }
 
 /** Whether this browser has seen the tour; missing or blocked storage has not. */
-export function seen(storage) {
+export function seen(/** @type {Pick<Storage, 'getItem'> | null | undefined} */ storage) {
   try {
     return storage?.getItem(TOUR_KEY) === '1';
   } catch {
@@ -67,7 +67,7 @@ export function seen(storage) {
 }
 
 /** Remembers that the tour was seen; returns false when storage is missing or refuses. */
-export function markSeen(storage) {
+export function markSeen(/** @type {Pick<Storage, 'setItem'> | null | undefined} */ storage) {
   try {
     if (!storage) return false;
     storage.setItem(TOUR_KEY, '1');

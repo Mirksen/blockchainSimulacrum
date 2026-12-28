@@ -5,10 +5,11 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-function objectId(type, body) {
+function objectId(/** @type {'blob' | 'tree'} */ type, /** @type {Buffer} */ body) {
   return createHash('sha1').update(`${type} ${body.length}\0`).update(body).digest();
 }
 
+/** @type {(dir: string) => Buffer} */
 function treeId(dir) {
   const entries = readdirSync(dir, { withFileTypes: true }).map((entry) => {
     const full = path.join(dir, entry.name);
@@ -22,6 +23,6 @@ function treeId(dir) {
   return objectId('tree', Buffer.concat(entries.flatMap((e) => [Buffer.from(`${e.mode} ${e.name}\0`), e.id])));
 }
 
-export function gitTreeId(dir) {
+export function gitTreeId(/** @type {string} */ dir) {
   return treeId(dir).toString('hex');
 }

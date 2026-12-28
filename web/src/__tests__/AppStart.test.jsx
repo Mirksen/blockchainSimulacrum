@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import './fixtures/patience';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -180,7 +181,6 @@ describe('Starting point link', () => {
     expect(course.props.progress).toMatchObject({ completed: [], skipped: [], step: 0 });
     expect(typeof course.props.onLessonEvent).toBe('function');
     expect(typeof course.props.onContinue).toBe('function');
-    expect(typeof course.props.onClose).toBe('function');
     expect(stored().skipped).toEqual([]);
     // The rail speaks in the same tone.
     expect(rail().getByText(MISSIONS[0].hint.plain)).toBeTruthy();
@@ -242,7 +242,7 @@ describe('returning visitors land on the workbench', () => {
   it('offers the next unfinished scene on a guided return without changing skips', async () => {
     localStorage.setItem(START_KEY, 'new');
     localStorage.setItem(RAIL, '0');
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, 3) }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, BASICS.indexOf('change-fingerprint')) }));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
@@ -250,7 +250,7 @@ describe('returning visitors land on the workbench', () => {
     expect(counted('start_chosen')).toEqual([{ choice: 'resume' }]);
     await findCourse();
     expect(course.props.coach.mission).toBe('change-fingerprint');
-    expect(stored().completed).toEqual(BASICS.slice(0, 3));
+    expect(stored().completed).toEqual(BASICS.slice(0, BASICS.indexOf('change-fingerprint')));
     expect(stored().skipped).toEqual([]);
   });
 
@@ -386,18 +386,13 @@ describe('the Basics view', () => {
     expect(await screen.findByText('work', {}, LOAD)).toBeTruthy();
   });
 
-  it('continues to the workbench when no mission is left, and closes to the workbench', async () => {
+  it('continues to the workbench when no mission is left', async () => {
     localStorage.setItem(START_KEY, 'new');
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: MISSIONS.map(mission => mission.id) }));
     history.replaceState(null, '', '/#/basics');
     render(<App />);
     await findCourse();
     act(() => course.props.onContinue());
-    expect(location.hash).toBe('#/');
-    expect(screen.getByTestId('workbench')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'Basics' }));
-    await findCourse();
-    act(() => course.props.onClose());
     expect(location.hash).toBe('#/');
     expect(screen.getByTestId('workbench')).toBeTruthy();
   });

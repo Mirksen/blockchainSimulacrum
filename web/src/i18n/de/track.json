@@ -74,7 +74,7 @@
   "Mine once more. Did the same miner win?": "Finde noch einen Block. Hat derselbe Miner gewonnen?",
   "Compare the winners of two consecutive races.": "Vergleiche die Gewinner zweier aufeinanderfolgender Rennen.",
   "This is the draw from the course, with real blocks. A stronger miner rolls more often, but every roll is a fresh chance.": "Das ist die Auslosung aus dem Kurs, jetzt mit echten Blöcken. Ein stärkerer Miner würfelt öfter, aber jeder Wurf ist eine neue Chance.",
-  "Hash power only shifts the odds. Every try is a fresh chance.": "Die Hashrate beeinflusst nur die Gewinnchancen. Jeder Versuch ist eine neue Chance.",
+  "Hash power only shifts the odds. Every try is a fresh chance.": "Die Rechenleistung beeinflusst nur die Gewinnchancen. Jeder Versuch ist eine neue Chance.",
   "Backing a miner only marks your choice. More hash power means more rolls per second, not a sure win. All miners run in your browser.": "Dein Tipp markiert nur deinen Favoriten. Mehr Rechenleistung bringt mehr Versuche pro Sekunde, keinen sicheren Sieg. Alle Miner laufen in deinem Browser.",
   "A miner’s share of attempts affects its odds, not the outcome of a particular race. Backing a miner changes no odds.": "Der Anteil eines Miners an den Versuchen beeinflusst seine Gewinnchance, nicht das Ergebnis eines bestimmten Rennens. Dein Tipp ändert keine Chancen.",
   "Backer": "Unterstützer",

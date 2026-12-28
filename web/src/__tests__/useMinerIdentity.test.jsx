@@ -207,4 +207,23 @@ describe('useMinerIdentity', () => {
     await typed(hook, 'other-name');
     expect(hook.result.current.entry).toBeNull();
   });
+
+  it('keeps the new round when the refusal of an old one arrives', async () => {
+    const hook = renderHook(() => useMinerIdentity());
+    await settle();
+    const name = hook.result.current.signingName;
+    const round = { height: ROUND.height + 150, hash: `0000${'cd'.repeat(30)}` };
+    vi.mocked(getChallenge).mockResolvedValueOnce({ ...offerFor(name), round, windowStart: round.height - 143, prefix: proofPrefix(GENESIS.hash, round, name) });
+    // A tab that comes back after a day still signs for the old round while it asks for the new one.
+    await act(() => vi.advanceTimersByTimeAsync(25 * 60 * 60_000));
+    let old;
+    await act(async () => { old = hook.result.current.signer.current(); });
+    expect(old.round).toEqual(ROUND);
+    vi.mocked(submitProof).mockRejectedValueOnce(httpError(410));
+    await act(() => hook.result.current.signer.submit(minedBlock(old).block, old, 7));
+    const next = hook.result.current.signer.current();
+    expect(next?.round).toEqual(round);
+    await act(() => hook.result.current.signer.submit(minedBlock(next).block, next, 8));
+    expect(hook.result.current.entry).toMatchObject({ height: 8, state: 'accepted' });
+  });
 });

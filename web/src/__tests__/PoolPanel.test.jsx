@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PoolPanel, ROUND_CHECK_MS } from '../components/PoolPanel';
 import { getChallenge, getLeaderboard, getMiner, getRounds, submitProof } from '../lib/poolApi';

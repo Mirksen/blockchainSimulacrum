@@ -57,7 +57,7 @@ describe('ChainTimeline', () => {
     expect(row(2).getAttribute('aria-expanded')).toBe('true');
     const details = document.getElementById(row(2).getAttribute('aria-controls'));
     expect(details.textContent).toContain(hashOf(2).slice(0, 32));
-    expect(details.querySelector('.chain-timeline-det-head').textContent).toBe('HashCopy');
+    expect([...details.querySelector('.chain-timeline-det-head').childNodes].map(part => part.textContent)).toEqual(['Hash', 'Copy']);
     expect(details.textContent).not.toContain('Starts with');
     expect([...details.querySelectorAll('dd')].map(el => el.textContent)).toEqual(['2', '3.125', '0.00']);
     await act(async () => { fireEvent.click(within(details).getByRole('button', { name: 'Copy full hash of block 2' })); });

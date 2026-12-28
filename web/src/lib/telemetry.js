@@ -7,28 +7,53 @@ import { isLostPart, reloadIfOutdated } from './staleTab';
 // https://posthog.com/docs/api/capture
 export const INGEST_URL = 'https://eu.i.posthog.com/i/v0/e/';
 export const CONSENT_KEY = 'pow.analytics.enabled';
+/**
+ * Every rule below checks a value at runtime and names its type, so `track` accepts only an event and values
+ * that its schema lets through: a misspelled reason is no silent gap in the statistics.
+ * @typedef {any} Value  Checked by the rule that takes it.
+ * @typedef {Record<string, Value>} Values  All properties of the event, for a rule that depends on another one.
+ * @typedef {'manual' | 'auto' | 'demo' | 'random'} EventSource
+ * @typedef {typeof SCHEMAS} Schemas
+ */
+/** @template Rule @typedef {Rule extends (value: any, all: any) => value is infer Type ? Type : unknown} Allowed */
+/** @template {keyof Schemas} Event @typedef {{ [Property in keyof Schemas[Event]]?: Allowed<Schemas[Event][Property]> | null }} Properties */
+/** @param {Value} value @returns {value is number} */
 const count = value => Number.isSafeInteger(value) && value >= 0;
+/** @param {Value} value @returns {value is number} */
 const difficulty = value => Number.isInteger(value) && value >= MIN_DIFFICULTY && value <= MAX_DIFFICULTY;
-const oneOf = (...values) => value => values.includes(value);
+/** @template {string} Name @param {Name[]} values @returns {(value: Value) => value is Name} */
+const oneOf = (...values) => /** @returns {value is Name} */ value => values.includes(value);
 const source = oneOf('manual', 'auto', 'demo', 'random');
+/** @param {Value} value @returns {value is boolean} */
 const bool = value => typeof value === 'boolean';
-const between = (min, max) => value => Number.isFinite(value) && value >= min && value <= max;
-const integerBetween = (min, max) => value => count(value) && value >= min && value <= max;
+/** @type {(min: number, max: number) => (value: Value) => value is number} */
+const between = (min, max) => /** @returns {value is number} */ value => Number.isFinite(value) && value >= min && value <= max;
+/** @type {(min: number, max: number) => (value: Value) => value is number} */
+const integerBetween = (min, max) => /** @returns {value is number} */ value => count(value) && value >= min && value <= max;
+/** @type {Map<string, Set<string>>} */
 const missions = new Map(MISSIONS.map(mission => [mission.id, new Set(mission.steps.map(step => step.id))]));
-const step = (value, { mission }) => missions.get(mission)?.has(value);
+/** @param {Value} value @returns {value is import('./missions').MissionId} */
+const mission = value => missions.has(value);
+/** @param {Value} value @param {Values} all @returns {value is string} */
+const step = (value, { mission }) => missions.get(mission)?.has(value) === true;
+/** @param {Value} value @param {Values} all @returns {value is string} */
 const lesson = (value, { view }) => typeof value === 'string' && value.length > 0 &&
     learningLink(`${view}/${value}`)?.id === value;
+/** @param {Value} value @returns {value is import('./missions').MissionId} */
 const practice = value => MISSIONS.some(item => item.view === 'basics' && item.id === value);
+/** @satisfies {Record<string, (value: Value) => boolean>} */
 const settingValues = {
     halving_interval: integerBetween(2, 100), target_block_time: between(1, 600), hashpower: integerBetween(0, 100),
     miner_enabled: bool, theme: oneOf('light', 'dark'), sound: bool, auto_mine: bool, auto_transact: bool, slow_motion: bool
 };
+/** @param {Value} value @returns {value is keyof typeof settingValues} */
+const setting = value => Object.hasOwn(settingValues, value);
 const view = oneOf('start', 'basics', 'page-challenge', 'workbench', 'hash-lab', 'chain-lab', 'pool', 'miner-profile');
 const experiment = oneOf('repair', 'fork', 'nodes', 'confirmations', 'merkle', 'keys', 'text', 'header');
 const action = oneOf('manual_hash_found', 'work_found', 'work_stopped', 'work_exhausted', 'chain_remined', 'fork_round',
     'merkle_checked', 'nodes_revealed', 'shipping_compared', 'double_spend_run', 'signature_checked', 'prediction_revealed', 'pages_repaired');
 const operation = oneOf('challenge', 'submit_proof', 'leaderboard', 'miner', 'rounds');
-const releaseHash = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
+const releaseHash = (/** @type {Value} */ value) => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const reason = oneOf('busy', 'invalid_amount', 'invalid_fee', 'same_wallet', 'wallet_not_found', 'insufficient_funds', 'too_large', 'invalid_reference', 'no_miners', 'no_transactions', 'cancelled', 'invalid_state', 'reward_too_small', 'unexpected');
 const mining = { difficulty, operation_id: count, mode: oneOf('manual', 'auto', 'demo', 'remine'),
     block_height: count, slow_motion: bool, miner_count: count, transaction_count: count };
@@ -51,8 +76,9 @@ const SCHEMAS = {
     remine_failed: { ...metrics, reason },
     difficulty_changed: { previous: difficulty, value: difficulty },
     settings_changed: {
-        setting: setting => Object.hasOwn(settingValues, setting),
-        value: (value, { setting }) => Object.hasOwn(settingValues, setting) && settingValues[setting](value)
+        setting,
+        /** @type {(value: Value, all: Values) => boolean} */
+        value: (value, { setting: name }) => setting(name) && settingValues[name](value)
     },
     tamper_applied: { block_height: count },
     tamper_undone: { block_height: count, restored_count: count },
@@ -64,17 +90,17 @@ const SCHEMAS = {
     practice_started: { mission: practice },
     practice_completed: { mission: practice },
     view_opened: { view },
-    mission_started: { mission: value => missions.has(value), step },
-    mission_step_completed: { mission: value => missions.has(value), step },
-    mission_skipped: { mission: value => missions.has(value), choice: oneOf('hash', 'play'), reason: oneOf('route') },
-    mission_completed: { mission: value => missions.has(value) },
+    mission_started: { mission, step },
+    mission_step_completed: { mission, step },
+    mission_skipped: { mission, choice: oneOf('hash', 'play'), reason: oneOf('route') },
+    mission_completed: { mission },
     tour_started: {},
     tour_ended: { reason: oneOf('done', 'skip', 'empty', 'left_view') },
     experiment_opened: { view, experiment },
     experiment_action: { view, experiment, action, difficulty, attempt_count: count, reversed_count: count,
         confirmations: integerBetween(0, 6), share: integerBetween(0, 100), valid: bool, correct: bool,
         stage: oneOf('tie', 'extend', 'switch') },
-    leaderboard_request_failed: { operation, status: value => value === 0 || integerBetween(400, 599)(value),
+    leaderboard_request_failed: { operation, status: (/** @type {Value} */ value) => value === 0 || integerBetween(400, 599)(value),
         reason: oneOf('timeout', 'network', 'invalid', 'name-unavailable', 'unknown-name', 'server', 'rejected') },
     leaderboard_proof_accepted: {}
 };
@@ -82,7 +108,7 @@ const ERROR_TYPES = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'Synt
 const ERROR_SOURCES = ['window', 'promise', 'react', 'mining', 'demo', 'saved-chain'];
 const BUILD_ASSET = /^\/assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.js$/;
 
-function loadedAssets(origin) {
+function loadedAssets(/** @type {string} */ origin) {
     const urls = [
         ...Array.from(globalThis.document?.scripts || [], script => script.src),
         ...(globalThis.performance?.getEntriesByType?.('resource') || []).map(entry => entry.name)
@@ -95,7 +121,7 @@ function loadedAssets(origin) {
     });
 }
 
-export function failureCode(error) {
+export function failureCode(/** @type {any} what a `catch` received */ error) {
     const message = typeof error?.message === 'string' ? error.message : '';
     if (message.startsWith('Amount must')) return 'invalid_amount';
     if (message.startsWith('Fee must')) return 'invalid_fee';
@@ -108,17 +134,17 @@ export function failureCode(error) {
 }
 // Usage sharing is on unless the visitor opted out (Mirko, 2026-11-03): only a saved
 // 'false' turns it off. Browser privacy signals still keep it off (allowed() below).
-function readStorage(storage) {
+function readStorage(/** @type {Pick<Storage, 'getItem'> | undefined} */ storage) {
     try { return storage?.getItem(CONSENT_KEY) !== 'false'; } catch { return true; }
 }
 // A saved answer, OK or opt-out, means the visitor has seen the notice.
-function readDecided(storage) {
+function readDecided(/** @type {Pick<Storage, 'getItem'> | undefined} */ storage) {
     try { return storage?.getItem(CONSENT_KEY) != null; } catch { return false; }
 }
 function browserStorage() {
     try { return globalThis.localStorage; } catch { return undefined; }
 }
-function safeException(error, origin, assets) {
+function safeException(/** @type {any} what a `catch` received */ error, /** @type {string} */ origin, /** @type {string[]} */ assets) {
     const type = ERROR_TYPES.includes(error?.name) ? error.name : 'Error';
     const frames = [];
     const stack = typeof error?.stack === 'string' ? error.stack.slice(0, 8000) : '';
@@ -137,17 +163,24 @@ function safeException(error, origin, assets) {
 }
 
 export function createTelemetry({
-    projectToken = '', storage = browserStorage(), request = (...args) => globalThis.fetch(...args),
+    projectToken = '', storage = browserStorage(), request = /** @param {Parameters<typeof fetch>} args */ (...args) => globalThis.fetch(...args),
     online = () => globalThis.navigator?.onLine !== false,
     privacySignal = () => globalThis.navigator?.doNotTrack === '1' || globalThis.navigator?.globalPrivacyControl === true,
     id = () => globalThis.crypto.randomUUID(), now = () => Date.now(), timeoutMs = 5000,
     origin = globalThis.location?.origin || 'https://proofofwork.fyi',
-    assets, release = ''
+    assets = undefined, release = ''
 } = {}) {
     // Only a public ingestion token is valid here. No personal/project secret keys.
     const configured = /^phc_[A-Za-z0-9]+$/.test(projectToken);
-    let consent = readStorage(storage), decided = readDecided(storage), visitor, started = false;
-    const pending = new Set(), listeners = new Set(), seenErrors = new WeakSet();
+    let consent = readStorage(storage), decided = readDecided(storage), started = false;
+    /** @type {string | undefined} */
+    let visitor;
+    /** @type {Set<AbortController>} */
+    const pending = new Set();
+    /** @type {Set<() => void>} */
+    const listeners = new Set();
+    /** @type {WeakSet<object>} */
+    const seenErrors = new WeakSet();
     const allowed = () => configured && consent && !privacySignal();
     // Local generation only. An opt-out invalidates all per-visit deduplication.
     let visit = 0;
@@ -164,38 +197,47 @@ export function createTelemetry({
         visitor = undefined;
         visit++;
     };
-    async function send(event, properties) {
-        let controller, timer;
+    async function send(/** @type {string} */ event, /** @type {Values} */ properties) {
+        /** @type {AbortController | undefined} */
+        let controller;
+        /** @type {ReturnType<typeof setTimeout> | undefined} */
+        let timer;
         try {
             if (!allowed() || !online()) return false;
-            controller = new AbortController();
+            const current = controller = new AbortController();
             visitor ||= id();
             const payload = {
                 api_key: projectToken, event, distinct_id: visitor,
                 properties: { ...properties, ...(releaseHash(release) ? { release } : {}), event_id: id(), app: 'proofofwork.fyi', schema_version: 1, $process_person_profile: false, $geoip_disable: true },
                 timestamp: new Date(now()).toISOString()
             };
-            pending.add(controller);
-            timer = setTimeout(() => controller.abort(), timeoutMs);
+            pending.add(current);
+            timer = setTimeout(() => current.abort(), timeoutMs);
             const response = await request(INGEST_URL, {
                 method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: true,
-                headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal
+                headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: current.signal
             });
             return response.ok;
         } catch { return false; } // Telemetry never changes simulation behavior.
         finally { clearTimeout(timer); if (controller) pending.delete(controller); }
     }
+    /** @type {<Event extends keyof Schemas>(event: Event, properties?: Properties<Event>) => Promise<boolean>} */
     const track = (event, properties = {}) => {
         try {
             if (!Object.hasOwn(SCHEMAS, event)) return Promise.resolve(false);
+            /** @type {Values} */
+            const values = properties;
+            /** @type {Values} */
             const safe = {};
-            for (const [key, validate] of Object.entries(SCHEMAS[event])) {
-                if (validate(properties[key], properties)) safe[key] = properties[key];
+            /** @type {Record<string, (value: Value, all: Values) => boolean>} */
+            const schema = SCHEMAS[event];
+            for (const [key, validate] of Object.entries(schema)) {
+                if (validate(values[key], values)) safe[key] = values[key];
             }
             return send(event, safe);
         } catch { return Promise.resolve(false); }
     };
-    const setEnabled = (value, persist = true) => {
+    const setEnabled = (/** @type {boolean} */ value, persist = true) => {
         const previous = allowed();
         consent = value === true;
         if (persist) decided = true;
@@ -210,8 +252,8 @@ export function createTelemetry({
         setEnabled,
         synchronize() { decided = readDecided(storage); setEnabled(readStorage(storage), false); },
         getSnapshot: () => view,
-        subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-        reportError(error, source = 'window', handled = false) {
+        subscribe(/** @type {() => void} */ listener) { listeners.add(listener); return () => listeners.delete(listener); },
+        reportError(/** @type {any} what a `catch` received */ error, source = 'window', handled = false) {
             try {
                 if (!allowed() || !online() || !ERROR_SOURCES.includes(source)) return Promise.resolve(false);
                 if (error && typeof error === 'object') { if (seenErrors.has(error)) return Promise.resolve(false); seenErrors.add(error); }
@@ -225,13 +267,13 @@ export function createTelemetry({
 
 export const telemetry = createTelemetry({ projectToken: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN || '', release: import.meta.env.VITE_APP_RELEASE });
 export function installErrorTracking(target = globalThis.window, client = telemetry) {
-    const onError = event => { void client.reportError(event.error, 'window'); };
-    const onRejection = async ({ reason: error }) => {
+    const onError = (/** @type {ErrorEvent} */ event) => { void client.reportError(event.error, 'window'); };
+    const onRejection = async (/** @type {PromiseRejectionEvent} */ { reason: error }) => {
         // For example the German texts of a version that is no longer on the server.
         if (isLostPart(error) && await reloadIfOutdated()) return;
         void client.reportError(error, 'promise');
     };
-    const onStorage = event => { if (event.key === CONSENT_KEY || event.key === null) client.synchronize(); };
+    const onStorage = (/** @type {StorageEvent} */ event) => { if (event.key === CONSENT_KEY || event.key === null) client.synchronize(); };
     target.addEventListener('error', onError);
     target.addEventListener('unhandledrejection', onRejection);
     target.addEventListener('storage', onStorage);

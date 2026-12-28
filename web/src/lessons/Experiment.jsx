@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { answer, intervalMinutes, payouts } from './models.js';
 import { NetworkLab } from './NetworkLab.jsx';
+import { percent } from './percent.js';
 import { catalog } from './catalog.js';
 import { Transfer } from './Transfer.jsx';
 
-export function Prediction({ lesson, de, submit, letters, firstChoice }) {
+export function Prediction({ lesson, de, submit, letters = undefined, firstChoice }) {
   const [picked, setPicked] = useState(null);
   return <form className="prediction" onSubmit={event => {
     event.preventDefault();
@@ -34,14 +35,14 @@ function MiningPower({ de }) {
     <h2>{de ? 'Mittlere Wartezeit' : 'Expected wait'}</h2>
     <Measure title={de ? 'Vorher' : 'Before'} amount={10} max={40} unit="min" />
     <Measure title={de ? 'Jetzt' : 'Now'} amount={adjust ? 10 : intervalMinutes(power)} max={40} unit="min" />
-    <label>{de ? 'Versuche pro Sekunde' : 'Attempts per second'} · {power}%
+    <label>{de ? 'Versuche pro Sekunde' : 'Attempts per second'} · {percent(power, de)}
       <select value={power} onChange={event => setPower(Number(event.target.value))}>
-        {[25, 50, 100, 200].map(value => <option key={value} value={value}>{value}%</option>)}
+        {[25, 50, 100, 200].map(value => <option key={value} value={value}>{percent(value, de)}</option>)}
       </select>
     </label>
     <label><input type="checkbox" checked={adjust} onChange={event => setAdjust(event.target.checked)} />
       {de ? 'Schwierigkeit proportional anpassen' : 'Adjust difficulty proportionally'}</label>
-    <p role="status">{de ? 'Schwierigkeit' : 'Difficulty'}: {adjust ? power : 100}% · {de ? 'Wartezeit' : 'Wait'}: {adjust ? 10 : intervalMinutes(power)} min</p>
+    <p role="status">{de ? 'Schwierigkeit' : 'Difficulty'}: {percent(adjust ? power : 100, de)} · {de ? 'Wartezeit' : 'Wait'}: {adjust ? 10 : intervalMinutes(power)} min</p>
     <p>{de ? 'Eine ideale Anpassung stellt den Mittelwert wieder her. Bitcoin passt die Schwierigkeit nicht sofort an, sondern alle 2.016 Blöcke.' : 'An ideal adjustment restores the average. Bitcoin adjusts every 2,016 blocks, not instantly.'}</p>
   </section>;
 }

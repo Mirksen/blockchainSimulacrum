@@ -99,8 +99,8 @@
 .basics-person-name { font-size: 16px; font-weight: 600; }
 .basics-person-items { grid-column: 1 / -1; display: grid; align-items: center; min-height: 46px; }
 .basics-person-items.is-empty { color: var(--text-2); }
-.basics-chips { display: flex; gap: 20px; }
-.basics-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.basics-chips { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.basics-chip { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 15px; font-weight: 600; }
 .basics-icon-frame { fill: var(--bg); stroke: var(--sea); }
 .basics-icon-hill { fill: var(--sea); }
 .basics-icon-sun { fill: var(--bitcoin); }
@@ -128,7 +128,7 @@
   .basics-person .basics-person-avatar { width: 26px; height: 26px; }
   .basics-person-items { min-height: 44px; text-align: center; }
   .basics-chips { justify-content: center; gap: 6px; }
-  .basics-chip { flex-direction: column; gap: 0; white-space: nowrap; font-size: 14px; }
+  .basics-chip { flex-direction: column; gap: 0; font-size: 14px; }
   .basics-chip svg { width: 32px; height: 32px; }
 }
 
@@ -228,10 +228,12 @@
 
 /* ---------- the way on: one bar at the foot of every scene, always in view on a desktop ---------- */
 .basics-next {
-  position: sticky; bottom: 12px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px 28px;
+  position: sticky; bottom: calc(12px + var(--banner-room, 0px)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px 28px;
   padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 36px; background: var(--panel-2); color: var(--text-2);
   box-shadow: 0 10px 26px 6px var(--bg);
 }
+/* The keyboard scrolls a control above the bar, not behind it. */
+html:has(.basics-next) { scroll-padding-bottom: 96px; }
 .basics-next p { margin: 0; text-wrap: pretty; }
 .basics-next b { margin-right: 8px; color: var(--text); font-weight: 650; }
 .basics-next .btn { flex: none; }

@@ -8,9 +8,16 @@ export const MINER_ROUNDS = 200;
 export const HISTORY_ROUNDS = 20;
 // Keeps the database well inside its filesystem, whatever a script sends (ADR 0003).
 export const MAX_BLOCKS = 20_000;
+/** How many counted blocks are remembered, so that a repeat of any of them counts once (ADR 0003). */
+export const MAX_COUNTED = 20_000;
+
+/**
+ * @import { Round, BlockProof, Leaderboard, MinerAnswer, FinishedRound } from '../../shared/pool-proof.mjs'
+ * @typedef {any} Row  A row of SQLite: its columns are those of the statement that reads it.
+ */
 
 // The board counts all of a miner's proofs in scope, the profile only those in this round.
-function bestBlock(row, proofs) {
+function bestBlock(/** @type {Row} */ row, /** @type {number} */ proofs) {
   return {
     round: { height: row.round_height, hash: row.round_hash },
     header: row.header,
@@ -26,6 +33,10 @@ function bestBlock(row, proofs) {
 
 // One leaderboard per chain and connection. The caller owns the database and tip tracker.
 // All operations are synchronous so a read can use one snapshot throughout.
+/**
+ * @param {{ db: import('node:sqlite').DatabaseSync, genesisHash: string, maxBlocks?: number, now?: () => number,
+ *   tip: Pick<import('./bitcoinTip.js').Tip, 'round' | 'accepts' | 'windowStart' | 'windowHashes'> }} options
+ */
 export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS, now = Date.now }) {
   // Keep the best block and a count per name and round. The earlier shares and
   // proofs tables stay untouched in old databases.
@@ -45,10 +56,15 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
       UNIQUE (genesis_hash, name, round_height, round_hash)
     );
     CREATE INDEX IF NOT EXISTS blocks_window ON blocks (genesis_hash, round_height);
+    CREATE TABLE IF NOT EXISTS counted (
+      id INTEGER PRIMARY KEY,
+      hash TEXT NOT NULL UNIQUE
+    );
   `);
 
   // Synchronous only: keep a multi-query read on one snapshot, or commit a new row and
   // its eviction together. SQLite may already have rolled back after an I/O error.
+  /** @type {<T>(run: () => T) => T} */
   function transaction(run) {
     db.exec('BEGIN');
     try {
@@ -92,25 +108,34 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
   // flood of new blocks cannot reach the all-time leaders, nor old ones the last day's.
   function trimBlocks() {
     const from = tip.windowStart();
-    const { total, finished } = countBlocks.get(from);
+    const { total, finished } = /** @type {Row} */ (countBlocks.get(from));
     if (total > maxBlocks) dropWorst.run(from, finished > maxBlocks / 2 ? 1 : 0);
   }
 
-  // The caller has already checked the name, round and proof. Only a repeat of
-  // the retained best is detectable as a duplicate (ADR 0003).
+  // A visitor whose answer got lost sends the block again. Only the best block of a round
+  // keeps its row, so the hashes of the last counted blocks are remembered beside it. The
+  // oldest go first; ids only grow, so the newest id tells which ones.
+  const rememberCounted = db.prepare('INSERT INTO counted (hash) VALUES (?) ON CONFLICT DO NOTHING');
+  const forgetOldest = db.prepare(`DELETE FROM counted WHERE id <= (SELECT MAX(id) FROM counted) - ${MAX_COUNTED}`);
+
+  // The caller has already checked the name, round and proof. False for a block that
+  // counted before. The kept best is asked too: it may be older than what is remembered.
+  /** @param {{ name: string, round: Round, proof: BlockProof, hash: string, zeros: number }} block */
   function recordVerifiedBlock({ name, round, proof, hash, zeros }) {
     const place = [genesisHash, name, round.height, round.hash];
-    const stored = selectBlock.get(...place);
+    const stored = /** @type {Row | undefined} */ (selectBlock.get(...place));
     const fields = [proof.header, proof.coinbase, JSON.stringify(proof.branch), hash, zeros, now()];
     if (stored?.hash === hash) return false;
-    if (!stored) {
-      transaction(() => {
+    return transaction(() => {
+      if (rememberCounted.run(hash).changes === 0) return false;
+      forgetOldest.run();
+      if (!stored) {
         insertBlock.run(...place, ...fields);
         trimBlocks();
-      });
-    } else if (hash < stored.hash) replaceBest.run(...fields, ...place);
-    else countBlock.run(...place);
-    return true;
+      } else if (hash < stored.hash) replaceBest.run(...fields, ...place);
+      else countBlock.run(...place);
+      return true;
+    });
   }
 
   // Best block per name: the smallest hash, which means the most leading zeros and,
@@ -138,27 +163,34 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
     FROM leaders JOIN blocks ON blocks.rowid = leaders.id
     ORDER BY hash, created_at, name
   `);
-  const leaderboardRows = (scope) => selectBest.all(genesisHash, scope).map((row) => ({
+  const leaderboardRows = (/** @type {string | null} */ scope) => selectBest.all(genesisHash, scope).map((/** @type {Row} */ row) => ({
     name: row.name,
     ...bestBlock(row, row.total),
   }));
 
-  // Ranking a full table takes over 100 ms and blocks every other request, so the answer is
+  // Ranking a full table takes over 100 ms and blocks every other request, so an answer is
   // kept until the round or a row changes. total_changes() counts this connection's writes,
   // data_version those of others (admin.js hides names from its own process).
   const selectOwnWrites = db.prepare('SELECT total_changes() AS n');
   const selectOtherWrites = db.prepare('PRAGMA data_version');
-  let board = { key: null, answer: null };
+  const stateKey = () => [tip.round()?.height, tip.round()?.hash, tip.windowStart(),
+    selectOwnWrites.get()?.n, selectOtherWrites.get()?.data_version].join(' ');
+  /** @type {{ key: string, answer: Leaderboard & { genesisHash: string } } | null} */
+  let board = null;
+  // The last few profiles: each can hold 200 blocks, so not all of them.
+  const KEPT_PROFILES = 20;
+  /** @type {{ key: string | null, answers: Map<string, MinerAnswer> }} */
+  let profiles = { key: null, answers: new Map() };
 
   // The result is cached across requests. Treat it as read-only.
   function standings() {
     const round = tip.round();
     const from = tip.windowStart();
-    const key = [round?.height, round?.hash, from, selectOwnWrites.get().n, selectOtherWrites.get().data_version].join(' ');
-    if (board.key !== key) {
+    const key = stateKey();
+    if (board?.key !== key) {
       const answer = transaction(() => ({
         genesisHash,
-        recent: round ? { from, to: round.height, rows: leaderboardRows(JSON.stringify(tip.windowHashes())) } : null,
+        recent: round ? { from: /** @type {number} the tracker knows both or neither */ (from), to: round.height, rows: leaderboardRows(JSON.stringify(tip.windowHashes())) } : null,
         allTime: leaderboardRows(null),
       }));
       board = { key, answer };
@@ -199,24 +231,37 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
     FROM blocks WHERE genesis_hash = ?1 AND name = ?3 AND ${IN_SCOPE}
   `);
 
-  const summarize = (name, scope) => {
-    const row = selectSummary.get(genesisHash, scope, name);
+  const summarize = (/** @type {string} */ name, /** @type {string | null} */ scope) => {
+    const row = /** @type {Row} */ (selectSummary.get(genesisHash, scope, name));
     return { bestHash: row.best, bestZeros: row.best ? leadingHexZeros(row.best) : null,
       proofs: row.proofs ?? 0, rounds: row.rounds };
   };
 
-  function minerProfile(name) {
+  // Kept like the board, and read-only for the same reason.
+  function minerProfile(/** @type {string} */ name) {
+    const key = stateKey();
+    if (profiles.key !== key) profiles = { key, answers: new Map() };
+    const kept = profiles.answers.get(name);
+    if (kept) return kept;
+    const profile = readProfile(name);
+    if (profiles.answers.size >= KEPT_PROFILES) profiles.answers.clear();
+    if (profile) profiles.answers.set(name, profile);
+    return profile;
+  }
+
+  /** @type {(name: string) => MinerAnswer | null} */
+  function readProfile(name) {
     return transaction(() => {
       if (hiddenNames.isHidden(name)) return null;
       const rows = selectMinerBlocks.all(genesisHash, name);
       if (rows.length === 0) return null;
       const window = tip.round() ? JSON.stringify(tip.windowHashes()) : null;
-      const rankIn = (scope) => selectRank.get(genesisHash, scope, name)?.place ?? null;
+      const rankIn = (/** @type {string | null} */ scope) => /** @type {Row} */ (selectRank.get(genesisHash, scope, name))?.place ?? null;
       return {
         name,
         summary: { allTime: summarize(name, null), window: window === null ? null : summarize(name, window) },
         rank: { window: window === null ? null : rankIn(window), allTime: rankIn(null) },
-        blocks: rows.map((row) => {
+        blocks: rows.map((/** @type {Row} */ row) => {
           const block = bestBlock(row, row.proofs);
           return { ...block, rank: row.place, inWindow: tip.accepts(block.round) };
         }),
@@ -242,12 +287,13 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
     ) SELECT * FROM finished WHERE place = 1 ORDER BY round_height DESC, round_hash ASC LIMIT ?3
   `);
 
+  /** @type {(limit?: number) => { genesisHash: string, rounds: FinishedRound[] } | null} */
   function finishedRounds(limit = HISTORY_ROUNDS) {
     const from = tip.windowStart();
     if (!tip.round() || from === null) return null;
     return {
       genesisHash,
-      rounds: selectHistory.all(genesisHash, from, limit).map(row => ({
+      rounds: selectHistory.all(genesisHash, from, limit).map((/** @type {Row} */ row) => ({
         round: { height: row.round_height, hash: row.round_hash },
         name: row.name, bestHash: row.hash, bestZeros: row.zeros, proofs: row.total, miners: row.miners,
       })),

@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { asReturningVisitor, isolateNetwork, menu } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, menu, openContext, pageIn } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const base = process.env.BASE_URL || 'http://127.0.0.1:4187';
@@ -35,9 +35,8 @@ try {
   // A first visit: Panorama welcome, Starting point, then the first Basics scene after
   // "I know what a hash is" (the live site is never answered with "Bitcoin is new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
-    await isolateNetwork(context);
-    const page = await context.newPage();
+    const context = await openContext(browser, 'first', { viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await pageIn(context);
     await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -45,22 +44,22 @@ try {
     const welcome = page.getByRole('dialog', { name: 'Welcome to Panorama' });
     await welcome.getByRole('heading', { name: 'Who will mine the next block?' }).waitFor();
     await welcome.locator('.block-assembly').waitFor();
-    assert.ok(await welcome.locator('.pan-welcome').evaluate(el => el.scrollWidth <= el.clientWidth), `Welcome fits at ${width}px`);
+    await eventually(async () => assert.ok(await welcome.locator('.pan-welcome').evaluate(el => el.scrollWidth <= el.clientWidth), `Welcome fits at ${width}px`));
     for (const theme of ['dark', 'light']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
-      assert.deepEqual(await auditPage(page), [], `Welcome ${theme} ${width}px`);
+      await eventually(async () => assert.deepEqual(await auditPage(page), [], `Welcome ${theme} ${width}px`));
     }
     await welcome.getByRole('button', { name: 'Close', exact: true }).click();
     await menu(page, 'Starting point');
     const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
     const notice = page.getByRole('region', { name: 'This site counts usage', exact: true });
     await question.waitFor();
-    assert.equal(await page.getByRole('main').getAttribute('aria-label'), 'Start');
+    await expect(page.getByRole('main')).toHaveAttribute('aria-label', 'Start');
     await page.getByRole('link', { name: 'Skip to content', exact: true }).focus();
     await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'workbench');
-    for (const [label, ready] of [['Start question', question],
-      ['Basics scene 1', page.locator('[data-coach-target="basics.copy-photo"].is-active')]]) {
+    await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.id), 'workbench'));
+    for (const [label, ready] of /** @type {const} */ ([['Start question', question],
+      ['Basics scene 1', page.locator('[data-coach-target="basics.copy-photo"].is-active')]])) {
       if (label !== 'Start question') {
         if (width > 600 && await notice.count()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
         await question.getByRole('button', { name: /^I know what a hash is/ }).click();
@@ -68,34 +67,36 @@ try {
       await ready.waitFor();
       for (const theme of ['dark', 'light']) {
         await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
-        assert.deepEqual(await auditPage(page), [], `${label} ${theme} ${width}px`);
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: horizontal overflow`);
+        await eventually(async () => assert.deepEqual(await auditPage(page), [], `${label} ${theme} ${width}px`));
+        await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: horizontal overflow`));
       }
     }
-    assert.match(page.url(), /#\/basics$/);
+    await expect(page).toHaveURL(/#\/basics$/);
     if (width <= 600 && await notice.count()) {
-      const main = await page.getByRole('main').boundingBox();
-      const card = await notice.boundingBox();
-      assert.ok(card.y + card.height <= main.y, 'The mobile notice sits above the first Basics controls and hint');
-      const optOut = await notice.getByRole('button', { name: 'Opt out', exact: true }).boundingBox();
-      const ok = await notice.getByRole('button', { name: 'OK', exact: true }).boundingBox();
-      assert.equal(optOut.y, ok.y, 'Both choices are available in the same row');
-      assert.equal(optOut.width, ok.width, 'Both choices have the same width');
-      assert.ok(optOut.height === ok.height && ok.height >= 44, 'Both choices have the same touch target height');
-      assert.equal(await notice.getByRole('link', { name: 'Privacy policy', exact: true }).getAttribute('href'), '/privacy.html#dark');
+      await eventually(async () => {
+        const main = await page.getByRole('main').boundingBox();
+        const card = await notice.boundingBox();
+        assert.ok(card.y + card.height <= main.y, 'The mobile notice sits above the first Basics controls and hint');
+      });
+      await eventually(async () => {
+        const optOut = await notice.getByRole('button', { name: 'Opt out', exact: true }).boundingBox();
+        const ok = await notice.getByRole('button', { name: 'OK', exact: true }).boundingBox();
+        assert.equal(optOut.y, ok.y, 'Both choices are available in the same row');
+        assert.equal(optOut.width, ok.width, 'Both choices have the same width');
+        assert.ok(optOut.height === ok.height && ok.height >= 44, 'Both choices have the same touch target height');
+      });
+      await expect(notice.getByRole('link', { name: 'Privacy policy', exact: true })).toHaveAttribute('href', '/privacy.html#dark');
       await page.getByRole('button', { name: 'Send photo to Bob', exact: true }).click();
-      assert.equal(await page.getByText('Bob got a copy. Alice still has hers.', { exact: true }).isVisible(), true);
-      assert.equal(await notice.isVisible(), true, 'Basics works while the notice awaits an answer');
+      await expect(page.getByText('Bob got a copy. Alice still has hers.', { exact: true })).toBeVisible();
+      await atOnce(async () => assert.ok(await notice.isVisible(), 'Basics works while the notice awaits an answer'));
     }
     assert.deepEqual(errors, []);
     await context.close();
   }
   for (const [width, height] of [[360, 860], [1512, 860], [390, 320]]) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
-    await isolateNetwork(context);
-    // The checks below expect the workbench: a returning visitor.
-    await asReturningVisitor(context);
-    const page = await context.newPage();
+    // The checks below expect the workbench, and the usage notice beside it.
+    const context = await openContext(browser, 'undecided', { viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await pageIn(context);
     // Browser instrumentation runs before navigation, including on production's
     // script-src 'self' pages. Keep the application's CSP enforced.
     await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
@@ -107,24 +108,24 @@ try {
       for (const key of [null, 'Tab', 'Shift+Tab']) {
         if (key) await page.keyboard.press(key);
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        assert.equal(await page.evaluate(() => {
+        await eventually(async () => assert.equal(await page.evaluate(() => {
           const a = document.activeElement.getBoundingClientRect(), b = document.querySelector('.usage-consent').getBoundingClientRect();
           return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-        }), false, 'Usage notice must not cover the focused lab action');
+        }), false, 'Usage notice must not cover the focused lab action'));
       }
       // The mobile notice scrolls with the page. Bring its choices back into
       // view after tabbing through the lab, then check the whole row fits.
       if (width <= 600) await page.getByRole('button', { name: 'Opt out', exact: true }).scrollIntoViewIfNeeded();
       for (const name of ['Opt out', 'OK']) {
-        assert.ok(await page.getByRole('button', { name, exact: true }).evaluate(button => {
+        await eventually(async () => assert.ok(await page.getByRole('button', { name, exact: true }).evaluate(button => {
           const a = button.getBoundingClientRect(), b = button.closest('.usage-consent').getBoundingClientRect();
           return a.top >= b.top && a.bottom <= b.bottom && a.top >= 0 && a.bottom <= innerHeight;
-        }), `${name} must stay visible on the notice`);
+        }), `${name} must stay visible on the notice`));
       }
     };
     const audit = async label => {
-      assert.deepEqual(await auditPage(page), [], `${label} ${width}px`);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: horizontal overflow`);
+      await eventually(async () => assert.deepEqual(await auditPage(page), [], `${label} ${width}px`));
+      await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: horizontal overflow`));
     };
     if (height === 320) {
       await page.goto(`${base}/#/hash-lab`);
@@ -142,8 +143,8 @@ try {
       const view = await page.getByRole('main').getAttribute('aria-label');
       await page.getByRole('link', { name: 'Skip to content', exact: true }).focus();
       await page.keyboard.press('Enter');
-      assert.equal(await page.evaluate(() => document.activeElement.id), 'workbench');
-      assert.equal(await page.getByRole('main').getAttribute('aria-label'), view);
+      await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.id), 'workbench'));
+      await atOnce(async () => assert.equal(await page.getByRole('main').getAttribute('aria-label'), view));
       if (route === '#/hash-lab') await verifyNoticeFocus();
       for (const theme of ['dark', 'light']) {
         await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
@@ -151,44 +152,44 @@ try {
       }
       if (!route) {
         const notice = page.locator('.app-shell > .usage-consent');
-        if (await notice.count()) assert.ok(await notice.evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('.wb-shell').getBoundingClientRect().top),
-          'The notice must not cover simulator controls, even before a visitor answers it');
+        if (await notice.count()) await eventually(async () => assert.ok(await notice.evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('.wb-shell').getBoundingClientRect().top),
+          'The notice must not cover simulator controls, even before a visitor answers it'));
         const newTransaction = page.getByRole('button', { name: 'New transaction', exact: true });
         await newTransaction.click();
         await page.getByRole('button', { name: 'Cancel', exact: true }).focus();
         await page.keyboard.press('Enter');
-        assert.equal(await newTransaction.evaluate(element => element === document.activeElement), true);
+        await expect(newTransaction).toBeFocused();
         const miner = page.getByRole('button', { name: 'Hal: hashpower, attempts and name', exact: true });
         await miner.click();
         const drawer = page.getByRole('complementary', { name: 'Hal', exact: true });
         const close = drawer.getByRole('button', { name: 'Close miner details' });
         await close.waitFor();
         await drawer.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
-        assert.equal((await drawer.boundingBox()).x, 0);
-        assert.equal(await close.evaluate(el => el === document.activeElement), true);
-        assert.ok(await close.evaluate(el => getComputedStyle(el, '::before').boxShadow !== 'none'));
+        await eventually(async () => assert.equal((await drawer.boundingBox()).x, 0));
+        await expect(close).toBeFocused();
+        await eventually(async () => assert.ok(await close.evaluate(el => getComputedStyle(el, '::before').boxShadow !== 'none')));
         if (width >= 1280) {
-          assert.ok(await page.locator('.wallets-card-nm').evaluateAll(names =>
-            names.length > 0 && names.every(el => el.scrollWidth <= el.clientWidth)), 'Wallet names fit beside the miner drawer');
-          assert.ok((await miner.boundingBox()).x >= (await drawer.boundingBox()).width);
+          await eventually(async () => assert.ok(await page.locator('.wallets-card-nm').evaluateAll(names =>
+            names.length > 0 && names.every(el => el.scrollWidth <= el.clientWidth)), 'Wallet names fit beside the miner drawer'));
+          await eventually(async () => assert.ok((await miner.boundingBox()).x >= (await drawer.boundingBox()).width));
           await page.getByRole('button', { name: 'Dorian: hashpower, attempts and name' }).click();
           await page.getByRole('complementary', { name: 'Dorian', exact: true }).waitFor();
-          assert.equal(await drawer.count(), 0);
+          await expect(drawer).toHaveCount(0);
           await miner.click();
           await close.waitFor();
         }
         await close.press('Escape');
         await drawer.waitFor({ state: 'detached' });
-        assert.equal(await miner.evaluate(element => element === document.activeElement), true);
+        await expect(miner).toBeFocused();
         if (width >= 1024) {
           const face = page.locator('.chain-band-tile-face').first();
           await page.keyboard.press('Tab');
           await face.focus();
           const explanation = page.getByRole('group', { name: 'Full hash of block 0', exact: true });
-          assert.equal(await explanation.isVisible(), true);
+          await expect(explanation).toBeVisible();
           await page.keyboard.press('Escape');
-          assert.equal(await explanation.isVisible(), false);
-          assert.equal(await face.evaluate(element => element === document.activeElement), true);
+          await expect(explanation).not.toBeVisible();
+          await expect(face).toBeFocused();
         }
       }
     }
@@ -205,9 +206,9 @@ try {
     const shortcut = page.getByRole('checkbox', { name: 'Enable M to mine or re-mine a block', exact: true });
     await shortcut.uncheck();
     await page.keyboard.press('Escape');
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), width < 768 ? 'Menu' : 'More');
+    await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), width < 768 ? 'Menu' : 'More'));
     await page.reload();
-    assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-mining-shortcut')), '0');
+    await eventually(async () => assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-mining-shortcut')), '0'));
     assert.deepEqual(errors, []);
     await context.close();
   }

@@ -14,6 +14,14 @@ export { NAME_RE };
 export const MIN_SUBSTRING_TERM_LENGTH = 4;
 export const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 
+/**
+ * The lists as written, or as prepareNameLists() folded them.
+ * @typedef {{ blocked?: Iterable<string>, reserved?: Iterable<string>, allowed?: Iterable<string> }} NameLists
+ * @typedef {{ readonly blockedSubstrings: readonly string[], readonly blockedExact: string[],
+ *   readonly reserved: Set<string>, readonly allowed: Set<string> }} PreparedLists
+ */
+
+/** @type {Readonly<Record<string, string>>} */
 const LEET = Object.freeze({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's' });
 const LEET_RE = /[01345789@$]/g;
 const PREPARED = Symbol('preparedNameLists');
@@ -22,7 +30,7 @@ const PREPARED = Symbol('preparedNameLists');
  * Unicode NFKD, drop combining marks, lowercase, map leetspeak digits and symbols
  * to letters, remove hyphens, collapse runs of the same letter to one.
  */
-export function foldName(name) {
+export function foldName(/** @type {unknown} */ name) {
   return String(name)
     .replace(/ß/g, 'ss')
     .replace(/ẞ/g, 'SS')
@@ -34,13 +42,14 @@ export function foldName(name) {
     .replace(/(\p{L})\1+/gu, '$1');
 }
 
-const codePointLength = (text) => [...text].length;
+const codePointLength = (/** @type {string} */ text) => [...text].length;
 
 // A name can only use A-Z, so each umlaut of a German term reaches it either without the
 // dots (NFKD drops them: ö → o) or transliterated (ö → oe), and a name may mix both.
 // Terms carry every combination; real terms have few umlauts.
+/** @type {Readonly<Record<string, string>>} */
 const UMLAUT = Object.freeze({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue' });
-function spellings(term) {
+function spellings(/** @type {string} */ term) {
   let variants = [''];
   for (const ch of term) {
     const options = UMLAUT[ch] ? [ch, UMLAUT[ch]] : [ch];
@@ -49,7 +58,8 @@ function spellings(term) {
   return variants;
 }
 
-function foldAll(terms, { transliterate = false } = {}) {
+function foldAll(/** @type {Iterable<string> | undefined} */ terms, { transliterate = false } = {}) {
+  /** @type {Set<string>} */
   const folded = new Set();
   for (const term of terms ?? []) {
     for (const spelling of transliterate ? spellings(term) : [term]) {
@@ -60,9 +70,13 @@ function foldAll(terms, { transliterate = false } = {}) {
   return folded;
 }
 
+/** @param {NameLists | PreparedLists} lists @returns {lists is PreparedLists} */
+const isPrepared = lists => PREPARED in lists;
+
 /** Folds the term lists once; checkName() accepts the result without folding again. */
+/** @type {(lists?: NameLists | PreparedLists) => PreparedLists} */
 export function prepareNameLists(lists = {}) {
-  if (lists[PREPARED]) return lists;
+  if (isPrepared(lists)) return lists;
   const blocked = [...foldAll(lists.blocked, { transliterate: true })];
   return Object.freeze({
     [PREPARED]: true,
@@ -74,7 +88,9 @@ export function prepareNameLists(lists = {}) {
 }
 
 /**
- * @returns {{ ok: true } | { ok: false, reason: 'format' | 'unavailable' }}
+ * @param {unknown} name  As a visitor sent it.
+ * @param {NameLists | PreparedLists} [lists]
+ * @returns {{ ok: true, reason?: undefined } | { ok: false, reason: 'format' | 'unavailable' }}
  */
 export function checkName(name, lists = {}) {
   if (typeof name !== 'string' || !NAME_RE.test(name)) return { ok: false, reason: 'format' };
@@ -89,7 +105,8 @@ export function checkName(name, lists = {}) {
 }
 
 /** One term per line; text after `#` is a comment; whitespace inside a term is removed. */
-export function parseTermList(text) {
+export function parseTermList(/** @type {string} */ text) {
+  /** @type {string[]} */
   const terms = [];
   for (const line of String(text).split(/\r?\n/)) {
     const term = line.split('#')[0].replace(/\s+/g, '');
@@ -99,7 +116,7 @@ export function parseTermList(text) {
 }
 
 /** Reads a term file. A list that yields no usable term is an error, not a pass. */
-export function loadTermFile(file, { allowEmpty = false } = {}) {
+export function loadTermFile(/** @type {string} */ file, { allowEmpty = false } = {}) {
   const terms = parseTermList(readFileSync(file, 'utf8'));
   if (!allowEmpty && foldAll(terms).size === 0) {
     throw new Error(`name list ${file} contains no terms; refusing to start with an empty list`);
@@ -117,16 +134,16 @@ export function loadNameLists(dir = DEFAULT_DATA_DIR) {
 }
 
 /** Names an operator hid, stored by folded form so lookalike spellings are hidden too. */
-export function createHiddenNames(db) {
+export function createHiddenNames(/** @type {import('node:sqlite').DatabaseSync} */ db) {
   db.exec('CREATE TABLE IF NOT EXISTS hidden_names (folded TEXT PRIMARY KEY, hidden_at INTEGER)');
   const insert = db.prepare('INSERT INTO hidden_names (folded, hidden_at) VALUES (?, ?) ON CONFLICT (folded) DO NOTHING');
   const remove = db.prepare('DELETE FROM hidden_names WHERE folded = ?');
   const select = db.prepare('SELECT 1 AS hidden FROM hidden_names WHERE folded = ?');
   const selectAll = db.prepare('SELECT folded, hidden_at AS hiddenAt FROM hidden_names ORDER BY hidden_at ASC, folded ASC');
   return {
-    hide: (name, at) => insert.run(foldName(name), at).changes > 0,
-    unhide: (name) => remove.run(foldName(name)).changes > 0,
-    isHidden: (name) => select.get(foldName(name)) !== undefined,
+    hide: (/** @type {string} */ name, /** @type {number} */ at) => insert.run(foldName(name), at).changes > 0,
+    unhide: (/** @type {string} */ name) => remove.run(foldName(name)).changes > 0,
+    isHidden: (/** @type {string} */ name) => select.get(foldName(name)) !== undefined,
     list: () => selectAll.all().map((row) => ({ ...row })),
   };
 }

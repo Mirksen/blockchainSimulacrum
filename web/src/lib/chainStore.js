@@ -15,26 +15,32 @@ export const MAX_SAVED_CHARS = 2_000_000;
 // What localStorage holds while the chain is in IndexedDB; a version older pages refuse.
 export const LONG_MARKER = '{"version":2}';
 
+/** @typedef {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} ChainStorage */
+/** @type {typeof import('./longChainStore') | null} */
 let long = null;      // The loaded lib/longChainStore.js.
+/** @type {Blockchain | null} */
 let growing = null;   // The chain that waits for it.
 // { chain } after a save could not be read or was refused: keep it, do not save over it. This
 // version may be the one at fault (a bad release, a rollback), and the next one reads it again.
+/** @type {{ chain?: Blockchain } | null} */
 let unread = null;
+/** @typedef {'saved' | 'saving' | 'too-large' | 'unavailable'} SaveState */
+/** @type {(state: SaveState) => void} */
 let onSaved = () => {};
 
 /** Calls `listener(saveState)` when a save in the background ends; returns the unsubscriber. */
-export function watchSaves(listener) {
+export function watchSaves(/** @type {(state: SaveState) => void} */ listener) {
   onSaved = listener;
   return () => { if (onSaved === listener) onSaved = () => {}; };
 }
 
 /** The saved form of `chain`, a plain JSON object with the blocks after `from`. */
-export function serializeChain(chain, from = 0) {
+export function serializeChain(/** @type {Blockchain} */ chain, from = 0) {
   return { version: CHAIN_VERSION, ...chain.toSaved(from) };
 }
 
 /** A Blockchain rebuilt from `saved`, or an Error naming why it cannot be (Blockchain.fromSaved). */
-export function deserializeChain(saved) {
+export function deserializeChain(/** @type {ReturnType<typeof serializeChain> | null} */ saved) {
   if (!saved || saved.version !== CHAIN_VERSION) throw new Error('Saved chain refused: unknown version');
   return Blockchain.fromSaved(saved);
 }
@@ -42,6 +48,7 @@ export function deserializeChain(saved) {
 const longStore = async () => (long ??= await import('./longChainStore'));
 
 // Moves `chain` to IndexedDB. The save in localStorage stays until the long one is complete.
+/** @type {(storage: ChainStorage, chain: Blockchain) => SaveState} */
 function grow(storage, chain) {
   const waiting = growing;
   growing = chain;
@@ -58,6 +65,7 @@ function grow(storage, chain) {
 /**
  * Saves `chain`. Returns 'saved', 'saving' (a long chain on its way to IndexedDB; watchSaves
  * tells the end), 'too-large' (it did not fit; the last save that did stays) or 'unavailable'.
+ * @type {(storage: ChainStorage | null | undefined, chain: Blockchain) => SaveState}
  */
 export function saveChain(storage, chain) {
   if (!storage) return 'unavailable';
@@ -79,11 +87,14 @@ export function saveChain(storage, chain) {
   return 'saved';
 }
 
-const savedText = storage => { try { return storage?.getItem(CHAIN_KEY) ?? null; } catch { return null; } };
+/** The learner restarted the chain: the next save may replace one this version refused. */
+export function endRefusal() { unread = null; }
+
+const savedText = (/** @type {ChainStorage | null | undefined} */ storage) => { try { return storage?.getItem(CHAIN_KEY) ?? null; } catch { return null; } };
 
 /** Reads a long chain from IndexedDB so that loadChain finds it; call it once before the app starts. */
-export async function prepareChain(storage) {
-  if (savedText(storage) !== LONG_MARKER) return;
+export async function prepareChain(/** @type {ChainStorage | null | undefined} */ storage) {
+  if (!storage || savedText(storage) !== LONG_MARKER) return;
   // Nothing there (the browser cleared it): start fresh. Not readable now: it may be next time.
   try { if (!await (await longStore()).read()) storage.removeItem(CHAIN_KEY); } catch { unread = {}; }
 }
@@ -91,10 +102,11 @@ export async function prepareChain(storage) {
 /**
  * The saved chain, or null when there is none or it cannot be used. A refused save is reported
  * and stays until the learner restarts the chain; only text no version can read is removed.
+ * @type {(storage: ChainStorage | null | undefined) => Blockchain | null}
  */
 export function loadChain(storage) {
   const text = savedText(storage);
-  if (!text || unread) return null;
+  if (!storage || !text || unread) return null;
   let parsed;
   try { parsed = JSON.parse(text); } catch {
     try { storage.removeItem(CHAIN_KEY); } catch { /* Storage blocked: nothing to clean up. */ }
@@ -103,7 +115,7 @@ export function loadChain(storage) {
   try {
     if (text !== LONG_MARKER) return deserializeChain(parsed);
     const saved = long?.saved();
-    if (!saved) { unread = {}; return null; }
+    if (!long || !saved) { unread = {}; return null; }
     const chain = deserializeChain(saved);
     long.hold(chain, storage, state => onSaved(state));
     return chain;
@@ -114,6 +126,6 @@ export function loadChain(storage) {
   }
 }
 
-export function clearChain(storage) {
+export function clearChain(/** @type {ChainStorage | null | undefined} */ storage) {
   try { storage?.removeItem(CHAIN_KEY); } catch { /* Storage blocked: nothing saved. */ }
 }

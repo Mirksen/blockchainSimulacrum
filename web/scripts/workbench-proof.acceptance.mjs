@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { asReturningVisitor, headerHash, isolateNetwork, menu, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, headerHash, menu, openContext, pageIn, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
 
 const reverse = hex => Buffer.from(hex, 'hex').reverse().toString('hex');
 const sha256d = bytes => createHash('sha256').update(createHash('sha256').update(bytes).digest()).digest();
@@ -50,7 +50,6 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
   const origin = new URL(baseURL).origin;
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname) || origin === 'https://proofofwork.fyi',
     'Workbench proof acceptance requires a local preview or the canonical production origin');
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const errors = [], refusedPosts = [];
   let page;
   const poolHostname = new URL(POOL_HOST).hostname;
@@ -70,10 +69,9 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     }
     return route.abort('connectionrefused');
   };
+  const context = await openContext(browser, 'returning', { viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block', pool: synthetic, telemetry: synthetic });
   try {
-    await isolateNetwork(context, { pool: synthetic, telemetry: synthetic });
     await context.route('**/*', synthetic);
-    await asReturningVisitor(context);
     await context.addInitScript(() => {
       localStorage.setItem('pow.analytics.enabled', 'false');
       if (localStorage.getItem('proofofwork-missions') === null) {
@@ -82,14 +80,12 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
         localStorage.setItem('proofofwork-pool-name', 'proof-fixture');
       }
     });
-    page = await context.newPage();
+    page = await pageIn(context);
     page.setDefaultTimeout(30000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(baseURL);
     const wb = workbench(page);
     await wb.tile(0).waitFor();
-    const notice = page.locator('.usage-consent');
-    if (await notice.isVisible()) await notice.getByRole('button', { name: 'Opt out', exact: true }).click();
     // The real demo funds its synthetic wallets. Then mine an explicit transfer,
     // rather than injecting serialized blocks or replacing the proof verifier.
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Lower difficulty', exact: true }).click();
@@ -112,21 +108,24 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     const transfer = selected.locator('.block-tx-item').filter({
       has: page.getByRole('button', { name: /^Alice → Bob/ })
     });
-    assert.equal(await transfer.count(), 1, 'The explicitly mined payment is present');
+    await expect(transfer, 'The explicitly mined payment is present').toHaveCount(1);
     await transfer.locator('.block-tx-row').click();
-    const index = await transfer.evaluate(item => [...item.parentElement.children].indexOf(item));
-    const selectedTxid = await transfer.locator('.block-tx-id code').innerText();
-    const before = await savedState(page);
-    assert.ok(before.chain && before.missions, 'Mining and the progress fixture are persisted');
-    const block = JSON.parse(before.chain).blocks[2];
-    const proof = expectedProof(block.transactions, index);
-    assert.equal(proof.root, block.txRoot);
-    assert.equal(selectedTxid, txidOf(block.transactions[index]));
-    const cardHashes = await selected.locator('.card-kit-kv').evaluateAll(rows => Object.fromEntries(rows.map(row => [
-      row.querySelector('dt')?.textContent, row.querySelector('.selected-block-hash')?.textContent
-    ])));
-    assert.equal(cardHashes.Hash, block.hash);
-    assert.equal(cardHashes['Merkle root'], block.txRoot);
+    const { index, before, block, proof } = await eventually(async () => {
+      const index = await transfer.evaluate(item => [...item.parentElement.children].indexOf(item));
+      const before = await savedState(page);
+      assert.ok(before.chain && before.missions, 'Mining and the progress fixture are persisted');
+      const block = JSON.parse(before.chain).blocks[2];
+      const proof = expectedProof(block.transactions, index);
+      assert.equal(proof.root, block.txRoot);
+      assert.equal(await transfer.locator('.block-tx-id code').innerText(), txidOf(block.transactions[index]));
+      const cardHashes = await selected.locator('.card-kit-kv').evaluateAll(rows => Object.fromEntries(rows.map(row => [
+        row.querySelector('dt')?.textContent, row.querySelector('.selected-block-hash')?.textContent
+      ])));
+      assert.equal(cardHashes.Hash, block.hash);
+      assert.equal(cardHashes['Merkle root'], block.txRoot);
+      return { index, before, block, proof };
+    });
+    const selectedTxid = txidOf(block.transactions[index]);
     const workbenchBefore = await snapshot(page);
     const postsBeforeProof = refusedPosts.length;
     await transfer.getByRole('button', { name: 'Prove inclusion in Chain lab', exact: true }).click();
@@ -144,87 +143,91 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await page.locator('.top-bar-menu').getByRole('button', { name: 'Restart chain' }).click();
     const restart = page.getByRole('dialog', { name: 'Restart chain' });
     await restart.waitFor();
-    assert.ok(await restart.getByRole('button', { name: 'Keep chain' }).evaluate(el => el === document.activeElement));
+    await expect(restart.getByRole('button', { name: 'Keep chain' })).toBeFocused();
     await page.keyboard.press('Escape');
     await restart.waitFor({ state: 'detached' });
-    assert.ok(await more.evaluate(el => el === document.activeElement));
-    assert.deepEqual(await savedState(page), before, 'Escape keeps the chain and the learner’s progress');
-    assert.equal(await txid().inputValue(), selectedTxid);
-    assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash]);
-    assert.equal(await computedRoot(), proof.root);
-    assert.deepEqual(await lab.locator('.merkle-proof-level > code').allTextContents(), proof.nodes);
+    await expect(more).toBeFocused();
+    await atOnce(async () => assert.deepEqual(await savedState(page), before, 'Escape keeps the chain and the learner’s progress'));
+    await expect(txid()).toHaveValue(selectedTxid);
+    await eventually(async () => assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash]));
+    await eventually(async () => assert.equal(await computedRoot(), proof.root));
+    await eventually(async () => assert.deepEqual(await lab.locator('.merkle-proof-level > code').allTextContents(), proof.nodes));
     for (const [level, sibling] of proof.path.entries()) {
-      assert.equal(await lab.getByLabel(`Sibling at level ${level} (on the ${sibling.side})`, { exact: true }).inputValue(), sibling.hash);
+      await expect(lab.getByLabel(`Sibling at level ${level} (on the ${sibling.side})`, { exact: true })).toHaveValue(sibling.hash);
     }
     await lab.getByText('Inspect the 80 header bytes', { exact: true }).click();
-    const header = (await lab.locator('.header-bytes-raw').allTextContents()).join('');
-    assert.equal(header, savedHeader(block));
-    assert.equal(headerHash(header), block.hash);
-    assert.equal(reverse(header.slice(72, 136)), block.txRoot);
+    await eventually(async () => {
+      const header = (await lab.locator('.header-bytes-raw').allTextContents()).join('');
+      assert.equal(header, savedHeader(block));
+      assert.equal(headerHash(header), block.hash);
+      assert.equal(reverse(header.slice(72, 136)), block.txRoot);
+    });
     await lab.getByText('Copied raw transaction bytes', { exact: true }).click();
-    assert.equal(await lab.locator('details', { hasText: 'Copied raw transaction bytes' }).locator('code').innerText(), block.transactions[index]);
+    await eventually(async () => assert.equal(await lab.locator('details', { hasText: 'Copied raw transaction bytes' }).locator('code').innerText(), block.transactions[index]));
 
     const sibling = lab.getByLabel(/^Sibling at level 0 /);
     const originalSibling = await sibling.inputValue();
     await sibling.fill(changeHash(originalSibling));
     await verdict('Inclusion not proven').waitFor();
-    assert.notEqual(await computedRoot(), block.txRoot);
-    assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash], 'A sibling edit cannot rewrite the held header');
+    await eventually(async () => assert.notEqual(await computedRoot(), block.txRoot));
+    await atOnce(async () => assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash], 'A sibling edit cannot rewrite the held header'));
     await page.getByRole('button', { name: 'Two nodes', exact: true }).click();
     await page.locator('.node-views').waitFor();
     await page.goBack();
     await source.waitFor();
-    assert.equal(await sibling.inputValue(), changeHash(originalSibling), 'Back restores edits to the copy');
+    await expect(sibling, 'Back restores edits to the copy').toHaveValue(changeHash(originalSibling));
     await page.getByRole('button', { name: 'Two nodes', exact: true }).click();
     await page.getByRole('button', { name: 'Prove a payment', exact: true }).click();
     await source.waitFor();
-    assert.equal(await sibling.inputValue(), changeHash(originalSibling), 'Tabs retain the imported exercise');
+    await expect(sibling, 'Tabs retain the imported exercise').toHaveValue(changeHash(originalSibling));
     await verdict('Inclusion not proven').waitFor();
-    assert.deepEqual(await savedState(page), before, 'A failed proof cannot change chain or mission progress');
+    await atOnce(async () => assert.deepEqual(await savedState(page), before, 'A failed proof cannot change chain or mission progress'));
     await lab.getByRole('button', { name: 'Reset proof', exact: true }).click();
     await verdict('Inclusion proven').waitFor();
-    assert.equal(await sibling.inputValue(), originalSibling);
+    await expect(sibling).toHaveValue(originalSibling);
     await txid().fill(changeHash(selectedTxid));
     await verdict('Inclusion not proven').waitFor();
-    assert.notEqual(await computedRoot(), block.txRoot);
+    await eventually(async () => assert.notEqual(await computedRoot(), block.txRoot));
     await lab.getByRole('button', { name: 'Reset proof', exact: true }).click();
     await verdict('Inclusion proven').waitFor();
-    assert.equal(await txid().inputValue(), selectedTxid);
-    assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash]);
+    await expect(txid()).toHaveValue(selectedTxid);
+    await eventually(async () => assert.deepEqual(await fixedHeader(), [block.txRoot, block.hash]));
 
     for (const theme of ['dark', 'light']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme) await menu(page, theme === 'light' ? 'Light theme' : 'Dark theme');
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
         await settle(page);
-        const fits = await lab.evaluate(element => ({ viewport: innerWidth, page: document.documentElement.scrollWidth,
-          width: element.clientWidth, contents: element.scrollWidth }));
-        assert.ok(fits.page <= fits.viewport && fits.contents <= fits.width, JSON.stringify({ theme, ...fits }));
+        await eventually(async () => {
+          const fits = await lab.evaluate(element => ({ viewport: innerWidth, page: document.documentElement.scrollWidth,
+            width: element.clientWidth, contents: element.scrollWidth }));
+          assert.ok(fits.page <= fits.viewport && fits.contents <= fits.width, JSON.stringify({ theme, ...fits }));
+        });
         await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.chain-lab').scrollTop = 0; });
         await page.screenshot({ path: join(output, `workbench-proof-${theme}-${width}.png`), fullPage: true });
         await lab.locator('.merkle-proof-path').scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(output, `workbench-proof-path-${theme}-${width}.png`), fullPage: true });
       }
     }
-    assert.deepEqual(await savedState(page), before, 'Proof editing, reset and theme changes preserve serialized chain and missions');
+    await atOnce(async () => assert.deepEqual(await savedState(page), before, 'Proof editing, reset and theme changes preserve serialized chain and missions'));
     await source.getByRole('button', { name: 'Back to Panorama', exact: true }).click();
     await selected.getByRole('heading', { name: 'Block #3', exact: true }).waitFor();
-    assert.equal(await wb.tile(3).getAttribute('aria-pressed'), 'true', 'Back retains the selected source block');
-    assert.deepEqual(await snapshot(page), workbenchBefore, 'Wallets and the next block remain unchanged');
-    assert.deepEqual(await savedState(page), before);
+    await expect(wb.tile(3), 'Back retains the selected source block').toHaveAttribute('aria-pressed', 'true');
+    await eventually(async () => assert.deepEqual(await snapshot(page), workbenchBefore, 'Wallets and the next block remain unchanged'));
+    await atOnce(async () => assert.deepEqual(await savedState(page), before));
 
     // Reopening captures the same untouched source; examples remain independently available.
     const row = selected.locator('.block-tx-item').nth(index);
     if (await row.locator('.block-tx-row').getAttribute('aria-expanded') !== 'true') await row.locator('.block-tx-row').click();
     await row.getByRole('button', { name: 'Prove inclusion in Chain lab', exact: true }).click();
     await verdict('Inclusion proven').waitFor();
-    assert.equal(await txid().inputValue(), selectedTxid);
+    await expect(txid()).toHaveValue(selectedTxid);
     await source.getByRole('button', { name: 'Use example block', exact: true }).click();
     await source.waitFor({ state: 'hidden' });
-    await lab.getByRole('group', { name: 'Transactions in the block', exact: true }).first().waitFor();
+    await expect(lab.getByRole('group', { name: 'Transactions in the block', exact: true }).filter({ visible: true })).not.toHaveCount(0);
     await lab.getByLabel('Payment text of transaction 5', { exact: true }).waitFor();
     await verdict('Inclusion proven').waitFor();
-    assert.deepEqual(await savedState(page), before, 'Switching to an example leaves the saved workbench and progress untouched');
+    await atOnce(async () => assert.deepEqual(await savedState(page), before, 'Switching to an example leaves the saved workbench and progress untouched'));
     await page.goto(new URL('/#/page-challenge', baseURL).href);
     const challenge = page.getByRole('region', { name: 'Which seals need replacing?' });
     await challenge.getByLabel('No pages').check();
@@ -234,7 +237,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await challenge.getByText(/All three pages fit/).waitFor();
     await page.reload();
     await challenge.getByLabel('No pages').waitFor();
-    assert.deepEqual(await savedState(page), before, 'Repairing the challenge preserves the mined chain and missions across reload');
+    await atOnce(async () => assert.deepEqual(await savedState(page), before, 'Repairing the challenge preserves the mined chain and missions across reload'));
     assert.equal(refusedPosts.length, postsBeforeProof, 'Inspecting and editing a proof submits no new POST requests');
     assert.deepEqual(errors, [], 'Own-payment proof has no uncaught page errors');
     return [

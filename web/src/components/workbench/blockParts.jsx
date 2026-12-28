@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { locale, t } from '../../i18n.js';
 import { formatAge, formatAmount, shortHash, zerosOf } from './blockView';
 import { colorFor } from './minerDetailsModel';
+import { copyText } from '../../lib/clipboard';
 import { hint } from '../../lib/hints';
 
 // One clock for the row and list. Subscribe to the formatted value so older
@@ -40,7 +41,7 @@ export function CheckIcon({ size = 10 }) {
 function CopyIcon() {
   return <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d="M8.5 2.5V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>;
 }
-export function ChevronIcon({ className }) {
+export function ChevronIcon({ className = undefined }) {
   return <svg className={className} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 // A separate hit area keeps the forecast hints outside the button. Native click
@@ -77,7 +78,7 @@ export function CopyButton(props) {
 function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('Copied'), look = 'band', className = '', hintKey = null }) {
   const [copied, setCopied] = useState(null);
   const latestRequest = useRef(null);
-  const style = COPY_LOOKS[look] ?? COPY_LOOKS.band;
+  const style = look === 'card' ? COPY_LOOKS.card : COPY_LOOKS.band;
   useEffect(() => () => { latestRequest.current = null; }, []);
   useEffect(() => {
     if (!copied) return undefined;
@@ -89,14 +90,8 @@ function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('C
     const request = {};
     latestRequest.current = request;
     setCopied(null);
-    try {
-      const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
-      if (!clipboard || typeof clipboard.writeText !== 'function') return;
-      await clipboard.writeText(text);
-      if (latestRequest.current === request) setCopied(request);
-    } catch {
-      // Clipboard refused (permissions, insecure context): the label stays "Copy".
-    }
+    // Without a clipboard, or when it refuses (permissions, insecure context), the label stays "Copy".
+    if (await copyText(text) && latestRequest.current === request) setCopied(request);
   };
   return (
     <button type="button" className={`${style.className} ${className}`.trim()} onClick={copy} aria-label={copied ? copiedLabel : label}
@@ -139,7 +134,7 @@ export const ReplayIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 1 0-1.6 7M21 4v6h-6" /></svg>
 );
 
-export function Avatar({ name, color, colorKey, className = 'card-kit-av', fallback = null }) {
+export function Avatar({ name, color = undefined, colorKey, className = 'card-kit-av', fallback = null }) {
   const shown = colorFor({ color, colorKey, name }) ?? fallback;
   const style = shown ? { '--av-color': shown } : undefined;
   return <span className={`${className}${style ? '' : ' is-plain'}`} style={style} aria-hidden="true">{String(name).charAt(0).toUpperCase()}</span>;

@@ -14,7 +14,7 @@
 .leaderboard-ticker > button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .leaderboard-ticker-button { flex: 1; min-width: 0; }
 .leaderboard-ticker .leaderboard-ticker-toggle {
-  flex: 0 0 40px; padding: 0; justify-content: center; border-left: 1px solid var(--line-2);
+  flex: none; width: 40px; padding: 0; justify-content: center; border-left: 1px solid var(--line-2);
 }
 
 .leaderboard-ticker-title { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-2); white-space: nowrap; }

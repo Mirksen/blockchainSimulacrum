@@ -24,10 +24,10 @@ describe('MinerDrawer', () => {
     drawer();
     const aside = screen.getByRole('complementary', { name: 'Hal' });
     expect(within(aside).getByRole('slider', { name: "Hal's share of the hashpower" }).value).toBe('60');
-    expect(aside.textContent).toContain('Adjusts the other miners’ shares proportionally: Dorian 20 % · Laszlo 20 %');
+    expect(aside.textContent).toContain('Adjusts the other miners’ shares proportionally: Dorian 20% · Laszlo 20%');
     // 3,000 attempts in 1.5 s; difficulty 3 needs 4,096 attempts on average.
     expect(aside.textContent).toContain('Attempts per second2,000');
-    expect(aside.textContent).toContain('Chance to find the next block60 %');
+    expect(aside.textContent).toContain('Chance to find the next block60%');
     expect(aside.textContent).toContain('Expected time to find a block2.0 s');
     const close = within(aside).getByRole('button', { name: 'Close miner details' });
     expect(document.activeElement).toBe(close);
@@ -127,8 +127,8 @@ describe('MinerDrawer', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     const slider = screen.getByRole('slider');
     expect([slider.min, slider.max, slider.value]).toEqual(['5', '90', '42']);
-    expect(slider.getAttribute('aria-valuetext')).toBe('42 %, 42 % chance to find the next block');
-    expect(screen.getByText(/Minas 25 % · Lars 33 %/)).toBeTruthy();
+    expect(slider.getAttribute('aria-valuetext')).toBe('42%, 42% chance to find the next block');
+    expect(screen.getByText(/Minas 25% · Lars 33%/)).toBeTruthy();
     fireEvent.change(slider, { target: { value: '70' } });
     expect(onShare).toHaveBeenCalledWith('Hal', 70);
   });

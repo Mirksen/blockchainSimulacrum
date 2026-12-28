@@ -1,5 +1,7 @@
 import './CoachMark.css';
 
+/** @typedef {{ mission: string, view: string, target: string, label: string | null }} Coach  What the active mission step needs. */
+
 // Marks the element the active mission step needs (web/DESIGN.md, "Mission rail").
 // `target` is this element's stable id (e.g. "workbench.mine"); the mark shows only
 // when it equals `coach?.target`. Without an active coach the children render as is.

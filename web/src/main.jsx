@@ -10,6 +10,7 @@ import { prepareChain } from './lib/chainStore'
 import { learningLink } from './lib/learningLinks'
 import { watchLostParts } from './lib/staleTab'
 import { preparePhoneLandscape } from './lib/phoneLandscape'
+import { RAIL_KEY, readFlag, STEPS_KEY } from './lib/storedFlags'
 
 watchLostParts()
 telemetry.start()
@@ -26,6 +27,14 @@ function render() {
   )
 }
 
+// The question of a mission and the name panel stand above the race. Loaded later they would push
+// it down in front of whoever is reading, so they come with the first picture.
+const guided = !readFlag(RAIL_KEY, true)
+const panels = [
+  guided && import('./components/workbench/MissionQuestion'),
+  (guided || readFlag(STEPS_KEY)) && import('./components/workbench/MinerName'),
+]
+
 // A long saved chain is read from IndexedDB first; without one this does nothing.
 const storage = () => { try { return globalThis.localStorage } catch { return null } }
-Promise.allSettled([setLanguage(preferredLanguage(), false), prepareChain(storage()), preparePhoneLandscape()]).then(render)
+Promise.allSettled([setLanguage(preferredLanguage(), false), prepareChain(storage()), preparePhoneLandscape(), ...panels]).then(render)

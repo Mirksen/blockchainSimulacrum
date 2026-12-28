@@ -3,11 +3,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { reduce } from '../lib/missions';
+import { arrived } from './arrived';
 
 // Real App, session and chain; the search is held and released through the real hasher (as in
 // AppMining.test.jsx). `refuse` makes every tamper ask the chain for a sub-satoshi amount,
 // which the chain refuses, so App sees exactly what the chain answered.
-const controlled = vi.hoisted(() => ({ runs: [], walletSequence: 0, refuse: false }));
+const controlled = vi.hoisted(() => ({ runs: [], walletSequence: 0, refuse: false, evidence: Promise.withResolvers() }));
 vi.mock('../lib/wallet', async importOriginal => ({ ...await importOriginal(), deriveWallet: () => {
   const privateKey = new Uint8Array(32);
   privateKey[31] = ++controlled.walletSequence;
@@ -36,6 +37,7 @@ vi.mock('../lib/missions', async importOriginal => {
   return { ...actual, reduce: vi.fn(actual.reduce) };
 });
 vi.mock('../lib/sound', () => ({ unlockMiningAudio: vi.fn(async () => true), playMiningSuccessSound: vi.fn(), playRecordSound: vi.fn() }));
+vi.mock('../components/workbench/ChainEvidence', async load => { await controlled.evidence.promise; return load(); });
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 
 beforeEach(() => {
@@ -62,14 +64,30 @@ async function mineDemoBlock() {
 async function tamperFirstBlock(amount) {
   fireEvent.click(band().getAllByRole('button', { name: /^Block 1(,|$)/ })[0]);
   // Selection is immediate, but the selected card and its sections load on demand.
-  await act(async () => { await vi.dynamicImportSettled(); await vi.advanceTimersByTimeAsync(0); });
-  fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
+  fireEvent.click(await arrived(() => screen.queryByRole('button', { name: 'Tamper with this block' })));
   const form = screen.getByRole('form', { name: 'Change a transaction amount in block 1' });
   fireEvent.change(within(form).getByLabelText('New amount'), { target: { value: amount } });
   fireEvent.click(within(form).getByRole('button', { name: 'Change amount' }));
 }
 
 describe('tampering in App', () => {
+  // The first test: the evidence loads only once.
+  it('leaves the checks closed when somebody closes them before the evidence they asked for has loaded', async () => {
+    render(<App />);
+    await mineDemoBlock();
+    await tamperFirstBlock('2');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Why?' })[0]);
+    fireEvent.click(band().getByRole('button', { name: 'Chain invalid' }));
+    controlled.evidence.resolve();
+    await act(async () => { await import('../components/workbench/ChainEvidence'); await vi.advanceTimersByTimeAsync(500); });
+    expect(band().getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('.chain-evidence')).toBeNull();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Why?' })[0]);
+    expect(band().getByRole('button', { name: 'Chain invalid' }).getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('.chain-evidence')).not.toBeNull();
+  });
+
   it('reports and opens the repair only for an edit the chain applied', async () => {
     render(<App />);
     await mineDemoBlock();

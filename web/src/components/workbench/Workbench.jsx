@@ -12,10 +12,12 @@ import { buildBlockViews, checkFor, formatAmount } from './blockView';
 import { ChevronIcon } from './blockParts';
 import { hint } from '../../lib/hints';
 import { readChainView, storeChainView } from '../../lib/chainView';
+import { lazyPart } from '../../lib/lazyPart';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { media } from '../../hooks/media';
 import { chainEventsOf, keyFiguresOf, repairOf } from './workbenchModel';
 import { rateOf } from './minerDetailsModel';
+import { focusIsFree } from '../../lib/keepFocus';
 import { KeyFigureBar, KeyFigures } from './KeyFigures';
 import { colorOf } from './minerColors';
 import './Workbench.css';
@@ -38,13 +40,13 @@ function miningFailure(error) {
 
 // Panorama needs the editor only in Welcome, the name dialog or Step by step.
 const MinerName = lazy(() => import('./MinerName').then(module => ({ default: module.MinerName })));
-const ChainEvidence = lazy(() => import('./ChainEvidence'));
+const [ChainEvidence, openEvidence] = lazyPart(() => import('./ChainEvidence'));
 const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module => ({ default: module.SelectedBlockCard })));
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
 const BlockHeader = lazy(() => import('./BlockHeader'));
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
 const ChangeNotes = lazy(() => import('./ChangeNotes'));
-const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
+const [ChainTimeline, openTimeline] = lazyPart(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
 // The secondary activity panel is only visible on tall desktop screens.
 const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ default: module.ActivityCard })));
 
@@ -83,6 +85,7 @@ function useViewState(session, key, initial) {
 // A signed coinbase names its miner in the memo and commits to it in a last output.
 const signerOf = coinbase => (coinbase.outputs.some(output => output.kind === 'commitment') ? coinbase.memo : null);
 
+/** @param {Omit<Parameters<typeof import('./ChangeNotes').default>[0], 'events'> & { events: ReturnType<typeof chainEventsOf> }} props */
 function WorkbenchNotes({ events, blocks, ...props }) {
   // Restore only recent explanations, then keep each new one for its own lifetime.
   // The first block keys this component, so a reset starts a fresh notice window.
@@ -91,6 +94,32 @@ function WorkbenchNotes({ events, blocks, ...props }) {
   return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} blocks={blocks} {...props} /></Suspense>;
 }
 
+/**
+ * @import { ReactNode, Ref } from 'react'
+ * @import { MempoolProps } from './MempoolCard'
+ * @import { PublicKey } from '../../lib/secp256k1'
+ * @import { Transaction } from '../../lib/blockchain'
+ * @import { Navigate } from '../../lib/learningLinks'
+ * @import { Leaderboard } from '../../../../shared/pool-proof.mjs'
+ * @import { TxView } from '../../lib/tx/describe'
+ * @import { Session } from '../../lib/workbenchSession'
+ * What a click opens: a mined transaction by its view, a waiting one by itself, a followed one by its ID.
+ * @typedef {{ kind: 'proof', blockIndex: number, transactionIndex: number } | { kind: 'wallet' | 'miner', name: string }
+ *   | { kind: 'transaction', blockIndex: number, view: TxView, txid?: undefined, tx?: undefined, origin?: undefined }
+ *   | { kind: 'transaction', blockIndex: null, tx: Transaction, txid?: undefined, view?: undefined, origin?: object }
+ *   | { kind: 'transaction', txid: string, blockIndex?: undefined, tx?: undefined, view?: undefined, origin?: undefined }} Opened
+ * A found block while its payments and coins move. `replay` shows an earlier one again.
+ * @typedef {{ index: number, hash: string, payments: TxView[], winnerKey: PublicKey | undefined, movements: Map<PublicKey, object>,
+ *   changes: { kind: string, index: number }[], replay?: boolean }} Moment
+ * What Panorama puts in place of the steps: its mempool with the receipt of a found block and its block window.
+ * @typedef {{ Pool: (props: Omit<MempoolProps, 'settled'> & { moment?: Moment | null, onOpen?: (opened: Opened) => void }) => ReactNode,
+ *   Inspector: (props: { block: object, onClose: () => void, children: ReactNode }) => ReactNode,
+ *   index: number | null, inspect: (index: number | null) => void }} FreePlay
+ * @param {{ title: ReactNode, panorama: FreePlay | null,
+ *   showFailure: Ref<() => void>, showPayment: Ref<(index?: number, txid?: string) => void>, openMinerName: string | undefined,
+ *   session: Session, coinName: string, identity: import('../../hooks/useMinerIdentity').MinerIdentity, boardRows: Leaderboard['allTime'] | null, coach: import('./CoachMark').Coach | null,
+ *   suggestion: { title: string, onOpen: () => void } | null, onOpen: (opened: Opened) => void, onNavigate: Navigate }} props
+ */
 export function Workbench({ title, panorama, showFailure, showPayment, openMinerName, session, coinName, identity, boardRows, coach, suggestion = null, onOpen, onNavigate }) {
   const { actions } = session;
   const { blocks, blockStatus, participants, memPool, balances, tamperedEdits, describeTx, previewTransaction, blockTemplate: template, difficulty, blockReward,
@@ -106,15 +135,18 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   // The block a repair is about: shown while the chain is invalid, never held.
   const [repairFocus, setRepairFocus] = useViewState(session, 'repair', null);
   const [healthOpen, setHealthOpen] = useViewState(session, 'health', false);
-  const [inspection, setInspection] = useViewState(session, 'inspection', null);
+  const [inspection, storeInspection] = useViewState(session, 'inspection', null);
+  // Another check, or none, also replaces one whose evidence is still loading.
+  const setInspection = useCallback(next => { openEvidence(); storeInspection(next); }, [storeInspection]);
+  useEffect(() => () => { openEvidence(); openTimeline(); }, []);
   const origin = useRef(null);
   const [detailsOpen, setDetailsOpen] = useViewState(session, 'chainDetails', false);
   const detailsId = useId();
   // Acknowledged or expired notes stay gone when the learner returns from a lab.
   const [dismissedNotes, setDismissedNotes] = useViewState(session, 'dismissed', () => new Set());
   // A live accepted block, distinct from restored history and historical repairs.
-  const [blockMoment, setBlockMoment] = useState(null);
-  const [lastFind, setLastFind] = useState(null);
+  const [blockMoment, setBlockMoment] = useState(/** @type {Moment | null} */ (null));
+  const [lastFind, setLastFind] = useState(/** @type {Moment | null} */ (null));
   const [traced, traceWallet] = useState(null);
   const inspectPayment = useFlights(session, blockMoment, !!panorama);
   useEffect(() => followBlocks(session, (events, movements) => {
@@ -164,7 +196,10 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     setRepairFocus(null);
     setSelectedIndex(current => (current === index ? null : index));
   };
-  const inspect = panorama?.inspect ?? onSelect;
+  const inspect = index => {
+    openEvidence();
+    (panorama?.inspect ?? onSelect)(index);
+  };
   const onToggleHealth = () => {
     setInspection(null);
     setHealthOpen(open => !open);
@@ -203,6 +238,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const nextCardCount = repairIndex != null ? Math.max(0, blocks[repairIndex].transactions.length - 1) : template.included.length;
 
   const mode = busy ? 'mining' : repair ? 'repair' : fresh && !panorama ? 'fresh' : 'idle';
+  /** @type {import('./blockView').Candidate} */
   const candidate = {
     index: nextIndex, difficulty, txCount: template.included.length,
     state: minesNew ? 'mining' : repair ? 'paused' : mode,
@@ -215,7 +251,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const race = busy ? {
     perMiner: progress.perMiner, attempts: progress.total?.iterations ?? 0, elapsedMs: progress.total?.elapsedMs ?? 0,
     targetSeconds, winner: raceWinner
-  } : null;
+  } : repeating && !repair && lastRound ? { ...lastRound, targetSeconds, over: true } : null;
   // One rate rule (minerDetailsModel.rateOf): a miner's smoothed rate of the running race, else
   // of the last round; none before its first race.
   const rateFor = name => {
@@ -231,10 +267,14 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const anchorHash = narrow && !busy && !repeating && block?.hash;
   const switched = useRef(null);
   const switchView = view => {
-    switched.current = anchorHash;
-    setBlockMoment(null);
-    setChainView(view);
     storeChainView(view);
+    const show = () => {
+      switched.current = anchorHash;
+      setBlockMoment(null);
+      setChainView(view);
+    };
+    openTimeline(view === 'list' ? show : undefined);
+    if (view !== 'list') show();
   };
   const numberRef = useCallback(node => {
     if (!node || !switched.current) return;
@@ -332,8 +372,8 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     requestAnimationFrame(() => {
       // WebKit can focus the workbench instead of a clicked button. Keep any later focus change.
       const focused = document.activeElement;
-      // The candidate's start button unmounts while mining, dropping focus to body.
-      if (focused !== origin && focused !== button && !(focused === document.body && !button.isConnected)) return;
+      // The candidate's start button unmounts while mining, which leaves the focus without a place.
+      if (focused !== origin && focused !== button && !(focusIsFree() && !button.isConnected)) return;
       const next = document.querySelector('[data-coach-target="workbench.new-transaction"].is-active button');
       if (!next) return;
       // Focusing alone can put the button at the bottom of a phone, with the explanation below the viewport.
@@ -355,9 +395,11 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     open(index, kind) {
       if (!index || !views[index]) return;
       if (!document.activeElement?.closest('.chain-evidence')) origin.current = document.activeElement;
-      if (pinned && selected !== index) inspect(index);
-      setHealthOpen(true);
-      setInspection({ index, kind, focus: true });
+      openEvidence(() => {
+        if (pinned && selected !== index) inspect(index);
+        setHealthOpen(true);
+        setInspection({ index, kind, focus: true });
+      });
     },
     payment(tx) {
       const blockIndex = checked.index;
@@ -377,7 +419,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   useImperativeHandle(showPayment, () => (index, txid) => {
     if (document.querySelector('dialog[open]')) return;
     const temporary = followedPayment?.blockIndex != null && document.activeElement?.closest('.mempool-card-list, .next-block-payment');
-    if (index != null || temporary || document.activeElement === document.body) paymentMarker.current?.focus({ preventScroll: index != null });
+    if (index != null || temporary || focusIsFree()) paymentMarker.current?.focus({ preventScroll: index != null });
     if (index == null || followedPayment?.txid !== txid || followedPayment.blockIndex !== index) return;
     setRepairFocus(null);
     if (panorama) panorama.inspect(index);
@@ -441,14 +483,14 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     <>
     {error && <div role="alert" className="wb-error">{miningFailure(error)}</div>}
     {network && <Activity mode={network}>
-      <Suspense fallback={<p role="status">{t('Loading network…')}</p>}>
+      <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading network…')}</p>}>
         <NetworkReplay panorama demo de={locale() === 'de'} languageSwitch={<LanguageSwitch />} close={() => setNetwork('hidden')} />
       </Suspense>
     </Activity>}
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
     <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
       {showList ? (
-        <Suspense fallback={<p role="status">{t('Loading blocks…')}</p>}><ChainTimeline numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
+        <Suspense fallback={<p role="status" data-loading>{t('Loading blocks…')}</p>}><ChainTimeline numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
           coach={workbenchCoach} repairOrder={repairOrder} viewSwitch={bandTools} /></Suspense>
       ) : (
@@ -477,7 +519,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
         <Pool paused={!!repair} onExplain={repair ? () => checks.open(repair.next) : null} {...(panorama && { moment: blockMoment, onOpen, replay: lastFind?.payments.length ? replay : null })} traced={traced} people={wallets} transactions={pending} space={space} showSpace={!panorama || detailsOpen} nextIndex={nextIndex} mining={minesNew} remining={remining}
           participants={participants.map(({ publicKey, name }) => ({ publicKey, name }))}
           coinName={coinName} reward={nextReward} onCreateTransaction={actions.createTransaction}
-          onPreviewTransaction={previewTransaction} onOpenTransaction={(tx, origin) => onOpen?.({ kind: 'transaction', tx, origin, blockIndex: null })}
+          onPreviewTransaction={previewTransaction} onOpenTransaction={(/** @type {Transaction} */ tx, origin) => onOpen?.({ kind: 'transaction', tx, origin, blockIndex: null })}
           followed={followedPayment && { payment: followedPayment, openRef: paymentMarker,
             onOpen: openFollowed,
             onStop: () => actions.followPayment(null) }}
@@ -485,7 +527,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
           newTxGlow={!busy && !repair && !fresh} firstPaymentReady={firstPaymentReady} coach={workbenchCoach} />
       </div>
       {!panorama && <div className="wb-selected" data-tour="block">
-        <Suspense fallback={<p role="status">{t('Loading block details…')}</p>}>{selection}</Suspense>
+        <Suspense fallback={<p role="status" data-loading>{t('Loading block details…')}</p>}>{selection}</Suspense>
       </div>}
       {!panorama && <div className="wb-activity">
         <Suspense fallback={null}><ActivityCard people={wallets} confirmed={confirmed} blockTimes={blockTimes} targetSeconds={targetSeconds} /></Suspense>

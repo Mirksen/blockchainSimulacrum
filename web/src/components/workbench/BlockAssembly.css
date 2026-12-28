@@ -32,7 +32,7 @@ html[data-theme="light"] .block-lid { background-image: url('./lid-slate.webp');
    scale when transform follows them in the same rule. */
 :where(.block-stamp) { transform: scaleY(.55); }
 .block-stamp .seal-disc {
-  --seal-face: var(--polar-seal); --seal-ink: var(--polar-print);
+  background: var(--polar-seal);
   box-shadow: var(--polar-inset);
 }
 .block-stamp .basics-fingerprint { width: 72%; }

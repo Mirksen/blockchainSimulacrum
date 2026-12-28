@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { MAX_MINERS } from '../../lib/blockchain';
 import { prepareCreation } from './creationMotion';
 import { t } from '../../i18n.js';
 import './cardKit.css';
@@ -25,8 +26,7 @@ function nameError(error, noun) {
   if (error === 'Wait until the current block is found.') return t('Wait until the current block is found.');
   const taken = error.match(/^A wallet named (.+) already exists\.$/);
   if (taken) return t('A wallet named {name} already exists.', { name: taken[1] });
-  const limit = error.match(/^At most (\d+) miners race in this simulation\.$/);
-  if (limit) return t('At most {max} miners race in this simulation.', { max: limit[1] });
+  if (/^At most \d+ miners race in this simulation\.$/.test(error)) return t('At most {max} miners race in this simulation.', { max: MAX_MINERS });
   return error;
 }
 
@@ -49,6 +49,7 @@ export function CreateNameForm({ noun, label, placeholder, hint, onCreate, onClo
       <div className="create-name-form-line">
         <label className="card-kit-sr" htmlFor={`${id}-name`}>{label}</label>
         <input id={`${id}-name`} className="card-kit-input" placeholder={placeholder} autoComplete="off"
+          // eslint-disable-next-line jsx-a11y-x/no-autofocus -- the form opens because the visitor pressed its button
           autoFocus value={name} maxLength={32}
           aria-invalid={error ? 'true' : 'false'} aria-describedby={`${id}-${error ? 'error' : 'hint'}`}
           onChange={event => { setName(event.target.value); setError(''); }} />

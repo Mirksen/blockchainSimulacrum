@@ -184,8 +184,8 @@ export function rewardFlight(flights, origin) {
       land = clamp((ms - 1190) / 650);
     const visibility = clamp((ms - 355) / 140) * clamp((1310 - ms) / 130);
     const receiptOn = host.dataset.target === 'miner' ? clamp((ms - 355) / 100) : clamp((ms - 750) / 250);
-    miniSource.style.opacity = visibility;
-    receipt.style.opacity = receiptOn * clamp((1910 - ms) / 250);
+    /** @type {{ opacity: string | number }} */ (miniSource.style).opacity = visibility;
+    /** @type {{ opacity: string | number }} */ (receipt.style).opacity = receiptOn * clamp((1910 - ms) / 250);
     trail.render(along, q, ms - 420, 790);
     shade(q, along, Math.max(0, ms - 1210), 'var(--nova-ember)');
     if (!arrived && ms >= 1190) {

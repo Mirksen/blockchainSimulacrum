@@ -8,6 +8,24 @@
 // (crypto-js) share the same code: `sha256` maps UTF-8 text to the hex of its SHA-256, and
 // `sha256d` maps a hex string of bytes to the hex of their double SHA-256 in internal order.
 
+/**
+ * The Bitcoin block a proof is tied to.
+ * @typedef {{ height: number, hash: string }} Round
+ * What the server checks and the board stores of a mined block: hex header, hex coinbase, merkle branch.
+ * @typedef {{ header: string, coinbase: string, branch: string[] }} BlockProof
+ *
+ * What the server answers and the browser reads, typed once for both. A renamed or missing field is an error on
+ * the side that does not know it. `rank` of a row is its place; `inWindow` whether its round is still open.
+ * @typedef {BlockProof & { round: Round, bestHash: string, bestZeros: number, difficulty: number, proofs: number,
+ *   foundAt?: number, rank?: number | null, inWindow?: boolean }} BestBlock  The best block of a name and how many it has.
+ * @typedef {BestBlock & { name: string }} BoardRow
+ * @typedef {{ recent: { from: number, to: number, rows: BoardRow[] } | null, allTime: BoardRow[] }} Leaderboard
+ * @typedef {{ bestHash: string | null, bestZeros: number | null, proofs: number, rounds: number }} MinerSummary
+ * @typedef {{ name: string, summary?: { allTime: MinerSummary, window: MinerSummary | null },
+ *   rank: { window: number | null, allTime: number | null }, blocks: (BestBlock & { foundAt: number, inWindow: boolean })[] }} MinerAnswer
+ * @typedef {{ round: Round, name: string, bestHash: string, bestZeros: number, proofs: number, miners: number }} FinishedRound
+ */
+
 /** A round counts while its Bitcoin block is one of the last ROUND_WINDOW blocks (about a day). */
 export const ROUND_WINDOW = 144;
 
@@ -21,19 +39,27 @@ export const POOL_ERRORS = Object.freeze({
   unknownName: 'unknown-name',
 });
 
-/** What a block's coinbase commits to: the chain (genesis hash), the round and whose work it is. */
+/**
+ * What a block's coinbase commits to: the chain (genesis hash), the round and whose work it is.
+ * @param {string} genesisHash
+ * @param {Round} round
+ * @param {string} name
+ */
 export function proofPrefix(genesisHash, round, name) {
   return `proofofwork.fyi|${genesisHash}|${round.height}:${round.hash}|${name}|`;
 }
 
-/** The commitment a coinbase must carry for this chain, round and name. */
+/**
+ * The commitment a coinbase must carry for this chain, round and name.
+ * @type {(sha256: (text: string) => string, genesisHash: string, round: Round, name: string) => string}
+ */
 export const commitmentOf = (sha256, genesisHash, round, name) => sha256(proofPrefix(genesisHash, round, name));
 
 /** How every coinbase starts: version 1, one input spending the null outpoint (index ffffffff). */
 export const COINBASE_START = `0100000001${'00'.repeat(32)}ffffffff`;
 
 /** What the coinbase must end with: a zero-value OP_RETURN <commitment> output, then the locktime. */
-export const coinbaseTail = (commitment) => `${'00'.repeat(8)}226a20${commitment}${'00'.repeat(4)}`;
+export const coinbaseTail = (/** @type {string} */ commitment) => `${'00'.repeat(8)}226a20${commitment}${'00'.repeat(4)}`;
 
 const MERKLE_ROOT_AT = 72; // Hex offset: 4 version bytes, 32 previous-hash bytes.
 const MERKLE_ROOT_LENGTH = 64;
@@ -41,6 +67,9 @@ const MERKLE_ROOT_LENGTH = 64;
 /**
  * Whether the header commits to a coinbase that carries `commitment`. Transaction 0 is
  * always the left child, so the branch folds from one side.
+ * @param {import('./bitcoin-block.mjs').Sha256d} sha256d
+ * @param {BlockProof} proof
+ * @param {string} commitment
  */
 export function commitsTo(sha256d, { header, coinbase, branch }, commitment) {
   if (!coinbase.startsWith(COINBASE_START) || !coinbase.endsWith(coinbaseTail(commitment))) return false;
@@ -53,6 +82,7 @@ export function commitsTo(sha256d, { header, coinbase, branch }, commitment) {
  * zero, 2^252 / (hash + 1), truncated to hundredths. A hash with z zeros scores at least
  * 16^(z - 1); among equal zeros the smaller hash scores higher. Not Bitcoin's difficulty
  * (`hashDifficulty` in shared/bitcoin-block.mjs).
+ * @param {string} hex
  */
 export function proofScore(hex) {
   return Number((2n ** 252n * 100n) / (BigInt(`0x${hex}`) + 1n)) / 100;

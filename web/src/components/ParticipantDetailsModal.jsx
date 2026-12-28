@@ -6,8 +6,14 @@ import { Participant } from '../lib/blockchain';
 import { WALLET_DERIVATION_PATH } from '../lib/wallet';
 import { Avatar, CopyButton } from './workbench/blockParts';
 import { hint, term } from '../lib/hints/details';
-import { t, locale } from '../i18n.js';
+import { t } from '../i18n.js';
 import { CloseButton } from './CloseButton';
+import { formatAmount, localDecimal, personName } from './workbench/blockView';
+import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { sumOf } from '../lib/money';
+import { percentText } from '../lib/percentText';
+import { shortHash } from '../lib/shortHash';
+import './DetailsModal.css';
 
 // Mined block: a small cube.
 const RewardIcon = () => (
@@ -23,8 +29,7 @@ const ChevronIcon = () => (
     <svg className="details-modal-row-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-const shortTxid = txid => `${txid.slice(0, 8)}…${txid.slice(-4)}`;
-const amountText = value => locale() === 'de' ? String(value).replace('.', ',') : String(value);
+const amountText = value => localDecimal(String(value));
 
 // Only the wallet's initial travels. Links without a visible row use a short fade.
 function enterWallet(panel, name) {
@@ -50,6 +55,14 @@ function enterWallet(panel, name) {
     return () => hide.cancel();
 }
 
+/**
+ * @import { Coins } from '../lib/money'
+ * @import { ChainView } from '../lib/workbenchSession'
+ * @param {{ participant: ChainView['participants'][number], balance: ChainView['balances'][number] | undefined,
+ *   blocks: ChainView['blocks'], validHeight: number, onExplain: (() => void) | null, describeTx: ChainView['describeTx'],
+ *   onClose: () => void, toggleMiner: (name: string) => unknown, share: number | null, onOpenMiner: (name: string) => void,
+ *   isMining: boolean, coinName: string }} props
+ */
 export function ParticipantDetailsModal({
     participant,
     balance,
@@ -62,7 +75,7 @@ export function ParticipantDetailsModal({
     share = null,
     onOpenMiner,
     isMining,
-    coinName = 'powfyicoin'
+    coinName = DEFAULT_COIN_NAME
 }) {
     const [selectedTransaction, setSelectedTransaction] = useState(null);
     const [recoveryResult, setRecoveryResult] = useState(null);
@@ -84,6 +97,7 @@ export function ParticipantDetailsModal({
 
     // Get all transactions involving this participant
     const getTransactionHistory = () => {
+        /** @type {{ blockIndex: number, txIndex: number, view: ReturnType<typeof describeTx>, isIncoming: boolean, isMiningReward: boolean, amount: Coins, timestamp: number }[]} */
         const history = [];
         blocks.forEach((block, blockIndex) => {
             block.transactions?.forEach((tx, txIndex) => {
@@ -98,7 +112,7 @@ export function ParticipantDetailsModal({
                     view,
                     isIncoming,
                     isMiningReward: view.coinbase,
-                    amount: isIncoming ? received.reduce((sum, output) => sum + output.value, 0) : view.amount,
+                    amount: isIncoming ? sumOf(received.map(output => output.value)) : view.amount,
                     timestamp: block.time * 1000
                 });
             });
@@ -110,13 +124,13 @@ export function ParticipantDetailsModal({
     const coins = balance?.coins ?? [];
 
     // Calculate stats
-    const totalReceived = txHistory.filter(t => t.isIncoming).reduce((sum, t) => sum + t.amount, 0);
-    const totalSent = txHistory.filter(t => !t.isIncoming).reduce((sum, t) => sum + t.amount, 0);
-    const miningRewards = txHistory.filter(t => t.isMiningReward).reduce((sum, t) => sum + t.amount, 0);
+    const totalReceived = sumOf(txHistory.filter(t => t.isIncoming).map(t => t.amount));
+    const totalSent = sumOf(txHistory.filter(t => !t.isIncoming).map(t => t.amount));
+    const miningRewards = sumOf(txHistory.filter(t => t.isMiningReward).map(t => t.amount));
 
     return (
         <Modal onClose={onClose} label={t('Participant details')}>
-            <div ref={panel} className="details-modal participant-details-modal" onClick={e => e.stopPropagation()}>
+            <div ref={panel} className="details-modal participant-details-modal">
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
                         <Avatar name={participant.name} colorKey={participant.colorKey} className="details-modal-av" />
@@ -141,20 +155,20 @@ export function ParticipantDetailsModal({
                     <div className="details-modal-stats">
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                +{amountText(totalReceived.toFixed(4))}
+                                +{formatAmount(totalReceived)}
                             </div>
                             <div className="details-modal-stat-label" {...term('details.received')}>{t('Total received')}</div>
                         </div>
                         <div className="details-modal-stat">
                             <div className="details-modal-stat-value">
-                                -{amountText(totalSent.toFixed(4))}
+                                -{formatAmount(totalSent)}
                             </div>
                             <div className="details-modal-stat-label" {...term('details.sent')}>{t('Total sent')}</div>
                         </div>
                         {participant.isMiner && (
                             <div className="details-modal-stat">
                                 <div className="details-modal-stat-value">
-                                    {amountText(miningRewards.toFixed(4))}
+                                    {formatAmount(miningRewards)}
                                 </div>
                                 <div className="details-modal-stat-label" {...term('details.rewards')}>{t('Mining rewards')}</div>
                             </div>
@@ -171,29 +185,29 @@ export function ParticipantDetailsModal({
                         </div>
                         <div className="details-modal-list">
                             {txHistory.length === 0 && <div className="details-modal-empty">{t('No transactions yet')}</div>}
-                            {txHistory.map(item => (
-                                <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
+                            {txHistory.map(item => {
+                                const title = item.isMiningReward ? t('Mining reward (block #{p0})', { p0: item.blockIndex })
+                                    : item.isIncoming ? t('From: {p0}', { p0: personName(item.view.from) }) : t('To: {p0}', { p0: personName(item.view.to) });
+                                const amount = formatAmount(item.amount);
+                                return <button type="button" key={`${item.blockIndex}:${item.txIndex}`}
                                     className="details-modal-row" onClick={() => setSelectedTransaction(item)}
-                                    aria-label={t('Transaction in block {p0}: {p1}', { p0: item.blockIndex, p1: item.amount })}
+                                    aria-label={item.isMiningReward ? `${title}: ${amount}` : t('{p0}, block {p1}: {p2}', { p0: title, p1: item.blockIndex, p2: amount })}
                                     {...hint('details.history-row', item.isMiningReward ? 'reward' : item.isIncoming ? 'incoming' : 'outgoing')}>
                                     <span className="details-modal-row-icon">
                                         {item.isMiningReward ? <RewardIcon /> : item.isIncoming ? <IncomingIcon /> : <OutgoingIcon />}
                                     </span>
                                     <span className="details-modal-row-main">
-                                        <span className="details-modal-row-title">
-                                            {item.isMiningReward ? t('Mining reward (block #{p0})', { p0: item.blockIndex })
-                                                : item.isIncoming ? t('From: {p0}', { p0: item.view.from }) : t('To: {p0}', { p0: item.view.to })}
-                                        </span>
+                                        <span className="details-modal-row-title">{title}</span>
                                         {item.view.memo && !item.isMiningReward && (
                                             <span className="details-modal-row-meta">{t('Ref:')} {item.view.memo}</span>
                                         )}
                                     </span>
                                     <span className="details-modal-row-amount">
-                                        {item.isIncoming ? '+' : '-'}{amountText(item.amount.toFixed(4))}
+                                        {item.isIncoming ? '+' : '-'}{amount}
                                     </span>
                                     <ChevronIcon />
-                                </button>
-                            ))}
+                                </button>;
+                            })}
                         </div>
                     </div>
 
@@ -214,7 +228,7 @@ export function ParticipantDetailsModal({
                             </div>
                             <div className="details-modal-hashpower" {...hint('details.hashpower')}>
                                 <span className="details-modal-hashpower-label">{t('Hashpower')}</span>
-                                <span className="details-modal-hashpower-value">{share === null ? t('not racing') : `${amountText(share)} %`}</span>
+                                <span className="details-modal-hashpower-value">{share === null ? t('not racing') : percentText(amountText(share))}</span>
                                 {onOpenMiner && (
                                     <button type="button" className="details-modal-btn" onClick={() => onOpenMiner(participant.name)}>
                                         {t('Miner details')}
@@ -243,7 +257,7 @@ export function ParticipantDetailsModal({
                             <ul className="details-modal-coins" aria-label={t('Unspent outputs')}>
                                 {coins.map(coin => (
                                     <li key={`${coin.txid}:${coin.vout}`} className="details-modal-coin">
-                                        <span className="details-modal-coin-ref" title={`${coin.txid}:${coin.vout}`}>{shortTxid(coin.txid)}:{coin.vout}</span>
+                                        <span className="details-modal-coin-ref" title={`${coin.txid}:${coin.vout}`}>{shortHash(coin.txid, 8)}:{coin.vout}</span>
                                         <span className="details-modal-coin-block">{t('block #{n}', { n: coin.blockIndex })}</span>
                                         <span className="details-modal-row-amount">{amountText((coin.value / 1e8).toFixed(8))}</span>
                                     </li>

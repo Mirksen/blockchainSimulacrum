@@ -4,7 +4,7 @@
  * Ported for modern React web application
  */
 
-import { meanSeconds, MIN_CHALLENGE, nextTarget, validBits } from './miningTarget';
+import { meanSeconds, MIN_CHALLENGE, nextTarget, targetChange, validBits } from './miningTarget';
 import { BLOCK_SPACE, DEFAULT_FEE_RATE, selectPayments } from './blockTemplate';
 import { keyPairOf } from './secp256k1';
 import { deriveWallet } from './wallet';
@@ -18,13 +18,32 @@ import { createCoinbase, Transaction } from './tx/transaction';
 import { checkNext, MAX_MONEY, outpoint, selectCoins, validateChain } from './tx/utxo';
 import { adjustedDifficulty, averagePace, CHECK_EVERY, checkWindowStart, isCheckHeight, MAX_DIFFICULTY, MIN_DIFFICULTY, nextCheckAfter } from './difficulty';
 
-import { walletKey } from './walletColors';
+import { DEFAULT_COIN_NAME } from './coinName';
+import { minerKey, walletKey } from './walletColors';
+import { coinsOf } from './money';
 
 export { Transaction };
 export { BLOCK_SPACE, BLOCK_RESERVED_BYTES, MAX_BLOCK_BYTES, FEE_RATES, DEFAULT_FEE_RATE } from './blockTemplate';
 
+/**
+ * A result with a boolean flag is compared with `=== false`, not with `!`: the check of the components
+ * has no `strictNullChecks` and does not tell the two members apart by `!`.
+ *
+ * @import { Bits, Satoshis, Zeros } from '../../../shared/bitcoin-block.mjs'
+ * @import { Coins } from './money'
+ * @import { PublicKey } from './secp256k1'
+ * @import { Sample } from './miningTarget'
+ * @import { BlockIssue, Coin, IssueReason, Ledger, Verified } from './tx/utxo'
+ * @import { ColorKey, Uncolored } from './walletColors'
+ * A participant of a chain. Its color key is chosen when it joins: a new `Participant` only knows its name.
+ * @typedef {Participant & { colorKey: ColorKey | Uncolored }} Member
+ * @typedef {{ success: false, error: string }} Refused
+ * @typedef {{ success: true, error: null, participant: Member } | Refused} MemberResult
+ */
+
 // Participant class - wallet owners with cryptographic key pairs
 export class Participant {
+  /** @param {string} name @param {boolean} [isMiner] @param {string} [seedPhrase] */
   constructor(name, isMiner = false, seedPhrase) {
     this.name = name;
     // The color stays with the participant through a rename (web/src/components/workbench/minerColors.js).
@@ -49,6 +68,7 @@ export class Participant {
     this.activeMiner = false; // Legacy compatibility
   }
 
+  /** @param {string} name @param {string} seedPhrase */
   static fromSeedPhrase(name, seedPhrase, isMiner = false) {
     // Unlike new-wallet creation, recovery must never fall back to generation.
     if (typeof seedPhrase !== 'string') {
@@ -58,9 +78,12 @@ export class Participant {
   }
 }
 
+/** @type {(participant: Participant, colorKey: ColorKey | Uncolored) => Member} */
+const withColor = (participant, colorKey) => Object.assign(participant, { colorKey });
+
 // Bitcoin's merkle root over the transactions' txids. A transaction's `createHash()` in
 // display order is all the block reads from it.
-export function transactionRoot(transactions) {
+export function transactionRoot(/** @type {readonly Pick<Transaction, 'createHash'>[]} */ transactions) {
   return merkleRoot(transactions.map(tx => tx.createHash()), sha256d);
 }
 
@@ -71,6 +94,7 @@ export class Block {
   // Private like the txid of a Transaction: an unchanged block costs no SHA-256.
   #hash = lastResult();
 
+  /** @param {number} time @param {Transaction[]} transactions @param {string} previousHash @param {Bits} bits */
   constructor(time, transactions, previousHash, bits) {
     this.version = BLOCK_VERSION;
     this.time = time;
@@ -103,6 +127,26 @@ export class Block {
   }
 }
 
+/**
+ * What the chain adds to a block it accepted or loaded. Types only: a field declared on the class
+ * would become part of every block.
+ * @typedef {Block & { halved?: boolean, subsidy?: Satoshis, retarget?: Retarget | null, seconds?: number | null }} MinedBlock
+ * @typedef {ReturnType<Blockchain['prepareCandidate']>} Candidate
+ * @typedef {Extract<ReturnType<Blockchain['prepareRemine']>, { success: true }>['candidate']} RemineCandidate
+ * @typedef {{ bits: Bits, header: string }} Work  All that a proof depends on.
+ * @typedef {'hash-mismatch' | 'target-miss'} ProofProblem
+ * @typedef {'valid' | 'hash-mismatch' | 'link-broken' | 'signature-invalid' | 'transaction-invalid' | 'built-on-broken'} BlockStatus
+ * What inspectBlocks says about a block. `status` names only the first problem; the views show every check.
+ * @typedef {{ index: number, storedHash: string, computedHash: string, hashMatches: boolean, meetsTarget: boolean, linkIntact: boolean,
+ *   signaturesValid: boolean, builtOnBroken: boolean, status: BlockStatus, issue: BlockIssue | null, fees: Satoshis | null }} BlockCheck
+ * The coins, change and fee a transfer would use, all in satoshis.
+ * @typedef {{ funded: false, balance: Satoshis, required: Satoshis }
+ *   | { funded: true, coins: Coin[], amount: Satoshis, fee: Satoshis, change: Satoshis }} Plan
+ * @typedef {'invalid' | 'unchanged' | 'needs-reset' | 'applied'} SettingOutcome
+ * @typedef {ReturnType<Blockchain['toSaved']>} SavedChain
+ * @typedef {import('./miningTarget').Retarget} Retarget
+ */
+
 export const GENESIS = genesis;
 
 export function createGenesisBlock() {
@@ -116,11 +160,12 @@ export function createGenesisBlock() {
 
 // Hash of a candidate block at a given nonce; equals Block.createHash for the
 // block that acceptBlock builds from the same candidate and nonce.
-export function candidateHash(candidate, nonce) {
+export function candidateHash(/** @type {{ header: string }} */ candidate, /** @type {number} */ nonce) {
   return hashAtNonce(candidate.header, nonce);
 }
 
 // Why a claimed proof for `candidate` fails, or null.
+/** @type {(candidate: Work, nonce: number, hash: string) => ProofProblem | null} */
 function proofProblem(candidate, nonce, hash) {
   if (!isNonce(nonce) || hash !== candidateHash(candidate, nonce)) return 'hash-mismatch';
   return meetsTarget(hash, candidate.bits) ? null : 'target-miss';
@@ -144,66 +189,71 @@ export const MAX_TARGET_SECONDS = 600;
 export const MAX_HASHPOWER = 100;
 export const MIN_SHARE = 5;
 export const MAX_SHARE = 90;
-const clampHashpower = value => Math.max(1, Math.min(MAX_HASHPOWER, Math.round(Number(value) || 5)));
+const clampHashpower = (/** @type {number} */ value) => Math.max(1, Math.min(MAX_HASHPOWER, Math.round(Number(value) || 5)));
 export const DEFAULT_FEE = 0.00000001;
 // Bytes of a legacy transaction with P2PKH inputs and outputs: version, counts and locktime,
 // each input with a signature of at most 72 bytes and a compressed key, each output. A memo
 // adds an OP_RETURN output. Used to price a transfer at a fee rate before it is signed.
 const INPUT_BYTES = 148;
-const estimateSize = ({ inputs, change, memoBytes }) => 10 + INPUT_BYTES * inputs + 34 * (change ? 2 : 1) +
+const estimateSize = (/** @type {{ inputs: number, change: boolean, memoBytes: number }} */ { inputs, change, memoBytes }) => 10 + INPUT_BYTES * inputs + 34 * (change ? 2 : 1) +
   (memoBytes ? 10 + (memoBytes > 75 ? 2 : 1) + memoBytes : 0);
+/** @type {(coins: number) => Satoshis} */
 const satoshis = coins => Math.round(coins * 1e8);
 
 // Price the same amounts we can actually send. A fraction of a satoshi must never round to zero.
-export const validPaymentAmount = amount =>
+export const validPaymentAmount = (/** @type {number} */ amount) =>
   Number.isFinite(amount) && amount > 0 && Number(amount.toFixed(8)) === amount;
-const walletScript = publicKey => p2pkhScript(hash160(publicKey));
+const walletScript = (/** @type {PublicKey} */ publicKey) => p2pkhScript(hash160(publicKey));
+/** @type {(coins: { value: Satoshis }[]) => Satoshis} */
 const sumValues = coins => coins.reduce((sum, coin) => sum + coin.value, 0);
 // Integer satoshis of a block reward in coins, the coinbase subsidy.
+/** @type {(reward: number) => Satoshis} */
 const subsidyOf = reward => Math.floor(reward * 1e8);
 
 // The saved form (lib/chainStore.js adds the storage key and version around it).
 const HASH = /^[0-9a-f]{64}$/;
 const HEX = /^(?:[0-9a-f]{2})+$/;
-const isCount = value => Number.isSafeInteger(value) && value >= 0;
+const isCount = (/** @type {number} */ value) => Number.isSafeInteger(value) && value >= 0;
+/** @type {(reason: string) => never} */
 const fail = reason => { throw new Error(`Saved chain refused: ${reason}`); };
-const isDifficulty = n => Number.isInteger(n) && n >= MIN_DIFFICULTY && n <= MAX_DIFFICULTY;
+const isDifficulty = (/** @type {number} */ n) => Number.isInteger(n) && n >= MIN_DIFFICULTY && n <= MAX_DIFFICULTY;
 // The halving interval a learner may set, in blocks; one predicate for the setter and fromSaved.
-const isHalvingInterval = n => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
-const isTargetSeconds = n => Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
+const isHalvingInterval = (/** @type {number} */ n) => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
+const isTargetSeconds = (/** @type {number | null | undefined} */ n) => typeof n === 'number' && Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
 // A recorded retarget as saved: `{ from, to }`, with the targets before and after, and the target
 // block time and pace the check used, when plausible (an older save carries neither).
+/** @type {(record: Retarget | null) => Retarget | null} */
 const retargetOf = record => {
   if (!(record && isDifficulty(record.from) && isDifficulty(record.to))) return null;
   const { from, to, fromBits, toBits } = record;
-  const bits = validBits(fromBits) && validBits(toBits) && fromBits !== toBits
+  const bits = fromBits && toBits && validBits(fromBits) && validBits(toBits) && fromBits !== toBits
     && zerosOfTarget(fromBits) === from && zerosOfTarget(toBits) === to ? { fromBits, toBits } : null;
   if (from === to && !bits) return null;
-  const facts = isTargetSeconds(record.targetSeconds) && Number.isFinite(record.seconds) && record.seconds >= 0
+  const facts = isTargetSeconds(record.targetSeconds) && typeof record.seconds === 'number' && Number.isFinite(record.seconds) && record.seconds >= 0
     ? { targetSeconds: record.targetSeconds, seconds: record.seconds, ...(record.measured === true && { measured: true }) } : {};
-  return { from, to, ...bits, ...facts };
+  return /** @type {Retarget} of a save, checked above */ ({ from, to, ...bits, ...facts });
 };
 
 // The block reward, in coins, of a block at `height` after the newest one and up to the
 // next halving: half the newest block's reward at a halving height. The one reward rule
 // of the candidate (prepareCandidate) and of what the views show (nextBlock).
-function rewardAt(chain, height) {
+function rewardAt(/** @type {Blockchain} */ chain, /** @type {number} */ height) {
   return height % chain.halvingEvent === 0 ? chain.blockReward / 2 : chain.blockReward;
 }
 
 // The pace the check at `height` measures: average seconds per block over its window.
-function checkPaceAt(chain, height) {
+function checkPaceAt(/** @type {Blockchain} */ chain, /** @type {number} */ height) {
   return averagePace(chain.blockArray, checkWindowStart(height), height);
 }
 
 // The difficulty after the block at `height` of `chain`: at a check height the pace of the
 // blocks the check measures moves it towards the target block time (lib/difficulty.js).
-function retargetAt(chain, height, current) {
+function retargetAt(/** @type {Blockchain} */ chain, /** @type {number} */ height, /** @type {Zeros} */ current) {
   if (!isCheckHeight(height)) return current;
   return adjustedDifficulty(current, checkPaceAt(chain, height), chain.targetSeconds);
 }
 
-export function blockRecord(block) {
+export function blockRecord(/** @type {MinedBlock} */ block) {
   return {
     version: block.version, time: block.time, previousHash: block.previousHash, bits: block.bits, difficulty: block.difficulty,
     txRoot: block.txRoot, nonce: block.nonce, hash: block.hash, halved: block.halved === true,
@@ -215,35 +265,46 @@ export function blockRecord(block) {
 
 // Blockchain class - the main chain management
 export class Blockchain {
+  /** @param {string} name @param {Zeros} [miningDifficulty] */
   constructor(name, miningDifficulty = 3, blockReward = 3.125, halvingEvent = DEFAULT_HALVING_INTERVAL, targetSeconds = DEFAULT_TARGET_SECONDS) {
     this.name = name;
+    /** @type {Zeros} */
     this.miningDifficulty = miningDifficulty;
     // The reward of the newest block; the next block pays it, or half of it at a halving height (rewardAt).
     this.blockReward = blockReward;
     this.halvingEvent = halvingEvent;
     // The target block time the retarget in acceptBlock steers towards, in seconds.
     this.targetSeconds = targetSeconds;
+    /** @type {Sample[]} */
     this.samples = [];
     this.autoBits = bitsOfZeros(miningDifficulty);
     this.challenge = false;
+    /** @type {Member[]} */
     this.participants = [];
+    /** @type {MinedBlock[]} */
     this.blockArray = [this.createGenesisBlock()];
+    /** @type {Transaction[]} */
     this.memPool = [];
+    /** @type {{ blockNumber: number, nonce: number, hash: string }[]} */
     this.miningLog = [];
     // Script verification results by "txid:input"; a txid commits to everything they depend on.
+    /** @type {Verified} */
     this.verified = new Map();
     // Bumped by every change to blocks or mempool, so one state is walked once.
     this.revision = 0;
+    /** @type {{ revision: number, ledger: Ledger | null }} */
     this.walked = { revision: -1, ledger: null };
     // Original values of tampered outputs, keyed "block:tx"; set once per edit.
+    /** @type {Map<string, { blockIndex: number, txIndex: number, value: Satoshis }>} */
     this.tamperedOriginals = new Map();
     // Set by every change to an already mined block (tamper, undo, re-mine).
     this.historyEdited = false;
     // Last change per historical height in this session, for incremental saves.
+    /** @type {Map<number, number>} */
     this.editedAt = new Map();
   }
 
-  recordEdit(height) {
+  recordEdit(/** @type {number} */ height) {
     this.historyEdited = true;
     this.editedAt.set(Number(height), ++this.revision);
   }
@@ -262,15 +323,16 @@ export class Blockchain {
     return createGenesisBlock();
   }
 
-  addParticipant(name, isMiner = false) {
+  addParticipant(/** @type {string} */ name, isMiner = false) {
     const participant = new Participant(name, isMiner);
-    if (!isMiner) participant.colorKey = walletKey(participant.colorKey, this.participants);
-    this.participants.push(participant);
-    return participant;
+    const key = participant.colorKey;
+    const member = withColor(participant, isMiner ? minerKey(key) : walletKey(key, this.participants));
+    this.participants.push(member);
+    return member;
   }
 
   // A wallet the learner creates: a non-miner participant that starts without coins.
-  addWallet(name) {
+  addWallet(/** @type {string} */ name) {
     return this.addNamed(name, false);
   }
 
@@ -281,6 +343,7 @@ export class Blockchain {
 
   // A miner the learner creates: a wallet that races from the next block on with the
   // default hashpower. Miners and wallets share one name space.
+  /** @type {(name: string) => MemberResult} */
   addMiner(name) {
     if (!this.canAddMiner()) {
       return { success: false, error: `At most ${MAX_MINERS} miners race in this simulation.` };
@@ -291,20 +354,22 @@ export class Blockchain {
     // Give added miners distinct colors that survive a rename or reload.
     if (result.success) {
       const used = new Set(this.participants.filter(p => p.isMiner).map(p => p.colorKey));
-      result.participant.colorKey = ['spare', 'sea', 'rose'].find(key => !used.has(key)) ?? 'spare';
+      result.participant.colorKey = /** @type {const} */ (['spare', 'sea', 'rose']).find(key => !used.has(key)) ?? 'spare';
       if (racing.length) result.participant.hashpower = clampHashpower(racing.reduce((sum, p) => sum + p.hashpower, 0) / racing.length);
     }
     return result;
   }
 
+  /** @type {(name: string, isMiner: boolean) => MemberResult} */
   addNamed(name, isMiner) {
     const checked = this.checkName(name, isMiner ? 'miner' : 'wallet');
-    if (!checked.success) return checked;
+    if (checked.success === false) return checked;
     const participant = this.addParticipant(checked.name, isMiner);
     return { success: true, error: null, participant };
   }
 
   // The shared name rule: 2–16 letters or digits, unique regardless of letter case.
+  /** @type {(name: string, noun: string, except?: Participant | null) => { success: true, error: null, name: string } | Refused} */
   checkName(name, noun, except = null) {
     const trimmed = typeof name === 'string' ? name.trim() : '';
     if (!WALLET_NAME.test(trimmed)) return { success: false, error: `Use 2–16 letters or digits for the ${noun} name.` };
@@ -315,20 +380,21 @@ export class Blockchain {
 
   // A new display name for a participant. Blocks and transactions store scripts, not
   // names, so every view shows the new name; the participant keeps its keys and color.
+  /** @type {(name: string, next: string) => MemberResult} */
   renameParticipant(name, next) {
     const participant = this.getParticipantByName(name);
     if (!participant) return { success: false, error: `${name} does not exist.` };
     const checked = this.checkName(next, participant.isMiner ? 'miner' : 'wallet', participant);
-    if (!checked.success) return checked;
+    if (checked.success === false) return checked;
     participant.name = checked.name;
     return { success: true, error: null, participant };
   }
 
-  getParticipantByName(name) {
+  getParticipantByName(/** @type {string} */ name) {
     return this.participants.find(p => p.name === name);
   }
 
-  setMiner(name) {
+  setMiner(/** @type {string} */ name) {
     const participant = this.getParticipantByName(name);
     if (participant) {
       participant.isMiner = true;
@@ -347,7 +413,7 @@ export class Blockchain {
     return this.participants.filter(p => p.isMiner && p.minerEnabled);
   }
 
-  toggleMiner(name) {
+  toggleMiner(/** @type {string} */ name) {
     const participant = this.getParticipantByName(name);
     if (participant && participant.isMiner) {
       participant.minerEnabled = !participant.minerEnabled;
@@ -355,18 +421,10 @@ export class Blockchain {
     return participant;
   }
 
-  setMinerHashpower(name, hashpower) {
-    const participant = this.getParticipantByName(name);
-    if (participant && participant.isMiner) {
-      participant.hashpower = clampHashpower(hashpower);
-    }
-    return participant;
-  }
-
   // Gives an enabled miner `percent` of the enabled miners' hashpower (MIN_SHARE–MAX_SHARE).
   // The others share the rest in their previous proportion; the weights then add up to 100.
   // Returns the new weights by name, or null when the miner does not race or races alone.
-  setMinerShare(name, percent) {
+  setMinerShare(/** @type {string} */ name, /** @type {number | string} */ percent) {
     const racing = this.getActiveMiners();
     const miner = racing.find(p => p.name === name);
     if (!miner || racing.length < 2 || !Number.isFinite(Number(percent))) return null;
@@ -386,7 +444,7 @@ export class Blockchain {
     return Object.fromEntries(racing.map(p => [p.name, p.hashpower]));
   }
 
-  incrementBlocksWon(minerPublicKey) {
+  incrementBlocksWon(/** @type {PublicKey} */ minerPublicKey) {
     const participant = this.participants.find(p => p.publicKey === minerPublicKey);
     if (participant) {
       participant.blocksWon++;
@@ -396,31 +454,35 @@ export class Blockchain {
 
   // The UTXO set and every rule check, computed from the blocks and the mempool (./tx/utxo.js).
   ledger() {
-    if (this.walked.revision !== this.revision) {
-      this.walked = { revision: this.revision, ledger: validateChain(this.blockArray, this.memPool, this.verified) };
+    let { revision, ledger } = this.walked;
+    if (!ledger || revision !== this.revision) {
+      ledger = validateChain(this.blockArray, this.memPool, this.verified);
+      this.walked = { revision: this.revision, ledger };
     }
-    return this.walked.ledger;
+    return ledger;
   }
 
   // Unspent outputs a key can spend; `pending` includes the mempool, which also spends coins.
-  coinsOf(publicKey, { pending = false } = {}) {
+  coinsOf(/** @type {PublicKey} */ publicKey, { pending = false } = {}) {
     const script = walletScript(publicKey);
     const ledger = this.ledger();
     return [...(pending ? ledger.pending : ledger.confirmed).values()].filter(coin => coin.scriptPubKey === script);
   }
 
   // Balance including pending mempool transactions, what a wallet can still spend.
-  calculateBalance(publicKey) {
-    return sumValues(this.coinsOf(publicKey, { pending: true })) / 1e8;
+  // In coins, so to read only: planSpend decides in satoshis whether a payment is covered.
+  calculateBalance(/** @type {PublicKey} */ publicKey) {
+    return coinsOf(sumValues(this.coinsOf(publicKey, { pending: true })));
   }
 
   // Confirmed balance only (for display): the sum of the wallet's unspent outputs.
-  calculateConfirmedBalance(publicKey) {
-    return sumValues(this.coinsOf(publicKey)) / 1e8;
+  calculateConfirmedBalance(/** @type {PublicKey} */ publicKey) {
+    return coinsOf(sumValues(this.coinsOf(publicKey)));
   }
 
   getAllBalances() {
     const { confirmed } = this.ledger();
+    /** @type {Map<string, Coin[]>} */
     const byScript = new Map();
     for (const coin of confirmed.values()) {
       const group = byScript.get(coin.scriptPubKey);
@@ -429,13 +491,13 @@ export class Blockchain {
     }
     return this.participants.map(p => {
       const coins = byScript.get(p.scriptPubKey)?.slice() ?? [];
-      return { name: p.name, publicKey: p.publicKey, balance: sumValues(coins) / 1e8, coins, isMiner: p.isMiner && p.minerEnabled };
+      return { name: p.name, publicKey: p.publicKey, balance: coinsOf(sumValues(coins)), coins, isMiner: p.isMiner && p.minerEnabled };
     });
   }
 
   // The most satoshis one payment with a `reference` can move and still fit into a block: the
   // largest coins, as many as BLOCK_SPACE has room for. A wallet of many small coins holds more.
-  largestSpend(publicKey, reference = '') {
+  largestSpend(/** @type {PublicKey} */ publicKey, reference = '') {
     const memoBytes = utf8Hex(reference).length / 2;
     const room = BLOCK_SPACE - estimateSize({ inputs: 0, change: true, memoBytes });
     return sumValues(this.coinsOf(publicKey, { pending: true }).sort((a, b) => b.value - a.value)
@@ -443,6 +505,7 @@ export class Blockchain {
   }
 
   // The coins, change and fee a transfer would use; nothing is created. Reads the coins including the mempool.
+  /** @type {(sender: Participant, amount: Satoshis, fee: Satoshis) => Plan} */
   planSpend(sender, amount, fee) {
     const coins = this.coinsOf(sender.publicKey, { pending: true });
     const selection = selectCoins(coins, amount + fee);
@@ -451,7 +514,7 @@ export class Blockchain {
   }
 
   // What the transaction form shows before anything is signed.
-  previewTransaction(senderName, amount, transactionFee = DEFAULT_FEE) {
+  previewTransaction(/** @type {string} */ senderName, /** @type {number} */ amount, transactionFee = DEFAULT_FEE) {
     const sender = this.getParticipantByName(senderName);
     if (!sender || !validPaymentAmount(amount)) return null;
     return this.planSpend(sender, satoshis(amount), satoshis(transactionFee));
@@ -460,13 +523,14 @@ export class Blockchain {
   // A transfer priced at `feeRate` satoshis per byte: the fee follows the size, the size
   // follows the coins it needs, so the plan settles in a few rounds. `size` is the
   // estimate the fee was priced on; a signature one byte shorter leaves the rate a little higher.
-  planAtRate(senderName, amount, feeRate = DEFAULT_FEE_RATE, reference = '') {
+  planAtRate(/** @type {string} */ senderName, /** @type {number} */ amount, feeRate = DEFAULT_FEE_RATE, reference = '') {
     const sender = this.getParticipantByName(senderName);
     if (!sender || !validPaymentAmount(amount) || !Number.isFinite(feeRate) || feeRate < 0) return null;
     const value = satoshis(amount);
     const memoBytes = reference ? utf8Hex(reference).length / 2 : 0;
     if (memoBytes > MAX_MEMO_BYTES) return null;
     let inputs = 1;
+    /** @type {Plan | null} */
     let plan = null;
     for (let round = 0; round < 8; round++) {
       const withChange = estimateSize({ inputs, change: true, memoBytes });
@@ -477,13 +541,14 @@ export class Blockchain {
       const size = plan.change > 0 ? withChange : estimateSize({ inputs, change: false, memoBytes });
       return { ...plan, size, feeRate };
     }
-    return { ...plan, feeRate };
+    return plan && { ...plan, feeRate };
   }
 
+  /** @param {string} senderName @param {string} recipientName @param {number} amount @param {number} [feeRate] @param {string} [reference] */
   createTransactionAtRate(senderName, recipientName, amount, feeRate = DEFAULT_FEE_RATE, reference) {
     if (!Number.isFinite(feeRate) || feeRate < 0) throw new Error('Fee rate must be zero or more satoshis per byte.');
     const plan = this.planAtRate(senderName, amount, feeRate, reference);
-    if (plan && !plan.funded) throw new Error(`Insufficient funds. Balance: ${plan.balance / 1e8}, Required: ${plan.required / 1e8}`);
+    if (plan?.funded === false) throw new Error(`Insufficient funds. Balance: ${plan.balance / 1e8}, Required: ${plan.required / 1e8}`);
     // Without a plan (unknown sender or invalid amount) createTransaction names the problem.
     return this.createTransaction(senderName, recipientName, amount, plan ? plan.fee / 1e8 : 0, reference);
   }
@@ -510,6 +575,7 @@ export class Blockchain {
   // Mempool policy: the transaction must spend existing unspent coins with valid scripts and
   // create no value. A coin already spent by a pending transaction is a double spend. One larger
   // than BLOCK_SPACE would wait forever, so it is refused, like Bitcoin Core's size limit.
+  /** @type {(tx: Transaction) => { success: true, reason: null } | { success: false, reason: IssueReason | 'too-large' }} */
   acceptToMempool(tx) {
     if (tx.size > BLOCK_SPACE) return { success: false, reason: 'too-large' };
     const check = checkNext(tx, this.ledger(), this.verified);
@@ -519,6 +585,7 @@ export class Blockchain {
     return { success: true, reason: null };
   }
 
+  /** @param {string} senderName @param {string} recipientName @param {number} amount @param {number} transactionFee @param {string} [reference] */
   createTransaction(senderName, recipientName, amount, transactionFee, reference) {
     if (!validPaymentAmount(amount)) {
       throw new Error('Amount must be greater than zero with up to 8 decimal places.');
@@ -537,7 +604,7 @@ export class Blockchain {
     if (memo.length / 2 > MAX_MEMO_BYTES) throw new Error(`Reference must fit in ${MAX_MEMO_BYTES} bytes`);
 
     const plan = this.planSpend(sender, satoshis(amount), satoshis(transactionFee));
-    if (!plan.funded) {
+    if (plan.funded === false) {
       throw new Error(`Insufficient funds. Balance: ${plan.balance / 1e8}, Required: ${plan.required / 1e8}`);
     }
     const outputs = [{ value: plan.amount, scriptPubKey: recipient.scriptPubKey }];
@@ -552,7 +619,12 @@ export class Blockchain {
 
   // A header's time may equal its predecessor's, never run behind it.
   nextBlockTime() {
-    return Math.max(Math.floor(Date.now() / 1000), this.blockArray.at(-1).time);
+    return Math.max(Math.floor(Date.now() / 1000), this.tip.time);
+  }
+
+  // The newest block; genesis is always there.
+  get tip() {
+    return this.blockArray[this.blockArray.length - 1];
   }
 
   // What the chain says about the next block it will accept: its height, its subsidy in
@@ -595,6 +667,7 @@ export class Blockchain {
 
   // A difficulty for the next blocks. `needs-reset` leaves the chain unchanged: the learner
   // lowers it only together with a new chain (ADR 0004); the automatic adjustment ('auto') may lower.
+  /** @type {(value: number | string, options?: { source?: 'manual' | 'auto' | 'challenge' | null }) => { outcome: SettingOutcome }} */
   requestDifficulty(value, { source = null } = {}) {
     const n = Number(value);
     if (!isDifficulty(n)) return { outcome: 'invalid' };
@@ -610,6 +683,7 @@ export class Blockchain {
   }
 
   // A new halving interval (MIN_HALVING_INTERVAL–MAX_HALVING_INTERVAL blocks) from the next block on.
+  /** @type {(value: number | string) => { outcome: SettingOutcome }} */
   setHalvingInterval(value) {
     const n = Number(value);
     if (!isHalvingInterval(n)) return { outcome: 'invalid' };
@@ -619,6 +693,7 @@ export class Blockchain {
   }
 
   // A new target block time (MIN_TARGET_SECONDS–MAX_TARGET_SECONDS) for the next difficulty checks.
+  /** @type {(value: number | string) => { outcome: SettingOutcome }} */
   setTargetSeconds(value) {
     const n = Number(value);
     if (!isTargetSeconds(n)) return { outcome: 'invalid' };
@@ -626,7 +701,8 @@ export class Blockchain {
     // A shorter preset must not leave the learner waiting through ten slow blocks.
     // Reuse the last measured rate, never making the target harder on a speed-up.
     if (!this.challenge && n < this.targetSeconds && this.samples.length) {
-      this.autoBits = Math.max(this.autoBits, nextTarget(this.autoBits, this.samples, n));
+      const reached = nextTarget(this.autoBits, this.samples, n);
+      if (reached > this.autoBits) this.autoBits = reached;
       this.miningDifficulty = zerosOfTarget(this.autoBits);
     }
     this.targetSeconds = n;
@@ -637,6 +713,10 @@ export class Blockchain {
   // search only varies the last four header bytes. A further extraNonce changes the
   // coinbase and with it the root, which opens a fresh nonce space. A `signature` writes
   // the miner's name into the coinbase and commits it to a leaderboard round.
+  /**
+   * @param {Pick<Participant, 'scriptPubKey' | 'publicKey'>} miner
+   * @param {{ time?: number, extraNonce?: number, signature?: Pick<import('./poolProof').Signature, 'name' | 'commitment'> | null }} [options]
+   */
   prepareCandidate(miner, { time = this.nextBlockTime(), extraNonce = 0, signature = null } = {}) {
     const height = this.blockArray.length;
     const reward = rewardAt(this, height);
@@ -677,19 +757,30 @@ export class Blockchain {
   // leading zeros (often the same) and target before and after, with the target block time
   // and the measured pace the check used; null when the target stays. A later
   // setting or re-mine leaves the record as it was (issue #110).
+  /**
+   * @type {(candidate: Candidate, nonce: number, hash: string, sample?: Sample | null) => { status: 'rejected', reason: ProofProblem }
+   *   | { status: 'stale' } | { status: 'accepted', block: MinedBlock, retarget: Retarget | null }}
+   */
   acceptBlock(candidate, nonce, hash, sample = null) {
     const problem = proofProblem(candidate, nonce, hash);
     if (problem) return { status: 'rejected', reason: problem };
-    if (this.blockArray.length !== candidate.height || this.blockArray.at(-1).hash !== candidate.previousHash) {
+    if (this.blockArray.length !== candidate.height || this.tip.hash !== candidate.previousHash) {
       return { status: 'stale' };
     }
     if (candidate.bits !== this.currentBits) return { status: 'stale' };
+    /** @type {MinedBlock} */
     const block = new Block(candidate.time, [...candidate.transactions], candidate.previousHash, candidate.bits);
     block.nonce = nonce;
     block.hash = hash;
     block.halved = candidate.halved;
     block.subsidy = candidate.subsidy;
     this.blockArray.push(block);
+    // The block may spend the coin of an edited reward. An undo would take that coin away for good,
+    // so from here on the edit is part of the history.
+    const parents = new Set(block.transactions.flatMap(tx => tx.inputs.map(input => input.txid)));
+    for (const [key, { blockIndex, txIndex }] of this.tamperedOriginals) {
+      if (parents.has(this.blockArray[blockIndex].transactions[txIndex].createHash())) this.tamperedOriginals.delete(key);
+    }
     this.revision++;
     // Everything the block spent, and every entry it invalidated, leaves the mempool.
     const { memPool } = this.ledger();
@@ -711,8 +802,8 @@ export class Blockchain {
     }
     const to = zerosOfTarget(this.currentBits);
     const toBits = this.currentBits;
-    const retarget = toBits === candidate.bits ? null : { from, to, fromBits: candidate.bits, toBits, targetSeconds: this.targetSeconds,
-      ...(sample && { measured: true }), seconds: sample ? meanSeconds(this.samples) : checkPaceAt(this, candidate.height) };
+    const retarget = targetChange(candidate.bits, toBits, { from, to, targetSeconds: this.targetSeconds,
+      ...(sample && { measured: true }), seconds: sample ? meanSeconds(this.samples) : checkPaceAt(this, candidate.height) });
     this.miningDifficulty = to;
     block.retarget = retarget;
     return { status: 'accepted', block, retarget };
@@ -720,7 +811,7 @@ export class Blockchain {
 
   // Halving epoch of the block at `height`: the number of halvings applied up
   // to and including it (0 before the first halving).
-  epochAt(height) {
+  epochAt(/** @type {number} */ height) {
     return this.blockArray.slice(1, height + 1).filter(block => block.halved === true).length;
   }
 
@@ -729,13 +820,13 @@ export class Blockchain {
   // transactions stay as they are, so the coinbase cannot open a fresh nonce space; a
   // positive `timeRoll` moves the header's time forward instead. Every earlier block must
   // be valid.
-  prepareRemine(index, { difficulty = this.miningDifficulty, timeRoll = 0 } = {}) {
+  prepareRemine(/** @type {number} */ index, { difficulty = this.miningDifficulty, timeRoll = 0 } = {}) {
     if (!Number.isInteger(index) || index < 1 || index >= this.blockArray.length) {
-      return { success: false, code: 'invalid_block', error: 'Choose a mined block after the genesis block to re-mine.' };
+      return /** @type {const} */ ({ success: false, code: 'invalid_block', error: 'Choose a mined block after the genesis block to re-mine.' });
     }
     const broken = this.firstBrokenBlock();
     if (broken !== null && broken < index) {
-      return { success: false, code: 'repair_first', repairFirst: broken, error: `Re-mine block #${broken} first.` };
+      return /** @type {const} */ ({ success: false, code: 'repair_first', repairFirst: broken, error: `Re-mine block #${broken} first.` });
     }
     const block = this.blockArray[index];
     const previousHash = this.blockArray[index - 1].hash;
@@ -743,7 +834,7 @@ export class Blockchain {
     const bits = difficulty === this.miningDifficulty ? this.currentBits : bitsOfZeros(difficulty);
     const time = block.time + timeRoll;
     return {
-      success: true,
+      success: /** @type {const} */ (true),
       candidate: Object.freeze({
         index, previousHash, time, difficulty, bits, txRoot,
         header: headerPrefix({ version: block.version, previousHash, merkleRoot: txRoot, time, bits })
@@ -753,6 +844,10 @@ export class Blockchain {
 
   // Store a re-mining proof. Nothing changes unless the proof is valid and the
   // block, its predecessor and every earlier block are as they were prepared.
+  /**
+   * @type {(candidate: RemineCandidate, nonce: number, hash: string) => { status: 'rejected', reason: ProofProblem }
+   *   | { status: 'stale' } | { status: 'accepted', block: MinedBlock }}
+   */
   acceptRemine(candidate, nonce, hash) {
     const problem = proofProblem(candidate, nonce, hash);
     if (problem) return { status: 'rejected', reason: problem };
@@ -783,6 +878,7 @@ export class Blockchain {
   // but an earlier block is broken; otherwise `valid`. Re-mining repairs hashes and
   // links, never transactions, so `issue` is set as soon as the rule is broken,
   // also while a hash mismatch still decides the status.
+  /** @type {() => BlockCheck[]} */
   inspectBlocks() {
     const ledger = this.ledger();
     let brokenBefore = false;
@@ -812,10 +908,6 @@ export class Blockchain {
     return this.inspectBlocks().find(check => check.status !== 'valid')?.index ?? null;
   }
 
-  areTransactionsValid() {
-    return this.ledger().blocks.every(block => block.issues.length === 0);
-  }
-
   // One validity rule (#109): the chain is valid exactly when every block status
   // of inspectBlocks is `valid` — hashes, links, targets and the ledger together.
   isChainValid() {
@@ -826,6 +918,7 @@ export class Blockchain {
   // output, the payment or the reward. The first edit of a transaction remembers the
   // original value; setting that value again ends the edit.
   // Returns { applied, reason }: `no-output` or `invalid-amount` when nothing changed.
+  /** @type {(blockIndex: number, txIndex: number, newAmount: number) => { applied: true, reason: null } | { applied: false, reason: 'no-output' | 'invalid-amount' }} */
   tamperTransaction(blockIndex, txIndex, newAmount) {
     const output = this.blockArray[blockIndex]?.transactions[txIndex]?.outputs[0];
     if (!output) return { applied: false, reason: 'no-output' };
@@ -835,12 +928,12 @@ export class Blockchain {
     if (!this.tamperedOriginals.has(key)) this.tamperedOriginals.set(key, { blockIndex, txIndex, value: output.value });
     output.value = value;
     this.recordEdit(blockIndex);
-    if (this.tamperedOriginals.get(key).value === value) this.tamperedOriginals.delete(key);
+    if (this.tamperedOriginals.get(key)?.value === value) this.tamperedOriginals.delete(key);
     return { applied: true, reason: null };
   }
 
   // Restore the original values of every edited transaction in one block.
-  undoTamper(blockIndex) {
+  undoTamper(/** @type {number} */ blockIndex) {
     let restored = 0;
     for (const [key, edit] of this.tamperedOriginals) {
       if (edit.blockIndex !== blockIndex) continue;
@@ -855,8 +948,8 @@ export class Blockchain {
   // Current edits, ordered by block and transaction: amount `from` → `to`.
   getTamperedEdits() {
     return [...this.tamperedOriginals.values()]
-      .map(({ blockIndex, txIndex, value }) => ({ blockIndex, txIndex, from: value / 1e8,
-        to: this.blockArray[blockIndex].transactions[txIndex].outputs[0].value / 1e8 }))
+      .map(({ blockIndex, txIndex, value }) => ({ blockIndex, txIndex, from: coinsOf(value),
+        to: coinsOf(this.blockArray[blockIndex].transactions[txIndex].outputs[0].value) }))
       .sort((a, b) => a.blockIndex - b.blockIndex || a.txIndex - b.txIndex);
   }
 
@@ -892,7 +985,7 @@ export class Blockchain {
   // `bad` ones, as Bitcoin Core does below its `assumevalid` block: checking them again took over
   // 90 % of a load. Only in blocks whose hash still fits, since the hash covers the signatures.
   // Everything else is checked again, and so are the signatures of the mempool.
-  trustSignatures(bad) {
+  trustSignatures(/** @type {Set<string>} */ bad) {
     for (const block of this.blockArray) {
       if (!block.isValid()) continue;
       for (const tx of block.transactions) {
@@ -915,6 +1008,7 @@ export class Blockchain {
    * without a target block time (written before it was saved) gets DEFAULT_TARGET_SECONDS, and a
    * halving interval the setter would refuse but the factory default writes gets DEFAULT_HALVING_INTERVAL.
    * Signatures are not checked twice: see `trustSignatures`.
+   * @param {SavedChain | null} saved  What `toSaved` writes today; an older save lacks some of it.
    */
   static fromSaved(saved) {
     if (!saved) fail('shape');
@@ -937,10 +1031,10 @@ export class Blockchain {
     if (saved.genesis !== chain.blockArray[0].hash) fail('another genesis');
     if (!Array.isArray(saved.participants) || !Array.isArray(saved.blocks) || !Array.isArray(saved.memPool) || !Array.isArray(saved.edits)) fail('shape');
     for (const record of saved.participants) {
-      const participant = new Participant(record.name, record.isMiner === true, record.seedPhrase);
-      if (participant.seedPhrase !== record.seedPhrase) fail('recovery phrase');
+      const fresh = new Participant(record.name, record.isMiner === true, record.seedPhrase);
+      if (fresh.seedPhrase !== record.seedPhrase) fail('recovery phrase');
       const key = String(record.colorKey ?? record.name).toLowerCase();
-      participant.colorKey = participant.isMiner ? key : walletKey(key, chain.participants);
+      const participant = withColor(fresh, fresh.isMiner ? minerKey(key) : walletKey(key, chain.participants));
       participant.hashpower = clampHashpower(record.hashpower);
       participant.minerEnabled = record.minerEnabled !== false;
       participant.blocksWon = isCount(record.blocksWon) ? record.blocksWon : 0;
@@ -952,18 +1046,21 @@ export class Blockchain {
       if (!Array.isArray(record?.transactions) || !record.transactions.length || !record.transactions.every(hex => typeof hex === 'string' && HEX.test(hex))) fail(`block ${offset + 1}`);
       if (![record.previousHash, record.txRoot, record.hash].every(hash => HASH.test(hash ?? '')) || !isCount(record.time) || !isCount(record.nonce) ||
         !isCount(record.bits) || !isCount(record.version)) fail(`block ${offset + 1}`);
+      /** @type {MinedBlock} */
       const block = new Block(record.time, record.transactions.map(hex => Transaction.parse(hex)), record.previousHash, record.bits);
       // The stored header fields win over what the constructor recomputes: an edited block keeps its old hash.
       block.version = record.version;
-      block.difficulty = record.difficulty;
+      const root = block.txRoot;
       block.txRoot = record.txRoot;
       block.nonce = record.nonce;
       block.hash = record.hash;
+      // A block whose hash still fits its transactions was mined with exactly their root.
+      if (block.isValid()) block.txRoot = root;
       block.halved = record.halved === true;
       if (block.halved) reward /= 2;
       block.subsidy = subsidyOf(reward);
       block.retarget = retargetOf(record.retarget);
-      block.seconds = Number.isFinite(record.seconds) && record.seconds >= 0 ? record.seconds : null;
+      block.seconds = record.seconds !== null && Number.isFinite(record.seconds) && record.seconds >= 0 ? record.seconds : null;
       chain.blockArray.push(block);
     });
     chain.blockReward = reward;
@@ -973,7 +1070,7 @@ export class Blockchain {
       chain.blockArray.forEach((block, height) => {
         if (height === 0 || 'retarget' in saved.blocks[height - 1] || !isCheckHeight(height)) return;
         const to = chain.blockArray[height + 1]?.difficulty ?? chain.miningDifficulty;
-        block.retarget = to !== block.difficulty && retargetAt(chain, height, block.difficulty) === to ? { from: block.difficulty, to } : null;
+        block.retarget = to !== block.difficulty && retargetAt(chain, height, block.difficulty) === to ? /** @type {Retarget} derived for a save without them */ ({ from: block.difficulty, to }) : null;
       });
     }
     chain.memPool = saved.memPool.map(hex => {
@@ -981,6 +1078,7 @@ export class Blockchain {
       return Transaction.parse(hex);
     });
     // An older save can hold a payment larger than a block: it leaves with the ones that spend from it.
+    /** @type {Set<string>} */
     const gone = new Set();
     chain.memPool = chain.memPool.filter(tx => {
       if (tx.size <= BLOCK_SPACE && !tx.inputs.some(input => gone.has(input.txid))) return true;
@@ -996,15 +1094,25 @@ export class Blockchain {
     if (Array.isArray(saved.badSignatures)) chain.trustSignatures(new Set(saved.badSignatures));
     chain.revision++;
     if (!chain.historyEdited && !chain.isChainValid()) fail('invalid chain');
+    // Without an edit every reward was paid in full, so a wrong `halved` shows.
+    if (!chain.historyEdited && !chain.ledger().blocks.every(({ fees }, height) => {
+      const { transactions, subsidy = 0 } = chain.blockArray[height];
+      return height === 0 || sumValues(transactions[0].outputs) === subsidy + fees;
+    })) fail('rewards');
     if (chain.memPool.length && !chain.ledger().memPool.every(entry => entry.valid) && !chain.historyEdited) fail('invalid mempool');
     return chain;
   }
 }
 
+/**
+ * @typedef {{ name?: string, miningDifficulty?: Zeros, blockReward?: number, halvingEvent?: number, targetSeconds?: number,
+ *   participants?: string[], miners?: string[] }} ChainConfig
+ */
+
 // Factory function for easy initialization
-export function createBlockchain(config = {}) {
+export function createBlockchain(/** @type {ChainConfig} */ config = {}) {
   const {
-    name = 'powfyicoin',
+    name = DEFAULT_COIN_NAME,
     miningDifficulty = 1,
     blockReward = 3.125,
     halvingEvent = DEFAULT_HALVING_INTERVAL,

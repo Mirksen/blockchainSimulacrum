@@ -6,6 +6,10 @@ import { Modal } from './Modal';
 import { hint, term } from '../lib/hints/details';
 import { t, locale } from '../i18n.js';
 import { CloseButton } from './CloseButton';
+import { DEFAULT_COIN_NAME } from '../lib/coinName';
+import { sumOf } from '../lib/money';
+import { shortHash } from '../lib/shortHash';
+import './DetailsModal.css';
 
 const OUTPUT_KINDS = {
     payment: () => t('Payment'),
@@ -14,8 +18,6 @@ const OUTPUT_KINDS = {
     reward: () => t('Reward'),
     commitment: () => t('Leaderboard')
 };
-const shortId = id => `${id.slice(0, 8)}…${id.slice(-4)}`;
-const shortAddress = address => (address ? `${address.slice(0, 6)}…${address.slice(-4)}` : null);
 const coins = value => locale() === 'de' ? value.toFixed(8).replace('.', ',') : value.toFixed(8);
 
 function InputRow({ input }) {
@@ -28,7 +30,7 @@ function InputRow({ input }) {
                     : <span className="details-modal-flow-missing">{t('output no longer exists')}</span>}
             </div>
             <div className="details-modal-flow-meta" title={`${input.txid}:${input.vout}`}>
-                {shortId(input.txid)}:{input.vout}{input.blockIndex !== null
+                {shortHash(input.txid, 8)}:{input.vout}{input.blockIndex !== null
                     ? <> · {t('block #{n}', { n: input.blockIndex })}</>
                     : input.value !== null ? <> · {t('pending')}</> : null}
             </div>
@@ -47,11 +49,11 @@ function OutputRow({ output }) {
     return (
         <li className="details-modal-coin is-flow">
             <div className="details-modal-flow-main">
-                <span className="details-modal-pill" {...term('details.output-kind', output.kind)}>{OUTPUT_KINDS[output.kind]?.()}</span>
+                <span className="details-modal-pill" {...term('details.output-kind', output.kind)}>{Object.hasOwn(OUTPUT_KINDS, output.kind) && OUTPUT_KINDS[output.kind]()}</span>
                 <b>{output.kind === 'memo' || output.kind === 'commitment' ? '' : (output.owner ?? t('Unknown'))}</b>
                 <span className="details-modal-row-amount">{coins(output.value)}</span>
             </div>
-            <div className="details-modal-flow-meta">{[shortAddress(output.address), state].filter(Boolean).join(' · ')}</div>
+            <div className="details-modal-flow-meta">{[shortHash(output.address), state].filter(Boolean).join(' · ')}</div>
         </li>
     );
 }
@@ -65,9 +67,20 @@ function ScriptRow({ label, kind, asm }) {
     );
 }
 
-// transaction: the view of describeTransaction (lib/tx/describe.js); blockIndex is null while pending.
-export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = 'powfyicoin',
-    followed, onShowBlock, onPredict, origin }) {
+/**
+ * Every view opens the same window, and nothing it shows is optional: a forgotten value would leave out its part
+ * without a word. `blockIndex` is null while the payment waits, `height` that of the valid chain, `expanded` opens
+ * the scripts and bytes.
+ * @import { FollowedPayment } from '../lib/paymentJourney'
+ * @typedef {{ transaction: import('../lib/tx/describe').TxView, blockIndex: number | null, height: number, chainValid: boolean,
+ *   coinName: string, expanded: boolean, onExplain: (() => void) | null, onClose: () => void }} Details
+ * What a followed payment adds.
+ * @typedef {{ followed: FollowedPayment, origin: { node: Element, box: object | null } | undefined, onShowBlock: (index: number, txid: string) => void,
+ *   onPredict: (txid: string, index: number, included: boolean) => unknown }} Followed
+ * @param {Details & (Followed | { [name in keyof Followed]?: undefined })} props
+ */
+export function TransactionDetailsModal({ expanded, height, transaction, blockIndex, chainValid = true, onExplain, onClose, coinName = DEFAULT_COIN_NAME,
+    followed = undefined, onShowBlock = undefined, onPredict = undefined, origin = undefined }) {
     const value = useRef(null);
     useLayoutEffect(() => enterReceipt(value.current, origin), [origin]);
     if (!transaction) return null;
@@ -79,18 +92,19 @@ export function TransactionDetailsModal({ expanded, height, transaction, blockIn
         : signed
             ? { text: t('The owner’s signature fits every input'), short: t('Valid'), tone: 'is-ok' }
             : { text: t('A signature does not fit, or a spent coin no longer exists'), short: t('Invalid'), tone: 'is-err' };
-    const inputTotal = inputs.reduce((sum, input) => sum + (input.value ?? 0), 0);
-    const outputTotal = outputs.reduce((sum, output) => sum + output.value, 0);
+    const confirmations = height - blockIndex + 1;
+    const inputTotal = sumOf(inputs.map(input => input.value ?? 0));
+    const outputTotal = sumOf(outputs.map(output => output.value));
 
     return (
         <Modal onClose={onClose} label={t('Transaction details')}>
-            <div className="details-modal transaction-details-modal" onClick={e => e.stopPropagation()}>
+            <div className="details-modal transaction-details-modal">
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
                         {coinbase ? t('Mining reward') : t('Transaction details')}
                         <span className={`details-modal-pill${blockIndex != null && !chainValid ? ' is-err' : ''}`} {...term('details.confirmations')}>
                             {blockIndex == null ? t('Unconfirmed') : !chainValid ? t('Not valid') : height == null ? `Block #${blockIndex}`
-                                : height === blockIndex ? t('1 confirmation') : t('{p0} confirmations', { p0: height - blockIndex + 1 })}
+                                : confirmations === 1 ? t('1 confirmation') : t('{p0} confirmations', { p0: confirmations })}
                         </span>
                     </h2>
                     <CloseButton className="details-modal-close" aria-label={t('Close details')} {...hint('details.close')} onClick={onClose} />

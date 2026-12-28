@@ -13,27 +13,37 @@ const COINBASE_INDEX = 0xffffffff;
 const FINAL_SEQUENCE = 0xffffffff;
 const COINBASE_TAG = 'Mining Reward';
 
+/**
+ * @import { Satoshis } from '../../../../shared/bitcoin-block.mjs'
+ * @import { KeyPair } from '../secp256k1'
+ * An input spends output `vout` of the transaction `txid` (display order).
+ * @typedef {{ txid: string, vout: number, scriptSig: string, sequence: number }} TxInput
+ * @typedef {{ value: Satoshis, scriptPubKey: string }} TxOutput
+ */
+
+/** @type {(input: TxInput) => string} */
 const serializeInput = ({ txid, vout, scriptSig, sequence }) =>
   reverseHex(txid) + le(vout, 4) + varint(scriptSig.length / 2) + scriptSig + le(sequence, 4);
+/** @type {(output: TxOutput) => string} */
 const serializeOutput = ({ value, scriptPubKey }) => le(value, 8) + varint(scriptPubKey.length / 2) + scriptPubKey;
 
 // SIGHASH_NONE, SIGHASH_SINGLE and ANYONECANPAY are not implemented, so they never verify.
-const isSigHashAll = hashType => (hashType & 0x1f) !== 2 && (hashType & 0x1f) !== 3 && (hashType & 0x80) === 0;
+const isSigHashAll = (/** @type {number} */ hashType) => (hashType & 0x1f) !== 2 && (hashType & 0x1f) !== 3 && (hashType & 0x80) === 0;
 
 class Reader {
-  constructor(hex) { this.hex = hex; this.at = 0; }
-  bytes(count) {
+  constructor(/** @type {string} */ hex) { this.hex = hex; this.at = 0; }
+  bytes(/** @type {number} */ count) {
     const end = this.at + count * 2;
     if (end > this.hex.length) throw new Error('Transaction bytes end too early');
     const part = this.hex.slice(this.at, end);
     this.at = end;
     return part;
   }
-  uint(count) { return Number(BigInt(`0x${reverseHex(this.bytes(count))}`)); }
+  uint(/** @type {number} */ count) { return Number(BigInt(`0x${reverseHex(this.bytes(count))}`)); }
   varint() {
     const first = this.uint(1);
     if (first < 0xfd) return first;
-    return this.uint({ 0xfd: 2, 0xfe: 4, 0xff: 8 }[first]);
+    return this.uint(first === 0xfd ? 2 : first === 0xfe ? 4 : 8);
   }
 }
 
@@ -41,15 +51,16 @@ export class Transaction {
   // Private, so it never shows in Object.keys, JSON or a saved chain (issue #113).
   #txid = lastResult();
 
-  // inputs: [{ txid (display order), vout, scriptSig, sequence }], outputs: [{ value (satoshis), scriptPubKey }]
+  /** @param {{ version?: number, inputs?: (Pick<TxInput, 'txid' | 'vout'> & Partial<TxInput>)[], outputs?: TxOutput[], locktime?: number }} [fields] */
   constructor({ version = 1, inputs = [], outputs = [], locktime = 0 } = {}) {
     this.version = version;
+    /** @type {TxInput[]} */
     this.inputs = inputs.map(input => ({ scriptSig: '', sequence: FINAL_SEQUENCE, ...input }));
     this.outputs = outputs.map(output => ({ ...output }));
     this.locktime = locktime;
   }
 
-  static parse(hex) {
+  static parse(/** @type {string} */ hex) {
     const reader = new Reader(hex);
     const version = reader.uint(4);
     const inputs = Array.from({ length: reader.varint() }, () => ({
@@ -73,6 +84,7 @@ export class Transaction {
   /**
    * The txid in display order; the only thing the block layer reads from a transaction.
    * Hashes only when the serialisation differs from the one hashed last.
+   * @returns {string}
    */
   createHash() {
     const bytes = this.serialize();
@@ -80,19 +92,20 @@ export class Transaction {
   }
 
   /** Legacy signature hash of one input: every scriptSig blanked, this one set to the output script it spends. */
-  sigHash(index, scriptCode, hashType = SIGHASH_ALL) {
+  sigHash(/** @type {number} */ index, /** @type {string} */ scriptCode, hashType = SIGHASH_ALL) {
     const inputs = this.inputs.map((input, i) => ({ ...input, scriptSig: i === index ? scriptCode : '' }));
     return sha256d(this.serialize(inputs) + le(hashType >>> 0, 4));
   }
 
   /** Signs input `index`, which spends a P2PKH output with `scriptCode`, and sets its scriptSig. */
-  signInput(index, keyPair, scriptCode) {
+  signInput(/** @type {number} */ index, /** @type {KeyPair} */ keyPair, /** @type {string} */ scriptCode) {
     const der = signDigest(this.sigHash(index, scriptCode), keyPair.privateKey);
     this.inputs[index].scriptSig = p2pkhScriptSig(der + le(SIGHASH_ALL, 1), keyPair.publicKey);
   }
 
   /** Runs input `index` against the output script it spends. */
-  verifyInput(index, scriptPubKey) {
+  verifyInput(/** @type {number} */ index, /** @type {string} */ scriptPubKey) {
+    /** @type {import('./script').CheckSignature} */
     const checkSignature = (signature, pubkey) => {
       if (signature.length < 2) return false;
       const hashType = parseInt(signature.slice(-2), 16);
@@ -122,7 +135,8 @@ export class Transaction {
 
 /** The coinbase of the block at `height` (BIP34): scriptSig = <height> <extraNonce> <tag>, one output paying `value`. */
 // `commitment` adds a last, unspendable output: what a leaderboard proof commits to (poolProof.js).
-export function createCoinbase({ height, value, recipientScript, extraNonce = 0, tag = COINBASE_TAG, commitment }) {
+/** @param {{ height: number, value: Satoshis, recipientScript: string, extraNonce?: number, tag?: string, commitment?: string }} fields */
+export function createCoinbase({ height, value, recipientScript, extraNonce = 0, tag = COINBASE_TAG, commitment = undefined }) {
   const scriptSig = scriptNumberPush(height) + push(le(extraNonce, 8)) + push(utf8Hex(tag));
   const outputs = [{ value, scriptPubKey: recipientScript }];
   if (commitment) outputs.push({ value: 0, scriptPubKey: opReturnScript(commitment) });

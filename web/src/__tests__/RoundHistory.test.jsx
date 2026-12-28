@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
+import './fixtures/patience';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RoundHistory } from '../components/RoundHistory';
 import { getRounds } from '../lib/poolApi';

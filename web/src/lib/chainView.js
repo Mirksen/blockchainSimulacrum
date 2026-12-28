@@ -11,7 +11,7 @@ export function readChainView() {
   }
 }
 
-export function storeChainView(view) {
+export function storeChainView(/** @type {'list' | 'row'} */ view) {
   try {
     globalThis.localStorage?.setItem(KEY, view);
   } catch {

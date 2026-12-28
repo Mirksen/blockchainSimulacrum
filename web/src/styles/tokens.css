@@ -85,7 +85,6 @@
   --pend-b: var(--panel-2);
   --pend-line: var(--line-3);
   --band-glow: var(--blue-bg);
-  --lane-bg: var(--bg-2);
 
   /* hairline links */
   --link-line: #33415f;
@@ -157,8 +156,8 @@ html[data-theme="light"] {
   --green-line: rgba(4, 120, 87, 0.35);
   --amber: #9a5800;
   --amber-bg: rgba(217, 140, 10, 0.14);
-  --red: #c42b2b;
-  --red-bg: rgba(196, 43, 43, 0.10);
+  --red: #bd2525;
+  --red-bg: rgba(189, 37, 37, 0.10);
 
   /* miners and wallets: saturated fills that carry white letters */
   --hal: #43546e;
@@ -229,7 +228,7 @@ html[data-theme="light"] {
   --brand-filter: brightness(0) saturate(100%) invert(72%) sepia(65%) saturate(1950%) hue-rotate(326deg);
   --proof-color: #ffab4a;
 }
-html[data-theme="light"] { --proof-color: #bf4900; }
+html[data-theme="light"] { --proof-color: #b34500; }
 :root {
   --lamp-label: #ffb047;
   --lamp-caption: #ffd9ac;

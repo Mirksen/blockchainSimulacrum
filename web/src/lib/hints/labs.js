@@ -7,8 +7,8 @@ import { createHints } from './index';
 // MerkleProof). Format and tone: see ./index.js. The catalog ships with the labs, not with
 // the first page: the labs take `hint` and `term` from here.
 
-const formatNumber = value => value.toLocaleString(locale());
-function zerosText(n) {
+const formatNumber = (/** @type {number} */ value) => value.toLocaleString(locale());
+function zerosText(/** @type {number} */ n) {
   if (n === 1) return t('one zero');
   if (n === 2) return t('two zeros');
   if (n === 3) return t('three zeros');
@@ -17,11 +17,11 @@ function zerosText(n) {
 
 export const LAB_HINTS = {
   'shipping.question': { get text() { return t('Choose when to send the goods, then compare how often the payment disappears at two different waiting times.'); } },
-  'shipping.choice': index => ({ text: index === 0
+  'shipping.choice': (/** @type {number} */ index) => ({ text: index === 0
     ? t('Send the goods as soon as the payment is announced, before it appears in a block.')
     : t('Wait for the block containing your payment and five more blocks built on it.') }),
   'shipping.reason': { get text() { return t('Write down what you expect and why. This text stays in the open exercise.'); } },
-  'shipping.compare': ready => ({ text: ready
+  'shipping.compare': (/** @type {boolean} */ ready) => ({ text: ready
     ? t('Run two new samples of 100 orders with the same 25% share. Your manual results stay separate.')
     : t('Choose a shipping time first. Both simulations use the same 25% share.') }),
   'shipping.reset': { get text() { return t('Clear the shipping decision, explanation and comparison so you can try again.'); } },
@@ -50,8 +50,9 @@ export const LAB_HINTS = {
     title: t('Your first proof'),
     text: t('The exact text and hash of your first match found by hand. You can check them with any SHA-256 text tool. Reset clears this proof.')
   }; },
-  'lab.text.automate': limit => ({
+  'lab.text.automate': (/** @type {number} */ limit) => ({
     title: t('Try automatically'),
+    // eslint-disable-next-line pow/plural-by-count -- the search stops after thousands of tries
     text: t('The computer tries 1, 2, 3… after a space at the end of your text. It replaces any number already there and stops at the first match or after {limit} tries.', { limit: formatNumber(limit) })
   }),
   get 'lab.text.stop'() { return {
@@ -85,13 +86,13 @@ export const LAB_HINTS = {
     title: t('Reset lab'),
     text: t('Start over with the original message “Hello, block.”, nonce 0 and the starting target. A running search stops, and recorded search results are cleared.')
   }; },
-  'lab.hash.message': fixed => ({
+  'lab.hash.message': (/** @type {boolean} */ fixed) => ({
     title: t('Message'),
     text: fixed
       ? t('This message stays fixed for both searches. Its double SHA-256 fills the header’s Merkle root; only the target and nonce differ.')
       : t('This message represents the transactions. Its double SHA-256 fills the header’s Merkle root. Change a character to get a new block hash; undo the edit to restore it.')
   }),
-  'lab.hash.nonce': fixed => ({
+  'lab.hash.nonce': (/** @type {boolean} */ fixed) => ({
     title: t('Nonce'),
     text: fixed
       ? t('The header’s 32-bit counter. The search starts at 0 and increases it once per attempt until a hash meets the target.')
@@ -105,7 +106,7 @@ export const LAB_HINTS = {
     title: t('Double SHA-256 fingerprint'),
     text: t('The hash: SHA-256 applied twice, as in Bitcoin. The same input always gives the same 64 characters; any change gives a different result. There is no known way to work backwards from a wanted hash to an input.')
   }; },
-  'lab.hash.target': (met, zeros, error) => {
+  'lab.hash.target': (/** @type {boolean} */ met, /** @type {number} */ zeros, /** @type {boolean} */ error) => {
     if (error) return {
       title: t('Waiting for valid input'),
       text: t('The nonce field holds no whole number from 0 to 4,294,967,295, so nothing new is hashed. The fingerprint shows the last valid input.')
@@ -123,7 +124,7 @@ export const LAB_HINTS = {
     title: t('Target'),
     text: t('How many zeros the fingerprint must start with. Each extra zero makes a match about 16 times rarer, so a search needs about 16 times more attempts on average. The target is hashed too, so changing it changes the fingerprint.')
   }; },
-  'lab.hash.find': fromZero => {
+  'lab.hash.find': (/** @type {boolean} */ fromZero) => {
     const start = fromZero ? '0' : t('the nonce shown');
     return {
       title: t('Find a nonce'),
@@ -170,7 +171,7 @@ export const LAB_HINTS = {
   }; },
 
   // ---------- chain lab: repair ----------
-  'lab.chain.status': consistent => (consistent ? {
+  'lab.chain.status': (/** @type {boolean} */ consistent) => (consistent ? {
     title: t('Chain valid'),
     text: t('Every block passes every check: its stored hash fits its input and starts with a zero, and it stores the hash of the block before it (Block 1: the starting anchor).')
   } : {
@@ -181,11 +182,11 @@ export const LAB_HINTS = {
     title: t('Reset chain lab'),
     text: t('Put the three example blocks back: original data, nonces, stored hashes and links. A running re-mine stops.')
   }; },
-  'lab.chain.open': number => ({
+  'lab.chain.open': (/** @type {number} */ number) => ({
     title: t('Look inside Block {number}', { number }),
     text: t('Open this block to see its checks, nonce, stored hash and the hash of the block before it.')
   }),
-  'lab.chain.data': number => ({
+  'lab.chain.data': (/** @type {number} */ number) => ({
     title: t('Block {number} data', { number }),
     text: t('What this block records; it stands in for payments. Editing it changes the block’s input, but the stored hash stays as it was, so the block fails its checks until you re-mine it.')
   }),
@@ -193,7 +194,7 @@ export const LAB_HINTS = {
     title: t('Nonce'),
     text: t('A counter in the block header. Mining found a nonce whose hash meets the target. Changing it breaks the stored hash match. Re-mining searches again from 0.')
   }; },
-  'lab.chain.previous': first => (first ? {
+  'lab.chain.previous': (/** @type {boolean} */ first) => (first ? {
     title: t('Starting anchor'),
     text: t('Block 1 has no block before it, so it stores 64 zeros as its starting point. Its link check compares against that.')
   } : {
@@ -204,35 +205,35 @@ export const LAB_HINTS = {
     title: t('Stored hash'),
     text: t('The hash written down when this block was last mined. Editing data or nonce does not update it, so the checks notice a change. A real Bitcoin block does not contain its own hash: every node computes it and compares it with the next block.')
   }; },
-  'lab.chain.check-hash': ok => (ok ? {
+  'lab.chain.check-hash': (/** @type {boolean} */ ok) => (ok ? {
     title: t('Hash matches input'),
     text: t('Hashing this block’s current input (data, nonce, previous stored hash and the other header fields) gives exactly the stored hash.')
   } : {
     title: t('Hash does not match input'),
     text: t('Hashing the current input gives a different hash than the stored one: something changed after mining. Re-mining finds a new nonce and stores the new hash.')
   }),
-  'lab.chain.check-target': ok => (ok ? {
+  'lab.chain.check-target': (/** @type {boolean} */ ok) => (ok ? {
     title: t('Stored hash meets target'),
     text: t('The stored hash starts with a zero, the target for every toy block. That is its proof of work.')
   } : {
     title: t('Stored hash misses target'),
     text: t('The stored hash misses the target, so it fails the proof-of-work check.')
   }),
-  'lab.chain.check-link': ok => (ok ? {
+  'lab.chain.check-link': (/** @type {boolean} */ ok) => (ok ? {
     title: t('Previous link matches'),
     text: t('The previous stored hash equals the stored hash of the block before (for Block 1: the starting anchor). The link holds.')
   } : {
     title: t('Previous link does not match'),
     text: t('This block still stores the old hash of the block before it, which was re-mined and got a new one. Re-mine this block to take in the new link.')
   }),
-  'lab.chain.check-ancestors': ok => (ok ? {
+  'lab.chain.check-ancestors': (/** @type {boolean} */ ok) => (ok ? {
     title: t('Earlier blocks valid'),
     text: t('Every block before this one passes its checks.')
   } : {
     title: t('Earlier block invalid'),
     text: t('A block before this one fails a check. A block is only valid on top of valid blocks, so re-mine the earlier one first.')
   }),
-  'lab.chain.remine': number => ({
+  'lab.chain.remine': (/** @type {number} */ number) => ({
     title: t('Re-mine Block {number}', { number }),
     text: t('Search nonces from 0 until Block {number}’s hash starts with a zero (at most {limit} tries), then store that hash and the current link to the block before. A new hash breaks the next block’s link.', { number, limit: formatNumber(SEARCH_LIMIT) })
   }),
@@ -240,7 +241,7 @@ export const LAB_HINTS = {
     title: t('Stop search'),
     text: t('Stop this re-mine. No block changes: a new hash is stored only when a search succeeds.')
   }; },
-  'lab.chain.inspect': number => ({
+  'lab.chain.inspect': (/** @type {number} */ number) => ({
     title: t('Inspect Block {number} input', { number }),
     text: t('Show the exact 80 bytes hashed for Block {number}: version, previous stored hash, Merkle root (a hash of the data), time, target and nonce.', { number })
   }),
@@ -262,7 +263,7 @@ export const LAB_HINTS = {
     title: t('Alternative hash power'),
     text: t('The alternative’s share of mining attempts; the original gets the rest. This sets the odds of finding the next block, not a guarantee. Changing it stops the search and keeps finished blocks.')
   }; },
-  'lab.fork.run': state => ({
+  'lab.fork.run': (/** @type {'run' | 'stop' | 'done' | 'retry'} */ state) => ({
     run: {
       title: t('Run experiment'),
       text: t('Mine block after block until {limit} new blocks exist. Each block goes to whichever branch finds a valid hash first; watch which history stays selected.', { limit: ROUND_LIMIT })
@@ -280,7 +281,7 @@ export const LAB_HINTS = {
       text: t('All {limit} new blocks are mined. Reset the fork experiment to start again.', { limit: ROUND_LIMIT })
     }
   }[state]),
-  'lab.fork.mine-one': done => ({
+  'lab.fork.mine-one': (/** @type {boolean} */ done) => ({
     title: t('Mine one block'),
     text: done
       ? t('All {limit} new blocks are mined. Reset the fork experiment to start again.', { limit: ROUND_LIMIT })
@@ -294,7 +295,7 @@ export const LAB_HINTS = {
     title: t('Attempts and switches'),
     text: t('Attempts: how many hashes the last search needed to find a block, which is luck. A selection switch happens when the other branch gets more work and is followed instead. In Bitcoin this is called a reorganization (reorg).')
   }; },
-  'lab.fork.selected': selected => (selected ? {
+  'lab.fork.selected': (/** @type {boolean} */ selected) => (selected ? {
     title: t('Selected history'),
     text: t('The history this local network model follows now: the fully valid branch with the most accumulated work. On a tie the current one stays.')
   } : {
@@ -315,10 +316,12 @@ export const LAB_HINTS = {
     title: t('Reset example'),
     text: t('Back to the 16-payment block with transaction 5 chosen. Undoes every edit to the payment text and the sibling hashes.')
   }; },
-  'lab.merkle.size': size => {
+  'lab.merkle.size': (/** @type {number} */ size) => {
     const count = formatNumber(size);
     return {
+      // eslint-disable-next-line pow/plural-by-count -- the smallest of BLOCK_SIZES is 4
       title: t('{count} transactions', { count }),
+      // eslint-disable-next-line pow/plural-by-count -- the smallest of BLOCK_SIZES is 4
       text: t('A block with {count} payments. The proof needs one sibling hash per tree level: {levels} here. Doubling the payments adds only one hash.', { count, levels: Math.ceil(Math.log2(size)) })
     };
   },
@@ -326,7 +329,7 @@ export const LAB_HINTS = {
     title: t('Proof size'),
     text: t('What a light wallet needs to check this one payment: the payment, a few sibling hashes and the 80-byte header, instead of every payment in the block.')
   }; },
-  'lab.merkle.tx': position => ({
+  'lab.merkle.tx': (/** @type {number} */ position) => ({
     title: t('Tx {position}', { position }),
     text: t('Prove transaction {position}: its proof path appears below. Choosing a payment undoes your edits.', { position })
   }),
@@ -358,7 +361,7 @@ export const LAB_HINTS = {
     title: t('Proof path'),
     text: t('The way from the payment up to the root. At each level the current hash is paired with one sibling hash from the proof and hashed again; the last result must equal the Merkle root.')
   }; },
-  'lab.merkle.sibling': side => {
+  'lab.merkle.sibling': (/** @type {'left' | 'right'} */ side) => {
     const order = side === 'left' ? t('left, so it goes before') : t('right, so it goes after');
     return {
       title: t('Sibling hash'),

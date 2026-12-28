@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
-import { isolateNetwork, menu, progressBefore } from './workbench.helpers.mjs';
+import { eventually, expect, menu, openPage, progressBefore } from './workbench.helpers.mjs';
 import { CHAIN_EXPERIMENTS, MISSIONS } from '../src/lib/missions.js';
 import { lessonHash } from '../src/lib/learningLinks.js';
 
@@ -11,14 +11,14 @@ import { lessonHash } from '../src/lib/learningLinks.js';
 async function checkCurrent(page, index) {
   const rail = page.locator('.mission-rail-full:visible');
   await rail.waitFor();
-  assert.equal(await rail.locator('.mission-rail-mission').count(), MISSIONS.length);
+  await expect(rail.locator('.mission-rail-mission')).toHaveCount(MISSIONS.length);
   const active = rail.locator('.mission-rail-mission').nth(index);
   await active.locator('.mission-rail-show').waitFor();
-  await page.waitForFunction(button => {
+  await eventually(async () => assert.ok(await active.locator('.mission-rail-show').evaluate(button => {
     const { top, bottom } = button.getBoundingClientRect();
     const pane = button.closest('.mission-rail-scroll').getBoundingClientRect();
     return top >= pane.top && bottom <= Math.min(innerHeight, pane.bottom);
-  }, await active.locator('.mission-rail-show').elementHandle(), { timeout: 3000 });
+  }), 'The next instruction is in view'), { timeout: 3000 });
 }
 
 const views = [
@@ -36,13 +36,12 @@ const output = process.env.SCREENSHOTS;
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   for (const [width, height] of [[1512, 860], [390, 844], [1366, 657], [2560, 1310]]) {
-    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: width === 390 ? 'reduce' : 'no-preference' });
-    await isolateNetwork(page);
+    const page = await openPage(browser, 'first', { viewport: { width, height }, reducedMotion: width === 390 ? 'reduce' : 'no-preference' });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const check = async (label, theme) => {
       await page.evaluate(() => document.fonts.ready);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${label} overflows at ${width}`);
+      await eventually(async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${label} overflows at ${width}`));
       assert.deepEqual(errors, [], label);
       if (output) {
         await page.evaluate(() => scrollTo(0, 0));
@@ -58,7 +57,7 @@ try {
         await page.waitForFunction(path => location.hash === '#/' + path, path);
         await page.locator(selector).first().waitFor();
         await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
-        assert.equal(await page.evaluate(() => document.activeElement.id), 'workbench');
+        await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.id), 'workbench'));
         await check(path, theme);
       }
       const rail = width < 1024 ? '.mission-rail-bar' : '.mission-rail-access';
@@ -71,7 +70,7 @@ try {
       await page.locator('.basics').waitFor();
       if (width >= 1024) {
         const photo = page.getByRole('button', { name: 'Send photo to Bob' });
-        assert.ok(await photo.evaluate(button => button.getBoundingClientRect().bottom <= innerHeight), `First action clipped at ${width}`);
+        await eventually(async () => assert.ok(await photo.evaluate(button => button.getBoundingClientRect().bottom <= innerHeight), `First action clipped at ${width}`));
       }
       await page.getByRole('button', { name: /Hide missions|Collapse mission rail/ }).click();
     }

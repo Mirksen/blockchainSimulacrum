@@ -38,6 +38,15 @@ function repairDisplay(check) {
   return { tone: 'dependent', caption: t('Built on a broken block') };
 }
 
+/**
+ * The repair as the status line tells it. `block` is a block number.
+ * @typedef {{ type: 'initial' | 'original' | 'edit' | 'reset', block?: undefined, attempts?: undefined }
+ *   | { type: 'search' | 'found' | 'found-last', block: number, attempts: number }
+ *   | { type: 'rewritten', block?: number, attempts?: number }
+ *   | { type: 'stopped' | 'miss', block?: undefined, attempts: number }} RepairFeedback
+ */
+
+/** @param {RepairFeedback} feedback */
 function feedbackText({ type, block, attempts }) {
   const n = attempts?.toLocaleString(locale());
   switch (type) {
@@ -46,10 +55,14 @@ function feedbackText({ type, block, attempts }) {
       + t('Your chain is valid again. But other computers still have the original and keep it, unless your chain has more work.');
     case 'edit': return t('Input changed. Re-mine the block to update its stored hash and link.');
     case 'reset': return t('Example restored. Change the first block to start again.');
-    case 'search': return t('Re-mining Block {block}… {n} candidates checked.', { block, n });
+    case 'search': return attempts === 1
+      ? t('Re-mining Block {block}… 1 candidate checked.', { block })
+      : t('Re-mining Block {block}… {n} candidates checked.', { block, n });
     case 'found': return attempts === 1
       ? t('Block {block} re-mined in 1 attempt. Other blocks are unchanged; check the next link.', { block })
       : t('Block {block} re-mined in {n} attempts. Other blocks are unchanged; check the next link.', { block, n });
+    // The last block has no next link, and the chain is still broken before it.
+    case 'found-last': return `${attempts === 1 ? t('Block {block} re-mined in 1 attempt.', { block }) : t('Block {block} re-mined in {n} attempts.', { block, n })} ${t('An earlier block is still broken.')}`;
     case 'stopped': return attempts === 1
       ? t('Stopped after 1 attempt. No stored block was changed.')
       : t('Stopped after {n} attempts. No stored block was changed.', { n });
@@ -79,6 +92,7 @@ function RepairInspector({ block, check, lifted, origin, index, onEdit, onClose 
       <label htmlFor={`chain-nonce-${index}`} {...term('lab.chain.nonce')}>{t('Block {number} nonce', { number: block.number })}</label>
       <input id={`chain-nonce-${index}`} inputMode="numeric" value={block.nonce}
         aria-invalid={!!check.error} aria-describedby={check.error ? `chain-error-${index}` : undefined} {...hint('lab.chain.nonce')}
+        // eslint-disable-next-line pow/checked-input -- the lab keeps the unfinished nonce and says what is wrong with it
         onChange={event => onEdit({ nonce: event.target.value })} />
       {check.error && <p id={`chain-error-${index}`} className="is-negative" role="alert">{t('Enter a whole number from 0 to {max}.', { max: MAX_NONCE })}</p>}
       <dl>
@@ -119,7 +133,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   const [searching, setSearching] = useState(null);
   const initialData = useRef(blocks[0].data);
   const original = useRef(blocks);
-  const [feedback, setFeedback] = useState({ type: 'initial' });
+  const [feedback, setFeedback] = useState(/** @type {RepairFeedback} */ ({ type: 'initial' }));
   const [opened, setOpened] = useState(null); // { index, origin } of the block in the inspector.
   if (shownExperiment !== 'repair' && opened) setOpened(null);
   if (shownExperiment !== 'repair' && searching !== null) {
@@ -135,7 +149,8 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   const displays = checks.map(repairDisplay);
 
   // A chain that passes every check again is either the original or a rewritten history.
-  function outcome(next, otherwise) {
+  /** @returns {RepairFeedback} */
+  function outcome(next, /** @type {RepairFeedback} */ otherwise) {
     if (!inspectChain(next).every(check => check.valid)) return otherwise;
     const same = next.every((block, index) => block.data === original.current[index].data && block.hash === original.current[index].hash);
     return same ? { type: 'original' } : { ...otherwise, type: 'rewritten' };
@@ -179,7 +194,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
         attempt_count: result.attempts });
       lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
         changedFirstBlock: next[0].data !== initialData.current });
-      setFeedback(outcome(next, { type: 'found', block: index + 1, attempts: result.attempts }));
+      setFeedback(outcome(next, { type: index === next.length - 1 ? 'found-last' : 'found', block: index + 1, attempts: result.attempts }));
     } else {
       setFeedback({ type: result.status === 'stopped' || controller.signal.aborted ? 'stopped' : 'miss', attempts: result.attempts });
     }

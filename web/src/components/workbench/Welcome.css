@@ -4,7 +4,7 @@ dialog.modal-overlay:has(.pan-welcome) {
   backdrop-filter: blur(10px);
 }
 .modal-overlay .pan-welcome {
-  display: grid; grid-template-columns: 52% 48%; width: min(1100px, 94vw); max-height: 100%;
+  display: grid; grid-template-columns: 52% 48%; width: min(1100px, 94vw); max-width: 100%; max-height: 100%;
   padding: clamp(40px, 4.4vw, 68px); background: var(--panel-2); border-color: var(--line);
 }
 html[data-theme="light"] .pan-welcome { background: var(--bg-2); }

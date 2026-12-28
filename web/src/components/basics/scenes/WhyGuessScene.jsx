@@ -105,10 +105,13 @@ export function WhyGuessScene({ head, coach, onEvent, done = false }) {
   const current = lanes(shownDraw, running ? state.shown : shownDraw?.sequence.length ?? 0);
   const last = state.last;
   const count = n => locale() === 'de' ? n.toLocaleString('de') : n;
+  const postage = <span {...term('basics.draw.postage')}>{t('Postage paid')}</span>;
   const status = running ? t('Choosing a writer for page {page}…', { page: running.page })
-    : last ? t('{name} wins page {page} after {rolls} rolls in total and writes it. Reward: 1 new coin.', {
-      name: WRITERS[last.winner].name, page: last.page, rolls: count(last.sequence.length)
-    })
+    : last ? (last.sequence.length === 1
+      ? t('{name} wins page {page} with the first roll and writes it. Reward: 1 new coin.', { name: WRITERS[last.winner].name, page: last.page })
+      : t('{name} wins page {page} after {rolls} rolls in total and writes it. Reward: 1 new coin.', {
+        name: WRITERS[last.winner].name, page: last.page, rolls: count(last.sequence.length)
+      }))
     : t('Nobody has written the next page yet.');
 
   // Keep the page that was just won in view until the next draw starts.
@@ -154,9 +157,8 @@ export function WhyGuessScene({ head, coach, onEvent, done = false }) {
         </CoachMark>
       </section>
       <section className="stage-card">
-        <p className="basics-count">{t('{postage}: {n} rolls in total', {
-          postage: <span {...term('basics.draw.postage')}>{t('Postage paid')}</span>, n: <strong>{count(state.postage)}</strong>
-        })}</p>
+        <p className="basics-count">{state.postage === 1 ? t('{postage}: 1 roll in total', { postage })
+          : t('{postage}: {n} rolls in total', { postage, n: <strong>{count(state.postage)}</strong> })}</p>
         {last && !running && <p>{t('Winning text: {text}. Check it yourself: copy it into scene 2. Its fingerprint starts with 00.', {
           text: <code className="basics-winning-text">{last.text}</code>
         })}</p>}

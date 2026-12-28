@@ -1,22 +1,19 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { MISSIONS } from '../src/lib/missions.js';
-import { asReturningVisitor, isolateNetwork, progressBefore } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openContext, pageIn, progressBefore } from './workbench.helpers.mjs';
 
 // Browser acceptance for the Chain lab missions Two nodes, Double spend and Sign a payment.
 // Chain lab neither mines in the workbench nor contacts the pool, so these flows also run
 // against the live site with analytics intercepted and the pool API isolated.
 
 async function missionPage(browser, baseURL, id) {
-  const context = await browser.newContext({ viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
   const events = [];
-  await isolateNetwork(context, { telemetry: async route => {
+  const context = await openContext(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce', telemetry: async route => {
     if (route.request().method() === 'POST') events.push(route.request().postDataJSON());
     await route.fulfill({ json: { status: 1 }, headers: { 'Access-Control-Allow-Origin': '*' } });
   } });
-  await context.addInitScript(() => localStorage.setItem('pow.analytics.enabled', 'true'));
-  await asReturningVisitor(context);
-  const page = await context.newPage();
+  const page = await pageIn(context);
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -35,14 +32,15 @@ const coach = (page, target) => page.locator(`[data-coach-target="${target}"].is
 const stepIs = (page, step) => page.waitForFunction(expected => JSON.parse(localStorage.getItem('proofofwork-missions')).step === expected, step);
 import { applyIdea as completed } from './transfer.helpers.mjs';
 
-async function verifyMissionEvents(page, events, id) {
+async function verifyMissionEvents(events, id) {
   if (process.env.EXPECT_POSTHOG !== '1') return;
-  await page.waitForLoadState('networkidle');
   const steps = MISSIONS.find(mission => mission.id === id).steps.map(step => step.id);
-  const relevant = events.filter(({ properties }) => properties.mission === id);
-  assert.deepEqual(relevant.filter(({ event }) => event === 'mission_started').map(({ properties }) => properties.step), [steps[0]]);
-  assert.deepEqual([...new Set(relevant.filter(({ event }) => event === 'mission_step_completed').map(({ properties }) => properties.step))], steps);
-  assert.equal(relevant.filter(({ event }) => event === 'mission_completed').length, 1);
+  await eventually(() => {
+    const relevant = events.filter(({ properties }) => properties.mission === id);
+    assert.deepEqual(relevant.filter(({ event }) => event === 'mission_started').map(({ properties }) => properties.step), [steps[0]]);
+    assert.deepEqual([...new Set(relevant.filter(({ event }) => event === 'mission_step_completed').map(({ properties }) => properties.step))], steps);
+    assert.equal(relevant.filter(({ event }) => event === 'mission_completed').length, 1);
+  });
 }
 
 // Show me opens Chain lab on the mission's experiment.
@@ -51,7 +49,7 @@ async function showMe(page, title, experiment) {
   const lab = page.locator('section.chain-lab');
   await lab.getByRole('heading', { name: title, exact: true }).waitFor();
   const choice = lab.getByRole('navigation', { name: 'Chain lab experiment' }).getByRole('button', { name: experiment, exact: true });
-  assert.equal(await choice.getAttribute('aria-pressed'), 'true', `Show me selects ${experiment}`);
+  await expect(choice, `Show me selects ${experiment}`).toHaveAttribute('aria-pressed', 'true');
   return lab;
 }
 
@@ -60,10 +58,10 @@ export async function verifyTwoNodesMission(browser, baseURL, output) {
   try {
     const lab = await showMe(page, 'How do two nodes agree?', 'Two nodes');
     await coach(page, 'chain-lab.nodes-predict').waitFor();
-    assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the prediction');
+    await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the prediction'));
     const status = lab.getByRole('status');
     const tie = lab.getByRole('button', { name: 'Deliver competing blocks', exact: true });
-    assert.ok(await tie.isDisabled(), 'No delivery before a prediction');
+    await expect(tie, 'No delivery before a prediction').toBeDisabled();
     // A wrong prediction still completes the step: the mission asks to predict, not to be right.
     await lab.getByRole('radio', { name: 'Block 3A', exact: true }).check();
     await tie.click();
@@ -71,23 +69,25 @@ export async function verifyTwoNodesMission(browser, baseURL, output) {
     await stepIs(page, 1);
     await coach(page, 'chain-lab.nodes-predict').waitFor();
     const extend = lab.getByRole('button', { name: 'Deliver block 4A to Node 1', exact: true });
-    assert.ok(await extend.isDisabled(), 'Each delivery waits for its own prediction');
+    await expect(extend, 'Each delivery waits for its own prediction').toBeDisabled();
     await lab.getByRole('radio', { name: 'Block 4A', exact: true }).check();
     await extend.click();
     await status.getByText(/You predicted Block 4A\. Your prediction held\./).waitFor();
-    const afterExtend = await progress(page);
-    assert.equal(afterExtend.step, 1, 'The extend delivery is not the switch');
-    assert.equal(afterExtend.completed.includes('predict-two-nodes'), false, 'Not completed before the switch');
+    await atOnce(async () => {
+      const afterExtend = await progress(page);
+      assert.equal(afterExtend.step, 1, 'The extend delivery is not the switch');
+      assert.equal(afterExtend.completed.includes('predict-two-nodes'), false, 'Not completed before the switch');
+    });
     const sw = lab.getByRole('button', { name: 'Deliver block 4A to Node 2', exact: true });
-    assert.ok(await sw.isDisabled(), 'The switch waits for its prediction');
+    await expect(sw, 'The switch waits for its prediction').toBeDisabled();
     await lab.getByRole('radio', { name: 'Block 4A', exact: true }).check();
     await sw.click();
     await status.getByText(/You predicted Block 4A\. Your prediction held\./).waitFor();
     await completed(page, 'predict-two-nodes');
-    await verifyMissionEvents(page, events, 'predict-two-nodes');
+    await verifyMissionEvents(events, 'predict-two-nodes');
     await page.screenshot({ path: join(output, 'mission-two-nodes-complete.png'), fullPage: true });
     await page.reload();
-    assert.ok((await progress(page)).completed.includes('predict-two-nodes'), 'Completion survives reload');
+    await eventually(async () => assert.ok((await progress(page)).completed.includes('predict-two-nodes'), 'Completion survives reload'));
     assert.deepEqual(errors, []);
     return ['Two nodes mission: delivery waits for a prediction; a wrong tie prediction reveals "Not this time" and advances; extend and switch complete it; completion persists'];
   } finally { await context.close(); }
@@ -102,27 +102,29 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
   try {
     const lab = await showMe(page, 'When is it safe to ship?', 'Double spend');
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
-    assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission');
+    await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission'));
     // Compare matched batches without conditioning progress on a rare outcome.
     await lab.getByRole('button', { name: '40%', exact: true }).click();
-    assert.equal(await lab.getByRole('button', { name: '40%', exact: true }).getAttribute('aria-pressed'), 'true');
-    assert.equal(await lab.getByRole('button', { name: '0 confirmations', exact: true }).getAttribute('aria-pressed'), 'true', 'The merchant starts at 0 confirmations');
+    await expect(lab.getByRole('button', { name: '40%', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(lab.getByRole('button', { name: '0 confirmations', exact: true }), 'The merchant starts at 0 confirmations').toHaveAttribute('aria-pressed', 'true');
     const status = lab.getByRole('status');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
     await status.filter({ hasText: /^100 attempts at 40% and 0 confirmations: \d+ reversed\.$/ }).waitFor();
     await stepIs(page, 1);
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
     await lab.getByRole('button', { name: '6 confirmations', exact: true }).click();
-    assert.equal(await lab.getByRole('button', { name: '6 confirmations', exact: true }).getAttribute('aria-pressed'), 'true');
+    await expect(lab.getByRole('button', { name: '6 confirmations', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
     await status.filter({ hasText: /^100 attempts at 40% and 6 confirmations: \d+ reversed\.$/ }).waitFor();
     await completed(page, 'wait-for-confirmations');
-    await verifyMissionEvents(page, events, 'wait-for-confirmations');
-    const rows = await resultRows(lab);
-    assert.equal(rows.length, 2, `Both settings in the table: ${JSON.stringify(rows)}`);
-    assert.deepEqual(rows[0].slice(0, 3), ['40%', '0', '100'], `0 confirmations row: ${JSON.stringify(rows)}`);
-    assert.deepEqual(rows[1].slice(0, 3), ['40%', '6', '100'], `6 confirmations row: ${JSON.stringify(rows)}`);
-    for (const row of rows) assert.ok(Number(row[3]) >= 0 && Number(row[3]) <= 100);
+    await verifyMissionEvents(events, 'wait-for-confirmations');
+    await eventually(async () => {
+      const rows = await resultRows(lab);
+      assert.equal(rows.length, 2, `Both settings in the table: ${JSON.stringify(rows)}`);
+      assert.deepEqual(rows[0].slice(0, 3), ['40%', '0', '100'], `0 confirmations row: ${JSON.stringify(rows)}`);
+      assert.deepEqual(rows[1].slice(0, 3), ['40%', '6', '100'], `6 confirmations row: ${JSON.stringify(rows)}`);
+      for (const row of rows) assert.ok(Number(row[3]) >= 0 && Number(row[3]) <= 100);
+    });
     await page.screenshot({ path: join(output, 'mission-confirmations-complete.png'), fullPage: true });
     assert.deepEqual(errors, []);
     return [`Confirmations mission: two batches of 100 at the same share, then reason about an empty sample of reversals; the table keeps both settings`];
@@ -134,7 +136,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
   try {
     const lab = await showMe(page, 'Who signed this payment?', 'Sign a payment');
     await coach(page, 'chain-lab.keys-sign').waitFor();
-    assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission');
+    await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission'));
     const verdict = text => lab.getByRole('status').filter({ hasText: text }).waitFor();
     const signAsAlice = async () => {
       await lab.getByRole('button', { name: 'Sign as Alice', exact: true }).click();
@@ -150,28 +152,31 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
     await experiments.getByRole('button', { name: 'Sign a payment', exact: true }).click();
     await lab.getByRole('heading', { name: 'Who signed this payment?', exact: true }).waitFor();
     await verdict('Sign a payment first.');
-    assert.equal((await progress(page)).step, 0, 'Switching back does not restore the step');
+    await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Switching back does not restore the step'));
     await coach(page, 'chain-lab.keys-sign').waitFor();
     await signAsAlice();
     const payment = lab.getByLabel('Payment', { exact: true });
-    const signed = await payment.inputValue();
-    const changed = signed.replace(/\d+/, amount => String(Number(amount) + 2));
-    assert.notEqual(changed, signed, `The payment names an amount: ${signed}`);
+    const changed = await eventually(async () => {
+      const signed = await payment.inputValue();
+      const changed = signed.replace(/\d+/, amount => String(Number(amount) + 2));
+      assert.notEqual(changed, signed, `The payment names an amount: ${signed}`);
+      return changed;
+    });
     await payment.fill(changed);
     await verdict('Signature does not fit this key and text. Why: the text differs from the signed one.');
     await stepIs(page, 2);
     await coach(page, 'chain-lab.keys-sign').waitFor();
     await lab.getByRole('group', { name: 'Signer', exact: true }).getByRole('button', { name: 'Bob', exact: true }).click();
     const checkWith = lab.getByRole('group', { name: 'Check with the public key of', exact: true });
-    assert.equal(await checkWith.getByRole('button', { name: 'Alice’s public key', exact: true }).getAttribute('aria-pressed'), 'true', 'The check keeps Alice’s key');
+    await expect(checkWith.getByRole('button', { name: 'Alice’s public key', exact: true }), 'The check keeps Alice’s key').toHaveAttribute('aria-pressed', 'true');
     await lab.getByRole('button', { name: 'Sign as Bob', exact: true }).click();
-    assert.equal(await payment.inputValue(), changed, 'Bob signs the payment as it stands');
+    await expect(payment, 'Bob signs the payment as it stands').toHaveValue(changed);
     await verdict('Why: Bob signed it with Bob’s private key, not Alice’s.');
     await completed(page, 'sign-a-payment');
-    await verifyMissionEvents(page, events, 'sign-a-payment');
+    await verifyMissionEvents(events, 'sign-a-payment');
     await page.screenshot({ path: join(output, 'mission-sign-payment-complete.png'), fullPage: true });
     await page.reload();
-    assert.ok((await progress(page)).completed.includes('sign-a-payment'), 'Completion survives reload');
+    await eventually(async () => assert.ok((await progress(page)).completed.includes('sign-a-payment'), 'Completion survives reload'));
     assert.deepEqual(errors, []);
     return ['Sign a payment mission: Alice’s signature checks; a switch of experiment restarts it; a changed amount fails; Bob’s signature fails Alice’s key and completes it; completion persists'];
   } finally { await context.close(); }

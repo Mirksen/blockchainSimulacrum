@@ -7,17 +7,23 @@ export const ROOT_HASH = ZERO_HASH;
 // One leading hex zero, the same target for every toy block.
 export const CHAIN_BITS = bitsOfZeros(1);
 
+/**
+ * A toy block. The nonce may still be the text a learner typed.
+ * @typedef {{ number: number, data: string, previousHash: string, nonce: number | string, hash: string, label?: string }} ToyBlock
+ */
+
 // The first 76 header bytes of a toy block: its data stands in for the transactions.
+/** @type {(block: Pick<ToyBlock, 'data' | 'previousHash' | 'number'>) => string} */
 export const blockHeader = block => labHeaderPrefix({ data: block.data, previousHash: block.previousHash,
   number: block.number, bits: CHAIN_BITS });
 
-export function blockTrial(block) {
+export function blockTrial(/** @type {Omit<ToyBlock, 'hash'>} */ block) {
   const nonce = parseNonce(block.nonce);
   const header = blockHeader(block);
   return { header: header + le(nonce, 4), hash: hashAtNonce(header, nonce) };
 }
 
-export function inspectChain(blocks) {
+export function inspectChain(/** @type {ToyBlock[]} */ blocks) {
   let ancestorsValid = true;
   return blocks.map((block, index) => {
     let trial = null;
@@ -39,6 +45,7 @@ export function inspectChain(blocks) {
 const SAMPLE_DATA = ['A parcel is packed.', 'The parcel leaves.', 'The parcel arrives.'];
 const SAMPLE_NONCES = [0, 32, 71];
 export function sampleChain() {
+  /** @type {ToyBlock[]} */
   const blocks = [];
   for (const [index, data] of SAMPLE_DATA.entries()) {
     const block = { number: index + 1, data, previousHash: blocks.at(-1)?.hash || ROOT_HASH, nonce: SAMPLE_NONCES[index] };
@@ -50,7 +57,8 @@ export function sampleChain() {
 }
 
 // Commit only a successful result; cancelled/exhausted attempts leave the chain intact.
-export async function remineBlock(blocks, index, { signal, onProgress = () => {}, yieldControl } = {}) {
+/** @typedef {{ signal?: AbortSignal, onProgress?: (attempts: number) => void, yieldControl?: () => Promise<unknown> | void }} RemineOptions */
+export async function remineBlock(/** @type {ToyBlock[]} */ blocks, /** @type {number} */ index, /** @type {RemineOptions} */ { signal, onProgress = () => {}, yieldControl } = {}) {
   const candidate = { ...blocks[index], previousHash: index === 0 ? ROOT_HASH : blocks[index - 1].hash, nonce: 0 };
   const result = await search({ entrants: [{ id: 'block', header: blockHeader(candidate) }], bits: CHAIN_BITS,
     limit: SEARCH_LIMIT, signal, yieldControl, onProgress: progress => onProgress(progress.attempts) });

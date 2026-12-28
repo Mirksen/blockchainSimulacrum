@@ -9,13 +9,13 @@ export const CONFIRMATIONS = Object.freeze([0, 1, 2, 3, 6]);
 // The attacker stops after falling this many blocks behind the honest branch.
 export const GIVE_UP_BEHIND = 20;
 
-function checkShare(share) {
+function checkShare(/** @type {number} */ share) {
   if (!Number.isFinite(share) || share < 0 || share >= 50) {
     throw new RangeError('Attacker hash share must be at least 0 and below 50 percent.');
   }
 }
 
-function checkConfirmations(confirmations) {
+function checkConfirmations(/** @type {number} */ confirmations) {
   if (!Number.isSafeInteger(confirmations) || confirmations < 0) {
     throw new RangeError('Confirmations must be a whole number of at least 0.');
   }
@@ -32,12 +32,14 @@ function checkConfirmations(confirmations) {
  * Returns { reversed, blocks, shippedAfter, honest, attacker }: `blocks` lists the
  * winner of each draw in order, `shippedAfter` is how many blocks were drawn when
  * the merchant shipped, `honest` and `attacker` are the final branch lengths.
+ * @param {{ share: number, confirmations: number, random: () => number }} odds
  */
 export function runAttempt({ share, confirmations, random }) {
   checkShare(share);
   checkConfirmations(confirmations);
   if (typeof random !== 'function') throw new TypeError('runAttempt needs a random source.');
   const q = share / 100;
+  /** @type {('attacker' | 'honest')[]} */
   const blocks = [];
   let honest = 0;
   let attacker = 0;
@@ -63,6 +65,8 @@ export function runAttempt({ share, confirmations, random }) {
  * z = confirmations, q = share / 100, p = 1 − q, r = q / p. When the merchant ships,
  * the attacker has k blocks with negative binomial odds C(z+k−1, k)·p^z·q^k; from a
  * deficit of z − k it catches up and gets one block ahead with r^(z−k+1).
+ * @param {number} share
+ * @param {number} confirmations
  */
 export function reversalChance(share, confirmations) {
   checkShare(share);
@@ -83,7 +87,10 @@ export function reversalChance(share, confirmations) {
   return Math.min(1, total);
 }
 
-/** Runs `count` attempts and returns { attempts, reversed }. */
+/**
+ * Runs `count` attempts and returns { attempts, reversed }.
+ * @param {{ share: number, confirmations: number, count: number, random: () => number }} odds
+ */
 export function runBatch({ share, confirmations, count, random }) {
   if (!Number.isSafeInteger(count) || count < 1) throw new RangeError('Count must be a whole number of at least 1.');
   let reversed = 0;

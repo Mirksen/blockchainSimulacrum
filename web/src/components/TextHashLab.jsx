@@ -124,13 +124,14 @@ export function TextHashLab({ onHeaders, visible = true }) {
   }
   const n = attempts.toLocaleString(locale());
   const target = '0'.repeat(zeros);
-  const feedback = searching ? t('Trying numbers… {n} hashes checked.', { n })
+  const feedback = searching ? (attempts === 1 ? t('Trying numbers… 1 hash checked.') : t('Trying numbers… {n} hashes checked.', { n }))
     : status === 'found' ? (attempts === 1
       ? t('The computer found a match in {n} attempt. Check the text and its hash above.', { n })
       : t('The computer found a match in {n} attempts. Check the text and its hash above.', { n }))
     : status === 'stopped' ? (attempts === 1 ? t('Stopped after one attempt. The last text stays above.')
       : t('Stopped after {n} attempts. The last text stays above.', { n }))
-    : status === 'exhausted' ? t('No match in {n} attempts. Try another message or require fewer zeros.', { n })
+    : status === 'exhausted' ? (attempts === 1 ? t('No match in 1 attempt. Try another message or require fewer zeros.')
+      : t('No match in {n} attempts. Try another message or require fewer zeros.', { n }))
     : status === 'error' ? t('The search could not finish. Your text is safe. Try again or keep editing by hand.')
     : met && text.length ? t('Match: this hash starts with {target}.', { target })
     : t('Change the text until its hash starts with {target}.', { target });
@@ -148,7 +149,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
           input={<div className="stage-field">
             <label htmlFor="text-hash-input">{t('Your text')}</label>
             <textarea id="text-hash-input" className="stage-input" value={text} maxLength={1000} rows={1} placeholder={t('Type your name')}
-              aria-describedby="text-hash-help" {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
+              aria-describedby={proof ? undefined : 'text-hash-help'} {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
           </div>}>
           <span className="stage-label" {...term('lab.text.hash')}>{t('SHA-256 hash')}</span>
           <span className="text-hash-target">{t('Target: start with {target}', { target })}</span>
@@ -174,6 +175,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
           difficulty: <span {...term('lab.text.difficulty')}>{t('difficulty')}</span>
         })}</p>
         <TargetChoice value={zeros} options={[1, 2, 3, 4, 5]} hintProps={hint('lab.text.harder')} onChange={changeTarget} />
+        {/* eslint-disable-next-line pow/plural-by-count -- one zero already takes 16 tries on average */}
         <p>{t('This takes {n} tries on average.', { n: averageTries(zeros).toLocaleString(locale()) })}</p>
         <div className="stage-actions">
           <button type="button" className="btn btn-emphasized" disabled={!text.length}

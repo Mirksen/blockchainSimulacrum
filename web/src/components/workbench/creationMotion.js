@@ -3,6 +3,7 @@ import { canMove, highlightRow, inertCopy, reveal, travel, visibleBox } from './
 
 // Both name forms return focus after the rows commit. Creating the last
 // allowed miner can disable the opener in that very render.
+/** @returns {[creating: boolean, setCreating: import('react').Dispatch<import('react').SetStateAction<boolean>>, close: (play?: () => (() => void) | void) => void]} */
 export function useCreation(opener) {
   const [creating, setCreating] = useState(false);
   const close = useRef(null);
