@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useReducer, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import { blockLimit, nodes, pending, rates, replay } from './network.js';
 import { branch, decisionTime, delays, demonstration, end, frameAt, links, payload, seconds, start } from './networkTime.js';
 import { caption, summary } from './networkCaption.js';
@@ -6,6 +6,7 @@ import { NetworkMap } from './NetworkMap.jsx';
 import { NodeBlocks } from './NetworkBlocks.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { CloseButton } from '../components/CloseButton';
+import { media } from '../hooks/media';
 import './NetworkReplay.css';
 
 /**
@@ -213,6 +214,9 @@ const EventLog = memo(/** @param {{ frames: Frame[], frame: Frame, dispatch: Dis
   </details>;
 });
 
+// The parts stand below each other from the same width as in NetworkReplay.css.
+const NARROW = media('(max-width: 760px)');
+
 function focusLab(heading) {
   if (!heading) return;
   heading.focus({ preventScroll: true });
@@ -224,10 +228,18 @@ export function NetworkReplay({ topic = undefined, demo, de = false, close, pano
   const [selected, select] = useState('A');
   // Which run was started. `run.demo` ends with the first change to the demonstration.
   const [mode, setMode] = useState(demo);
+  const narrow = useSyncExternalStore(...NARROW);
   const frame = frameAt(run.frames, run.time);
   const { state } = frame;
   const compare = <Compare original={run.original && frameAt(run.original, run.time)} split={run.split} example={run.example}
     demo={run.demo} frame={frame} dispatch={dispatch} de={de} />;
+  // One column on a narrow screen: Tab and a screen reader meet the parts in the order they are seen in.
+  const parts = {
+    map: <NetworkMap state={state} selected={selected} select={select} time={run.time} de={de} />,
+    compare: run.original && compare,
+    inspector: <Inspector state={state} selected={selected} dispatch={dispatch} de={de} />,
+    watch: <PaymentWatch state={state} de={de} />
+  };
   function leave() {
     dispatch({ type: 'pause' });
     close();
@@ -258,10 +270,7 @@ export function NetworkReplay({ topic = undefined, demo, de = false, close, pano
     <Transport run={run} dispatch={dispatch} de={de} />
     <div className="net-caption" role="status">{caption(frame, de)}</div>
     <div className="net-stage">
-      <NetworkMap state={state} selected={selected} select={select} time={run.time} de={de} />
-      {run.original && compare}
-      <Inspector state={state} selected={selected} dispatch={dispatch} de={de} />
-      <PaymentWatch state={state} de={de} />
+      {(narrow ? ['compare', 'map', 'watch', 'inspector'] : ['map', 'compare', 'inspector', 'watch']).map(part => <Fragment key={part}>{parts[part]}</Fragment>)}
     </div>
     {!run.original && compare}
     <Traffic state={state} time={frame.time} dispatch={dispatch} de={de} />

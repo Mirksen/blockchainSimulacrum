@@ -154,13 +154,10 @@
   .net-desk > .net-row h2 { width: auto; font-size: 19px; }
   .net-desk > .net-row { gap: 6px; top: -14px; }
   .net-desk > p { font-size: 14px; }
-  .net-watch { grid-row: 2; gap: 4px; font-size: 13px; }
-  .net-stage:has(.net-compare) .net-watch { grid-row: 3; }
+  .net-watch { gap: 4px; font-size: 13px; }
   .net-watch label { width: 100%; }
   .net-watch b { display: block; margin: 0; }
   .net-watch > span { padding: 6px 2px; }
-  .net-compare { grid-row: 1; }
-  .net-stage:has(.net-compare) .net-figure { grid-row: 2; }
   .net-delays strong { width: 100%; }
   :is(#lesson,.net-desk) .net-delays label { flex-direction: column; }
   .net-controls span { font-size: 13px; }
