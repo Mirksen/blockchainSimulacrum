@@ -69,6 +69,7 @@ describe('config/scripts.js', () => {
     ['a click on coordinates', 'await page.mouse.click(box.x, box.y);', 'no-restricted-syntax'],
     ['a wait for the first of several', "await page.getByRole('heading', { name: 'Leaderboard' }).first().waitFor();", 'no-restricted-syntax'],
     ['equal animation times', 'await page.evaluate(() => { const [a, b] = document.getAnimations(); return a.startTime === b.startTime; });', 'no-restricted-syntax'],
+    ['one look at the focus', 'await atOnce(async () => assert.ok(await page.evaluate(() => document.activeElement === document.body)));', 'no-restricted-syntax'],
     ['an unmarked event for the usage service', 'await openPage(browser, "first", { telemetry: async route => { await route.continue(); } });', 'no-restricted-syntax'],
     ['a web-first check that is not awaited', 'expect(page.getByRole("main")).toBeVisible();', 'playwright/missing-playwright-await'],
     ['a click through whatever lies on top', 'await page.locator("button").click({ force: true });', 'playwright/no-force-option'],
@@ -85,6 +86,7 @@ describe('config/scripts.js', () => {
       await page.locator('.chain-band-tile').first().waitFor();
       await expect(mobile.getByText('waits').filter({ visible: true })).not.toHaveCount(0);
       await page.evaluate(() => Math.abs(document.getAnimations()[0].startTime - 5) < 1);
+      await atOnce(async () => assert.ok(await page.evaluate(() => document.activeElement === document.body)), { page, after: 100 });
     `)).toEqual([]);
   });
 });
