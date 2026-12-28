@@ -505,7 +505,7 @@ decision, 2026-10-27):
   D minor ninth and a soft high note as the lid closes. The record fanfare stays
   separate. The first click or keyboard action unlocks browser audio; enabling Sound
   also unlocks it. A mute change during mining applies to its result. `src/lib/sound.js`
-  reuses the stereo buffer from `src/lib/polarnacht.js`. Check the cue in
+  reuses the stereo buffer from `src/lib/polarnacht.js`, which loads with that first action. Check the cue in
   `src/__tests__/sound.test.js` and playback in `scripts/mining-controls.acceptance.mjs`.
 
 ### Mining feedback

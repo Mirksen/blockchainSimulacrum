@@ -1,5 +1,5 @@
-import { createPolarnacht } from './polarnacht.js';
-
+/** The cue loads with the gesture that starts mining, not with the page. @type {typeof import('./polarnacht.js').createPolarnacht | undefined} */
+let createPolarnacht;
 /** @type {AudioContext | undefined} */
 let miningAudioContext;
 /** @type {AudioBuffer | undefined} */
@@ -18,6 +18,7 @@ export const unlockMiningAudio = async () => {
             // resume() must run before the first await to retain user activation.
             await context.resume();
         }
+        if (context.state === 'running') createPolarnacht ??= (await import('./polarnacht.js')).createPolarnacht;
         return context.state === 'running';
     } catch {
         return false;
@@ -34,7 +35,7 @@ const disconnectVoice = (/** @type {AudioScheduledSourceNode} */ source, /** @ty
 // The PCM is reusable across devices and contexts; each playback needs its own source.
 export function playMiningSuccessSound(enabled = true) {
     const context = miningAudioContext;
-    if (!enabled || !context || context.state !== 'running') return false;
+    if (!enabled || !createPolarnacht || !context || context.state !== 'running') return false;
 
     /** @type {AudioBufferSourceNode | undefined} */
     let source;
