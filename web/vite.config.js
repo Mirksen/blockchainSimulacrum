@@ -21,6 +21,6 @@ export default defineConfig(({ mode }) => {
     { ...lessonPages(), apply: 'serve' },
   ],
   // A minute for each test: no test is about speed, and a busy machine only needs more patience.
-  test: { setupFiles: ['./src/__tests__/chance.js'], testTimeout: 60_000, hookTimeout: 60_000 },
+  test: { setupFiles: ['./src/__tests__/offline.js', './src/__tests__/chance.js'], testTimeout: 60_000, hookTimeout: 60_000 },
   }
 })

@@ -118,13 +118,14 @@ export function TopBar({
       close();
       return;
     }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     const items = [...(menuRef.current?.querySelectorAll(FOCUSABLE) ?? [])];
     if (!items.length) return;
+    // Home and End too: left to the browser, they scroll the menu away under the next arrow key.
     event.preventDefault();
     const index = items.indexOf(document.activeElement);
-    const step = event.key === 'ArrowDown' ? 1 : -1;
-    items[(index + step + items.length) % items.length].focus();
+    const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: -1 }[event.key];
+    items.at(next % items.length).focus();
   };
 
   const onBlur = event => {
