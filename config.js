@@ -12,12 +12,16 @@ function hasFraction(text) {
   return /[1-9]/.test((whole + fraction).slice(Math.max(0, point)));
 }
 
+function invalidOption(message) {
+  throw Object.assign(new Error(message), { code: "ERR_CLI_OPTION" });
+}
+
 // Each additional leading zero increases the expected work exponentially.
 const difficulty = (process.argv[2] ?? "3").trim();
 config.miningDifficulty = Number(difficulty);
 if (!difficulty || !Number.isInteger(config.miningDifficulty) ||
     config.miningDifficulty < 0 || config.miningDifficulty > 64 || hasFraction(difficulty)) {
-  throw new Error("Mining difficulty must be an integer between 0 and 64.");
+  invalidOption("Mining difficulty must be an integer between 0 and 64.");
 }
 // set the mining reward per block
 config.blockReward = 3.125;
@@ -26,7 +30,7 @@ config.halvingEvent = 2;
 // Mining log to see hashing details
 const logging = process.argv[3] ?? "false";
 if (!["true", "false", "1", "0"].includes(logging)) {
-  throw new Error("Mining log must be true, false, 1 or 0.");
+  invalidOption("Mining log must be true, false, 1 or 0.");
 }
 config.miningLog = logging === "true" || logging === "1";
 // for demonstration purposes we can airdrop "starting money" to all participants instead of naturally let it flow from the miners to the users like it would be economically correct for the beginning of a blockchain
