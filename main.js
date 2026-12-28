@@ -15,7 +15,6 @@
 // *Valentic, Mirko  12.07.2021    seperated & outsourced hard coded parameters into new file "config.js"
 // *Valentic, Mirko  24.07.2021    implemented audit functionality to be controlled by config.js parameter
 */
-
 const usage = `Usage: node main.js [difficulty] [log]
   difficulty   Integer from 0 to 64 (default 3)
   log          true, false, 1 or 0 (default false)
