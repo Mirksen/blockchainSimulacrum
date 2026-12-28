@@ -162,8 +162,10 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
         <MerkleTree levels={block.levels} index={index} path={path} result={result} full={size <= LISTED_LIMIT} onChoose={position => { choose(position); setSelection({ position }); }} describe={describe} />
         <div className="merkle-proof-block">
           <StageBlock hash={block.hash}>{source ? `#${source.blockIndex}` : <i>{shortHash(block.hash, 3)}</i>}</StageBlock>
-          <p>{t('Header’s Merkle root')} <code>{shortHash(block.root, 8)}</code></p>
-          <p className={result.valid ? 'is-positive' : 'is-negative'}>{t('Computed root')} <code>{result.computedRoot ? shortHash(result.computedRoot, 8) : t('Cannot compute')}</code></p>
+          <div className="merkle-proof-roots">
+            <p>{t('Header’s Merkle root')} <code>{shortHash(block.root, 8)}</code></p>
+            <p className={result.valid ? 'is-positive' : 'is-negative'}>{t('Computed root')} <code>{result.computedRoot ? shortHash(result.computedRoot, 8) : t('Cannot compute')}</code></p>
+          </div>
         </div>
       </div>
       {top > 0 && <ul className="merkle-proof-legend">

@@ -1017,7 +1017,8 @@ pages") as the filled action.
   idea, not a ledger; the last screen names the pillar this site does not
   simulate: the network.
 - All six scenes stay one press away at every width. Where the titles do not fit, only the open
-  scene keeps its title; on a phone the row shows numbers. The accessible name always holds
+  scene keeps its title; on a phone the row shows numbers. With wider text spacing the steps wrap
+  onto a second row, in the same order. The accessible name always holds
   number, title and status. Selecting a scene focuses its heading
   (`BasicsCourse.jsx`, `Basics.css`, checked in `scripts/basics.acceptance.mjs`).
 - **Every scene opens with a picture.** The example text is already filled in, so the
@@ -1030,7 +1031,9 @@ pages") as the filled action.
   In guided mode the way on passes over skipped scenes. The recap may warm the
   next guided Hash lab when data saving is off.
 - **One bar says how it goes on** (Mirko, 2026-12-22). It sits at the foot of every
-  scene and stays in view on a desktop; on a phone it does so once the scene is done.
+  scene. During the task it stays in the page flow and covers no control. Once the way on is open
+  it sticks to the lower edge. With large text it takes at most 60% of the window and starts at its top
+  (`Basics.css`, `scripts/basics.acceptance.mjs`).
   In free play it names the current step ("Step 2 of 3") beside a quiet Next scene.
   With an open question it holds **Answer the question**, which focuses the first
   answer. A finished scene fills it with "What you learned" and the glowing way on,
@@ -1083,7 +1086,8 @@ know hashes gets the same stops in the product's terms.
 
 Hash lab opens with a plain UTF-8 text input and its single SHA-256 hash. The
 visible input is the entire preimage, matching ordinary SHA-256 text tools.
-The first challenge asks for one leading zero. Type a name, then append or
+The first challenge asks for one leading zero. Type any text (the examples say Hello, never the
+learner's name, which belongs to the public leaderboard), then append or
 change a number by hand. A successful edit reveals the first proof, says on
 which try it came and calls an early hit a lucky roll, explains nonce and
 difficulty, and offers automatic attempts with one to five leading zeros.
@@ -1415,7 +1419,7 @@ column names the source and the check; “review” means hands-on review.
 | Menu | Use the available height on touch screens. Show a shadow at each edge with more content. Keep focus in view as the menu scrolls. Escape returns focus to More. | `TopBar.jsx`, `TopBar.css`, `TopBar.test.jsx`. Review Tab, arrow keys and touch with usage sharing expanded |
 | Navigation and labs | Underline only the current desktop tab (2 px). Preserve `aria-current`. From 768 to 839 px tighten tab spacing to fit the German labels. Keep the public key selector within its column. In Hash lab tab through targets without shifting digits. | `TopBar.css`, `SignatureExperiment.css`, `HashLab.css`. Review German at 768 px. `scripts/webkit-layout.mjs` checks the key caption at 1024 and 1080 px. `scripts/text-hash.acceptance.mjs` covers the lab |
 | Basics and fork | Keep Coin and Guessing whole. Give the shared start its own label before the branch, wrapping between words; keep both scenario choices visible. Pan long branches, not the form. | `Basics.css`, `ForkPicture.css`, `ForkExperiment.css`; `scripts/design.acceptance.mjs`, review long branches |
-| Payment proof | On narrow screens retain the wire endpoints and use separate rows of payment buttons. One pressed choice matches exactly one endpoint. | `MerkleTree.jsx`, `MerkleProof.css`; review all 16 selections by touch and keyboard |
+| Payment proof | On narrow screens retain the wire endpoints and use separate rows of payment buttons. One pressed choice matches exactly one endpoint. Where large text leaves no room for a short hash beside the block, both roots move below it, aligned with each other. | `MerkleTree.jsx`, `MerkleProof.css`; review all 16 selections by touch and keyboard |
 | Chain header | Keep owner and pencil beside status in free play. Only the name may ellipsize. At ≤ 480 px give List, Details and Network a second row. The status chevron follows `aria-expanded`; put open counts below, never four permanent badges. | `Panorama.css`, `ChainBand.css`; `scripts/design.acceptance.mjs`, `scripts/panorama.acceptance.mjs`, review invalid and long names |
 | Race and undo | In compact free play, keep the target digits together when they wrap below the label. At 320 × 568 review whether the first mining action fits on screen. Quiet 34 px Back buttons use metadata type. Only the pressed choice has a check and accent. Keep empty boxes dashed, ticks 2 × 12 px and rail 4 px. A long Undo wraps beside its 14 px icon. It never promises to repair a forgery. | `Panorama.css`, `TargetInspector.jsx`, `NextBlockCard.css`, `NextBlockCard.jsx`, `scripts/design.acceptance.mjs`, review live, paused, ten targets and multi-digit block numbers |
 | Field to write in | Edge in `--text-3`, at least 3:1 to the field and to what is around it; read-only fields keep the quiet line. Examples in `--text-2` or `--text-3` with full opacity, at least 4.5:1 in every browser. Errors keep red, focus its ring | `Stage.css`, `cardKit.css`, `SettingsDialog.css`, `lessons.css`; rule `faint-field` in `scripts/page-rules.page.js` |

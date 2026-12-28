@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { atOnce, eventually, expect, headerHash, menu, openContext, pageIn, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
+import { fileURLToPath } from 'node:url';
+import { atOnce, eventually, expect, headerHash, menu, openContext, openPage, pageIn, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
 
 const reverse = hex => Buffer.from(hex, 'hex').reverse().toString('hex');
 const sha256d = bytes => createHash('sha256').update(createHash('sha256').update(bytes).digest()).digest();
@@ -240,10 +241,55 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await atOnce(async () => assert.deepEqual(await savedState(page), before, 'Repairing the challenge preserves the mined chain and missions across reload'));
     assert.equal(refusedPosts.length, postsBeforeProof, 'Inspecting and editing a proof submits no new POST requests');
     assert.deepEqual(errors, [], 'Own-payment proof has no uncaught page errors');
+    for (const locale of ['en-US', 'de-DE']) await verifyLargeRoots(browser, baseURL, locale);
     return [
+      'Merkle proof: with 200 % text at 320 and 390 px the block stands above two whole, aligned roots, in both languages',
       'Workbench proof: mined transfer TXID, raw bytes, header hash/root and every sibling verified with independent SHA-256d',
       'Workbench proof: sibling/TXID edits fail, Reset restores the same copy, Back preserves selection, wallets, serialized chain and missions',
       'Workbench proof: example switch, dark/light 390/1440 layouts and screenshots; isolated network refuses all external writes'
     ];
   } finally { await context.close(); }
+}
+
+// With twice the text size on a phone the block stands above both roots, and nothing widens the lab.
+async function verifyLargeRoots(browser, baseURL, locale) {
+  const page = await openPage(browser, 'returning', { locale, viewport: { width: 390, height: 784 }, reducedMotion: 'reduce' });
+  try {
+    await page.addInitScript({ path: fileURLToPath(new URL('./page-rules.page.js', import.meta.url)) });
+    await page.goto(new URL('/#/chain-lab/merkle', baseURL).href);
+    const lab = page.locator('.merkle-proof');
+    const measure = () => lab.evaluate(root => {
+      const boxes = selector => [...root.querySelectorAll(selector)].map(element => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return { left, right, top, bottom, text: element.textContent, cut: element.scrollWidth > element.clientWidth };
+      });
+      return { room: root.clientWidth, contents: root.scrollWidth, window: innerWidth, block: boxes('.merkle-proof-block .stage-block')[0], roots: boxes('.merkle-proof-block code'),
+        pill: boxes('.stage-pill')[0], legend: boxes('.merkle-proof-legend li') };
+    });
+    await lab.locator('.merkle-proof-block').waitFor();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 784 });
+      await eventually(async () => {
+        const { block, roots } = await measure();
+        assert.ok(block.right <= roots[0].left, `Beside the block at normal size, ${width}`);
+      });
+    }
+    await lab.locator('.merkle-proof-sibling input').first().fill('f'.repeat(64));
+    await lab.locator('.merkle-proof-block .is-negative').waitFor();
+    await expect(lab.locator('.stage-say')).toHaveText(/(level|Ebene) 1/);
+    await page.evaluate(() => /** @type {any} */ (globalThis).invariants.enlarge());
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 784 });
+      await eventually(async () => {
+        const now = await measure();
+        const at = `${locale} ${width}: ${JSON.stringify(now)}`;
+        assert.ok(now.contents <= now.room, `The lab stays within the window, ${at}`);
+        assert.equal(now.roots.length, 2);
+        assert.ok(now.block.bottom <= now.roots[0].top && now.roots[0].left === now.roots[1].left, `Both roots below the block, ${at}`);
+        assert.ok(now.roots.every(root => !root.cut && root.right <= now.window && /^[0-9a-f]{8}…[0-9a-f]{4}$/.test(root.text)), `Both roots whole, ${at}`);
+        assert.ok(now.pill.right <= now.window && !now.pill.cut, `The verdict wraps, ${at}`);
+        assert.ok(now.legend.every((line, index) => !line.cut && (!index || line.top >= now.legend[index - 1].bottom || line.left >= now.legend[index - 1].right)), `The legend lines stay apart, ${at}`);
+      });
+    }
+  } finally { await page.close(); }
 }

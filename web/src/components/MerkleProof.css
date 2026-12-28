@@ -6,15 +6,16 @@
 .merkle-tree-wires path[data-broken="true"] { stroke: var(--red); stroke-dasharray: 5 4; }
 .merkle-tree-level { --row: clamp(38px, calc(38vh / var(--levels)), 86px); position: relative; display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); place-items: center; height: var(--row); }
 .merkle-tree-node {
-  grid-column: var(--column); position: relative; display: grid; place-items: center; min-width: 0; width: min(100% - 4px, 132px); height: min(var(--row) - 12px, 40px); padding: 0;
+  grid-column: var(--column); position: relative; display: grid; grid-template-columns: 100%; place-items: center; min-width: 0; width: min(100% - 4px, 132px); height: min(var(--row) - 12px, 40px); padding: 0;
   border: 1px solid var(--line-3); border-radius: 12px; background: var(--panel); color: var(--text-3); font: 500 14px/1 var(--mono); white-space: nowrap;
 }
 .merkle-tree-node b { font: 600 15px/1 var(--ui); }
+.merkle-tree-node > span { max-width: 100%; overflow: clip; text-overflow: ellipsis; }
 .merkle-tree-node[data-role="sibling"] { border-color: var(--blue); background: linear-gradient(var(--blue-bg), var(--blue-bg)), var(--panel); color: var(--text); }
 .merkle-tree-node[data-role="path"] { border: 2px solid var(--proof-color); background: var(--panel-3); color: var(--text); }
 .merkle-tree-node[data-broken="true"] { border-color: var(--red); background: linear-gradient(var(--red-bg), var(--red-bg)), var(--panel); color: var(--red); }
 /* The legend shows the frames themselves: the shades change with the theme, the shapes do not. */
-.merkle-proof-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; color: var(--text-2); font-size: 13px; line-height: 18px; }
+.merkle-proof-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; color: var(--text-2); font-size: 13px; line-height: 1.4; }
 .merkle-proof-legend li { display: flex; align-items: center; gap: 8px; }
 .merkle-proof-legend .merkle-tree-node { flex: none; width: 24px; height: 16px; border-radius: 6px; }
 .merkle-tree button { cursor: pointer; color: var(--text-2); }
@@ -27,7 +28,7 @@
 .merkle-proof-block p:is(.is-positive, .is-negative) { color: inherit; }
 .merkle-proof-block .is-positive code { color: var(--green); }
 .merkle-proof-block .is-negative code { color: var(--red); }
-.merkle-proof-block code { display: block; margin-bottom: 4px; font-weight: 600; white-space: nowrap; }
+.merkle-proof-block code { display: block; margin-bottom: 4px; font-weight: 600; }
 .merkle-proof .stage-lead strong { color: var(--text); }
 .merkle-proof-pick input { max-width: 160px; }
 .merkle-proof-header { margin: 0; }
@@ -44,10 +45,11 @@
 .merkle-proof-source-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 @container stage-view (max-width: 880px) {
   .merkle-proof-picture { grid-template-columns: minmax(0, 1fr); }
-  .merkle-proof-block { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 0 14px; text-align: left; }
-  .merkle-proof-block .stage-block { grid-row: span 2; }
-  .merkle-proof-block p:nth-of-type(1) { align-self: end; }
-  .merkle-proof-block p:nth-of-type(2) { align-self: start; }
+  /* Where a short hash (14ch) no longer fits beside the block, both roots move below it. */
+  .merkle-proof-block { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; text-align: left; }
+  .merkle-proof-block .stage-block { flex: none; width: 110px; }
+  .merkle-proof-roots { flex: 1 1 min-content; min-width: 0; }
+  .merkle-proof-roots code { width: 14ch; min-width: 100%; max-width: 100%; }
   .merkle-tree-node { width: calc(100% - 2px); max-width: 110px; border-radius: 8px; }
   .merkle-tree[data-full="true"] { container-type: inline-size; }
 }

@@ -43,7 +43,7 @@
 .stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 44px; }
 .stage-view .stage-head h2 { margin: 0; font: 600 24px/1.25 var(--ui); letter-spacing: -.045em; text-wrap: balance; }
 .stage-pill {
-  flex: none; padding: 7px 12px; border-radius: 99px; background: var(--panel-3); color: var(--text-2); font: 600 14px/1.2 var(--ui);
+  padding: 7px 12px; border-radius: 1.2em; background: var(--panel-3); color: var(--text-2); font: 600 14px/1.2 var(--ui);
 }
 .stage-pill[data-tone="ok"] { color: var(--green); background: var(--green-bg); }
 .stage-pill[data-tone="warn"] { color: var(--amber); background: var(--amber-bg); }

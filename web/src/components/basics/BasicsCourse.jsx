@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../../i18n.js';
 import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, reduce, textOf } from '../../lib/missions';
 import { telemetry } from '../../lib/telemetry';
+import { onResize } from '../../lib/onResize';
 import { hint } from '../../lib/hints/basics';
 import { ResetButton, StageHead } from '../Stage';
 import { CopyProblemScene } from './scenes/CopyProblemScene';
@@ -97,6 +98,9 @@ function practiceOf(id) {
 function Arrow() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
 }
+
+// A sticky bar needs its own height to know how far it may reach into the window (Basics.css).
+const measureBar = bar => onResize([bar], () => bar.style.setProperty('--bar-height', `${bar.offsetHeight}px`));
 
 const STATUS_CLASS = { done: 'done', skipped: 'skipped', active: 'now', locked: 'later' };
 const STATUS_WORD = {
@@ -224,7 +228,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
       </div>}
 
       {/* One bar in one place says how it goes on: the step now, then the result and the way out. */}
-      {mission && !free && current.review === mission.id && <div className="basics-next is-ready">
+      {mission && !free && current.review === mission.id && <div ref={measureBar} className="basics-next is-ready">
         <p role="status">{t('One question left, then this scene is done.')}</p>
         <button type="button" className="btn btn-emphasized" onClick={toQuestion}>{t('Answer the question')}<Arrow /></button>
       </div>}
@@ -234,7 +238,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
           {following ? t('Skip scene') : t('See the recap')}
         </button>
       </div>}
-      {mission && done && <section className={`basics-next is-done${arriving ? ' is-arriving' : ''}`} aria-labelledby={`${headingId}-result`}>
+      {mission && done && <section ref={measureBar} className={`basics-next is-done${arriving ? ' is-arriving' : ''}`} aria-labelledby={`${headingId}-result`}>
         <div role="status">
           <h3 id={`${headingId}-result`}>{t('What you learned')}</h3>
           <p>{textOf(mission.result, tone)}</p>
