@@ -18,7 +18,7 @@
       "web/src/components/workbench/{BlockModel,ChainBand}.jsx",
       "web/src/components/workbench/{base-chalk,lid-chalk,body,circuit}.webp"
     ],
-    "hash": "1cd4bd6a33a1756f"
+    "hash": "1b79ce819ce68893"
   },
   "web/src/components/workbench/*.{webp,png}": {
     "original": "rendered or drawn outside this repository"

@@ -90,13 +90,15 @@ export function HintLayer() {
       if (Date.now() < s.warmUntil) { show(target); return; }
       s.timer = setTimeout(() => show(target), SHOW_DELAY);
     };
-    // Collapsing a panel can move another control under a stationary mouse.
-    // Wait for intentional movement before explaining the newly exposed control.
-    let clickPoint = null;
+    // Typing, a click, a panel that collapses or a bubble that closes can bring another control under a
+    // stationary mouse. Only a mouse that moves asks for an explanation. A zoomed page counts parts of a pixel.
+    let rest = null, passed = false;
+    const rests = event => rest && Math.abs(event.clientX - rest.x) < 1 && Math.abs(event.clientY - rest.y) < 1;
+    const remember = event => { if (event.pointerType !== 'touch') rest = { x: event.clientX, y: event.clientY }; };
     const onPointerOver = event => {
       if (event.pointerType === 'touch') return;
-      if (clickPoint && event.clientX === clickPoint.x && event.clientY === clickPoint.y) return;
-      clickPoint = null;
+      passed = Boolean(rests(event));
+      if (passed) return;
       if (bubbleRef.current?.contains(event.target)) { clearTimeout(s.timer); s.timer = null; return; }
       const target = targetOf(event.target);
       if (target && target === s.target) { clearTimeout(s.timer); s.timer = null; return; }
@@ -104,7 +106,8 @@ export function HintLayer() {
       schedule(target);
     };
     const onPointerMove = event => {
-      if (clickPoint && !event.buttons) onPointerOver(event);
+      if (passed && !event.buttons) onPointerOver(event);
+      if (!passed) remember(event);
     };
     const onPointerOut = event => {
       if (event.pointerType === 'touch') return;
@@ -133,7 +136,7 @@ export function HintLayer() {
     };
     const onPointerDown = event => {
       s.touched = event.pointerType === 'touch';
-      clickPoint = event.pointerType === 'mouse' ? { x: event.clientX, y: event.clientY } : null;
+      remember(event);
       const target = targetOf(event.target);
       if (target) s.suppressed = target;
       // What showed before this tap, so a second tap on the same thing closes it.
@@ -149,6 +152,7 @@ export function HintLayer() {
     const onKeyDown = event => {
       s.touched = false;
       if (event.key !== 'Escape' || explaining) return;
+      s.suppressed = s.target ?? s.suppressed;
       if (s.target || s.timer) hide();
       else setHelpMode(false);
     };
@@ -262,6 +266,17 @@ export function HintLayer() {
       }
       // When neither fits, keep the position relative to the focused item.
       // Pinning the hint to the viewport top would cover the first links.
+    }
+    // The usage notice floats over the page and waits for an answer: a bubble that would lie on it goes elsewhere.
+    const notice = document.querySelector('.usage-consent')?.getBoundingClientRect();
+    const onNotice = (x, y) => notice && x < notice.right && x + width > notice.left && y < notice.bottom && y + height > notice.top;
+    if (!menu && onNotice(left, top)) {
+      const other = below ? rect.top - GAP - height : rect.bottom + GAP;
+      if (other >= EDGE && other + height <= viewH - EDGE && !onNotice(left, other)) {
+        top = other;
+        side = below ? 'above' : 'below';
+      } else if (notice.right + GAP <= rect.right && notice.right + GAP + width <= viewW - EDGE) left = notice.right + GAP;
+      else if (notice.left - GAP - width >= minLeft && notice.left - GAP >= rect.left) left = notice.left - GAP - width;
     }
     bubble.style.top = `${Math.round(top)}px`;
     bubble.style.left = `${Math.round(left)}px`;

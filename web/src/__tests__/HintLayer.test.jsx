@@ -133,6 +133,24 @@ describe('hints catalog', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
+  it('explains nothing that comes under a resting pointer, until the pointer moves on', () => {
+    render(<><Page /><button type="button" {...hint('next.lower')}>Under it</button></>);
+    const at = { pointerType: 'mouse', clientX: 100.5, clientY: 40.25 }, under = screen.getByRole('button', { name: 'Under it' });
+    fireEvent.pointerOver(backHal(), at);
+    fireEvent.pointerMove(backHal(), at);
+    act(() => vi.advanceTimersByTime(400));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    // The bubble is gone, so the browser finds another control there. A zoomed page rounds the place.
+    fireEvent.pointerOver(under, { ...at, clientX: 100, clientY: 40 });
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerMove(backHal(), { ...at, clientX: 103 });
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole('tooltip'), 'the same control stays quiet until the pointer has left it').toBeNull();
+    fireEvent.pointerOver(under, { ...at, clientX: 120 });
+    act(() => vi.advanceTimersByTime(600));
+    expect(under.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id);
+  });
   it('throws on an unknown key, so a typo fails its component test', () => {
     for (const lookup of [hint, basicsHint, labHint, poolHint]) expect(() => lookup('no.such-hint')).toThrow(/Unknown hint/);
     // A lazily loaded catalog knows only its own keys.

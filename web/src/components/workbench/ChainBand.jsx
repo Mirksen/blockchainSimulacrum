@@ -123,8 +123,9 @@ function useTipDismissal(face = undefined) {
   useEffect(() => {
     if (!pointed) return;
     const close = event => { if (event.key === 'Escape') setDismissed(1); };
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
+    // First of all: the tooltip under the focus keeps this key to itself.
+    document.addEventListener('keydown', close, true);
+    return () => document.removeEventListener('keydown', close, true);
   }, [pointed]);
   return /** @type {const} */ ([dismissed, {
     onPointerEnter: () => { setPointed(true); setDismissed(now => now && 2); },

@@ -318,6 +318,15 @@ describe('ChainBand full-hash tooltip', () => {
     expect(first.classList.contains('is-tip-dismissed'), 'the pointer came back').toBe(false);
   });
 
+  it('closes the tooltip under the focus and the one under the pointer with one Escape', () => {
+    renderBand();
+    const face = tile(2), other = tile(1).closest('.chain-band-tile');
+    act(() => face.focus());
+    fireEvent.pointerEnter(other);
+    fireEvent.keyDown(face, { key: 'Escape' });
+    for (const box of [face.closest('.chain-band-tile'), other]) expect(box.classList.contains('is-tip-dismissed')).toBe(true);
+  });
+
   it('dismisses a full-hash group and a link explanation with Escape without losing position', () => {
     renderBand();
     const face = tile(2);
