@@ -80,4 +80,14 @@
 @media print {
   #lesson header, #lesson nav, #lesson button, #lesson form { display: none; }
   #lesson, #lesson main { width: 100%; padding: 0; border: none; }
+  /* The lesson plan on paper: what the class found, without the controls that led there. */
+  #lesson[data-page=classroom] :is(.actions, details:not([open]), [role=status] > span) { display: none; }
+  /* Browsers print the light text of the dark theme as a pale grey. */
+  :root:has([data-page=classroom]) { color-scheme: light; }
+  body:has([data-page=classroom]), #lesson[data-page=classroom] main { background: Canvas; }
+  #lesson[data-page=classroom] :is(main, main *) { color: CanvasText; }
+  #lesson[data-page=classroom] summary { list-style: none; font-size: 21px; }
+  #lesson[data-page=classroom] summary::-webkit-details-marker { display: none; }
+  #lesson[data-page=classroom] :is(h2, h3, summary) { break-after: avoid; }
+  #lesson[data-page=classroom] :is(table, details section) { break-inside: avoid; }
 }

@@ -4,7 +4,12 @@ import { answer, mark, topics } from './models.js';
 import { catalog, url } from './catalog.js';
 import { Prediction } from './Experiment.jsx';
 
+// A language switch changes the address in place. The answer about the other address goes with its button.
 export function CopyLink({ path, de }) {
+  return <CopyButton key={path} path={path} de={de} />;
+}
+
+function CopyButton({ path, de }) {
   const link = new URL(path, window.location.origin).href;
   const [status, copy] = useCopy(link);
   return <div className="actions"><button className="btn" onClick={copy}>
@@ -76,8 +81,8 @@ export function Classroom({ lang }) {
       <button className="btn" type="button" disabled={!rows.length} onClick={() => setRows(rows.slice(0, -1))}>{de ? 'Letzte entfernen' : 'Undo last'}</button>
     </form>
     <p role="status">{de ? 'Gruppen' : 'Pairs'}: {rows.length}
-      {parsed ? (de ? ' · Code vollständig' : ' · Code complete')
-        : code && (de ? ' · Genau viermal A oder B eingeben.' : ' · Enter exactly four As or Bs.')}
+      <span>{parsed ? (de ? ' · Code vollständig' : ' · Code complete')
+        : code && (de ? ' · Genau viermal A oder B eingeben.' : ' · Enter exactly four As or Bs.')}</span>
     </p>
     {rows.length > 0 && <table><caption>{de ? 'Richtige Vorhersagen' : 'Correct predictions'}</caption>
       <tbody>{topics.map((topic, i) => <tr key={topic}>

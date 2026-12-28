@@ -36,7 +36,15 @@ async function verifyNetworkDesk(page) {
   await expect(open).toBeFocused();
   await open.click();
   await expect(slider).toHaveValue('204');
-  await lab.getByRole('button', { name: 'Free play' }).click();
+  const [demo, free] = ['Demo', 'Free play'].map(name => lab.getByRole('button', { name, exact: true }));
+  await demo.press('Enter');
+  await expect(slider, 'The active mode keeps its place').toHaveValue('204');
+  await lab.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect(slider).toHaveValue('0');
+  await expect(demo).toHaveAttribute('aria-pressed', 'true');
+  await free.click();
+  await expect(free).toHaveAttribute('aria-pressed', 'true');
+  await expect(demo).toHaveAttribute('aria-pressed', 'false');
   await lab.getByRole('button', { name: 'Send X', exact: false }).click();
   await lab.getByRole('button', { name: 'Mine at A' }).click();
   await lab.getByRole('button', { name: 'Back to Panorama' }).click();

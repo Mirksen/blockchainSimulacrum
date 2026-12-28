@@ -1135,6 +1135,17 @@ In the four-prediction challenge only, label the choices A and B in answer-code
 order. The classroom accepts spaces and lowercase, never truncates an invalid
 code, and counts a pair only on submit (`scripts/lessons.acceptance.mjs`).
 
+"Link copied" belongs to the exact address that was copied. A language switch
+changes the address, so the message goes and does not return, even when the
+clipboard answers late; answers and the class result stay
+(`Experiment.test.jsx`). On paper the classroom page is black on white and shows
+the plan, the link, the number of pairs and the result, without the form and
+the buttons. The solutions are printed only when they are open
+(`lessons.css`, `scripts/lessons.acceptance.mjs`).
+
+Without JavaScript the start page (`index.html`) says in German and English what
+is missing and links to the experiments and the privacy policy of each language.
+
 `src/lessons/` uses the common tokens and lab buttons. Read Panorama’s
 `proofofwork-light` choice (`1` light, `0` dark) without writing storage.
 Follow the system only when the choice is missing, invalid or inaccessible.
@@ -1173,6 +1184,10 @@ paused, with the question's initial local knowledge (`NetworkLab.jsx`). Both use
 per message. Show a caption for each event, a seek bar and previous/next event
 buttons. Only the learner starts playback. Editing the past keeps the original
 available for comparison; advancing time never changes a classroom answer.
+
+In Panorama a check mark and `aria-pressed` show whether **Demo** or **Free play**
+is active, also after a change to the demonstration. Choosing the active one
+again changes nothing; only **Restart** resets it.
 
 Use three fixed, selectable positions (`NetworkMap.jsx`, `NetworkReplay.css`).
 A round payment and a rectangular block carry an ID and direction. A crossed,
@@ -1395,7 +1410,7 @@ column names the source and the check; “review” means hands-on review.
 | Field to write in | Edge in `--text-3`, at least 3:1 to the field and to what is around it; read-only fields keep the quiet line. Examples in `--text-2` or `--text-3` with full opacity, at least 4.5:1 in every browser. Errors keep red, focus its ring | `Stage.css`, `cardKit.css`, `SettingsDialog.css`, `lessons.css`; rule `faint-field` in `scripts/page-rules.page.js` |
 | Transaction | Distinguish field borders from errors. Up to 740 px use 16 px input text and ≥ 42 px fields and actions. Accent the enabled submit, not Cancel. | `Panorama.css`, `cardKit.css`; review disabled, ready and invalid states |
 | Leaderboard and profile | Keep a single copyable 64-character record with highlighted zeros. Use two rows of 32 when they fit, otherwise four of 16. | `PoolPanel.css`; `scripts/design.acceptance.mjs` measures character positions on both surfaces |
-| Predictions and network | Align 20 px radios with the first line even when answers wrap. The whole label selects the answer. Reinforce the checked border. On phones use a full-width submit. In the network dialog keep language and close by the title, modes below, playback together above speed and elapsed time. | `lessons.css`, `NetworkReplay.css`, `scripts/lessons.acceptance.mjs`, `scripts/design.acceptance.mjs`. Review all four predictions with enlarged text and check Replay |
+| Predictions and network | Align 20 px radios with the first line even when answers wrap. The whole label selects the answer. Reinforce the checked border. On phones use a full-width submit. In the network dialog keep language and close by the title, modes and Restart below, playback together above speed and elapsed time. | `lessons.css`, `NetworkReplay.css`, `scripts/lessons.acceptance.mjs`, `scripts/design.acceptance.mjs`. Review all four predictions with enlarged text and check Replay |
 | Settings | Keep effects and units beside the value at 14 px, underline language, distinguish the selected preset and keep Done 44 px high. Scroll within the dialog. Keep the first field needing correction in view on Done. | `SettingsDialog.css`, `SettingsDialog.test.jsx`, `scripts/panorama.acceptance.mjs`. Review short windows |
 | Miner and wallet | Wrap Freeze and Slow motion together under the title when needed (36 px buttons). Separate the 14 px stream heading from rows. Wallet totals use 18 px over 14 px labels, not a larger font for every hash. | `MinerDetails.css`, `DetailsModal.css`; review empty and populated data |
 | Missions | Status, progress and footer use 13 px. Separate status from title without breaking the continuous path. | `MissionRail.css`; review expanded rail and phone sheet |

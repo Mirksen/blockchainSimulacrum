@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NetworkLab } from '../lessons/NetworkLab.jsx';
+import { NetworkReplay } from '../lessons/NetworkReplay.jsx';
 
 const press = name => fireEvent.click(screen.getByRole('button', { name }));
 const seek = time => fireEvent.change(screen.getByRole('slider'), { target: { value: time } });
@@ -78,4 +79,52 @@ it('runs a learner-defined comparison and restores delay, isolation, and local s
   expect(screen.getByLabelText('A–C').value).toBe('40');
   press('Variante behalten');
   expect(screen.queryByRole('table')).toBeNull();
+});
+
+it('shows the mode in Panorama, keeps its run when it is chosen again and starts over only on request', () => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
+  vi.stubGlobal('requestAnimationFrame', () => 37);
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  render(<NetworkReplay panorama demo close={() => {}} />);
+  const time = () => /** @type {HTMLInputElement} */ (screen.getByRole('slider')).value;
+  const active = () => within(screen.getByRole('group', { name: 'Mode' })).getAllByRole('button')
+    .filter(mode => mode.getAttribute('aria-pressed') === 'true').map(mode => mode.textContent);
+  const node = () => screen.getByRole('heading', { name: /^Node/ }).textContent;
+  expect(active()).toEqual(['✓Demo']);
+
+  seek(90);
+  press(/^Node C /);
+  press('Play');
+  press('Demo');
+  expect([time(), node(), active()]).toEqual(['90', 'Node C', ['✓Demo']]);
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+
+  // A variant of the demonstration is still the demonstration.
+  press('What if A finds the third block instead of B?');
+  press('Demo');
+  expect(screen.getByRole('heading', { name: 'Variant' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  expect([time(), node(), active()]).toEqual(['90', 'Node C', ['✓Demo']]);
+  press('Keep variant');
+  expect(active()).toEqual(['✓Demo']);
+  press('Restart');
+  expect([time(), node(), active()]).toEqual(['0', 'Node A', ['✓Demo']]);
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'What if A finds the third block instead of B?' })).toBeTruthy();
+
+  press('Free play');
+  expect(active()).toEqual(['✓Free play']);
+  expect(screen.getByText(/^In free play you decide/)).toBeTruthy();
+  press(/^Node B /);
+  press('Mine at B');
+  press('Free play');
+  expect([node(), active()]).toEqual(['Node B', ['✓Free play']]);
+  expect(screen.getByRole('button', { name: /^Node B B1/ })).toBeTruthy();
+  press('Restart');
+  expect([node(), active()]).toEqual(['Node A', ['✓Free play']]);
+  expect(screen.getByRole('button', { name: /^Node B G/ })).toBeTruthy();
+  press('Demo');
+  expect([time(), active()]).toEqual(['0', ['✓Demo']]);
+  expect(screen.getByText(/Press Play and watch payment X/)).toBeTruthy();
 });

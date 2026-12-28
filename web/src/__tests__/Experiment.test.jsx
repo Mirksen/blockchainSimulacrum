@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import './fixtures/patience';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Experiment } from '../lessons/Experiment';
 import { Challenge, Classroom, CopyLink } from '../lessons/Classroom';
+import { Lesson } from '../lessons/Lesson';
+import { pages, url } from '../lessons/catalog';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const button = name => screen.getByRole('button', { name });
@@ -102,4 +104,56 @@ it('only shares the exercise path and offers a copyable URL on clipboard refusal
   render(<CopyLink de path="/de/lessons/fees/" />);
   fireEvent.click(button('Link zur Aufgabe kopieren'));
   expect(await screen.findByText(`${location.origin}/de/lessons/fees/`)).toBeTruthy();
+});
+
+it.each(pages.filter(Boolean))('%s: an answer from the clipboard stays with the address that was copied', async page => {
+  /** @type {{ href: string, resolve: () => void, reject: (reason: Error) => void }[]} */
+  const copies = [];
+  vi.stubGlobal('navigator', { clipboard: { writeText: href => new Promise((resolve, reject) => copies.push({ href, resolve, reject })) } });
+  const lesson = lang => <Lesson lang={lang} page={page} onLanguage={() => {}} />;
+  const { rerender } = render(lesson('en'));
+  const copy = async de => fireEvent.click(await screen.findByRole('button', { name: de ? 'Link zur Aufgabe kopieren' : 'Copy exercise link' }));
+  const answers = () => [...document.querySelectorAll('.actions > [role=status]')].map(status => status.textContent);
+  const settle = (index, how) => act(async () => copies[index][how](new Error('Denied')));
+
+  await copy();
+  await settle(0, 'resolve');
+  expect(answers()).toEqual(['Link copied']);
+  rerender(lesson('de'));
+  expect(answers()).toEqual(['']);
+  rerender(lesson('en'));
+  expect(answers()).toEqual(['']);
+
+  for (const how of ['resolve', 'reject']) {
+    await copy();
+    rerender(lesson('de'));
+    await settle(copies.length - 1, how);
+    expect(answers()).toEqual(['']);
+    rerender(lesson('en'));
+    expect(answers()).toEqual(['']);
+  }
+
+  rerender(lesson('de'));
+  await copy(true);
+  await settle(3, 'resolve');
+  expect(answers()).toEqual(['Link kopiert']);
+  expect(copies.map(({ href }) => href)).toEqual(['en', 'en', 'en', 'de'].map(lang => location.origin + url(lang, page === 'classroom' ? 'challenge' : page)));
+});
+
+it('a language switch takes the answer about the link, not the class result', async () => {
+  vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  const lesson = lang => <Lesson lang={lang} page="classroom" onLanguage={() => {}} />;
+  const { rerender } = render(lesson('en'));
+  const input = () => /** @type {HTMLInputElement} */ (screen.getByRole('textbox'));
+  fireEvent.change(input(), { target: { value: 'BABA' } });
+  fireEvent.click(button('Add pair'));
+  fireEvent.change(input(), { target: { value: 'AB' } });
+  fireEvent.click(button('Copy exercise link'));
+  expect(await screen.findByText('Link copied')).toBeTruthy();
+  for (const lang of ['de', 'en']) {
+    rerender(lesson(lang));
+    expect(screen.queryByText(/^Link (copied|kopiert)$/)).toBeNull();
+    expect(screen.getAllByText('1 / 1')).toHaveLength(4);
+    expect(input().value).toBe('AB');
+  }
 });

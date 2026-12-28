@@ -222,6 +222,8 @@ function focusLab(heading) {
 export function NetworkReplay({ topic = undefined, demo, de = false, close, panorama = false, languageSwitch = null }) {
   const [run, dispatch] = useReducer(update, { topic, demo, panorama }, initial);
   const [selected, select] = useState('A');
+  // Which run was started. `run.demo` ends with the first change to the demonstration.
+  const [mode, setMode] = useState(demo);
   const frame = frameAt(run.frames, run.time);
   const { state } = frame;
   const compare = <Compare original={run.original && frameAt(run.original, run.time)} split={run.split} example={run.example}
@@ -231,18 +233,25 @@ export function NetworkReplay({ topic = undefined, demo, de = false, close, pano
     close();
   }
   function reset(example) {
+    setMode(example);
     select('A');
     dispatch({ type: 'reset', demo: example, topic, panorama });
   }
   const lab = <section className={`net-lab ${panorama ? 'net-desk' : 'experiment'}`}>
     <div className="net-row"><h2 ref={panorama ? null : focusLab} tabIndex={-1}>{run.original ? (de ? 'Variante' : 'Variant') : (de ? 'Netzwerk' : 'Network')}</h2>
       {languageSwitch}
-      {panorama && <button className="btn" onClick={() => reset(false)}>{de ? 'Freies Spiel' : 'Free play'}</button>}
-      <button className="btn" onClick={() => reset(demo)}>{panorama ? 'Demo' : de ? 'Neu starten' : 'Restart'}</button>
+      {panorama && <div className="net-modes" role="group" aria-label={de ? 'Modus' : 'Mode'}>
+        {[false, true].map(example => <button key={String(example)} className="btn" aria-pressed={mode === example}
+          onClick={() => { if (mode !== example) reset(example); }}>
+          {mode === example && <span aria-hidden="true">✓</span>}{example ? 'Demo' : de ? 'Freies Spiel' : 'Free play'}
+        </button>)}
+      </div>}
+      <button className="btn" onClick={() => reset(mode)}>{de ? 'Neu starten' : 'Restart'}</button>
       {panorama ? <CloseButton className="net-dismiss" aria-label={de ? 'Zurück zum Panorama' : 'Back to Panorama'} title={de ? 'Zurück zum Panorama' : 'Back to Panorama'} onClick={leave} />
         : <button className="btn" onClick={leave}>{de ? 'Zurück zum Ablauf' : 'Back to steps'}</button>}
     </div>
     <p>{panorama && run.demo && !run.original ? (de ? 'Drei Rechner, jeder mit seiner eigenen Kopie der Kette. Drücke auf „Abspielen“ und verfolge Zahlung X, während A getrennt ist. Das ist ein lokales Modell. Deine eigene Kette pausiert.' : 'Three computers (nodes), each with its own copy of the chain. Press Play and watch payment X while A is cut off. This is a local model. Your own chain is paused.')
+      : panorama && !mode ? (de ? 'Im freien Spiel bestimmst du, was passiert. Das ist ein lokales Modell. Deine eigene Kette pausiert. Wähle einen Rechner oder öffne einen Block.' : 'In free play you decide what happens. This is a local model. Your own chain is paused. Select a node or open a block.')
       : panorama ? (de ? 'Lokales Modell. Deine eigene Kette pausiert. Wähle einen Rechner oder öffne einen Block.' : 'Local model. Your own chain is paused. Select a node or open a block.')
       : de ? 'Wähle einen Rechner oder öffne einen Block. Du kannst jederzeit eingreifen.'
         : 'Select a node or open a block. You can step in at any time.'}</p>
