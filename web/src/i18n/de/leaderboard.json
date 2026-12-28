@@ -56,6 +56,8 @@
   "Loading the leaderboard…": "Bestenliste wird geladen…",
   "No entries in this window yet. Mine a block to take first place.": "Noch keine Einträge in diesem Zeitraum. Finde einen Block und hol dir Platz 1.",
   "All time · top 20": "Gesamtwertung · Top 20",
+  "Results · Last {n} Bitcoin blocks": "Ergebnisse · Letzte {n} Bitcoin-Blöcke",
+  "Results · All time": "Ergebnisse · Gesamtwertung",
   "No entries yet": "Noch kein Eintrag",
   "Mine the first block. Every accepted block counts.": "Finde den ersten Block. Jeder angenommene Fund zählt.",
   "Leaderboard unavailable": "Bestenliste nicht erreichbar",

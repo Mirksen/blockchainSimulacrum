@@ -130,10 +130,10 @@ function BoardMetric({ className, label, hintKey, children }) {
 
 // A board opens with its first ten rows.
 const FIRST_ROWS = 10;
-function BoardTable({ id, rows, ownName, open, onToggle, onOpenProfile }) {
+function BoardTable({ id, label, rows, ownName, open, onToggle, onOpenProfile }) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
-  return <><div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-labelledby={id}>
+  return <><div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-label={label}>
     <table role="table">
       <thead role="rowgroup"><tr role="row">
         <th role="columnheader" scope="col" {...term('pool.rank')}>{t('Rank')}</th>
@@ -463,14 +463,14 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, refreshKey
         {ready && (!recent || recent.rows.length === 0) &&
           <p>{t('No entries in this window yet. Mine a block to take first place.')}</p>}
         {ready && recent?.rows.length > 0 &&
-          <BoardTable id="pool-panel-round-title" rows={recent.rows} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
+          <BoardTable id="pool-panel-round-title" label={t('Results · Last {n} Bitcoin blocks', { n: ROUND_WINDOW })} rows={recent.rows} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
       </section>
 
       <section className="stage-card pool-panel-board" aria-labelledby="pool-panel-board-title">
         <h3 id="pool-panel-board-title" tabIndex={-1}><span {...term('pool.all-time')}>{t('All time · top 20')}</span></h3>
         {ready && board.allTime.length === 0 && <p>{t('No blocks yet.')}</p>}
         {ready && board.allTime.length > 0 &&
-          <BoardTable id="pool-panel-board-title" rows={board.allTime} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
+          <BoardTable id="pool-panel-board-title" label={t('Results · All time')} rows={board.allTime} ownName={name} open={openRow} onToggle={setOpenRow} onOpenProfile={onOpenProfile} />}
         <p className="pool-panel-help pool-panel-genesis" {...term('pool.genesis')}>
           {t('Genesis {hash}, points to Bitcoin block {height}.',
             { hash: <code>{shortHash(GENESIS.hash, 16)}</code>, height: GENESIS.anchor.height })}</p>

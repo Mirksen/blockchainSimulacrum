@@ -61,9 +61,8 @@ const best = hash => `${leadingZeros(hash)} · ${formatDifficulty(proofScore(has
 const stat = label => screen.getByText(label, { selector: 'dt > span' }).parentElement.nextElementSibling.textContent;
 const status = () => screen.getAllByRole('status')[0].textContent;
 const settle = ms => act(() => new Promise(resolve => setTimeout(resolve, ms)));
-// The board section and its scrollable table share one heading; the section holds both.
-const region = name => screen.getAllByRole('region', { name })[0];
-const findRegion = async name => (await screen.findAllByRole('region', { name }))[0];
+const region = name => screen.getByRole('region', { name });
+const findRegion = name => screen.findByRole('region', { name });
 const submitted = () => vi.mocked(submitProof).mock.calls.map(([signature, proof]) => [signature.round.height, proof.header]);
 // Each cell's value follows any narrow-screen label.
 const cells = row => within(row).getAllByRole('cell').map(cell => cell.lastChild.textContent);
@@ -136,6 +135,10 @@ describe('PoolPanel', () => {
     expect(cells(roundRows[1])).toEqual(['1', NAME, `${proof.hash.slice(0, 12)}…${proof.hash.slice(-4)}`, String(mine.bestZeros), '16', '1', 'Verify']);
     const allTimeRows = within(region('All time · top 20')).getAllByRole('row');
     expect(allTimeRows).toHaveLength(3);
+    // In a list of regions the scrollable results differ from the section around them.
+    for (const [section, results] of [[recentTitle(round), 'Results · Last 144 Bitcoin blocks'], ['All time · top 20', 'Results · All time']]) {
+      expect(within(region(section)).getByRole('region', { name: results }).tabIndex).toBe(0);
+    }
     expect(cells(allTimeRows[1])).toEqual(['1', 'other-miner', '0000000abcde…1111', '7', '2.5 B', '1,234', 'Verify']);
     expect(cells(allTimeRows[2])[1]).toBe(NAME);
     // The record is the first retained all-time row, not the current window's winner.

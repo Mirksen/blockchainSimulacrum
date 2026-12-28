@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import './fixtures/patience';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
+import { setLanguage } from '../i18n';
 import { isLostPart, reloadIfOutdated, watchLostParts } from '../lib/staleTab';
 import { installErrorTracking, telemetry } from '../lib/telemetry';
 
@@ -58,6 +59,45 @@ describe('an error that stops the app', () => {
     show(error);
     await screen.findByText('The simulator stopped unexpectedly');
     expect(report).toHaveBeenCalledExactlyOnceWith(error, 'react', true);
+  });
+
+  it('says that it looks for a new version, but not when the answer comes at once', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(telemetry, 'reportError').mockResolvedValue(true);
+      let answer;
+      const request = vi.fn(() => new Promise(resolve => { answer = resolve; }));
+      vi.stubGlobal('fetch', request);
+      await setLanguage('de', false);
+      const error = new Error('part');
+      loseA(error);
+      show(error);
+      await act(() => vi.advanceTimersByTimeAsync(300));
+      const status = screen.getByRole('status');
+      expect(status.textContent).toBe('');
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(status.textContent).toBe('Es wird geprüft, ob es eine neue Version gibt…');
+      await act(async () => answer({ ok: false }));
+      expect(screen.queryByText(/neue Version/)).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Der Simulator wurde unerwartet beendet' }));
+      expect(request).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); await setLanguage('en', false); }
+  });
+
+  it('leaves the focus alone once the failure is explained', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(telemetry, 'reportError').mockResolvedValue(true);
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+      const error = new Error('part');
+      loseA(error);
+      show(error);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      const button = screen.getByRole('button', { name: 'Reload simulation' });
+      button.focus();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(document.activeElement).toBe(button);
+    } finally { vi.useRealTimers(); }
   });
 
   it('never asks the server about any other error', async () => {

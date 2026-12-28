@@ -123,3 +123,7 @@
   .top-bar:not(.is-compact) { gap: 6px; padding-inline: 8px; }
   .top-bar-tabs a { padding-inline: 5px; }
 }
+
+/* Enlarged text: what no longer fits goes to the next row, in the same order. */
+.is-learning :is(.top-bar, .top-bar-tabs) { flex-wrap: wrap; row-gap: 0; }
+.is-learning .top-bar { height: auto; min-height: 52px; }

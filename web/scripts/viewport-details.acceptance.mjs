@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { mockLeaderboard } from './leaderboard-growth.acceptance.mjs';
 import { atOnce, eventually, expect, openPage } from './workbench.helpers.mjs';
 import { START_KEY } from '../src/lib/startChoice.js';
@@ -141,7 +142,84 @@ async function verifyPaymentRows(browser, base) {
   }
 }
 
+// Doubles every font size, as a visitor with enlarged text sees the page. Many sizes are in px.
+const enlarge = page => page.evaluate(() => {
+  const texts = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('body *')]).filter(element => element.offsetWidth &&
+    (element.matches('input, textarea, select') || [...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())));
+  const sizes = texts.map(element => parseFloat(getComputedStyle(element).fontSize));
+  texts.forEach((element, index) => element.style.setProperty('font-size', `${sizes[index] * 2}px`, 'important'));
+});
+
+async function verifyEnlargedText(browser, base) {
+  const row = (name, digit, bestZeros, proofs) => ({ name, round: { height: 900001, hash: 'a'.repeat(64) }, header: '00'.repeat(80), coinbase: '00', branch: [],
+    bestHash: '0'.repeat(bestZeros) + digit.repeat(64 - bestZeros), bestZeros, difficulty: 16 ** bestZeros, proofs, foundAt: 0 });
+  const rows = [row('fixture-miner-123456', '1', 9, 9876), row('Ada-42', '2', 6, 3)];
+  const page = await openPage(browser, 'returning', { ...phone, viewport: { width: 320, height: 700 }, pool: route => new URL(route.request().url()).pathname === '/api/leaderboard'
+    ? route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { recent: { from: 899858, to: 900001, rows }, allTime: rows } }) : route.abort('connectionrefused') });
+  try {
+    await page.addInitScript({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
+    await page.addInitScript(() => localStorage.setItem('proofofwork-pool-name', 'Ada-42'));
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    // A new document each time: the enlarged sizes stay on their elements.
+    const open = async (path, width) => {
+      await page.goto('about:blank');
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(`${base}/#/${path}`);
+      await page.locator('main h2').first().waitFor();
+    };
+    for (const width of [320, 390]) {
+      for (const path of ['start', 'basics/why-guess', 'hash-lab', 'chain-lab/repair']) {
+        await open(path, width);
+        await enlarge(page);
+        await eventually(async () => {
+          const header = await page.locator('.top-bar').evaluate(bar => ({ bottom: bar.getBoundingClientRect().bottom, next: bar.nextElementSibling.getBoundingClientRect().top,
+            controls: [...bar.querySelectorAll('a, button')].map(control => control.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })) }));
+          assert.equal(header.controls.length, 4, 'Brand, language, help and menu');
+          assert.ok(header.controls.every(({ left, right, top, bottom }) => left >= 0 && right <= width && top >= 0 && bottom <= header.bottom), `${path} at ${width}px: ${JSON.stringify(header)}`);
+          assert.ok(header.next >= header.bottom - 0.5, 'The page starts below the header');
+          assert.ok(await sideways() <= 0, `${path} stays within ${width}px`);
+        });
+      }
+    }
+
+    for (const width of [320, 1366]) {
+      await open('pool', width);
+      const tables = page.locator('.pool-panel-standings');
+      await expect(tables).toHaveCount(2);
+      if (width === 320) await eventually(async () => assert.deepEqual(await page.evaluate(async () => (await globalThis.axe.run(document, { runOnly: { type: 'rule', values: ['landmark-unique'] } })).violations.map(({ nodes }) => nodes.length)), [], 'Each region has a name of its own'));
+      await page.locator('.pool-panel-verify-btn').first().click();
+      await page.locator('.pool-panel-verify').waitFor();
+      await enlarge(page);
+      await eventually(async () => {
+        assert.ok(await sideways() <= 0, `The enlarged leaderboard stays within ${width}px`);
+        assert.deepEqual(await page.locator('.pool-panel-entry').evaluateAll(entries => entries.flatMap(entry => {
+          const cells = [...entry.children].map(cell => {
+            const text = document.createRange();
+            text.selectNodeContents(cell);
+            return [...text.getClientRects()].filter(({ width }) => width > 1);
+          });
+          return cells.flatMap((one, index) => cells.slice(index + 1).flatMap((other, next) => (one.some(a => other.some(b =>
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4)) ? [`${index} and ${index + 1 + next}`] : [])));
+        })), [], `No value stands on another at ${width}px`);
+      });
+      await eventually(async () => {
+        const [inner, outer] = await tables.first().evaluate(table => [table.scrollWidth, table.clientWidth]);
+        if (width === 320) assert.ok(inner <= outer, 'Stacked values need no sideways scrolling');
+        else assert.ok(inner > outer, 'The wide table scrolls in its own region');
+      });
+      if (width !== 320) {
+        await tables.first().focus();
+        // Safari scrolls only while the key is down: a press without any length may not move it.
+        await page.keyboard.down('ArrowRight');
+        await eventually(async () => assert.ok(await tables.first().evaluate(table => table.scrollLeft > 0), 'Arrow keys move the focused table'));
+        await page.keyboard.up('ArrowRight');
+      }
+    }
+  } finally { await page.close(); }
+}
+
 export async function verifyViewportDetails(browser, base) {
+  await verifyEnlargedText(browser, base);
   const page = await openPage(browser, 'first', { ...phone, viewport: { width: 568, height: 320 } });
   try {
     await mockLeaderboard(page);

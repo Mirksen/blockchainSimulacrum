@@ -319,6 +319,10 @@ decision, 2026-10-27):
   stage even when the row is folded away. On phones, shortcuts scroll to and
   focus the available tables or rules. Keep the rules closed initially.
   Open them before focusing their summary.
+  In a narrow list each entry has three lines. A value that does not fit beside its
+  neighbour, as with enlarged text, starts a line of its own. A table wider than its card
+  scrolls in its own region, which takes the focus, shows a scrollbar and has a name
+  that differs from its section ("Results · All time").
   During an outage, **Check connection** replaces **Start mining**. It reloads
   the board. Only a separate start begins a new search after recovery
   (`PoolPanel.jsx`, `PoolPanel.test.jsx`, `scripts/pool.acceptance.mjs`).
@@ -1280,6 +1284,8 @@ Check the phone header and the following layouts in `scripts/viewport-details.ac
 - At widths or heights up to 480 px, reserve room for the row of chain checks
   while it loads (`PhoneLandscape.css`, `ChainChecks.css`).
 - Let the menu scroll inside the window, even under a two-row header (`TopBar.css`).
+- With enlarged text, the header of the learning views wraps onto more rows and grows with them.
+  Brand, tabs, language, help and menu keep their order. Never shrink the text to keep one row (`TopBar.css`).
 - A band, link or section that loads late has its place from the start: nothing that is
   already visible moves when it arrives (`late-moves` in `scripts/invariants.moves.mjs`).
 - Give a menu in a form `appearance: none` with its height, or Safari draws it 23 px high
@@ -1422,6 +1428,10 @@ column names the source and the check; “review” means hands-on review.
 
 ## Guards
 
+- When a part of the app does not load, the page says "Checking for a new version…" while the
+  check runs, but only after 0.4 s, so a short check does not flash. Without a newer version the
+  failure screen follows and its heading takes the focus (`AppErrorBoundary.jsx`, `staleTab.test.jsx`,
+  `scripts/stale-tab.acceptance.mjs`).
 - What somebody opens moves the page once. A part that loads on demand and takes room there
   opens through `lazyPart`: its code first, then one change for everything that belongs to it.
   A press that comes meanwhile counts more than the one before (`src/lib/lazyPart.js`).

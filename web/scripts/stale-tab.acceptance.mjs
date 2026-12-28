@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { atOnce, eventually, openContext, pageIn, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openContext, pageIn, workbench } from './workbench.helpers.mjs';
 
 // A tab that was open during a release: its own code parts are gone from the server. It must
 // load the new version with the chain intact, and must not reload when only a part is missing.
@@ -16,6 +16,10 @@ export async function verifyStaleTab(browser, base) {
     page.setDefaultTimeout(15000);
     const part = /\/assets\/PoolPanel-[\w-]+\.js$/;
     let documents = 0;
+    let checks = 0;
+    /** @type {(value?: unknown) => void} */
+    let answer = () => {};
+    const held = new Promise(resolve => { answer = resolve; });
     page.on('request', request => { if (request.isNavigationRequest()) documents++; });
     // eslint-disable-next-line playwright/no-networkidle -- the tab has loaded every part it preloads before the release
     await page.goto(base, { waitUntil: 'networkidle' });
@@ -32,8 +36,12 @@ export async function verifyStaleTab(browser, base) {
     await context.route(part, gone);
     if (released) await context.route(url => url.pathname === '/', route => (route.request().isNavigationRequest() ? route.continue()
       : route.fulfill({ contentType: 'text/html', body: '<script type="module" src="/assets/index-released.js"></script>' })));
+    else await context.route(url => url.pathname === '/', async route => {
+      if (!route.request().isNavigationRequest()) { checks++; await held; }
+      await route.continue();
+    });
     await page.evaluate(() => { location.hash = '#/pool'; });
-    return { context, page, bench, block, errors, documents: () => documents };
+    return { context, page, bench, block, errors, answer, checks: () => checks, documents: () => documents };
   };
   const [stale, broken] = await Promise.all([open(true), open(false)]);
   try {
@@ -46,12 +54,15 @@ export async function verifyStaleTab(browser, base) {
     await eventually(async () => assert.equal(await savedBlock(stale.page), stale.block, 'The chain did not survive the reload'));
     assert.deepEqual(stale.errors, [], 'A recovered tab reported an application error');
 
-    await broken.page.getByRole('heading', { name: 'The simulator stopped unexpectedly' }).waitFor();
+    await broken.page.getByRole('status').filter({ hasText: 'Checking for a new version…' }).waitFor();
+    broken.answer();
+    await expect(broken.page.getByRole('heading', { name: 'The simulator stopped unexpectedly' })).toBeFocused();
     await atOnce(() => {
+      assert.equal(broken.checks(), 1, 'The status line asked for the version again');
       assert.equal(broken.documents(), 1, 'A missing part of the current version caused a reload');
       // Only a build with a project token reports errors.
       assert.deepEqual(broken.errors, process.env.EXPECT_POSTHOG === '1' ? ['react'] : []);
     }, { page: broken.page, after: 500 });
   } finally { await Promise.all([stale.context.close(), broken.context.close()]); }
-  return ['A tab older than the release loads the new version once and keeps its chain; a missing part of the current version still shows the error'];
+  return ['A tab older than the release loads the new version once and keeps its chain; a missing part of the current version names the check, then shows the error'];
 }

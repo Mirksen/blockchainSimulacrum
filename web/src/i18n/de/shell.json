@@ -22,6 +22,7 @@
   "Share usage and technical errors": "Nutzungsdaten und technische Fehler teilen",
   "Usage sharing is unavailable in this build.": "In dieser Version kannst du keine Nutzungsdaten teilen.",
   "Your browser privacy signal keeps sharing off.": "Dein Browser sendet ein Datenschutzsignal. Deshalb bleibt die Weitergabe ausgeschaltet.",
+  "Checking for a new version…": "Es wird geprüft, ob es eine neue Version gibt…",
   "The simulator stopped unexpectedly": "Der Simulator wurde unerwartet beendet",
   "Reload the page to reopen the simulator.": "Lade die Seite neu, um den Simulator wieder zu öffnen.",
   "Reload simulation": "Simulation neu laden",
