@@ -2,7 +2,7 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, startTransition, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
@@ -12,6 +12,7 @@ import { buildBlockViews, checkFor, formatAmount } from './blockView';
 import { ChevronIcon } from './blockParts';
 import { hint } from '../../lib/hints';
 import { readChainView, storeChainView } from '../../lib/chainView';
+import { lazyPart } from '../../lib/lazyPart';
 import { useSessionSnapshot } from '../../hooks/useWorkbenchSession';
 import { media } from '../../hooks/media';
 import { chainEventsOf, keyFiguresOf, repairOf } from './workbenchModel';
@@ -39,15 +40,13 @@ function miningFailure(error) {
 
 // Panorama needs the editor only in Welcome, the name dialog or Step by step.
 const MinerName = lazy(() => import('./MinerName').then(module => ({ default: module.MinerName })));
-let evidenceLoaded = false;
-const loadEvidence = () => import('./ChainEvidence').then(part => { evidenceLoaded = true; return part; });
-const ChainEvidence = lazy(loadEvidence);
+const [ChainEvidence, openEvidence] = lazyPart(() => import('./ChainEvidence'));
 const SelectedBlockCard = lazy(() => import('./SelectedBlockCard').then(module => ({ default: module.SelectedBlockCard })));
 const BlockTransactions = lazy(() => import('./BlockTransactions').then(module => ({ default: module.BlockTransactions })));
 const BlockHeader = lazy(() => import('./BlockHeader'));
 const NetworkReplay = lazy(() => import('../../lessons/NetworkReplay').then(module => ({ default: module.NetworkReplay })));
 const ChangeNotes = lazy(() => import('./ChangeNotes'));
-const ChainTimeline = lazy(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
+const [ChainTimeline, openTimeline] = lazyPart(() => import('./ChainTimeline').then(module => ({ default: module.ChainTimeline })));
 // The secondary activity panel is only visible on tall desktop screens.
 const ActivityCard = lazy(() => import('./ActivityCard').then(module => ({ default: module.ActivityCard })));
 
@@ -136,7 +135,10 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   // The block a repair is about: shown while the chain is invalid, never held.
   const [repairFocus, setRepairFocus] = useViewState(session, 'repair', null);
   const [healthOpen, setHealthOpen] = useViewState(session, 'health', false);
-  const [inspection, setInspection] = useViewState(session, 'inspection', null);
+  const [inspection, storeInspection] = useViewState(session, 'inspection', null);
+  // Another check, or none, also replaces one whose evidence is still loading.
+  const setInspection = useCallback(next => { openEvidence(); storeInspection(next); }, [storeInspection]);
+  useEffect(() => () => { openEvidence(); openTimeline(); }, []);
   const origin = useRef(null);
   const [detailsOpen, setDetailsOpen] = useViewState(session, 'chainDetails', false);
   const detailsId = useId();
@@ -194,7 +196,10 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     setRepairFocus(null);
     setSelectedIndex(current => (current === index ? null : index));
   };
-  const inspect = panorama?.inspect ?? onSelect;
+  const inspect = index => {
+    openEvidence();
+    (panorama?.inspect ?? onSelect)(index);
+  };
   const onToggleHealth = () => {
     setInspection(null);
     setHealthOpen(open => !open);
@@ -262,10 +267,14 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const anchorHash = narrow && !busy && !repeating && block?.hash;
   const switched = useRef(null);
   const switchView = view => {
-    switched.current = anchorHash;
-    setBlockMoment(null);
-    setChainView(view);
     storeChainView(view);
+    const show = () => {
+      switched.current = anchorHash;
+      setBlockMoment(null);
+      setChainView(view);
+    };
+    openTimeline(view === 'list' ? show : undefined);
+    if (view !== 'list') show();
   };
   const numberRef = useCallback(node => {
     if (!node || !switched.current) return;
@@ -386,14 +395,11 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
     open(index, kind) {
       if (!index || !views[index]) return;
       if (!document.activeElement?.closest('.chain-evidence')) origin.current = document.activeElement;
-      // Nobody knows how high the evidence is before it is there. So the page makes room once, for all of it.
-      const show = () => startTransition(() => {
+      openEvidence(() => {
         if (pinned && selected !== index) inspect(index);
         setHealthOpen(true);
         setInspection({ index, kind, focus: true });
       });
-      if (evidenceLoaded) show();
-      else loadEvidence().then(show, show);
     },
     payment(tx) {
       const blockIndex = checked.index;
