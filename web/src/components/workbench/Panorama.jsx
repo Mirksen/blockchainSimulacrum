@@ -12,6 +12,7 @@ import { BlockInspector } from './BlockInspector';
 import { PencilIcon } from './blockParts';
 import { PanelBlock } from './PanelBlock';
 import { late } from './lateMotion';
+import { afterMoment } from './momentClock';
 import { MempoolCard } from './MempoolCard';
 import { sparks, slide } from './panoramaMotion';
 import './Panorama.css';
@@ -34,8 +35,7 @@ function Pool({ moment, onOpen, replay, ...props }) {
   const [finished, setFinished] = useState(null);
   useEffect(() => {
     if (!moment?.payments.length) return;
-    const timer = setTimeout(() => setFinished(moment), 1495);
-    return () => clearTimeout(timer);
+    return afterMoment(1495, () => setFinished(moment));
   }, [moment]);
   const receipt = moment?.payments.length && finished !== moment;
   const rows = receipt ? moment.payments.map(tx => ({
@@ -68,11 +68,11 @@ export function RestartDialog({ onClose, onRestart }) {
  * What is not named here goes on to the Workbench.
  * @param {Omit<Parameters<typeof Workbench>[0], 'title' | 'panorama'> & { dock: Element | null, theme: string, onTheme: (theme: string) => void,
  *   muted: boolean, onMuted: (muted: boolean) => void, onSettings: () => void, onRestart: () => void,
- *   stepByStep: boolean, welcome: boolean, onWelcomeClose: (hide: boolean) => void, onCourse: () => void,
+ *   stepByStep: boolean, introducing: boolean, welcome: boolean, onWelcomeClose: (hide: boolean, choice?: string) => void, onCourse: () => void,
  *   children: import('react').ReactNode }} props  children: what has to find the cards on the page, such as the focus on a step.
  */
 export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
-  stepByStep, welcome, onWelcomeClose, onCourse, children, ...props }) {
+  stepByStep, introducing, welcome, onWelcomeClose, onCourse, children, ...props }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
   const { blocks, run, repeating, chainValid } = snapshot;
@@ -121,12 +121,12 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     void telemetry.track('welcome_closed', { choice: mine || course ? choice : 'close' });
     // The course replaces the desk, so no block lands there.
     if (course) {
-      onWelcomeClose(skip);
+      onWelcomeClose(skip, choice);
       return onCourse();
     }
     const launch = prepareExit.current?.();
     const enter = () => {
-      onWelcomeClose(skip);
+      onWelcomeClose(skip, choice);
       if (mine) actions.mine();
     };
     if (!launch) return enter();
@@ -165,7 +165,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     {/* Nothing under the bar shows before the name line of Step by step (nameLine.js) is there. */}
     <Suspense fallback={<p role="status" data-loading className="wb-view">{t('Loading blocks…')}</p>}>
       <Workbench {...props} session={session} identity={identity} boardRows={boardRows}
-        title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
+        title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect, introducing }} />
       {children}
     </Suspense>
     {/* The window opens with its content: an empty one would grow in front of the visitor. */}

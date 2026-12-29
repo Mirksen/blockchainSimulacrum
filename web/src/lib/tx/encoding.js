@@ -2,14 +2,15 @@
 // Hex in, hex out, like shared/bitcoin-block.mjs.
 
 import CryptoJS from 'crypto-js/core';
-import RIPEMD160 from 'crypto-js/ripemd160';
 import SHA256 from 'crypto-js/sha256';
+import { ripemd160 } from '@noble/hashes/legacy.js';
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { sha256d } from '../blockHeader';
 
 const bytes = (/** @type {string} */ hex) => CryptoJS.enc.Hex.parse(hex);
 
-/** RIPEMD-160 of SHA-256, the hash inside an address. */
-export const hash160 = (/** @type {string} */ hex) => RIPEMD160(SHA256(bytes(hex))).toString();
+/** RIPEMD-160 of SHA-256, the hash inside an address. The wallets already load this RIPEMD-160 (@scure/bip32). */
+export const hash160 = (/** @type {string} */ hex) => bytesToHex(ripemd160(hexToBytes(SHA256(bytes(hex)).toString())));
 
 /** The text of hex bytes, or null when they are not valid UTF-8. */
 export function hexUtf8(/** @type {string} */ hex) {

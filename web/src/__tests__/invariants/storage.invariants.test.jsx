@@ -31,6 +31,7 @@ const STORED = {
   'proofofwork-rail-collapsed': { privacy: DISPLAY },
   'proofofwork-panorama-intro': { privacy: DISPLAY },
   'proofofwork-tour-seen': { privacy: DISPLAY },
+  'proofofwork-introduction-seen': { privacy: DISPLAY },
   'pow.analytics.enabled': { setting: true, privacy: [/Your choice is saved in your browser/, /Dein Browser speichert deine Wahl/] },
   'proofofwork-pool-name': { setting: true, privacy: [/Your browser saves .* miner name/, /speichert der Browser .* Miner-Namen/] },
   'proofofwork-coin-name': { setting: true, privacy: [/Your browser saves .* coin name/, /speichert der Browser .* Coin-Namen/] },

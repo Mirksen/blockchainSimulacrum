@@ -208,7 +208,7 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
   );
 
   const previousRow = (
-    <div className={`card-kit-kv${linkIntact && !block.anchor ? '' : ' is-wrap'}`}><dt tabIndex={0} {...term('block.previous', isGenesis)}>{t('Previous')}<HashPrint hash={isGenesis ? block.anchor?.hash : block.previousHash} /></dt><dd {...hint('block.previous', isGenesis)}>
+    <div data-fact="previous" className={`card-kit-kv${linkIntact && !block.anchor ? '' : ' is-wrap'}`}><dt tabIndex={0} {...term('block.previous', isGenesis)}>{t('Previous')}<HashPrint hash={isGenesis ? block.anchor?.hash : block.previousHash} /></dt><dd {...hint('block.previous', isGenesis)}>
       {isGenesis ? (block.anchor
         ? <><FullHash hash={block.anchor.hash} /><span className="card-kit-t3">{t('= Bitcoin block #{height}', { height: block.anchor.height })}</span></>
         : <span className="card-kit-t3">{t('none · Genesis is the first block')}</span>) : linkIntact ? (
@@ -244,7 +244,7 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
     block.reward != null ? t('reward incl. fees {amount}', { amount: formatAmount(block.reward) }) : null
   ].filter(Boolean);
   const minerRow = (
-    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.miner')}>Miner</dt><dd {...hint('block.miner')}>
+    <div data-fact="miner" className="card-kit-kv"><dt tabIndex={0} {...term('block.miner')}>Miner</dt><dd {...hint('block.miner')}>
       {minerName ? (
         <><Avatar name={minerName} colorKey={block.minerKey} className="card-kit-av is-xs" /><span>{minerName}</span>{minerFacts.length > 0 && <span className="card-kit-t3">· {minerFacts.join(' · ')}</span>}</>
       ) : <span className="card-kit-t3">{isGenesis ? t('none · Genesis was mined once before launch') : t('unknown')}</span>}

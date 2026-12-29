@@ -83,7 +83,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
   const local = isLocal(baseURL);
   // A first visit with empty storage (or blocked storage), at `path` of the site.
   const visit = async ({ width = 1440, storageBlocked = false, path = '/#/start', answer = true } = {}) => {
-    const context = await openContext(browser, 'first', { viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
+    const context = await openContext(browser, 'introduced', { viewport: { width, height: width < 1024 ? 844 : 1000 }, reducedMotion: 'reduce' });
     contexts.push(context);
     if (storageBlocked) await context.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
@@ -315,6 +315,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     const blocked = await visit({ width: 390, storageBlocked: true });
     await choice(blocked, 'play').click();
     await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
+    await blocked.locator('.intro-card').getByRole('button', { name: 'Skip', exact: true }).click();
+    await gone(blocked.locator('.intro'));
     await access(blocked).click();
     await blocked.getByText(/^Only for this visit/).waitFor();
     await blocked.getByRole('button', { name: 'Close missions', exact: true }).click();

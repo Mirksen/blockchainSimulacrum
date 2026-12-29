@@ -11,7 +11,7 @@ const PLURAL = /^\s+(?:(?!(?:after|an?|and|are|at|before|by|for|from|in|is|it|of
 /** Words with an s at the end that follow a name or a number and are no plural noun. */
 const NO_NOUN = /^(?:is|was|has|does|as|its|this|thus|plus|minus|less|always|across|versus|pass|guess|unterwegs|bis|aus|als|das|uns)$|ss$/;
 /** "Block 3 stores …", "Alice pays …": what follows names one thing, and the word is its verb. */
-const VERBS = /^(?:breaks|checks|claims|covers|exists|extends|fails|finds|fits|gives|keeps|knows|matches|meets|needs|pays|points|records|selects|spends|starts|stays|stores|switches|uses|waits|wins)$/;
+const VERBS = /^(?:breaks|checks|claims|covers|exists|extends|fails|finds|fits|gets|gives|keeps|knows|matches|meets|needs|pays|points|records|selects|sends|spends|starts|stays|stores|switches|uses|waits|wins)$/;
 
 export default {
   meta: {

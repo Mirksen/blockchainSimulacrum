@@ -1,6 +1,7 @@
 import { lightTrail } from './spark';
 import { walletTrail } from './walletTrail';
 import { AFTERGLOW } from './emberLights';
+import { clock, momentNow } from './momentClock';
 
 export function rewardFlight(flights, origin) {
   const { target, dest, name, block, panel, launch, startPoint, right } = origin;
@@ -36,7 +37,7 @@ export function rewardFlight(flights, origin) {
     return [b.x + b.width / 2, b.y + b.height / 2];
   };
   const visible = (e, [x, y]) => {
-    if (y < 52 || y > innerHeight - 10 || x < 10 || x > innerWidth - 10) return false;
+    if (y < (clock.sky ? 8 : 52) || y > innerHeight - 10 || x < 10 || x > innerWidth - 10) return false;
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
       if (!['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(p).overflowY)) continue;
       const b = rect(p);
@@ -44,7 +45,7 @@ export function rewardFlight(flights, origin) {
     }
     return true;
   };
-  const start = performance.now();
+  const start = momentNow();
   let along, old = '';
   let offset = null,
     sideBefore,
@@ -173,12 +174,12 @@ export function rewardFlight(flights, origin) {
     }
     return true;
   }
-  function draw(now) {
+  function draw() {
     if (!dest.isConnected) return false;
-    const ms = now - start;
+    const ms = momentNow() - start;
     if (ms > 1210 + AFTERGLOW) return false;
     if (ms < 355 || !layout()) return;
-    if (!host.isConnected) document.body.append(host);
+    if (!host.isConnected) (clock.sky ?? document.body).append(host);
     const t = clamp((ms - 420) / 790),
       q = t * t * (3 - 2 * t),
       land = clamp((ms - 1190) / 650);
@@ -186,6 +187,7 @@ export function rewardFlight(flights, origin) {
     const receiptOn = host.dataset.target === 'miner' ? clamp((ms - 355) / 100) : clamp((ms - 750) / 250);
     /** @type {{ opacity: string | number }} */ (miniSource.style).opacity = visibility;
     /** @type {{ opacity: string | number }} */ (receipt.style).opacity = receiptOn * clamp((1910 - ms) / 250);
+    if (clock.sky) host.dataset.head = along(q).join();
     trail.render(along, q, ms - 420, 790);
     shade(q, along, Math.max(0, ms - 1210), 'var(--nova-ember)');
     if (!arrived && ms >= 1190) {

@@ -1,4 +1,5 @@
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
+import { STOPS } from './introduction';
 import { learningLink } from './learningLinks';
 import { MISSIONS } from './missions';
 import { isLostPart, reloadIfOutdated } from './staleTab';
@@ -96,6 +97,8 @@ const SCHEMAS = {
     mission_completed: { mission },
     tour_started: {},
     tour_ended: { reason: oneOf('done', 'skip', 'empty', 'left_view') },
+    introduction_started: { source: oneOf('auto', 'manual') },
+    introduction_ended: { reason: oneOf('done', 'skip', 'stopped', 'left_view'), stop: oneOf(...STOPS) },
     experiment_opened: { view, experiment },
     experiment_action: { view, experiment, action, difficulty, attempt_count: count, reversed_count: count,
         confirmations: integerBetween(0, 6), share: integerBetween(0, 100), valid: bool, correct: bool,

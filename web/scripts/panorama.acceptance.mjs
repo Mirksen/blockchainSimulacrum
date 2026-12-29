@@ -178,7 +178,7 @@ async function checkTools(scope, count) {
 }
 
 async function verifyPhoneControls(browser, baseURL) {
-  const phone = await openPage(browser, 'first', { viewport: { width: 390, height: 664 }, hasTouch: true, reducedMotion: 'reduce' });
+  const phone = await openPage(browser, 'introduced', { viewport: { width: 390, height: 664 }, hasTouch: true, reducedMotion: 'reduce' });
   try {
     await phone.goto(baseURL);
     await phone.locator('.welcome-explore').tap();
@@ -317,7 +317,7 @@ export async function verifyPanorama(browser, baseURL, output) {
   await verifyPhoneControls(browser, baseURL);
   await verifyExplainRoom(browser, baseURL);
   await verifyMenuExplanations(browser, baseURL);
-  const page = await openPage(browser, 'first', { viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await openPage(browser, 'introduced', { viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
