@@ -3,6 +3,7 @@ import { Lesson } from './Lesson.jsx';
 import { catalog, url } from './catalog.js';
 import { rememberLanguage } from '../i18n/preference.js';
 import { keepFocus } from '../lib/keepFocus.js';
+import { showTheme } from '../lib/showTheme.js';
 import '../styles/tokens.css';
 import '../index.css';
 import './lessons.css';
@@ -17,7 +18,7 @@ function followTheme() {
     const choice = localStorage.getItem('proofofwork-light');
     if (choice === '1' || choice === '0') light = choice === '1';
   } catch { /* Standalone exercises also work with storage blocked. */ }
-  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  showTheme(light ? 'light' : 'dark', '--bg');
 }
 followTheme();
 theme.addEventListener('change', followTheme);

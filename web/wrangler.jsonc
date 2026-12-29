@@ -3,7 +3,8 @@
   "name": "proofofwork-fyi-preview",
   "account_id": "02da3303e6fa816ed815f4b0bafb12fc",
   "compatibility_date": "2026-10-26",
-  "assets": { "directory": "./dist" },
+  // A wrong address shows the nearest 404.html: public/de/404.html below /de/, else public/404.html.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   "observability": { "enabled": true, "traces": { "enabled": true } },
   "env": {
     "production": {

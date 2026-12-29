@@ -11,6 +11,14 @@
     ],
     "hash": "ada471f6a2ee504c"
   },
+  "web/public/apple-touch-icon.png": {
+    "how": "run `node scripts/touch-icon.mjs` in web/",
+    "sources": [
+      "web/scripts/touch-icon.mjs",
+      "web/public/pixel-bridge.svg"
+    ],
+    "hash": "079dbdf56c7339ac"
+  },
   "web/public/og-image.png": {
     "how": "follow the comment in web/scripts/og-image.mjs",
     "sources": [
