@@ -19,6 +19,8 @@ import { MerkleProof } from './MerkleProof';
 import { ResetButton, StageBlock, StageHead, StagePill } from './Stage';
 import { hint, term } from '../lib/hints/labs';
 import { experimentOf, CHAIN_TABS as EXPERIMENTS } from '../lib/missions';
+import { useChainWave } from './chainLabMotion';
+import { useSlidingChoice } from './segMotion';
 import './ChainLab.css';
 
 // Keep the chosen tab in view when the full row just exceeds its container.
@@ -148,6 +150,8 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   const consistent = checks.every(check => check.valid);
   const firstBroken = checks.findIndex(check => !check.valid);
   const displays = checks.map(repairDisplay);
+  const { trace, cards } = useChainWave(displays);
+  const tabs = useSlidingChoice(EXPERIMENTS.findIndex(({ id }) => id === shownExperiment));
 
   // A chain that passes every check again is either the original or a rewritten history.
   /** @returns {RepairFeedback} */
@@ -217,7 +221,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
         {EXPERIMENTS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>
-    <nav className="stage-seg" aria-label={t('Chain lab experiment')}>
+    <nav {...tabs} className="stage-seg" aria-label={t('Chain lab experiment')}>
       {EXPERIMENTS.map(({ id, name }) => <button key={id} type="button" aria-pressed={shownExperiment === id} {...hint(`lab.chain.${id}`)}
         ref={shownExperiment === id ? showTab : undefined} onClick={() => switchExperiment(id)}>{name}</button>)}
     </nav>
@@ -240,7 +244,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
         <ResetButton label={t('Reset chain lab')} {...hint('lab.chain.reset')} onClick={reset} />
       </StageHead>
       <div className="stage-body">
-        <ol className="stage-trace" aria-label={t('Stored seals and links')}>
+        <ol ref={trace} className="stage-trace" aria-label={t('Stored seals and links')}>
           {blocks.map((block, index) => {
             const { tone, caption, lifted } = displays[index];
             return <li key={block.number} data-state={tone}>
@@ -256,7 +260,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
       </div>
       <p className="stage-say" role="status">{feedbackText(feedback)}</p>
     </div>
-    <ol className="stage-cards is-linked chain-lab-blocks">
+    <ol ref={cards} className="stage-cards is-linked chain-lab-blocks">
       {blocks.map((block, index) => <li key={block.number}>
         <article aria-labelledby={`chain-block-${index}-title`} className="stage-card" data-state={displays[index].tone}>
           <h3 id={`chain-block-${index}-title`}>Block {block.number}</h3>
