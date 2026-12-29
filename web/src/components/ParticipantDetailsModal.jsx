@@ -130,7 +130,7 @@ export function ParticipantDetailsModal({
     const miningRewards = sumOf(txHistory.filter(t => t.isMiningReward).map(t => t.amount));
 
     return (
-        <Modal onClose={onClose} label={t('Participant details')}>
+        <Modal onClose={onClose} label={t('Participant details')} leave="leaveWallet">
             <div ref={panel} className="details-modal participant-details-modal">
                 <div className="details-modal-head">
                     <h2 className="details-modal-title">
