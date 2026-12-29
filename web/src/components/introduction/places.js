@@ -11,8 +11,8 @@ export const isTight = () => innerHeight < (cardMode() === 'dock' ? 700 : 730);
 /** A very low window has room for two examples only. */
 export const isShort = () => cardMode() === 'side' || innerHeight < (cardMode() === 'dock' ? 620 : 660);
 const isRoomy = () => cardMode() === 'beside' && innerWidth >= 1000;
-/** The whole round fits into the window: chain, miners, payments and wallets. */
-export const showsRound = () => cardMode() === 'beside' && innerWidth >= 1200;
+/** The whole round fits into the window: chain, and below it miners, payments and wallets side by side (Panorama.css). */
+export const showsRound = () => cardMode() === 'beside' && innerWidth >= 1260;
 export const isStill = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 export const find = (/** @type {string} */ selector) => /** @type {HTMLElement | null} */ (document.querySelector(selector));

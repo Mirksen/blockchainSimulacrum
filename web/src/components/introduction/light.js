@@ -11,8 +11,8 @@ import { RADIUS, around, beatAt, boxOf, cardMode, clamp, factOf, find, frameRow,
  *   link: HTMLElement | null, marks: HTMLElement | null, touch: HTMLElement | null }} Nodes
  * `quiet`: the card is away while something happens. `held`: what is lit now, kept between two places.
  * `heads`: the payments that carry a number, and who gets them.
- * `turned`: the window has another shape than before.
- * @typedef {{ place: Place, facts: Facts, quiet: boolean, inWindow: boolean, turned: boolean, nodes: () => Nodes, held: { current: Box[] | null },
+ * `turnedAt`: when the window last took another shape.
+ * @typedef {{ place: Place, facts: Facts, quiet: boolean, inWindow: boolean, turnedAt: number, nodes: () => Nodes, held: { current: Box[] | null },
  *   heads: { txid: string, to: string }[] }} Scene
  */
 
@@ -40,8 +40,8 @@ function cover(node, target) {
 }
 
 /** Starts to draw and returns how to stop. */
-export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turned, nodes, held, heads }) {
-  const begun = performance.now();
+export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turnedAt, nodes, held, heads }) {
+  const begun = performance.now(), turned = begun - turnedAt < SETTLE_MS;
   const lit = (/** @type {number} */ now) => litAt(place, facts, now - begun);
   const docked = () => cardMode() === 'dock';
   let from = held.current;
@@ -49,12 +49,17 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turn
   let phase = '';
   let frame = 0;
 
+  /** One wallet is lit and talked about among the others. @type {(box: Box) => Box} */
+  const whole = box => (place === 'balance' && boxOf([find('.wb-wallets')])) || box;
+
   // Scrolls so that the lit part can be seen beside, or on a phone above the card.
   function bring() {
     const parts = lit(performance.now());
     if (!parts.length) return;
-    const [, top, , bottom] = around(parts), behavior = turned ? 'instant' : scrollBehavior();
-    const room = docked() ? innerHeight - (nodes().card?.offsetHeight || 230) - 24 : innerHeight;
+    const room = docked() ? innerHeight - (nodes().card?.offsetHeight || 230) - 24 : innerHeight, behavior = turned ? 'instant' : scrollBehavior();
+    let [, top, , bottom] = whole(around(parts));
+    // More wallets than the window holds: then the one it is about.
+    if (place === 'balance' && bottom - top > room - 24) [, top, , bottom] = around(litAt(place, facts, Infinity));
     // The sparks need the card above them.
     if (place === 'flow' && cardMode() === 'beside') scrollTo({ top: Math.max(0, scrollY + bottom - innerHeight + 18), behavior });
     else if (docked() || top < 12 || bottom > innerHeight - 12) {
@@ -118,10 +123,12 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turn
   // Beside what it explains. The pointer aims at the lit part itself, `goal`; the card may stand beside more than that.
   /** @type {(card: HTMLElement, beside: Box, goal: Box) => void} */
   function put(card, [left, top, right, bottom], goal) {
-    if (cardMode() !== 'beside') { card.style.left = card.style.top = card.style.width = ''; return; }
     // Beside an open window, not over it.
-    const space = left - 39;
-    card.style.width = inWindow && space >= 250 && space < 372 ? px(space) : '';
+    const space = left - 39, least = place === 'pay' ? 272 : 250; // Its button has the most words.
+    const narrow = inWindow && cardMode() === 'beside' && space >= least && space < 372;
+    card.style.width = narrow ? px(space) : '';
+    card.toggleAttribute('data-narrow', narrow && space < 320);
+    if (cardMode() !== 'beside') { card.style.left = card.style.top = ''; return; }
     const width = card.offsetWidth, height = card.offsetHeight;
     const middle = (goal[1] + goal[3]) / 2, centre = (goal[0] + goal[2]) / 2;
     const y = clamp(middle - height / 2, EDGE, innerHeight - EDGE - height), x = clamp(centre - width / 2, EDGE, innerWidth - EDGE - width);
@@ -138,6 +145,8 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turn
     const behind = head && head[1] < above + height + EDGE && Math.abs(head[0] - x - width / 2) < width / 2 + 2 * EDGE;
     /** @type {[string, number, number]} */
     const [side, cardX, cardY] = place === 'link' && below + height + 6 < innerHeight ? ['below', x, below]
+      // Many wallets leave no room above them: then over the miners, clear of their lanes.
+      : place === 'flow' && top - GAP - height < 6 && left - GAP - width > EDGE ? ['left', left - GAP - width, EDGE]
       : place === 'flow' ? ['above', behind ? innerWidth - EDGE - width : x, above]
         : right + GAP + width + EDGE < innerWidth ? ['right', right + GAP, y]
           : left - GAP - width > EDGE ? ['left', left - GAP - width, y]
@@ -229,7 +238,7 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turn
     paint(shown);
     const main = place === 'again' ? goals.at(-1) : goals[0];
     // The card stays where it is while the light closes in on one wallet.
-    if (card && main) put(card, place === 'balance' ? boxOf([find('.wb-wallets')]) ?? main : main, main);
+    if (card && main) put(card, whole(main), main);
     if (chip && main) {
       const half = chip.offsetWidth / 2;
       move(chip, clamp((main[0] + main[2]) / 2, half + 8, innerWidth - half - 8), Math.min(main[3] + 14, innerHeight - chip.offsetHeight - 8));

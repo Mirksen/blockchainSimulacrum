@@ -69,14 +69,20 @@ const windowSize = /** @type {const} */ ([(/** @type {() => void} */ notify) => 
   return () => removeEventListener('resize', notify);
 }, () => `${innerWidth}x${innerHeight}`]);
 
-// A turned phone or a dragged window. The bars of a phone browser that come and go with the scrolling are not:
-// answering them would scroll against the finger.
+// A turned phone or a dragged window: a new object each time. The bars of a phone browser that come and go with the
+// scrolling are none: answering them would scroll against the finger. A phone turned there and back at once
+// reports the size it had before, but its page was moved all the same.
 const BARS = 120;
-const shapeNow = () => /** @type {const} */ ([innerWidth, innerHeight]);
+const shapeNow = () => ({ width: innerWidth, height: innerHeight });
 function useShape() {
   const [shape, setShape] = useState(shapeNow);
   useEffect(() => {
-    const look = () => setShape(old => (old[0] === innerWidth && Math.abs(old[1] - innerHeight) <= BARS ? old : shapeNow()));
+    let last = shapeNow();
+    const look = () => {
+      const now = shapeNow(), slid = now.width === last.width && now.height !== last.height;
+      last = now;
+      setShape(old => (slid && Math.abs(old.height - now.height) <= BARS ? old : now));
+    };
     addEventListener('resize', look);
     return () => removeEventListener('resize', look);
   }, []);
@@ -110,7 +116,7 @@ export default function Introduction({ session, start, height, onEnd }) {
   const first = useMemo(() => foundAt(snapshot, height, null), [snapshot, height]);
   const second = useMemo(() => foundAt(snapshot, height + 1, opened), [snapshot, height, opened]);
   const layer = useRef(null), dark = useRef(null), rings = useRef(null), card = useRef(null), chip = useRef(null), link = useRef(null), marks = useRef(null), touch = useRef(null), heading = useRef(null);
-  const held = useRef(null), drawn = useRef(shape);
+  const held = useRef(null), drawn = useRef(shape), turnedAt = useRef(-Infinity);
   const over = useRef(false), busy = useRef(false), reached = useRef(/** @type {Stop} */ ('miners'));
 
   const has = (/** @type {number} */ index) => session.getSnapshot().blocks.length > index;
@@ -346,12 +352,14 @@ export default function Introduction({ session, start, height, onEnd }) {
   useLayoutEffect(() => {
     if (!place) { held.current = null; return undefined; }
     // In another shape the page shows another part of itself, and there is nothing to glide from.
-    const turned = drawn.current !== shape;
-    drawn.current = shape;
-    if (turned) held.current = null;
+    if (drawn.current !== shape) {
+      drawn.current = shape;
+      turnedAt.current = performance.now();
+      held.current = null;
+    }
     // Above every window; a browser without popovers keeps it below them.
     if (!layer.current.matches(':popover-open')) layer.current.showPopover?.();
-    return shine({ place, quiet, held, turned, inWindow: host !== null, heads: second?.picks ?? [], facts: { height, winner: first?.winner, second: second?.winner },
+    return shine({ place, quiet, held, turnedAt: turnedAt.current, inWindow: host !== null, heads: second?.picks ?? [], facts: { height, winner: first?.winner, second: second?.winner },
       nodes: () => ({ dark: dark.current, rings: rings.current, card: card.current, chip: chip.current, link: link.current, marks: marks.current, touch: touch.current }) });
   }, [place, quiet, host, shape, height, first?.winner, second?.winner, second?.picks]);
   // Every stop is read from its title.

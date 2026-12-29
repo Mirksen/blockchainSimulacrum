@@ -148,8 +148,13 @@ async function turn(browser, base) {
     await intro.at(stop);
     for (const size of [{ width: 844, height: 390 }, upright]) {
       await page.setViewportSize(size);
+      await page.waitForFunction(width => innerWidth === width, size.width); // Or this looks at the picture before.
       await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], `turned to ${size.width}x${size.height}`));
     }
+    // There and back at once: the page hears of one new size only, and that is the old one.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize(upright);
+    await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], 'turned there and back'), { timeout: 15_000 });
     await intro.next();
   }
   await isOver(page, 'turned');
@@ -273,10 +278,12 @@ export async function verifyIntroduction(browser, base, output) {
     () => without(browser, base),
     () => turn(browser, base),
     () => walk(browser, base, output, { width: 1512, height: 860 }),
+    // The least room beside an open window, in the language with the longer words.
+    () => walk(browser, base, output, { width: 1280, height: 720 }, { locale: 'de-DE' }),
     () => walk(browser, base, output, { width: 390, height: 844 }, { ...phone, storage: { 'proofofwork-light': '1' } }),
     () => walk(browser, base, output, { width: 844, height: 390 }, phone),
     () => walk(browser, base, output, { width: 768, height: 1024 }, { ...phone, reducedMotion: 'reduce' }),
     ...leave(browser, base)
   ], 6);
-  return ['Introduction: twelve stops on four screens and on a turned phone, ten ways out, once by itself, again from the menu, and a visit without its code'];
+  return ['Introduction: twelve stops on five screens and on a turned phone, ten ways out, once by itself, again from the menu, and a visit without its code'];
 }

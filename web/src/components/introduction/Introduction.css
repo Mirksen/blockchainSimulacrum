@@ -30,6 +30,8 @@ html:has(.intro) { overflow-anchor: none; }
 .intro-card[data-side=below]::before { top: -8px; left: calc(var(--tip) - 7px); border-width: 1px 0 0 1px; }
 .intro-card[data-side=above]::before { bottom: -8px; left: calc(var(--tip) - 7px); border-width: 0 1px 1px 0; background: var(--bg-2); }
 .intro-card:is([data-side=dock], [data-side=side], [data-side=free])::before { display: none; }
+/* Little room beside an open window. */
+.intro-card[data-narrow] { padding-inline: 16px; }
 /* A phone upright: at the lower edge, under what it explains. */
 .intro-card[data-side=dock] { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; padding: 18px 18px 14px; }
 /* A phone on its side: over the whole height, on the side that is free. */
@@ -64,9 +66,9 @@ html:has(.intro) { overflow-anchor: none; }
 .intro-foot button { height: 44px; padding-inline: 18px; border-radius: 24px; font-size: var(--type-control); }
 .intro-foot .is-ghost { margin-left: -12px; padding-inline: 12px; }
 .intro-foot .btn-primary { margin-left: auto; }
-[data-side=side] .intro-foot { gap: 4px; }
-[data-side=side] .intro-foot button { padding-inline: 13px; font-size: var(--type-meta); }
-[data-side=side] .intro-foot .is-ghost { padding-inline: 10px; margin-left: -10px; }
+:is([data-side=side], [data-narrow]) .intro-foot { gap: 4px; }
+:is([data-side=side], [data-narrow]) .intro-foot button { padding-inline: 13px; font-size: var(--type-meta); }
+:is([data-side=side], [data-narrow]) .intro-foot .is-ghost { padding-inline: 10px; margin-left: -10px; }
 
 .intro-gain { display: flex; align-items: center; gap: 9px; color: var(--text-3); font: 500 17px/1.2 var(--mono); }
 .intro-card .intro-gain { margin: 2px 0 10px; }
