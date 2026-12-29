@@ -92,17 +92,19 @@ function followedHash({ target, button, metaKey, ctrlKey, shiftKey, altKey }) {
   return hash && button === 0 && !(metaKey || ctrlKey || shiftKey || altKey) ? hash : null;
 }
 
+// A new page starts at its top at once, not when the lab has loaded: that would move what is already there.
+// Back and Forward restore their own positions.
+function startPage(request) {
+  if (!(request?.start || request?.top) || document.querySelector('[data-tour-stop]')) return;
+  if (request.start && !document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
+  if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 // Mount inside the same Suspense boundary as the lesson. One animation frame
 // after navigation is too early on the first load of a lab.
 function StepFocus({ request }) {
   useEffect(() => {
-    if (!request || document.querySelector('[data-tour-stop]')) return;
-    if (request.start || request.top) {
-      // Only a new page resets the viewport. Back and Forward restore their own positions.
-      if (request.start && !document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
-      if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
-      return;
-    }
+    if (!request?.target || document.querySelector('[data-tour-stop]')) return;
     const element = document.querySelector('[data-coach-target="' + request.target + '"].is-active');
     element?.scrollIntoView?.({ block: 'center' });
     // A step that is still switched off waits for what stands before it: the text to roll, say.
@@ -245,6 +247,7 @@ function App() {
 
   useEffect(() => { showTheme(theme, '--bg-2'); }, [theme]);
   useEffect(() => { actions.setSigner(identity.signer); }, [identity.signer, actions]);
+  useEffect(() => startPage(focusRequest), [focusRequest]);
   const popped = useRef(null);
   useEffect(() => {
     const onHash = event => {

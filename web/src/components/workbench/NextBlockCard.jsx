@@ -377,8 +377,8 @@ function RoundFoot({ race = null, wall = false, setWall = null }) {
   const timePct = targetSeconds ? Math.min(100, (elapsed / 1000 / targetSeconds) * 100) : 0;
   return (
     <div className="next-block-foot">
-      {race && <span>{race.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
-        : t('{attempts} attempts · {time}', { attempts: <b>{count(race.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}{targetSeconds ? <span className="next-block-goal">{t(' of the {goal} target', { goal: `${goal}\u00a0s` })}</span> : null}</span>}
+      {race && <span className="next-block-count"><span>{race.attempts === 1 ? t('1 attempt · {time}', { time: <b>{seconds(elapsed)}</b> })
+        : t('{attempts} attempts · {time}', { attempts: <b>{count(race.attempts)}</b>, time: <b>{seconds(elapsed)}</b> })}</span>{targetSeconds ? <span className="next-block-goal">{t(' of the {goal} target', { goal: `${goal}\u00a0s` })}</span> : null}</span>}
       {race && targetSeconds ? <span className="next-block-timebar" role="img" aria-label={t('{elapsed} of {goal} seconds', { elapsed: fixed(elapsed / 1000), goal })}><i style={{ width: `${timePct}%` }} /></span> : null}
       <span className="hint-wrap next-block-end" {...hint('next.all-streams', wall)}>
         <button type="button" className="next-block-new" aria-pressed={wall} disabled={!setWall} onClick={() => setWall(on => !on)}>{wall ? t('Hide streams') : t('All streams')}</button>

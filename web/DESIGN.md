@@ -623,7 +623,8 @@ decision, 2026-10-27):
   exact next payout including fees, previous hashes, gaps between blocks and
   tile pace bars. Both controls share the same pill dimensions. During mining,
   Details also shows the live round explanation, attempts, elapsed time, target
-  bar and All streams (one row without the bar on a narrow card). Keep the lanes visible either way, with status above the
+  bar and All streams (one row without the bar on a narrow card, where the target
+  shows whole or not at all). Keep the lanes visible either way, with status above the
   hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Starting or ending a
   search moves nothing: the line with All streams stays and is switched off without a
   search, and between Auto rounds the lanes keep the last result (`flows` in
@@ -1350,6 +1351,9 @@ block and Mine block fit side by side, and on an iPad on its side (1194 × 834) 
 race. `scripts/viewports.acceptance.mjs` checks all of
 them; add a new view or a taller block to that check, not another height range for one
 device.
+
+**A new page starts at its top at once**, before its lab has loaded, so nothing moves when
+the lab arrives (`startPage` in `App.jsx`). Back and Forward keep their positions.
 
 | Viewport | Behavior |
 |---|---|

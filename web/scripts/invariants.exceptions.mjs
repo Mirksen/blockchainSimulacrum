@@ -23,6 +23,7 @@ export const EXCEPTIONS = [
   { rule: 'first-screen', at: / guided$/, why: 'With the missions open the task comes first, and its button leads to Mine block.' },
   { rule: 'first-screen', at: /^[345]\d\d × .* listed$/, why: 'In a narrow window the list was chosen to read the chain: the next block stands below its thirteen rows.' },
   { rule: 'first-screen', detail: '"Pause"', at: /^320 × 568/, why: 'The hardest challenge shows ten target digits; on the smallest phone they take a line of their own.' },
+  { rule: 'theme-lost', where: '404.html', why: 'No link leads to a missing address, so nothing tells this page which theme was chosen. It follows the system, as the privacy page does without a link.' },
   { rule: 'hidden-result', at: /^1512 × 860/, why: 'The lane of the third miner ends 44 px below this window. Smaller blocks from 860 px on would show it; that is a decision about the look.' },
   { rule: 'broken-word', where: 'pool-panel-cell-name', why: 'The name of a miner, up to twenty letters without a space; the table shows all of them.' },
   { rule: 'first-screen', at: /^[3-7]\d\d × .* asked/, why: 'In a narrow window the question about counted usage stands above the page until it is answered.' },
