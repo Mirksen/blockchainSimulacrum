@@ -22,7 +22,8 @@ import { FindNotice } from './components/workbench/FindNotice';
 import { UsageConsent } from './components/UsageConsent';
 import Panorama, { RestartDialog } from './components/workbench/Panorama';
 import { MissionRail } from './components/workbench/MissionRail';
-import { keepFocus } from './lib/keepFocus';
+import { focusIsFree, keepFocus } from './lib/keepFocus';
+import { showTheme } from './lib/showTheme';
 import { hasFlag, RAIL_KEY, readFlag, STEPS_KEY, writeFlag } from './lib/storedFlags';
 import { LEADERBOARD_REFRESH_MS, minerProfileHash, POOL_HASH } from './lib/poolApi';
 import { colorOf } from './components/workbench/minerColors';
@@ -91,17 +92,19 @@ function followedHash({ target, button, metaKey, ctrlKey, shiftKey, altKey }) {
   return hash && button === 0 && !(metaKey || ctrlKey || shiftKey || altKey) ? hash : null;
 }
 
+// A new page starts at its top at once, not when the lab has loaded: that would move what is already there.
+// Back and Forward restore their own positions.
+function startPage(request) {
+  if (!(request?.start || request?.top) || document.querySelector('[data-tour-stop]')) return;
+  if (request.start && !document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
+  if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 // Mount inside the same Suspense boundary as the lesson. One animation frame
 // after navigation is too early on the first load of a lab.
 function StepFocus({ request }) {
   useEffect(() => {
-    if (!request || document.querySelector('[data-tour-stop]')) return;
-    if (request.start || request.top) {
-      // Only a new page resets the viewport. Back and Forward restore their own positions.
-      if (request.start && !document.querySelector('dialog[open]')) document.getElementById('workbench')?.focus({ preventScroll: true });
-      if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
-      return;
-    }
+    if (!request?.target || document.querySelector('[data-tour-stop]')) return;
     const element = document.querySelector('[data-coach-target="' + request.target + '"].is-active');
     element?.scrollIntoView?.({ block: 'center' });
     // A step that is still switched off waits for what stands before it: the text to roll, say.
@@ -181,6 +184,8 @@ function App() {
   const awaitingBoard = useRef(false);
   const lastRows = useRef(null);
   const signingName = useRef(null);
+  // Who found which block, for the sentence of a first record.
+  const winners = useRef(/** @type {Map<string, string>} */ (new Map()));
   const expectBoard = useCallback(() => { awaitingBoard.current = true; }, []);
   const onBlockAccepted = useCallback(() => { expectBoard(); setBoardKey(key => key + 1); }, [expectBoard]);
   const onBoard = useCallback(answer => {
@@ -188,7 +193,8 @@ function App() {
     if (rows && awaitingBoard.current && lastRows.current) {
       const found = recordOf(ownRow(lastRows.current, signingName.current), ownRow(rows, signingName.current));
       if (found) {
-        setRecord({ ...found, name: signingName.current, id: Date.now() });
+        const best = rows.find(row => row.name === signingName.current)?.bestHash;
+        setRecord({ ...found, winner: winners.current.get(best), name: signingName.current, id: Date.now() });
         void playRecordSound(soundEnabled.current);
       }
     }
@@ -239,8 +245,9 @@ function App() {
   if (!tourRun && !tourSeen && view === 'workbench' && !railCollapsed && ['new', 'hash'].includes(choice) && !dialogOpen) setTourRun(1);
   const touring = tourRun > 0 && view === 'workbench';
 
-  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); }, [theme]);
+  useEffect(() => { showTheme(theme, '--bg-2'); }, [theme]);
   useEffect(() => { actions.setSigner(identity.signer); }, [identity.signer, actions]);
+  useEffect(() => startPage(focusRequest), [focusRequest]);
   const popped = useRef(null);
   useEffect(() => {
     const onHash = event => {
@@ -260,7 +267,13 @@ function App() {
       setLowerTo(null);
       setRestarting(false);
       setWelcome(false);
-      globalThis.requestAnimationFrame?.(() => document.getElementById('workbench')?.focus({ preventScroll: true }));
+      // A window that closes with the page returns the focus to its opener first. A control
+      // the visitor reached in the meantime keeps it.
+      const from = document.querySelector('dialog[open]') ? null : document.activeElement;
+      globalThis.requestAnimationFrame?.(() => {
+        if (from && document.activeElement !== from && !focusIsFree()) return;
+        document.getElementById('workbench')?.focus({ preventScroll: true });
+      });
       const link = learningLink(pathOfHash());
       setScene(link?.view === 'basics' ? link.id : null);
       // A followed link opens its page at the top; Back and Forward keep their own positions.
@@ -313,6 +326,7 @@ function App() {
     for (const event of events) {
       if (event.type === 'block-accepted' || event.type === 'block-remined') {
         const mined = event.type === 'block-accepted';
+        winners.current.set(event.block.hash, event.winner);
         setFind({ id: event.block.hash, winner: event.winner, index: mined ? event.index : event.blockIndex, zeros: leadingZeros(event.block.hash), name: signingName.current, mined });
         void playMiningSuccessSound(soundEnabled.current);
       }
@@ -416,8 +430,10 @@ function App() {
   };
   // Continue in the course: on to the step that is active now, or back to free play.
   const continueFromBasics = () => {
-    if (!railCollapsed && guide) showMe();
-    else navigate('workbench');
+    if (railCollapsed || !guide) return navigate('workbench');
+    showMe();
+    // A new mission starts at its title, not at its button.
+    setFocusRequest({ start: true });
   };
 
   const confirmLower = () => {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n.js';
+import { media } from '../../hooks/media';
 import { eventNote } from './eventNote';
 
 /* ---------- what changed: 30 seconds per note, paused while reading ---------- */
@@ -52,17 +53,41 @@ export function ChainEventNotes({ notes = [], onDismiss }) {
   );
 }
 
+/** Where a fresh note stands above everything else, as in Workbench.css. */
+const UPRIGHT = media('(max-width: 767.98px) and (orientation: portrait)');
+
+/**
+ * Whoever is about to press Pause finds it where it was: the page scrolls by the height that comes or goes.
+ * @param {import('react').RefObject<HTMLElement | null>} box
+ * @param {boolean} fresh
+ */
+function useSteadyPage(box, fresh) {
+  const upright = useSyncExternalStore(...UPRIGHT);
+  const held = useRef({ upright, height: 0 });
+  useLayoutEffect(() => {
+    const height = upright && fresh ? box.current?.offsetHeight ?? 0 : 0;
+    // A turned phone lays out the whole page again: nothing to hold on to.
+    const change = held.current.upright === upright ? height - held.current.height : 0;
+    held.current = { upright, height };
+    if (change) window.scrollBy({ top: change, behavior: 'instant' });
+  });
+}
+
 /**
  * The notes of the workbench for its recent rule changes, without the dismissed ones.
- * @param {{ events: import('./workbenchModel').ChainEvent[], blocks: readonly { hash: string }[], halvingInterval: number, targetSeconds: number,
+ * `known` names the changes from before this visit. The others are fresh.
+ * @param {{ events: import('./workbenchModel').ChainEvent[], known: string[], blocks: readonly { hash: string }[], halvingInterval: number, targetSeconds: number,
  *   coinName: string, blockMoment: { changes: { kind: string, index: number }[] } | null, dismissed: Set<string> | null, onDismiss: (key: string) => void }} props
  */
-export default function ChangeNotes({ events, blocks, halvingInterval, targetSeconds, coinName, blockMoment, dismissed, onDismiss }) {
+export default function ChangeNotes({ events, known, blocks, halvingInterval, targetSeconds, coinName, blockMoment, dismissed, onDismiss }) {
   const notes = events.map(event => {
     // A past check names the target block time it used; the current one is only the fallback
     // for a check saved before that was recorded.
     const note = eventNote(event, { halvingInterval, targetSeconds, coinName });
     return note && { ...note, change: event, motion: blockMoment?.changes.find(change => change.kind === event.kind && change.index === event.index), key: `${note.key}@${blocks[event.index - 1]?.hash}` };
-  }).filter(note => note && !dismissed?.has(note.key));
-  return notes.length > 0 && <aside className="wb-notes" aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
+  }).filter(note => note && !dismissed?.has(note.key)).reverse(); // The newest first: a phone shows only that one.
+  const box = useRef(/** @type {HTMLElement | null} */ (null));
+  const fresh = notes.some(note => !known.includes(note.change.kind + note.change.index));
+  useSteadyPage(box, fresh);
+  return notes.length > 0 && <aside ref={box} className={`wb-notes${fresh ? ' is-fresh' : ''}`} aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
 }

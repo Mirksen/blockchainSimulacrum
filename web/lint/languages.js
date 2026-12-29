@@ -58,6 +58,7 @@ export function messageProblems(english, german, catalog) {
   const problems = [];
   if (/[\d}]\s+%/.test(english)) problems.push('English writes the percent sign without a space');
   if (/[\d}]%/.test(german)) problems.push('German writes a space before the percent sign');
+  if (/(?<!deutsch: )Arbeitsnachweis/i.test(german)) problems.push('German says "Proof of Work", like the page. "Arbeitsnachweis" only explains it: "Proof of Work (deutsch: Arbeitsnachweis)"');
 
   for (const { term, en, is, use } of GLOSSARY) {
     if (en.test(english) && !is.test(german) && !DESCRIBED.has(english)) problems.push(`"${term}" is always "${use}" in German`);
@@ -103,9 +104,11 @@ export function ambiguousKeys(uses, catalog) {
   });
 }
 
-/** Links of a static page into the app that forget the language of the page. */
+/** Links of a static page into the app that forget the language of the page, or of the section they stand in. */
 export function linksWithoutLanguage(html) {
-  const language = html.match(/<html[^>]*\blang="(\w+)"/)?.[1];
-  return [...html.matchAll(/<a\b[^>]*\bhref="(\/(?:[?#][^"]*)?)"/g)].map(([, href]) => href)
-    .filter((href) => new URL(href, 'https://site.invalid').searchParams.get('lang') !== language);
+  return html.split(/(<section\b[^>]*\blang=[\s\S]*?<\/section>)/).flatMap((part) => {
+    const language = (part.startsWith('<section') ? part : html).match(/<(?:html|section)[^>]*\blang="(\w+)"/)?.[1];
+    return [...part.matchAll(/<a\b[^>]*\bhref="(\/(?:[?#][^"]*)?)"/g)].map(([, href]) => href)
+      .filter((href) => new URL(href, 'https://site.invalid').searchParams.get('lang') !== language);
+  });
 }

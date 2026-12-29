@@ -24,3 +24,22 @@ describe('share preview', () => {
     expect([meta('og:image:width'), meta('og:image:height')]).toEqual(['1200', '630']);
   });
 });
+
+describe('on a phone', () => {
+  const lessons = readFileSync(new URL('../../lessons/index.html', import.meta.url), 'utf8');
+
+  it('has an opaque 180×180 picture for the home screen', () => {
+    for (const page of [html, lessons]) expect(page).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');
+    const png = readFileSync(new URL('../../public/apple-touch-icon.png', import.meta.url));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([180, 180]);
+    // Colour type 2 has no transparency; iOS would show it in black.
+    expect(png[25]).toBe(2);
+  });
+
+  it('starts with the bar of the browser in the colour of the page below it', () => {
+    const tokens = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
+    const token = name => tokens.match(new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'm'))[1];
+    const bar = page => page.match(/<meta name="theme-color" content="([^"]*)"/)?.[1];
+    expect([bar(html), bar(lessons)]).toEqual([token('bg-2'), token('bg')]);
+  });
+});

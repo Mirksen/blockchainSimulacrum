@@ -1,0 +1,5 @@
+# The app has one address for both languages. A guessed language folder leads to it.
+/de /?lang=de
+/de/ /?lang=de
+/en /?lang=en
+/en/ /?lang=en

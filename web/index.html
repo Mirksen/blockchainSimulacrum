@@ -4,7 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/pixel-bridge.svg" />
+  <!-- An iPhone does not take the SVG. scripts/touch-icon.mjs draws this picture from it. -->
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- The bar of the browser continues the top bar. lib/showTheme.js follows the theme. -->
+  <meta name="theme-color" content="#141517" />
   <meta name="description"
     content="Mine a block in your browser, send simulated coins and change a past payment to see which checks fail." />
   <title>Proof of Work — an interactive blockchain experiment</title>

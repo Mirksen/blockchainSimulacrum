@@ -1,7 +1,7 @@
 # Misspelled English words. The German texts have their own check (web/scripts/check-languages.mjs),
-# and the lessons, tests and language rules write both languages into one file.
+# and the lessons, tests, language rules and the page for a missing address write both languages into one file.
 [files]
-extend-exclude = ["node_modules/", "package-lock.json", "web/src/i18n/de/", "web/public/de/", "web/src/lessons/", "web/src/__tests__/", "web/lint/", "web/scripts/*.acceptance.mjs", "server/data/blocked-names.txt", "*.svg"]
+extend-exclude = ["node_modules/", "package-lock.json", "web/src/i18n/de/", "web/public/de/", "web/public/404.html", "web/src/lessons/", "web/src/__tests__/", "web/lint/", "web/scripts/*.acceptance.mjs", "server/data/blocked-names.txt", "*.svg"]
 [default.extend-words]
 remining = "remining" # mining again
 alikes = "alikes" # look-alikes

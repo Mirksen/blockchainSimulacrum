@@ -16,7 +16,7 @@ function decimal(value) {
   return locale() === 'de' ? String(value).replace('.', ',') : String(value);
 }
 
-export const whole = seconds => formatSeconds(seconds)?.replace(/[.,]0 s$/, ' s');
+export const whole = seconds => formatSeconds(seconds)?.replace(/[.,]0(?=\u00a0s$)/, '');
 
 // Shared by the horizontal tiles and the vertical list.
 export function repairText(position) {

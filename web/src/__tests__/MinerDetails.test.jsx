@@ -28,7 +28,7 @@ describe('MinerDrawer', () => {
     // 3,000 attempts in 1.5 s; difficulty 3 needs 4,096 attempts on average.
     expect(aside.textContent).toContain('Attempts per second2,000');
     expect(aside.textContent).toContain('Chance to find the next block60%');
-    expect(aside.textContent).toContain('Expected time to find a block2.0 s');
+    expect(aside.textContent).toContain('Expected time to find a block2.0\u00a0s');
     const close = within(aside).getByRole('button', { name: 'Close miner details' });
     expect(document.activeElement).toBe(close);
     expect(close.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
@@ -136,7 +136,7 @@ describe('MinerDrawer', () => {
   it('takes the time estimate from the exact target, not from its whole zeros', () => {
     // 000fffff… asks for 4,096 attempts, 0001ffff… for about 8 times as many: both start with 000.
     drawer({ bits: 0x1f01ffff });
-    expect(screen.getByRole('complementary', { name: 'Hal' }).textContent).toContain('Expected time to find a block16 s');
+    expect(screen.getByRole('complementary', { name: 'Hal' }).textContent).toContain('Expected time to find a block16\u00a0s');
   });
 
   it('lists the newest attempts first and freezes them while the race goes on', () => {
@@ -246,6 +246,6 @@ describe('ZeroHistogram', () => {
 describe('miner figures', () => {
   it('says a duration in seconds, minutes, hours or days', () => {
     expect([duration(2.18), duration(75), duration(600), duration(7200), duration(400000), duration(Infinity)])
-      .toEqual(['2.2 s', '75 s', '10.0 min', '2.0 h', '5 days', '–']);
+      .toEqual(['2.2\u00a0s', '75\u00a0s', '10.0\u00a0min', '2.0\u00a0h', '5 days', '–']);
   });
 });

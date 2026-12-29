@@ -78,6 +78,7 @@ export async function verifyMinerName(browser, baseURL, output) {
     const celebration = page.locator('.record-celebration');
     await celebration.filter({ hasText: 'Rank #1 of all time!' }).waitFor();
     await expect(celebration).toHaveText(new RegExp(NAME), { useInnerText: true });
+    await expect(page.getByRole('status').filter({ hasText: 'mined your block #1' }), 'The miner works for the visitor').toHaveCount(1);
     await page.getByTestId('leaderboard-ticker').locator('.leaderboard-ticker-row.is-own').first().waitFor();
     await page.screenshot({ path: join(output, 'record-celebration.png') });
     // On a phone the card is one row under the ticker and leaves the new block in view.

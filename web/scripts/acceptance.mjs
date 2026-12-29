@@ -257,7 +257,7 @@ try {
   // The age sits in the tile's bottom line; the top row holds only the tag and the interval.
   await eventually(async () => {
    const age = await item.locator('.chain-band-tile-foot .chain-band-age').innerText();
-   assert.match(age, /^\d+ (s|min|h|d) ago$/, `Age on tile #${index}`);
+   assert.match(age, /^\d+\s(s|min|h|d) ago$/, `Age on tile #${index}`);
   });
   await expect(item.locator('.chain-band-tile-top .chain-band-age'), `No age in the top row of tile #${index}`).toHaveCount(0);
   await eventually(async () => {
@@ -266,14 +266,14 @@ try {
   });
   await expect(item.locator('.chain-band-tile-face'), `No "meets" on tile #${index}`).not.toHaveText(/meets/, { useInnerText: true });
  }
- await expect(band.locator('.chain-band-item[data-index="0"] .chain-band-age'), 'Genesis predates this visit').toHaveText(/^\d+ d ago$/, { useInnerText: true });
+ await expect(band.locator('.chain-band-item[data-index="0"] .chain-band-age'), 'Genesis predates this visit').toHaveText(/^\d+\sd ago$/, { useInnerText: true });
  const ageOf = index => band.locator(`.chain-band-item[data-index="${index}"] .chain-band-age`);
  await page.clock.fastForward(20000);
  await atOnce(async () => {
-  for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+ s ago$/, `Tile #${index} after 20 s`);
+  for (const index of [1, 2]) assert.match(await ageOf(index).innerText(), /^\d+\ss ago$/, `Tile #${index} after 20 s`);
  }, {page, after: 200});
  await page.clock.fastForward(60000);
- for (const index of [1, 2]) await ageOf(index).filter({hasText:/^1 min ago$/}).waitFor();
+ for (const index of [1, 2]) await ageOf(index).filter({hasText:/^1\smin ago$/}).waitFor();
  // The pill is the only chain status; a click opens the check line and the checks per block.
  const pill = wb.chainPill();
  const checks = band.getByRole('list',{name:'Checks per block'});

@@ -599,7 +599,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await disclosure.press('Enter');
     await figures.locator('.kf').waitFor();
     await expect(figures).toHaveText(/#3 reward incl\. fees · \d/, { useInnerText: true });
-    await expect(sealed.locator('.chain-band-time')).toHaveText(/^took [\d.]+ s$/, { useInnerText: true });
+    await expect(sealed.locator('.chain-band-time')).toHaveText(/^took [\d.]+\ss$/, { useInnerText: true });
     await expect(sealed.locator('.chain-band-tile-prev, .chain-band-pace')).toHaveCount(2);
     await expect(sealed.locator('.chain-band-tile-hash')).toHaveText(/^[0-9a-f]{18}…\n[0-9a-f]{19}$/, { useInnerText: true });
     await disclosure.press('Escape');
@@ -769,10 +769,10 @@ export async function verifyPanorama(browser, baseURL, output) {
         await listHeader.locator('.wb-network').waitFor();
         await page.locator('.chain-timeline-row.is-cand .play-matrix').waitFor();
         await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-        await page.locator('.chain-timeline-extra').filter({ hasText: /took [\d.]+ s/ }).first().waitFor();
+        await page.locator('.chain-timeline-extra').filter({ hasText: /took [\d.]+\ss/ }).first().waitFor();
         await disclosure.click();
         await expect(page.locator('.chain-timeline-extra')).toHaveCount(0);
-        await expect(page.locator('.chain-timeline-age').first()).toHaveText(/^\d+ (s|min) ago$/, { useInnerText: true });
+        await expect(page.locator('.chain-timeline-age').first()).toHaveText(/^\d+\s(s|min) ago$/, { useInnerText: true });
         await eventually(async () => assert.ok(await listHeader.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
           `Row switch and Network both fit in the list at ${width}px`));
         await page.getByRole('button', { name: 'Show the blocks as a row' }).click();

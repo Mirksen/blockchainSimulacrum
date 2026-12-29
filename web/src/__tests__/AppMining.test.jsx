@@ -511,7 +511,7 @@ describe('mining feedback', () => {
     expect(document.querySelector('.is-found')).toBeNull();
     await completeDemo();
     const first = document.querySelector('.pan-success');
-    expect(first.textContent).toMatch(/^Local onlyMiner One mined #1 · \d+ zeros?$/);
+    expect(first.textContent).toMatch(/^Local onlyMiner One mined your block #1 · \d+ zeros?$/);
     // Without the ticker the word sits at the Next block card, never over the tools.
     expect(first.closest('.wb-next')).not.toBeNull();
     expect(document.querySelector('.chain-band-item.is-found').dataset.index).toBe('1');
@@ -522,7 +522,7 @@ describe('mining feedback', () => {
     expect(document.querySelectorAll('.chain-band-item.is-found')).toHaveLength(1);
     expect(document.querySelector('.chain-band-item.is-found').dataset.index).toBe('2');
     await wait(2200); // The old find's deadline has passed; the new one stays visible.
-    expect(document.querySelector('.pan-success').textContent).toContain('Miner One mined #2');
+    expect(document.querySelector('.pan-success').textContent).toContain('Miner One mined your block #2');
     await wait(1400);
     expect(document.querySelector('.pan-success')).toBeNull();
     expect(document.querySelector('.is-found')).toBeNull();

@@ -1,6 +1,7 @@
 /**
  * English pages showed "25 %", German ones "0.5", a fee of one satoshi was
- * "0.0000", and a visitor could read the id of a step. A value in a text is
+ * "0.0000", and a visitor could read the id of a step. A time broke into "0.1"
+ * at the end of one line and "s" on the next. A value in a text is
  * written by the formatter for its kind, not by hand where it is shown.
  */
 import { partsOf, reporter, visitTexts } from '../visibleText.js';
@@ -17,6 +18,7 @@ export default {
       percent: 'German writes a space before the percent sign, English does not. Use percentText() (percent() in the lessons) for `{{value}}`.',
       number: '`{{value}}` always writes a decimal point and rounds here. Pass it through the formatter for its kind (coins, seconds, rate), which knows the language and the decimals.',
       coins: '`{{value}}` is an amount of coins. One satoshi has eight decimals and would read "0.0000" or "1e-8" here. Use formatAmount().',
+      unit: 'A line may end between `{{value}}` and its unit. Put a no-break space there: \\u00a0, or &nbsp; in JSX.',
       id: '`{{value}}` turns an id into words, which stay English and change with the code. Give the thing a label from the catalog.',
     },
   },
@@ -57,6 +59,7 @@ export default {
       if (next?.text && !next.message && (/^\s+%/.test(next.text) || (!template && /^%/.test(next.text)))) {
         report(next.node, 'percent', { value: sourceCode.getText(part.value) });
       }
+      if (next?.text && !next.message && /^ (?:s|min|h)(?![\p{L}\d])/u.test(next.text)) report(next.node, 'unit', { value: sourceCode.getText(part.value) });
     }));
     return {
       ...texts,

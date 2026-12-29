@@ -201,7 +201,7 @@
   "Use Bob’s public key": "Bobs öffentlichen Schlüssel verwenden",
   "Changing keys cannot restore the text Alice signed.": "Ein anderer Schlüssel stellt den Text, den Alice signiert hat, nicht wieder her.",
   "Mine the edited text": "Den geänderten Text in einen Block aufnehmen",
-  "Mining changes a block proof, not what the signature covers.": "Mining ändert den Arbeitsnachweis des Blocks, nicht den Inhalt der Signatur.",
+  "Mining changes a block proof, not what the signature covers.": "Mining ändert den Proof of Work des Blocks, nicht den Inhalt der Signatur.",
   "Restore “Pay 5” and use Alice’s key": "„Zahle 5“ wiederherstellen und Alices Schlüssel verwenden",
   "The original message and public key match again. This lab signs text, not a serialized Bitcoin transaction.": "Ursprüngliche Nachricht und öffentlicher Schlüssel passen wieder. Im Labor signierst du Text, keine serialisierte Bitcoin-Transaktion.",
   "From text to a signed transfer: will re-mining a changed amount fix the signature?": "Jetzt geht es um eine signierte Überweisung. Passt die Signatur nach einer Betragsänderung wieder, wenn du den Block neu findest?",

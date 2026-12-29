@@ -17,6 +17,7 @@ describe('messageProblems', () => {
     ['Coins have up to 8 decimal places.', 'Coins haben bis zu 8 Nachkommastellen.'],
     ['The first hash not above the target wins. It starts with at least {target}.', 'Es gewinnt der erste Hash, der nicht über dem Zielwert liegt. Er beginnt mindestens mit {target}.'],
     ['At most {n} miners race.', 'Höchstens {n} Miner laufen mit.'],
+    ['Proof of work makes it costly.', 'Proof of Work (deutsch: Arbeitsnachweis) macht es teuer.'],
   ])('accepts %j', (english, german) => {
     expect(messageProblems(english, german, catalog)).toEqual([]);
   });
@@ -29,6 +30,7 @@ describe('messageProblems', () => {
     ['The part is {share}% now.', 'Der Teil ist jetzt {share}%.', 'German writes a space before the percent sign'],
     ['The first hash that starts with {target} wins.', 'Es gewinnt der erste Hash, der mit {target} beginnt.', 'zeros do not decide who wins'],
     ['At most 9 miners race.', 'Höchstens 9 Miner laufen mit.', 'the limit "9" is written by hand'],
+    ['Proof of work makes it costly.', 'Der Arbeitsnachweis macht es teuer.', 'German says "Proof of Work"'],
   ])('reports %j → %j', (english, german, problem) => {
     expect(messageProblems(english, german, catalog)).toEqual([expect.stringContaining(problem)]);
   });
@@ -62,4 +64,8 @@ it('reports a link of a static page into the app without the language of the pag
   expect(linksWithoutLanguage(page('de', '/?lang=en#/hash-lab'))).toEqual(['/?lang=en#/hash-lab']);
   expect(linksWithoutLanguage(page('de', '/?lang=de#/hash-lab'))).toEqual([]);
   expect(linksWithoutLanguage(page('en', 'https://example.test/'))).toEqual([]);
+  // A page in both languages: each section has its own.
+  const both = href => page('en', '/?lang=en').replace('</html>', `<section lang="de"><a href="${href}">Zurück</a></section></html>`);
+  expect(linksWithoutLanguage(both('/?lang=de'))).toEqual([]);
+  expect(linksWithoutLanguage(both('/?lang=en'))).toEqual(['/?lang=en']);
 });

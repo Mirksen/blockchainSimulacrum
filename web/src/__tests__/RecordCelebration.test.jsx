@@ -42,6 +42,13 @@ describe('RecordCelebration', () => {
     expect(card.querySelector('.record-celebration-badge').textContent).toBe('#4');
   });
 
+  it('says which miner put the visitor on the board, if it is known', () => {
+    const { rerender } = render(<RecordCelebration record={{ kind: 'entered', rank: 3, zeros: 4, winner: 'Laszlo', id: 1 }} onClose={() => {}} />);
+    expect(screen.getByRole('status').textContent).toContain('Laszlo mined your block: rank #3 of all time with 4 leading zeros.');
+    rerender(<RecordCelebration record={{ kind: 'entered', rank: 3, zeros: 4, winner: undefined, id: 2 }} onClose={() => {}} />);
+    expect(screen.getByRole('status').textContent).toContain('Rank #3 of all time with 4 leading zeros.');
+  });
+
   it('closes by itself after its time, but not while the pointer rests on it', () => {
     const onClose = vi.fn();
     render(<RecordCelebration record={RECORD} onClose={onClose} durationMs={1000} />);

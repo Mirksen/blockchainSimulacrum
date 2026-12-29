@@ -46,7 +46,7 @@ function checkedChain(height = 11) {
   expect(chain.blockArray[10].retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), targetSeconds: 10, seconds: 5 });
   return chain;
 }
-const LEAD_AT_10_S = ' Blocks #2–#10 took 5.0 s on average, faster than 7 s (70% of the 10 s target).';
+const LEAD_AT_10_S = ' Blocks #2–#10 took 5.0\u00a0s on average, faster than 7\u00a0s (70% of the 10\u00a0s target).';
 
 describe('the note for a past difficulty check', () => {
   it('names the pace and target block time the check used', () => {
@@ -95,7 +95,7 @@ describe('the note for a past difficulty check', () => {
     // As before issue #110: the note measures the blocks as they are against the target block time now.
     expect(checkNote(old).lead).toBe(LEAD_AT_10_S);
     old.setTargetSeconds(4);
-    expect(checkNote(old).lead).toBe(' Blocks #2–#10 took 5.0 s on average, faster than 2.8 s (70% of the 4 s target).');
+    expect(checkNote(old).lead).toBe(' Blocks #2–#10 took 5.0\u00a0s on average, faster than 2.8\u00a0s (70% of the 4\u00a0s target).');
   });
 });
 
@@ -106,7 +106,7 @@ describe('an adjustment that keeps the count of leading zeros', () => {
 
   it('says that mining got harder and how many attempts a block takes now', () => {
     const harder = { ...event, fromBits: bitsOfZeros(4), toBits: finer };
-    expect(eventNote(harder, {})).toMatchObject({ kind: 'up', icon: '↑', title: 'Mining got harder after #10.', lead: 'Average block time: 1.5 s' });
+    expect(eventNote(harder, {})).toMatchObject({ kind: 'up', icon: '↑', title: 'Mining got harder after #10.', lead: 'Average block time: 1.5\u00a0s' });
     expect(eventNote(harder, {}).text).toMatch(/^About 655,3\d\d attempts per block instead of 65,53\d\. The count of leading zeros stays 4\.$/);
     expect(epochMark(harder)).toMatchObject({ kind: 'up', text: '↑ harder' });
     expect(epochMark(harder).title).toMatch(/^Mining got harder after #10\. About 655,/);
@@ -140,12 +140,12 @@ describe('the forecast of the next difficulty check', () => {
     // 5 s is faster than 70 % of 10 s: the next check would raise the difficulty to 3.
     expect(figures().pace).toMatchObject({ seconds: 5, low: 7, high: 15 });
     expect(figures().check).toMatchObject({ at: 20, next: 3 });
-    expect(upcomingOf(figures())[0].title).toBe('Difficulty check after #20: at 5.0 s per block the difficulty rises to 3');
+    expect(upcomingOf(figures())[0].title).toBe('Difficulty check after #20: at 5.0\u00a0s per block the difficulty rises to 3');
     chain.setTargetSeconds(4);
     // Against 4 s the band is 2.8–6 s: 5 s keeps the difficulty at 2.
     expect(figures().pace).toMatchObject({ seconds: 5, low: 2.8, high: 6 });
     expect(figures().check).toMatchObject({ at: 20, next: 2 });
-    expect(upcomingOf(figures())[0].title).toBe('Difficulty check after #20: at 5.0 s per block the difficulty stays 2');
+    expect(upcomingOf(figures())[0].title).toBe('Difficulty check after #20: at 5.0\u00a0s per block the difficulty stays 2');
     expect(checkNote(chain).lead).toBe(LEAD_AT_10_S);
   });
 });
