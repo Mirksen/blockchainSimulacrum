@@ -60,6 +60,7 @@ jobs:
           npm --prefix web ci
           npm --prefix web run check
           python3 -m unittest discover -s deploy/lab/proofofwork/test -p test_release.py -v
+          node --test deploy/lab/proofofwork/test/check-node-security.test.mjs
       - name: Build and accept the complete immutable ARM64 runtime
         env:
           SOURCE_REVISION: ${{ github.sha }}
@@ -67,13 +68,20 @@ jobs:
           docker build --build-arg SOURCE_REVISION="$SOURCE_REVISION" -t proofofwork-lab:checked -f deploy/lab/proofofwork/Dockerfile .
           test "$(docker image inspect --format '{{.Architecture}}' proofofwork-lab:checked)" = arm64
           test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' proofofwork-lab:checked)" = "$SOURCE_REVISION"
-          python3 - <<'PYCODE'
+          # The tunnel comes from Cloudflare and runs beside the server: a pull request that raises
+          # it finds out here whether this machine can run it and whether both images fit the host.
+          tunnel="$(python3 deploy/lab/proofofwork/tunnel.py)"
+          docker pull --platform linux/arm64 "$tunnel"
+          docker run --rm --network none --read-only --user 65532:65532 --cap-drop ALL \
+            --security-opt no-new-privileges:true --memory 128m "$tunnel" --version | tee tunnel-version.txt
+          grep -qF "cloudflared version $(python3 deploy/lab/proofofwork/tunnel.py --version) " tunnel-version.txt
+          python3 - "$tunnel" <<'PYCODE'
           import sys
           sys.path.insert(0, "deploy/lab/proofofwork")
           from lab_image import inspect_image, storage_bytes
-          size = storage_bytes(inspect_image("proofofwork-lab:checked"))
-          assert 0 < size <= 384 * 1024**2
-          print(f"complete ARM64 image allocation: {size} bytes")
+          sizes = [storage_bytes(inspect_image(name)) for name in ("proofofwork-lab:checked", sys.argv[1])]
+          print(f"complete ARM64 allocation: server {sizes[0]} + tunnel {sizes[1]} = {sum(sizes)} bytes")
+          assert min(sizes) > 0 and sum(sizes) <= 384 * 1024**2
           PYCODE
           bash deploy/lab/proofofwork/test/image-check.sh proofofwork-lab:checked
           mkdir -p checked-image
@@ -157,7 +165,7 @@ jobs:
           DOCKER_CONFIG="$anonymous_config" docker pull --platform linux/arm64 "ghcr.io/mirksen/proofofwork-lab:$SOURCE_REVISION"
           test "$(docker image inspect --format '{{.Id}}' "ghcr.io/mirksen/proofofwork-lab:$SOURCE_REVISION")" = "$(cat checked-image/image.id)"
           rm -r "$anonymous_config"
-          docker pull --platform linux/arm64 cloudflare/cloudflared@sha256:c6c7ae1d5dfdcb094ad344ed68ccffc26635c9c6be80965664c33baf064b0515
+          docker pull --platform linux/arm64 "$(python3 deploy/lab/proofofwork/tunnel.py)"
           mkdir -p lab-release
           python3 deploy/lab/proofofwork/make-release.py --revision "$SOURCE_REVISION" --run-id "$RELEASE_RUN_ID" --output lab-release/release.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

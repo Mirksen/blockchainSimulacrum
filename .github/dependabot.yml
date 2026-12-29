@@ -9,6 +9,20 @@ updates:
       lint: { patterns: [eslint, '@eslint/*', 'eslint-plugin-*', globals, stylelint] }
       build: { patterns: [vite, '@vitejs/*', vitest, jsdom, '@types/node'] }
       web: { patterns: ['*'], update-types: [minor, patch] }
+    # Proposals that cannot be right. Security updates still come: they ignore `update-types`.
+    ignore:
+      # @scure/bip32 demands one exact version; any other loads the curve code twice. Raise both together.
+      - { dependency-name: '@noble/curves', update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch'] }
+      # The types of the Node version in web/.node-version.
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
+  # What runs on the public server beside our code: Node (Dockerfile; raise server/.node-version
+  # with it) and the tunnel (tunnel.Dockerfile). A merge publishes a release, the host installs it.
+  - package-ecosystem: docker
+    directory: /deploy/lab/proofofwork
+    schedule: { interval: weekly }
+    ignore:
+      # Another line of Node is a decision; check-node-security.mjs says when this one ends.
+      - { dependency-name: node, update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
