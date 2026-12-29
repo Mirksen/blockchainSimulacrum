@@ -6,13 +6,12 @@ import json
 import re
 from pathlib import Path
 
+import tunnel as tunnel_source
 from lab_image import inspect_image, storage_bytes
 
 REPOSITORY = "Mirksen/blockchainSimulacrum"
 IMAGE_REPOSITORY = "ghcr.io/mirksen/proofofwork-lab"
-TUNNEL_IMAGE = (
-    "cloudflare/cloudflared@sha256:c6c7ae1d5dfdcb094ad344ed68ccffc26635c9c6be80965664c33baf064b0515"
-)
+TUNNEL_IMAGE, _ = tunnel_source.parse(tunnel_source.SOURCE.read_text())
 MAX_IMAGE_BYTES = 384 * 1024**2
 
 
