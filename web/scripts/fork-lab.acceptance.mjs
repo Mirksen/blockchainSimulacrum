@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
-import { atOnce, eventually, expect, headerHash, labHeader, menu, openPage, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, headerHash, labHeader, menu, openPage, openTab, progressBefore, settle, snapshot } from './workbench.helpers.mjs';
 import { MISSIONS } from '../src/lib/missions.js';
 
 // Real browser proofs, local state only. No challenge or proof is sent to the pool.
@@ -24,7 +24,7 @@ export async function verifyForkLab(page, output, before) {
   await inspector.locator('.block-stamp').waitFor();
   await expect(inspector).toHaveText(/A different later record confirms the order/, { useInnerText: true });
   await page.keyboard.press('Escape');
-  await inspector.waitFor({ state: 'detached' });
+  await gone(inspector);
   await expect(block).toBeFocused();
   await lab.getByRole('radio', { name: 'Rewrite history', exact: true }).check();
   const power = lab.getByRole('slider', { name: 'Alternative hash power', exact: true });
@@ -66,7 +66,7 @@ export async function verifyForkLab(page, output, before) {
         });
         count += 1;
         await page.keyboard.press('Escape');
-        await record.waitFor({ state: 'detached' });
+        await gone(record);
       }
     }
     await eventually(async () => {

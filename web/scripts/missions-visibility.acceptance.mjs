@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { skipsOf } from '../src/lib/startChoice.js';
-import { asReturningVisitor, atOnce, eventually, expect, menu, openContext, openTab, optOut, pageIn, progressBefore } from './workbench.helpers.mjs';
+import { asReturningVisitor, atOnce, eventually, expect, gone, menu, openContext, openTab, optOut, pageIn, progressBefore } from './workbench.helpers.mjs';
 
 const RAIL = 'proofofwork-rail-collapsed';
 const SEEN = 'proofofwork-missions-intro-seen';
@@ -198,7 +198,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         await requested;
         await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
         await page.keyboard.press('Escape');
-        await page.locator('.mission-rail-sheet').waitFor({ state: 'detached' });
+        await gone(page.locator('.mission-rail-sheet'));
       } finally { resume(); }
       await expectCollapsed(page);
       await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));

@@ -1265,6 +1265,53 @@ Every flow covers its states, not only the success path.
 Mission steps never block free play: the learner can always mine, send and
 tamper without a mission.
 
+### Movement
+
+What changes shows where it came from and where it went (Mirko, 2026-12-29).
+
+- **A movement is only a picture.** Right after a press the page is what it is
+  going to be: state, words, focus and every control. What moves is the new
+  element on its way to its place, or an inert copy of the old one that takes
+  no press and no focus. Another change, a new window size or leaving the view
+  ends it at once, and nothing of it stays behind. With reduced motion nothing
+  moves. Nothing ever waits for a movement.
+- **Movements the first picture does not need come after it**, as one part
+  (`src/components/workbench/moves/`). `late` in `lateMotion.js` plays them.
+  Until that part is there, everything changes at once. Views that load on
+  demand bring their own.
+- **Views** come in from the side of their tab, and the line under the tabs
+  slides there, also with Back (`moves/tabs.js`). The selected mark of a pill
+  row does the same (`segMotion.js`). The start question has no tab, so nothing
+  moves to or from it.
+- **The theme** spreads as a circle from the button that was pressed. Any press
+  ends the circle (`moves/theme.js`).
+- **A window, a sheet or the menu leaves a picture** that goes back the way it
+  came, faster than it came (`moves/dialog.js`, `moves/mission.js`,
+  `moves/menu.js`). A menu entry that opens another view leaves none: it would
+  cover the new view. The initial of a wallet flies home into its row
+  (`moves/wallet.js`).
+- **Details under a row unfold**, and what follows makes way. Opened again while
+  they fold, they go on from there (`useFold.js`, `moves/fold.js`).
+- **The checks** open under the chain and the page below makes way. They land
+  from left to right under their blocks. An error never waits for its turn
+  (`moves/checks.js`).
+- **Row and list:** a block in sight in both travels to its new place, the
+  others come and go in place (`moves/chainView.js`).
+- **Restart** runs the visible blocks back into Genesis, newest first. Payments
+  leave, balances fall to zero. A search that starts ends it (`moves/restart.js`).
+- **Leaderboard:** the visitor's row climbs from its old place past the rows it
+  beats and the rank counts along. Other rows only change places. A refresh in
+  the same order moves nothing (`poolMotion.js`).
+- **Chain lab:** a change runs along the links from block to block. Typing on
+  does not start it again (`chainLabMotion.js`).
+- **Tour:** ring and card travel to the next stop (`tourMotion.js`).
+- **Missions:** a finished step gets its check, the next one moves up and the
+  bar grows. Loading old progress acknowledges nothing (`moves/mission.js`).
+
+`scripts/movements.acceptance.mjs` presses these in Chromium and WebKit, with and
+without reduced motion, and looks before the first frame. Review timing and
+direction visually in both themes and at phone width.
+
 ## Screen sizes
 
 Reference screen: MacBook Pro 14" (1512 × 982
@@ -1622,7 +1669,7 @@ layouts and themes, including when Genesis is outside the rendered window.
 **Feedback on the desk.** Chain details expand to their contents, moving the
 cards below with them (`Workbench.jsx`, `ChainBand.css`). A successful manual
 payment folds the form and briefly highlights its own row in fee order
-(`MempoolCard.jsx`, `paymentMotion.js`). Confirmation is a separate event.
+(`MempoolCard.jsx`, `moves/payment.js`). Confirmation is a separate event.
 Carry a visible wallet initial into the title (`WalletsCard.jsx`,
 `ParticipantDetailsModal.jsx`). Return focus when miner details close. Only an
 inert copy slides away (`MinerDetails.jsx`, `drawerMotion.js`). Draw the check
@@ -1634,10 +1681,10 @@ timing, color and the return to three columns visually.
 A pending payment carries its amount into the receipt, revealing the extra
 decimal places on arrival (`receiptMotion.js`). Changing the fee rate lights
 the fee before the change. Stopping tracking releases the marker and keeps
-the same row in sight as the hint replaces the banner (`paymentMotion.js`).
+the same row in sight as the hint replaces the banner (`moves/payment.js`).
 Only successful creation sends an initial to the matching wallet or miner.
 Reveal the new lane and echo the color on its wallet if visible
-(`creationMotion.js`). Switching miners changes the header and body in place.
+(`moves/creation.js`). Switching miners changes the header and body in place.
 Missions widen the rail or rise from the phone bar (`railMotion.js`,
 `MissionRail.jsx`). The menu unfolds from More. Settings enters separately
 (`TopBar.jsx`, `SettingsDialog.jsx`). Leave actions available throughout.

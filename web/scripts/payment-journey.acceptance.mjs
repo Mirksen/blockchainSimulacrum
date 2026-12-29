@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { atOnce, eventually, expect, openContext, pageIn } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, openContext, pageIn } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -65,7 +65,7 @@ export async function verifyPaymentJourney(browser, base, audit) {
       await expect(dialog.getByText(id, { exact: true })).toHaveCount(1);
       await page.clock.resume();
       await page.keyboard.press('Escape');
-      await dialog.waitFor({ state: 'hidden' });
+      await gone(dialog);
       const marker = page.locator('.follow-payment-open');
       await page.waitForFunction(() => document.activeElement.matches('.follow-payment-open'));
       await page.getByRole('button', { name: 'Pause', exact: true }).press('Enter');
@@ -82,7 +82,7 @@ export async function verifyPaymentJourney(browser, base, audit) {
         return box.top >= 0 && box.bottom + 50 <= innerHeight;
       }), 'The expanded payment starts in view'));
       await page.keyboard.press('Escape');
-      await page.locator('.pan-inspector').waitFor({ state: 'hidden' });
+      await gone(page.locator('.pan-inspector'));
       await expect(marker).toBeFocused();
       await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
       await page.getByRole('button', { name: 'Stop following this payment' }).press('Enter');

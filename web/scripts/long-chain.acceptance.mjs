@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { bitsOfZeros, meetsTarget } from '../../shared/bitcoin-block.mjs';
 import { START_KEY } from '../src/lib/startChoice.js';
-import { atOnce, eventually, expect, menu, openContext, pageIn, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, menu, openContext, pageIn, workbench } from './workbench.helpers.mjs';
 
 // A long chain stays smooth because only the blocks around the view are in the page
 // (web/DESIGN.md, "Chain band"; useBlockWindow.js). Here with real layout and scrolling: no
@@ -244,7 +244,7 @@ export async function verifyLongChain(browser, base, output) {
     const inspector = page.getByRole('dialog', { name: `Block #${opened}`, exact: true });
     await inspector.locator('.selected-block').waitFor();
     await page.keyboard.press('Escape');
-    await inspector.waitFor({ state: 'detached' });
+    await gone(inspector);
     await page.evaluate(() => scrollTo(0, 0));
     await settled(now => now.seen.includes(BLOCKS));
     await expect(line).toHaveAttribute('aria-expanded', 'true');

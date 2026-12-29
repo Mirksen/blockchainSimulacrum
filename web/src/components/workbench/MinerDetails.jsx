@@ -311,7 +311,8 @@ export function MinerDrawer(/** @type {DrawerProps} */ props) {
       <MinerContents key={miner.publicKey} {...props} asOverlay={asOverlay} frozen={frozen} setFrozen={setFrozen} edit={edit} setEdit={setEdit} />
     </aside>
   );
-  return asOverlay ? <Modal label={miner.name} onClose={onClose}>{drawer}</Modal> : drawer;
+  // drawerMotion takes the drawer out, on a phone too.
+  return asOverlay ? <Modal label={miner.name} onClose={onClose} leave={null}>{drawer}</Modal> : drawer;
 }
 
 /** @param {DrawerProps & Record<'asOverlay' | 'frozen' | 'setFrozen' | 'edit' | 'setEdit', any>} props  The last five are the drawer's own state. */

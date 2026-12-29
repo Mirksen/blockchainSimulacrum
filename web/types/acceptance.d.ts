@@ -16,6 +16,10 @@ interface Window {
   effects: string[];
   /** panorama-arrivals.acceptance.mjs: holds the animations of matching elements at their start. */
   motion: { selector: string, effects: ElementAnimation[] } | null;
+  /** movements.acceptance.mjs: what started to move, what of it a press started, and first classes of the pictures on the page. */
+  moved: { part: string, movement: Animation }[];
+  running: Animation[];
+  pictures: () => string[];
 }
 
 /** chance.page.js: starts the repeatable chance of a page or a test again, at a place that a text names. */

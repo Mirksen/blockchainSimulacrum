@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { verifyLeaderboardGrowth } from './leaderboard-growth.acceptance.mjs';
 import { join } from 'node:path';
-import { eventually, expect, menu, openPage, openTab, POOL_HOST, POOL_ROUTE, settle, snapshot } from './workbench.helpers.mjs';
+import { eventually, expect, gone, menu, openPage, openTab, POOL_HOST, POOL_ROUTE, settle, snapshot } from './workbench.helpers.mjs';
 
 const UNAVAILABLE = 'The leaderboard server is unavailable right now. The simulator keeps working.';
 const NAME_RULE = 'Use 3–20 characters: A–Z, a–z, 0–9 or hyphens. For example, write “ue” instead of “ü”.';
@@ -71,7 +71,7 @@ export async function verifyPool(page, output, before) {
     }
     assert.ok(requests.every(path => path === '/api/leaderboard' || path === '/api/challenge' || path === '/api/rounds'), JSON.stringify(requests));
     await openTab(page, 'Panorama');
-    await pool.waitFor({ state: 'hidden' });
+    await gone(pool);
     await eventually(async () => assert.deepEqual(await snapshot(page), before, 'The pool leaves the simulator chain and wallets untouched'));
     assert.deepEqual(errors, []);
   } finally {

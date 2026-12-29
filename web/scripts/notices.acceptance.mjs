@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { atOnce, eventually, expect, menu, openPage, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, menu, openPage, settle, workbench } from './workbench.helpers.mjs';
 
 // Real Chrome pointer interaction and signed blocks; virtual time covers the deadline.
 export async function verifyNoticeLifetime(browser, baseURL, output) {
@@ -29,7 +29,7 @@ export async function verifyNoticeLifetime(browser, baseURL, output) {
     await page.screenshot({ path: join(output, 'notice-hover-desktop.png') });
     await page.mouse.move(1, 1);
     await page.clock.fastForward(30_000);
-    await note.waitFor({ state: 'detached' });
+    await gone(note);
     await expect(page.getByRole('complementary', { name: 'What changed' }), 'Expired notes release footer space').toHaveCount(0);
     await page.getByRole('link', { name: 'Hash lab', exact: true }).click();
     await page.getByRole('link', { name: 'Panorama', exact: true }).click();
@@ -77,7 +77,7 @@ export async function verifyFeeMarketCounts(browser, baseURL, output) {
       await form.getByLabel('Reference', { exact: true }).fill('Demo transfer');
       await form.getByRole('combobox', { name: 'Fee rate', exact: true }).selectOption(String([1, 5, 20][index % 3]));
       await form.getByRole('button', { name: 'Add to mempool', exact: true }).click();
-      await form.waitFor({ state: 'detached' });
+      await gone(form);
     }
     await expect(mempool.locator('.mempool-card-tx.is-waiting')).toHaveCount(3);
     await eventually(async () => assert.ok((await page.locator('.next-block-meta').innerText()).includes('5 tx selected')));

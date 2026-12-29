@@ -9,6 +9,7 @@ import { changedPositions, createTrial, findNonce, INITIAL_MESSAGE, meetsTarget,
 import { CoachMark } from './workbench/CoachMark';
 import { HeaderBytes } from './HeaderBytes';
 import { hint, term } from '../lib/hints/labs';
+import { useSlidingChoice } from './segMotion';
 import './HashLab.css';
 
 const initialState = ({ difficulty = 2, comparison = null } = {}) => ({ message: INITIAL_MESSAGE, nonce: '0', difficulty,
@@ -223,6 +224,7 @@ export function HashLab(props) {
   const [headers, setHeaders] = useState(Boolean(props.workComparison));
   const heading = useRef(null);
   const continuing = useRef(false);
+  const tabs = useSlidingChoice(Number(headers));
   useLayoutEffect(() => {
     if (!headers || !continuing.current) return;
     continuing.current = false;
@@ -234,7 +236,7 @@ export function HashLab(props) {
   // teaches fingerprints).
   if (props.lesson) return <div className="stage-view"><BlockHeaderLab {...props} /></div>;
   return <div className="stage-view">
-    <nav className="stage-seg hash-lab-tabs" aria-label={t('Hash lab experiment')}>
+    <nav {...tabs} className="stage-seg hash-lab-tabs" aria-label={t('Hash lab experiment')}>
       <button type="button" aria-pressed={!headers} {...hint('lab.text.back')} onClick={() => setHeaders(false)}>{t('Text')}</button>
       <button type="button" aria-pressed={headers} {...hint('lab.text.headers')} onClick={() => setHeaders(true)}>{t('Block header')}</button>
     </nav>

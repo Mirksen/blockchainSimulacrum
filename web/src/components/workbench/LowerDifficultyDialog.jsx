@@ -1,5 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { t } from '../../i18n.js';
+import { late } from './lateMotion';
+import { enterDialog } from './motion';
 import './SettingsDialog.css';
 import './LowerDifficultyDialog.css';
 
@@ -16,7 +18,11 @@ export function LowerDifficultyDialog({ from, to, blockCount, onConfirm, onCance
     const dialog = ref.current;
     dialog.showModal();
     keep.current.focus(); // after showModal: React's autoFocus would run before the dialog opens
-    return () => dialog.close();
+    enterDialog(dialog, { transform: 'translateY(-15px) scale(.978)', opacity: 0 }, 240, .76, 160);
+    return () => {
+      late(dialog, moves => moves.leaveDialog(dialog));
+      dialog.close();
+    };
   }, []);
   const blocks = blockCount === 1
     ? t('1 mined block')

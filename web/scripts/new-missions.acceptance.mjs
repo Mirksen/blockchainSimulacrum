@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { applyIdea } from './transfer.helpers.mjs';
 import { join } from 'node:path';
-import { atOnce, eventually, expect, menu, openContext, openTab, pageIn, progressBefore, settle, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, menu, openContext, openTab, pageIn, progressBefore, settle, workbench } from './workbench.helpers.mjs';
 
 async function missionPage(browser, baseURL, id) {
   const context = await openContext(browser, 'returning', { viewport: { width: 1512, height: 860 }, reducedMotion: 'reduce' });
@@ -86,7 +86,7 @@ export async function verifyFeeMission(browser, baseURL, output) {
       await form.getByLabel(/^Amount /).fill(amount);
       await form.getByRole('combobox', { name: 'Fee rate', exact: true }).selectOption(rate);
       await form.getByRole('button', { name: 'Add to mempool', exact: true }).click();
-      await form.waitFor({ state: 'hidden' });
+      await gone(form);
     };
     await transfer('Alice', 'WalletZ', '0.1', '1');
     for (let n = 0; n < 6; n++) await transfer('Bob', 'Chris', '0.01', '5');

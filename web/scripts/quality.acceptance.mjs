@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { atOnce, eventually, expect, menu, openContext, pageIn } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, menu, openContext, pageIn } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const base = process.env.BASE_URL || 'http://127.0.0.1:4187';
@@ -179,7 +179,7 @@ try {
           await close.waitFor();
         }
         await close.press('Escape');
-        await drawer.waitFor({ state: 'detached' });
+        await gone(drawer);
         await expect(miner).toBeFocused();
         if (width >= 1024) {
           const face = page.locator('.chain-band-tile-face').first();

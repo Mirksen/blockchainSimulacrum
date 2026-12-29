@@ -1,4 +1,5 @@
-import { memo, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { late } from '../components/workbench/lateMotion';
 import { useBlockZoom } from '../components/workbench/useBlockZoom';
 import { Modal } from '../components/Modal.jsx';
 import { BlockModel } from '../components/workbench/BlockModel.jsx';
@@ -26,6 +27,12 @@ export const NetworkModel = memo(/** @param {{ id: string }} props */ function N
  *   de: boolean, dismiss: () => void }} props
  */
 function BlockDetail({ state, selected, block, source, de, dismiss }) {
+  const panel = useRef(null);
+  // Before useBlockZoom, as in BlockInspector.
+  useLayoutEffect(() => {
+    const dialog = panel.current.parentElement;
+    return () => late(dialog, moves => moves.leaveDialog(dialog));
+  }, []);
   const [setFacts, close] = useBlockZoom(source, dismiss, true);
   const { id, parent, tx } = block;
   const peer = state.peers[selected];
@@ -34,8 +41,8 @@ function BlockDetail({ state, selected, block, source, de, dismiss }) {
   const depth = peer.chain.length - position;
   const unit = de ? (depth === 1 ? 'Bestätigung' : 'Bestätigungen') : (depth === 1 ? 'confirmation' : 'confirmations');
   const title = `Block ${id} · ${de ? 'Rechner' : 'Node'} ${selected}`;
-  return <Modal label={title} onClose={close}>
-    <div className="net-detail">
+  return <Modal label={title} onClose={close} leave={null}>
+    <div ref={panel} className="net-detail">
       <CloseButton className="net-dismiss" aria-label={de ? 'Block schließen' : 'Close block'} onClick={close} />
       <div className="net-display">
         <NetworkModel id={id} />

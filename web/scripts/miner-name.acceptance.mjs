@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isGeneratedName } from '../../shared/miner-names.mjs';
-import { atOnce, eventually, expect, headerHash, openPage, openTab, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, headerHash, openPage, openTab, workbench } from './workbench.helpers.mjs';
 
 const GENESIS = JSON.parse(readFileSync(new URL('../../shared/genesis.json', import.meta.url), 'utf8'));
 const ROUND = { height: 900001, hash: `0000${'ab'.repeat(30)}` };
@@ -96,7 +96,7 @@ export async function verifyMinerName(browser, baseURL, output) {
     await page.screenshot({ path: join(output, 'record-celebration-phone.png') });
     await page.setViewportSize({ width: 1280, height: 830 });
     await celebration.getByRole('button', { name: 'Close' }).click();
-    await celebration.waitFor({ state: 'detached' });
+    await gone(celebration);
     await workbench(page).mine(2).click();
     await status.filter({ hasText: 'Block #2 is on the leaderboard' }).waitFor({ timeout: 30000 });
     await workbench(page).mine(3).click();

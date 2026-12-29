@@ -2,7 +2,7 @@ import { locale, t } from '../../i18n.js';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { useFlights } from './useFlights';
 import { followBlocks, incomingPayments } from './walletFeedback';
-import { Activity, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, Component, createRef, lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChainBand } from './ChainBand';
 import { ChainViewSwitch } from './ChainViewSwitch';
 import { NextBlockCard } from './NextBlockCard';
@@ -21,6 +21,7 @@ import { rateOf } from './minerDetailsModel';
 import { focusIsFree } from '../../lib/keepFocus';
 import { KeyFigureBar, KeyFigures } from './KeyFigures';
 import { colorOf } from './minerColors';
+import { late } from './lateMotion';
 import './Workbench.css';
 import './WalletFeedback.css';
 
@@ -84,6 +85,22 @@ function useViewState(session, key, initial) {
 
 // A signed coinbase names its miner in the memo and commits to it in a last output.
 const signerOf = coinbase => (coinbase.outputs.some(output => output.kind === 'commitment') ? coinbase.memo : null);
+
+// Only a class sees the page right before a change, whatever caused it, and right after.
+class Band extends Component {
+  node = createRef();
+  getSnapshotBeforeUpdate({ view, open }) {
+    const now = this.props;
+    const band = this.node.current;
+    return late(band, moves => view !== now.view ? moves.turnChain(band)
+      : open !== now.open ? moves.toggleChecks(band, now.open) : null) ?? null;
+  }
+  componentDidUpdate(_props, _state, move) { move?.(); }
+  render() {
+    const { list, children } = this.props;
+    return <div ref={this.node} className={`wb-band${list ? ' is-list' : ''}`} data-tour="chain">{children}</div>;
+  }
+}
 
 /** @param {Omit<Parameters<typeof import('./ChangeNotes').default>[0], 'events'> & { events: ReturnType<typeof chainEventsOf> }} props */
 function WorkbenchNotes({ events, blocks, ...props }) {
@@ -499,7 +516,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
       </Suspense>
     </Activity>}
     {!panorama && <KeyFigureBar keyFigures={keyFigures} height={height} />}
-    <div className={`wb-band${showList ? ' is-list' : ''}`} data-tour="chain">
+    <Band list={showList} view={chainView} open={healthOpen}>
       {showList ? (
         <Suspense fallback={<p role="status" data-loading>{t('Loading blocks…')}</p>}><ChainTimeline numberRef={numberRef} evidence={!inInspector && evidence} checks={checks} details={details} views={fresh ? views.slice(0, 1) : views} candidate={candidate} selectedIndex={selected} pinned={pinned} onSelect={inspect}
           onOpenChainLab={openChainLab} keyFigures={keyFigures} foundHash={blockMoment?.replay ? null : blockMoment?.hash} healthOpen={healthOpen} onToggleHealth={onToggleHealth}
@@ -510,7 +527,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
           coach={workbenchCoach} repairOrder={repairOrder} compact={compact}
           viewSwitch={bandTools} />
       )}
-    </div>
+    </Band>
     <div className={panorama ? 'wb-grid' : 'wb-grid is-stepped'}>
       {Inspector && panorama.index === selected && <Inspector block={selectedBlock} onClose={() => panorama.inspect(null)}>{selection}</Inspector>}
       <div className="wb-next" data-tour="next" data-win={!busy && lastRound?.index === blockMoment?.index ? blockMoment?.hash : undefined}>

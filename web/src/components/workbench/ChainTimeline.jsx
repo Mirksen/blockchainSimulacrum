@@ -13,6 +13,7 @@ import {
   brokenBefore, candidateCopy, formatInterval, healthSummary, linkInto, pendingLink, shortHash, stateOf, statusLabel
 } from './blockView';
 import { blockSlots, useBlockWindow, useFocusedBlock } from './useBlockWindow';
+import { useFold } from './useFold';
 import './ChainTimeline.css';
 
 // Chain as a vertical list below 1024 px, the alternative to the compact band's row
@@ -60,7 +61,7 @@ function Details({ view, views, id, onOpenChainLab }) {
   else if (view.status === 'signature-invalid' || view.status === 'transaction-invalid') foot = <>{status} · {t('hash and link intact')}</>;
   else if (view.status === 'link-broken') foot = <>{status} · {t('prev is not the hash of #{n}', { n: view.index - 1 })}</>;
   return (
-    <div className="chain-timeline-det" id={id}>
+    <div ref={useFold()} className="chain-timeline-det" id={id}>
       <div className="chain-timeline-det-head">
         {t('Hash')}
         <CopyButton text={mismatch ? view.computedHash : view.storedHash} label={t('Copy full hash of block {n}', { n: view.index })} />

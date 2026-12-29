@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { le } from '../../../shared/bitcoin-block.mjs';
 import { ROUND_WINDOW } from '../../../shared/pool-proof.mjs';
 import { locale, t } from '../i18n.js';
@@ -13,6 +13,8 @@ import { MinerProfile } from './MinerProfile';
 import { RoundHistory } from './RoundHistory';
 import SealDisc from './SealDisc';
 import { StageHead } from './Stage';
+import { measureBoards, moveBoards } from './poolMotion';
+import { useFold } from './workbench/useFold';
 import './PoolPanel.css';
 
 // How long one search runs before the panel asks the pool again whether its round is still in the window.
@@ -124,6 +126,12 @@ function Verification({ row }) {
   </div>;
 }
 
+function ProofRow({ row, still }) {
+  return <tr className="pool-panel-verify-row" role="row" ref={useFold(still)}>
+    <td role="cell" colSpan={7}><Verification row={row} /></td>
+  </tr>;
+}
+
 function BoardMetric({ className, label, hintKey, children }) {
   return <td className={className} role="cell">
     <span className="pool-panel-cell-label" aria-hidden="true" {...term(hintKey)}>{label}</span>
@@ -135,6 +143,8 @@ function BoardMetric({ className, label, hintKey, children }) {
 const FIRST_ROWS = 10;
 function BoardTable({ id, label, rows, ownName, open, onToggle, onOpenProfile }) {
   const [all, setAll] = useState(false);
+  // A proof that was open before a look at a profile is simply there again.
+  const [wasOpen, setWasOpen] = useState(open);
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
   return <><div className="pool-panel-table pool-panel-standings" tabIndex={0} role="region" aria-label={label}>
     <table role="table">
@@ -148,9 +158,10 @@ function BoardTable({ id, label, rows, ownName, open, onToggle, onOpenProfile })
         <th role="columnheader" scope="col"><span className="pool-panel-sr">{t('Check')}</span></th>
       </tr></thead>
       <tbody role="rowgroup">{shown.map((row, index) => {
-        const key = `${id}:${row.name}-${row.bestHash}`;
-        const isOpen = open === key;
-        return <Fragment key={key}>
+        // The row belongs to the name, so it can move. An opened proof belongs to one hash and closes with it.
+        const proof = `${id}:${row.name}-${row.bestHash}`;
+        const isOpen = open === proof;
+        return <Fragment key={row.name}>
           <tr className="pool-panel-entry" role="row" data-own={row.name === ownName || undefined}>
             <td className="pool-panel-cell-rank" role="cell">{index + 1}</td>
             <td className="pool-panel-cell-name" role="cell"><BoardName name={row.name} onOpenProfile={onOpenProfile} /></td>
@@ -159,11 +170,9 @@ function BoardTable({ id, label, rows, ownName, open, onToggle, onOpenProfile })
             <BoardMetric className="pool-panel-cell-difficulty" label={t('Rarity')} hintKey="pool.difficulty">{formatFindDifficulty(row.difficulty)}</BoardMetric>
             <BoardMetric className="pool-panel-cell-blocks" label={t('Blocks')} hintKey="pool.blocks">{formatNumber(row.proofs)}</BoardMetric>
             <td className="pool-panel-cell-check" role="cell"><button type="button" className="btn btn-transparent pool-panel-verify-btn" aria-expanded={isOpen} {...hint('pool.verify')}
-              aria-label={t('Verify the proof of {p0}', { p0: row.name })} onClick={() => onToggle(isOpen ? null : key)}>{t('Verify')}</button></td>
+              aria-label={t('Verify the proof of {p0}', { p0: row.name })} onClick={() => { setWasOpen(null); onToggle(isOpen ? null : proof); }}>{t('Verify')}</button></td>
           </tr>
-          {isOpen && <tr className="pool-panel-verify-row" role="row">
-            <td role="cell" colSpan={7}><Verification row={row} /></td>
-          </tr>}
+          {isOpen && <ProofRow row={row} still={wasOpen === proof} />}
         </Fragment>;
       })}</tbody>
     </table>
@@ -187,6 +196,8 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, onBoard, r
   const [openRow, setOpenRow] = useState(null);
   const [retry, setRetry] = useState(0);
   const record = useRef(null);
+  const boards = useRef(null);
+  const places = useRef(/** @type {import('./poolMotion').Before | null} */ (null));
   const rules = useRef(null);
   function jump(id) {
     const heading = document.getElementById(id);
@@ -234,6 +245,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, onBoard, r
         const next = await getLeaderboard({ signal });
         if (signal.aborted) return;
         if (record.current?.querySelector('button:focus')) record.current.focus({ preventScroll: true });
+        places.current = measureBoards(boards.current);
         setBoard({ state: 'ready', ...next });
         onBoard?.(next);
       } else {
@@ -251,6 +263,11 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, onBoard, r
       if (reading.current === request) reading.current = null;
     }
   }, [markUnavailable, onBoard]);
+
+  useLayoutEffect(() => {
+    moveBoards(places.current);
+    places.current = null;
+  }, [board]);
 
   useEffect(() => {
     const returning = tableVisible && !needsProofs.current;
@@ -493,7 +510,7 @@ export function PoolPanel({ name, onNameChange, onAccepted, onUnsent, onBoard, r
 
     {mining}
 
-    <div className="stage-cards pool-panel-boards">
+    <div className="stage-cards pool-panel-boards" ref={boards}>
       <section className="stage-card pool-panel-board" aria-labelledby="pool-panel-round-title">
         <h3 id="pool-panel-round-title" tabIndex={-1}><span {...term('pool.recent')}>{t('Last {n} Bitcoin blocks', { n: ROUND_WINDOW })}</span>{recent ? <> {t('· #')}{recent.from}–<a href={blockLink(recent.to)} target="_blank" rel="noreferrer"
           {...hint('pool.bitcoin-block', recent.to)}>#{recent.to}</a></> : ''}</h3>

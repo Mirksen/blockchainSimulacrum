@@ -1,5 +1,6 @@
 import { verifyLabMotion } from './lab-motion.acceptance.mjs';
 import { verifyPanoramaMotion } from './panorama-motion.acceptance.mjs';
+import { verifyMovements } from './movements.acceptance.mjs';
 import { verifyMerkleMission } from './new-missions.acceptance.mjs';
 import { verifyViewportDetails } from './viewport-details.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
@@ -219,6 +220,7 @@ try {
   await mkdir(screenshots, { recursive: true });
   await verifyViewportDetails(browser, baseURL);
   await verifyPanoramaMotion(browser, baseURL);
+  for (const result of await verifyMovements(browser, baseURL)) console.log(`WebKit: ${result}`);
   await verifyLabMotion(browser, baseURL, screenshots);
   for (const result of await verifyLongChain(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);
   for (const result of await verifyTour(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);

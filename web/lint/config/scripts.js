@@ -50,6 +50,10 @@ export default [
           message: '`first()` hides that something else already matches, and the wait ends too early. Name the level or the container; if any match will do, `expect(locator.filter({ visible: true })).not.toHaveCount(0)`.',
         },
         {
+          selector: 'CallExpression[callee.property.name="waitFor"] Property[key.name="state"][value.value=/^(hidden|detached)$/]',
+          message: 'What closes leaves a picture, and with both in the page `waitFor` fails. Use `gone(locator)`.',
+        },
+        {
           selector: 'IfStatement[test.type="AwaitExpression"][test.argument.callee.property.name=/^(count|isVisible)$/] CallExpression[callee.property.name=/^(click|tap|press|fill)$/]',
           message: 'Something is pressed only if it happens to be there: with one build and not with the other, or a moment too late, and it takes the focus with it. The script knows what this visitor sees: seed the storage, or use `optOut(page)`.',
         },

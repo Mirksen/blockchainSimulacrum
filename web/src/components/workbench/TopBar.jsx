@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { locale, t } from '../../i18n.js';
 import { AnalyticsControl } from '../AnalyticsControl';
@@ -6,6 +6,7 @@ import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { hint } from '../../lib/hints';
 import { setHelpMode, useHelpMode } from '../../lib/hints/helpMode';
 import { leaveHintRoom } from '../../lib/hints/menuRoom';
+import { late, loadMoves } from './lateMotion';
 import { canMove } from './motion';
 import './TopBar.css';
 
@@ -56,15 +57,17 @@ function plainClick(event) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-// The page challenge belongs to Basics, so its tab stays marked there.
+// The page challenge belongs to Basics, so its tab stays marked there. The start question has none.
+const tabOf = view => VIEWS.findIndex(item => item.id === (view === 'page-challenge' ? 'basics' : view));
+
 function NavLinks({ view, onSelect, className }) {
-  const tab = view === 'page-challenge' ? 'basics' : view;
+  const tab = tabOf(view);
   return (
     <ul className={className}>
-      {VIEWS.map(item => (
+      {VIEWS.map((item, i) => (
         <li key={item.id}>
-          <a href={item.href} className={item.id === tab ? 'is-current' : undefined} {...hint(`nav.${item.id}`)}
-            aria-current={item.id === tab ? (tab === view ? 'page' : 'true') : undefined}
+          <a href={item.href} className={i === tab ? 'is-current' : undefined} {...hint(`nav.${item.id}`)}
+            aria-current={i === tab ? (item.id === view ? 'page' : 'true') : undefined}
             onClick={event => { if (!plainClick(event)) return; event.preventDefault(); onSelect(item.id); }}>
             {item.label()}
           </a>
@@ -80,10 +83,30 @@ export function TopBar({
 }) {
   const [open, setOpen] = useState(false);
   const explaining = useHelpMode();
+  const barRef = useRef(null);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = 'top-bar-menu';
+  useEffect(loadMoves, []);
+
+  const tab = tabOf(view);
+  const lastTab = useRef(tab);
+  // By view and not by press: Back and links change it too.
+  useLayoutEffect(() => {
+    const from = lastTab.current;
+    lastTab.current = tab;
+    return late(barRef.current, moves => moves.changeView(barRef.current, from, tab));
+  }, [view, tab]);
+
+  // React lets go of the menu right before it leaves the page, whatever closed it.
+  const holdMenu = useCallback(menu => {
+    menuRef.current = menu;
+    return () => {
+      late(menu, moves => moves.leaveMenu(menu));
+      menuRef.current = null;
+    };
+  }, []);
 
   const close = (returnFocus = true) => {
     setOpen(false);
@@ -153,7 +176,7 @@ export function TopBar({
   const mainLabel = t('Main');
 
   return (
-    <header className={`top-bar${compact ? ' is-compact' : ''}`}>
+    <header className={`top-bar${compact ? ' is-compact' : ''}`} ref={barRef}>
       <a className="top-bar-brand" href="#/" {...hint('nav.workbench')} aria-label={t('proofofwork.fyi home')}
         onClick={event => {
           if (!plainClick(event) || !onNavigate) return;
@@ -182,7 +205,7 @@ export function TopBar({
           {Icon.more}
         </button>
         {open && (
-          <div className="top-bar-menu" id={menuId} ref={menuRef} role="group" aria-label={menuLabel}>
+          <div className="top-bar-menu" id={menuId} ref={holdMenu} role="group" aria-label={menuLabel}>
             {compact && (
               <nav className="top-bar-menu-section" aria-label={mainLabel}>
                 <NavLinks view={view} onSelect={navigate} className="top-bar-menu-nav" />

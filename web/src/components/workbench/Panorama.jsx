@@ -11,6 +11,7 @@ import { Workbench } from './Workbench';
 import { BlockInspector } from './BlockInspector';
 import { PencilIcon } from './blockParts';
 import { PanelBlock } from './PanelBlock';
+import { late } from './lateMotion';
 import { MempoolCard } from './MempoolCard';
 import { sparks, slide } from './panoramaMotion';
 import './Panorama.css';
@@ -52,7 +53,11 @@ export function RestartDialog({ onClose, onRestart }) {
       <p>{t('This deletes the chain, all balances, pending payments and the wallets and miners you added. You start again at the genesis block. Your settings stay, and your leaderboard results stay public.')}</p>
       <div className="pan-buttons pan-restart">
         <button onClick={onClose}>{t('Keep chain')}</button>
-        <button onClick={onRestart}>{t('Restart chain')}</button>
+        <button onClick={event => {
+          const play = late(event.currentTarget, moves => moves.prepareRestart());
+          flushSync(onRestart);
+          play?.();
+        }}>{t('Restart chain')}</button>
       </div>
       <CloseButton className="pan-x" aria-label={t('Close')} onClick={onClose} />
     </div>

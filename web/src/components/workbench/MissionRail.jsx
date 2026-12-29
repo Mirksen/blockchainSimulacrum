@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../../i18n.js';
 import { CHAPTERS, MISSIONS, activeStep, earnedBadges, missionStatus, textOf, totalXp } from '../../lib/missions';
 import { hint } from '../../lib/hints';
 import { CloseButton } from '../CloseButton';
 import { media } from '../../hooks/media';
 import { canMove, enterDialog } from './motion';
-import { resizeRail } from './railMotion';
+import { late } from './lateMotion';
 import { returnFocus } from './returnFocus';
 import { onResize } from '../../lib/onResize';
 import { focusIsFree } from '../../lib/keepFocus';
@@ -147,10 +147,32 @@ function MissionItem({ mission, index, progress, info, tone, onShowMe, onSelectM
   );
 }
 
-// Reveal the station after the sheet's showModal(). Keep the preceding station or
-// chapter heading if it fits; on short screens give the current instruction priority.
+// Only a class sees the page right before React changes it. From there a finished step moves on.
+class FinishedStep extends Component {
+  getSnapshotBeforeUpdate(/** @type {import('./moves/mission').Shown} */ before) {
+    return late(this.props.at.current, moves => moves.finishStep(before, /** @type {typeof before} */ (this.props), reveal)) || null;
+  }
+  componentDidUpdate(_props, _state, play) { play?.(); }
+  render() { return null; }
+}
+
+// Keep the preceding station or chapter heading if it fits; on short screens give the current
+// instruction priority.
+function reveal(pane, active) {
+  const box = pane.getBoundingClientRect();
+  // The desktop rail is also mounted at phone widths. A station that still moves has its place already.
+  if (!box.height || active.getAnimations?.().length) return;
+  const prior = active.previousElementSibling ?? active.closest('.mission-rail-chapter');
+  const item = active.getBoundingClientRect();
+  const before = prior.getBoundingClientRect().top;
+  const start = item.bottom - before <= box.height ? before : item.top;
+  const step = active.querySelector('li.is-current')?.getBoundingClientRect(); // None while the idea is applied.
+  pane.scrollTop += step ? Math.max(start - box.top, step.bottom - box.bottom) : item.top - box.top;
+}
+
 function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
   const scroll = useRef(null);
+  // Reveal the station after the sheet's showModal().
   useEffect(() => {
     const pane = scroll.current;
     const active = pane.querySelector('.mission-rail-mission.is-active');
@@ -158,23 +180,15 @@ function MissionList({ progress, info, tone, onShowMe, onSelectMission }) {
       pane.scrollTop = 0;
       return;
     }
-    const reveal = () => {
-      const box = pane.getBoundingClientRect();
-      if (!box.height) return; // The desktop rail is also mounted at phone widths.
-      const prior = active.previousElementSibling ?? active.closest('.mission-rail-chapter');
-      const item = active.getBoundingClientRect();
-      const before = prior.getBoundingClientRect().top;
-      const start = item.bottom - before <= box.height ? before : item.top;
-      const step = active.querySelector('.is-current')?.getBoundingClientRect();
-      pane.scrollTop += progress.review || !step ? item.top - box.top : Math.max(start - box.top, step.bottom - box.bottom);
-    };
-    reveal();
+    const follow = () => reveal(pane, active);
+    follow();
     // A lazy question can resize both the mission and its scroll pane in one layout pass.
-    return onResize([pane, active], reveal);
+    return onResize([pane, active], follow);
   }, [info.index, info.stepsDone, info.current?.target, tone, progress.review]);
 
   return (
     <div className="mission-rail-scroll" ref={scroll}>
+      <FinishedStep at={scroll} info={info} />
       {!info.current && <><Thinking info={info} /><Complete info={info} /></>}
       {CHAPTERS.map(chapter => {
         const missions = MISSIONS.filter(mission => mission.chapter === chapter.id);
@@ -229,7 +243,10 @@ function MissionSheet({ progress, info, tone, onClose, onShowMe, onSelectMission
     const dialog = ref.current;
     dialog.showModal();
     enterDialog(dialog, { transform: 'translateY(100%)' }, 336, .7, 178);
-    return () => dialog.close();
+    return () => {
+      late(dialog, moves => moves.leaveSheet(dialog));
+      dialog.close();
+    };
   }, []);
   return (
     // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a click beside the dialog closes it, as Escape does (onCancel)
@@ -280,6 +297,7 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
     ? t('Mission {p0}, {p1}, {p2} of {p3} steps. Open missions', { p0: index + 1, p1: title, p2: stepsDone, p3: stepCount })
     : t('{p0}. Open missions', { p0: finishedText(info) });
   return (<>
+    <FinishedStep at={trigger} info={info} />
     <div className={`mission-rail is-bar${collapsed ? ' is-free-play' : ''}`}>
       <button ref={trigger} type="button" className="mission-rail-bar" {...hint('mission.open')} aria-haspopup="dialog" aria-expanded={open} aria-label={label}
         onClick={() => setOpen(true)}>
@@ -320,7 +338,7 @@ export function MissionRail({ progress, saved = true, report, guide = activeStep
     restore.current = null;
     if (!previous) return;
     button.current?.focus({ preventScroll: true });
-    if (previous.width) return resizeRail(previous.rail, previous.width);
+    if (previous.width) return late(previous.rail, moves => moves.resizeRail(previous.rail, previous.width));
   }, [collapsed]);
   useLayoutEffect(() => {
     if (!preview) return;
