@@ -3,6 +3,7 @@ import { t } from '../../i18n.js';
 import { brokenBefore, linkInto, stateOf, statusLabel } from './blockView';
 import { BandGap, CheckIcon, ChevronIcon } from './blockParts';
 import { onResize } from '../../lib/onResize';
+import { late } from './lateMotion';
 import './ChainChecks.css';
 
 // The pulse describes an intact history, not just a pair of equal strings.
@@ -105,7 +106,10 @@ function usePair(stripRef, index) {
 
 export default function BandChecks({ id, views, slots, candidate, checks }) {
   const strip = useRef(null);
+  const from = useRef(0);
+  useLayoutEffect(() => { from.current = strip.current.parentElement.scrollLeft; }, []);
   usePair(strip, checks.index);
+  useLayoutEffect(() => { late(strip.current, moves => moves.checksArrived(strip.current, from.current)); }, []);
   return <div ref={strip} className="chain-band-row chain-band-strip" style={{ '--blocks': views.length }} id={id} role="list" aria-label={t('Checks per block')}>
     {slots.map(slot => {
       if (typeof slot !== 'number') return <BandGap key={`gap-${slot.at}`} slot={slot} />;

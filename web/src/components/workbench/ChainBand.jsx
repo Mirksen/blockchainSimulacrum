@@ -469,8 +469,8 @@ export function ChainBand({
                 <span className="chain-band-depth" aria-hidden="true" />
               </div>
             </div>
-            {/* The room of the strip: its row of 30 px, 8 px padding and 6 px gap (ChainChecks.css). */}
-            {healthOpen && <Suspense fallback={<div data-loading style={{ height: 44 }} />}>
+            {/* The room of the strip: its row of 32 px, in the compact band 30 px, 8 px padding and 6 px gap (ChainChecks.css). */}
+            {healthOpen && <Suspense fallback={<div data-loading style={{ height: compact ? 44 : 46 }} />}>
               <BandChecks id={stripId} views={views} slots={slots} candidate={cand} checks={checks} />
             </Suspense>}
           </div>
