@@ -37,9 +37,16 @@ export function useMissionProgress(/** @type {Storage | null} */ storage) {
     known.current = savedText(storage);
   }, [latest, storage, progress]);
   useEffect(() => {
-    globalThis.addEventListener('storage', latest);
-    return () => globalThis.removeEventListener('storage', latest);
-  }, [latest]);
+    const hear = () => {
+      const own = latest();
+      // The other tab saved before it heard of what was completed here: save it again.
+      if (savedText(storage) === null || load(storage).completed.length >= own.completed.length) return;
+      setSaved(save(storage, own));
+      known.current = savedText(storage);
+    };
+    globalThis.addEventListener('storage', hear);
+    return () => globalThis.removeEventListener('storage', hear);
+  }, [latest, storage]);
 
   const seen = useCallback((/** @type {Mission | null | undefined} */ mission, /** @type {Step} */ step) => {
     const { enabled, visit } = telemetry.getSnapshot();
