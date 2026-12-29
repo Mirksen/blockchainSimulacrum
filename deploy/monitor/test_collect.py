@@ -1,4 +1,7 @@
 import json
+import os
+import pathlib
+import re
 import unittest
 from unittest.mock import patch
 
@@ -32,6 +35,27 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(collect.browser([pr, run])["browser_ok"], 0)
         with self.assertRaises(ValueError):
             collect.browser([pr])
+
+    def test_every_rule_reads_gauges_that_exist(self):
+        report = json.dumps(dict(event="leaderboard_storage", database="readable", freeBytes=1, hasRound=True, lastRefreshMs=1))
+
+        def answer(url):
+            if url == collect.WORKFLOW:
+                return {"workflow_runs": [dict(created_at="2026-01-01T00:00:00Z", head_branch="master", event="schedule",
+                                               status="completed", conclusion="success")]}
+            if "query_range" in url:
+                result = [{"values": [["1", report]]}]
+            elif "quantile" in url:
+                result = [{"metric": {"route": "leaderboard"}, "value": [0, "1"]}]
+            else:
+                result = [{"metric": {"route": "shares", "verb": "POST", "status": "422"}, "value": [0, "1"]}]
+            return {"status": "success", "data": {"result": result}}
+
+        with patch("collect.fetch", answer), patch.dict(os.environ, LOKI_URL="http://loki", LOKI_STREAM="{}"):
+            written = {re.match("[a-z0-9_]+", line)[0] for line in collect.collect(100)}
+        for rule in json.loads(pathlib.Path(collect.__file__).with_name("alerts.json").read_text()):
+            gauges = set(re.findall("pow_[a-z0-9_]+", rule["expr"]))
+            self.assertTrue(gauges and gauges <= written, f'{rule["id"]} reads {sorted(gauges - written)}')
 
     def test_independent_failures_never_look_healthy(self):
         with patch("collect.fetch", side_effect=TimeoutError), patch("collect.logs", return_value={"accepted_5m": 4}):
