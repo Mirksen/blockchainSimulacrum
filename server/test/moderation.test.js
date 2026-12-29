@@ -118,11 +118,11 @@ describe('operator hides a name with src/admin.js', () => {
   });
 
   test('bad usage exits with status 1 and a usage line', async () => {
-    for (const args of [[], ['hide'], ['hide', 'a b'], ['hide', 'ab'], ['unhide'], ['list-hidden', 'extra'], ['hide', 'x-miner', 'extra'], ['purge']]) {
+    for (const args of [[], ['hide'], ['hide', 'a b'], ['hide', 'ab'], ['unhide'], ['list-hidden', 'extra'], ['hide', 'x-miner', 'extra'], ['show'], ['delete', 'a b'], ['delete', 'x-miner', 'extra'], ['purge']]) {
       const failure = await admin(...args).then(() => null, (error) => error);
       assert.ok(failure, `expected failure for ${JSON.stringify(args)}`);
       assert.equal(failure.code, 1, JSON.stringify(args));
-      assert.match(failure.stderr, /usage: node src\/admin\.js hide <name> \| unhide <name> \| list-hidden/);
+      assert.match(failure.stderr, /usage: node src\/admin\.js hide <name> \| unhide <name> \| list-hidden \| show <name> \| delete <name>/);
       assert.equal(failure.stdout, '');
     }
   });
