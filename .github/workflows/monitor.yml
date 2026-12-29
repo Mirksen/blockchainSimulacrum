@@ -28,4 +28,15 @@ jobs:
       - run: npm --prefix web ci --ignore-scripts --no-audit --no-fund
       - run: python3 -m unittest discover -s deploy/monitor
       - run: node --test deploy/monitor/check-site.test.mjs
+      # Only here: a run on master that is red for another reason than the site would raise an alert.
+      - name: Play outages through the alert rules
+        if: github.event_name == 'pull_request'
+        env:
+          RELEASE: prometheus-3.5.5.linux-amd64
+          SHA256: 64d0beab873272b861a91df41668bc852c7e2e5b23f75c16059fb15b5630c577
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$RELEASE.tar.gz" "https://github.com/prometheus/prometheus/releases/download/v3.5.5/$RELEASE.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/$RELEASE.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$RELEASE.tar.gz" -C "$RUNNER_TEMP" --strip-components=1 "$RELEASE/promtool"
+          python3 deploy/monitor/check_alerts.py "$RUNNER_TEMP/promtool"
       - run: node deploy/monitor/check-site.mjs

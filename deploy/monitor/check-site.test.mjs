@@ -10,9 +10,10 @@ const genesisHash = GENESIS.hash;
 const name = 'Hal-Finney-12';
 const recent = { from: 58, to: 201, rows: [] };
 const responses = {
-  ['/api/challenge?name=' + name]: { name, genesisHash, round, prefix: proofPrefix(genesisHash, round, name) },
+  ['/api/challenge?name=' + name]: { name, genesisHash, round, prefix: proofPrefix(genesisHash, round, name), minZeros: 1 },
   '/api/leaderboard': { genesisHash, allTime: [], recent },
   '/api/rounds?limit=1': { genesisHash, rounds: [] },
+  '/api/miner?name=Leader-1': { name: 'Leader-1', blocks: [{}] },
 };
 
 function fixture(changes = {}, origin = 'https://proofofwork.fyi') {
@@ -31,6 +32,19 @@ test('allow a new round between reads, reject broken CORS, missing rounds and ma
   await assert.rejects(checkBoard(fixture({ '/api/leaderboard': { recent: null } })));
   await assert.rejects(checkBoard(fixture({ '/api/leaderboard': { recent: { ...recent, to: 199 } } })), /outside/);
   await assert.rejects(checkBoard(fixture({ '/api/rounds?limit=1': { rounds: [{}] } })));
+});
+
+test('a server that asks for more zeros than the website mines is a failure', async () => {
+  await assert.rejects(checkBoard(fixture({ ['/api/challenge?name=' + name]: { minZeros: 2 } })), /zeros a block needs/);
+});
+
+test('the profile of the leader is read, and only that of a valid name', async () => {
+  const leads = leader => ({ '/api/leaderboard': { allTime: [{ name: leader }] } });
+  await checkBoard(fixture(leads('Leader-1')));
+  await assert.rejects(checkBoard(fixture({ ...leads('Leader-1'), '/api/miner?name=Leader-1': { blocks: [] } })), /profile/);
+  await assert.rejects(checkBoard(fixture(leads('a&b=/../'))), { code: 'ERR_ASSERTION', operator: 'match' });
+  const failing = async (url, options) => url.includes('/api/miner') ? Response.json({ error: 'internal error' }, { status: 500 }) : fixture(leads('Leader-1'))(url, options);
+  await assert.rejects(checkBoard(failing), /api\/miner/);
 });
 
 import { createServer } from 'node:http';
