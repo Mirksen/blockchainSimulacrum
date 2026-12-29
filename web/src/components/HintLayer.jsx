@@ -286,14 +286,18 @@ export function HintLayer() {
     const viewH = hintFloor();
     // Leave the byte counts below the header visible while explaining their sum.
     const preferAbove = shown.target.matches('.header-bytes-heading');
-    const below = rect.top - GAP - height < EDGE || (!preferAbove && rect.bottom + GAP + height <= viewH - EDGE);
+    const spareAbove = rect.top - GAP - height - EDGE, spareBelow = viewH - EDGE - height - GAP - rect.bottom;
+    const below = (!preferAbove && spareBelow >= 0) || (spareAbove < 0 && spareBelow > spareAbove);
     let top = below ? rect.bottom + GAP : rect.top - GAP - height;
+    // A low window may have no room on either side: the bubble stays inside it and comes closer to its element.
+    const squeezed = !menu && spareAbove < 0 && spareBelow < 0;
+    if (squeezed) top = Math.max(EDGE, Math.min(top, viewH - EDGE - height));
     const center = rect.left + rect.width / 2;
     // Chain hints must leave the adjacent mission rail clickable after it collapses.
     const band = shown.target.closest('.chain-band')?.getBoundingClientRect();
     const minLeft = band && band.left + width <= viewW - EDGE ? Math.max(EDGE, band.left) : EDGE;
     let left = Math.max(minLeft, Math.min(center - width / 2, viewW - EDGE - width));
-    let side = below ? 'below' : 'above', aims = true;
+    let side = below ? 'below' : 'above', aims = !squeezed;
     if (menu) {
       const box = docks ? menuBox(menu) : menu.getBoundingClientRect();
       if (!docks && box.left - GAP - width >= EDGE) {

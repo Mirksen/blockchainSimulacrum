@@ -115,6 +115,26 @@ describe('HintLayer', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('Seconds per block');
   });
 
+  it.each([
+    ['more room below', 40, 200, 152],
+    ['more room above', 120, 280, 8],
+    ['a gap that just fits', 156, 280, 8],
+  ])('stays inside a low window between two edges: %s', (_, from, to, top) => {
+    const height = window.innerHeight;
+    const size = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(138);
+    try {
+      window.innerHeight = 298;
+      render(<Page />);
+      backHal().getBoundingClientRect = () => new DOMRect(200, from, 100, to - from);
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      act(() => backHal().focus());
+      expect(screen.getByRole('tooltip').style.top).toBe(`${top}px`);
+    } finally {
+      window.innerHeight = height;
+      size.mockRestore();
+    }
+  });
+
   it('waits for mouse movement when a click moves another hint under the pointer', () => {
     render(<Page />);
     const point = { pointerType: 'mouse', clientX: 216, clientY: 82 };
