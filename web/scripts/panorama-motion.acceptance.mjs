@@ -59,7 +59,7 @@ export async function verifyPanoramaMotion(browser, base) {
   const seed = await savedLongChain(1);
   const resumed = await savedLongChain(60);
   for (const [width, height, reduced] of /** @type {[number, number, boolean][]} */ ([[1440, 900, false], [390, 844, false], [390, 844, true]])) {
-    const page = await openPage(browser, 'first', { viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
+    const page = await openPage(browser, 'introduced', { viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
     try {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));

@@ -41,6 +41,7 @@ const DESCRIBED = new Map([
 
 /** One-word messages that mean the same wherever they are used, although other sentences translate the word differently. */
 const ONE_SENSE = new Map([
+  ['Next', 'the button that goes on to the next step'],
   ['change', 'the money that comes back'],
   ['done', 'the state of a scene or a mission'],
   ['of', 'between two numbers: 2 of 3'],

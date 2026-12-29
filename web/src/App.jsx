@@ -6,6 +6,7 @@ import { useWorkbenchSession } from './hooks/useWorkbenchSession';
 import { useMinerIdentity } from './hooks/useMinerIdentity';
 import { coinNameFor, DEFAULT_COIN_NAME } from './lib/coinName';
 import { useMissionProgress } from './hooks/useMissionProgress';
+import { useIntroduction } from './components/introduction/useIntroduction';
 import { useTrackedScreen } from './hooks/useTrackedScreen';
 import { playMiningSuccessSound, playRecordSound, unlockMiningAudio } from './lib/sound';
 import { ownRow, recordOf } from './lib/records';
@@ -194,8 +195,9 @@ function App() {
       const found = recordOf(ownRow(lastRows.current, signingName.current), ownRow(rows, signingName.current));
       if (found) {
         const best = rows.find(row => row.name === signingName.current)?.bestHash;
-        setRecord({ ...found, winner: winners.current.get(best), name: signingName.current, id: Date.now() });
-        void playRecordSound(soundEnabled.current);
+        const record = { ...found, winner: winners.current.get(best), name: signingName.current, id: Date.now() };
+        // One that waits for the end of the introduction still says that somebody is new on the board.
+        setRecord(waiting => (waiting?.kind === 'entered' && found.kind !== 'top' ? { ...record, kind: 'entered' } : record));
       }
     }
     // Only this refresh belongs to the acceptance, even if it failed or had no baseline.
@@ -486,6 +488,10 @@ function App() {
   } : null;
   const stepByStep = steps || !railCollapsed || touring;
   const showWelcome = atDesk && !stepByStep && welcome && !busy && !snapshot.repeating;
+  const { introduction, introducing, isDue, begin } = useIntroduction(session, { free: atDesk && !stepByStep, welcome: showWelcome });
+  // A record found during the introduction waits: two explanations at once explain nothing.
+  const celebrated = introducing ? null : record;
+  useEffect(() => { if (celebrated) void playRecordSound(soundEnabled.current); }, [celebrated]);
   const toggleSteps = () => {
     writeFlag(STEPS_KEY, !steps);
     setSteps(!steps);
@@ -502,12 +508,14 @@ function App() {
         muted={muted} onMuted={changeMuted} onReset={() => setRestarting(true)}
         steps={stepByStep} onToggleSteps={atDesk && railCollapsed && !touring ? toggleSteps : null}
         onWelcome={atDesk && !stepByStep ? () => { actions.pause(); setWelcome(true); } : null} onOpenSettings={() => setShowSettings(true)}
+        onIntroduction={atDesk && !stepByStep && chainValid ? () => { setMinerKey(null); setRecord(null); begin('menu'); } : null}
         onOpenStart={() => navigate('start')} onOpenTour={openTour} compact={compact} saveState={saveState} />
-      {!showWelcome && <UsageConsent theme={theme} />}
+      {!showWelcome && !introducing && <UsageConsent theme={theme} />}
       {!QUIET_VIEWS.includes(view) && <LeaderboardTicker board={board} onOpenPool={() => navigate('pool')}
         onBoard={view === 'pool' ? null : onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
-      {record && <Suspense fallback={null}><RecordCelebration key={record.id} record={record} name={record.name} onClose={() => setRecord(null)}
-        onOpenLeaderboard={() => openProfile(record.name)} /></Suspense>}
+      {celebrated && <Suspense fallback={null}><RecordCelebration key={celebrated.id} record={celebrated} name={celebrated.name} onClose={() => setRecord(null)}
+        onOpenLeaderboard={() => openProfile(celebrated.name)} /></Suspense>}
+      {introduction && <introduction.Part {...introduction.props} />}
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
@@ -522,9 +530,10 @@ function App() {
             collapsed={railCollapsed} onToggle={hideRail} onShowMe={showMe} /></div>
           {atDesk && <Panorama showFailure={showFailure} showPayment={showPayment} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
-              onCourse={() => chooseStart('new')} welcome={showWelcome} onWelcomeClose={hide => {
+              introducing={introducing} onCourse={() => chooseStart('new')} welcome={showWelcome} onWelcomeClose={(hide, choice) => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
                 setWelcome(false);
+                if (choice !== 'course' && isDue()) begin(choice === 'mine' ? 'mine' : 'look');
               }}
               onOpen={open} onNavigate={navigate} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
               theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted}><StepFocus request={focusRequest} /></Panorama>}

@@ -17,6 +17,8 @@
   --panel-3: #26272a;
   --overlay: var(--panel);
   --shadow: rgba(0, 0, 0, 0.7);
+  --intro-dark: rgba(6, 7, 9, 0.84);
+  --intro-edge: rgba(6, 7, 9, 0.7);
 
   /* lines */
   --line: #323336;

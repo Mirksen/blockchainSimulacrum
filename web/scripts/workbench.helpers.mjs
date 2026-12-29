@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect as playwrightExpect } from 'playwright/test';
+import { INTRO_KEY } from '../src/lib/introduction.js';
 import { MISSIONS, PROGRESS_VERSION } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
 
@@ -67,10 +68,11 @@ export async function assertSealCentered(root) {
  * What a visitor brings along from earlier visits; every page is opened for one of them.
  * - `first`: nothing. The welcome, the start question and, in a build with a token, the usage notice
  *   show up, and the script answers them before they cover something it wants to click.
+ * - `introduced`: the same, except that the introduction was already seen: after the welcome the page is free.
  * - `returning`: a player who chose free play, closed the welcome, pinned the block details for
  *   single-step exercises and answered the usage notice. Nothing covers the page.
  * - `undecided`: the same player, whose usage notice is still open: for the checks of that notice.
- * @typedef {'first' | 'returning' | 'undecided'} Visitor
+ * @typedef {'first' | 'introduced' | 'returning' | 'undecided'} Visitor
  * @typedef {(route: import('playwright').Route) => unknown} Answer
  * @typedef {import('playwright').BrowserContextOptions & { pool?: Answer, telemetry?: Answer }} VisitOptions
  */
@@ -196,7 +198,8 @@ export async function repeatChance(target) {
 async function prepare(target, visitor, network) {
   await isolateNetwork(target, network);
   await repeatChance(target);
-  if (visitor !== 'first') await asReturningVisitor(target, visitor);
+  if (visitor === 'introduced') await target.addInitScript(key => { try { localStorage.setItem(key, '1'); } catch { /* Storage blocked on purpose by the test. */ } }, INTRO_KEY);
+  else if (visitor !== 'first') await asReturningVisitor(target, visitor);
   return target;
 }
 

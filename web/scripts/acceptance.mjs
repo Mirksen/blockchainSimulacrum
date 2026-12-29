@@ -9,6 +9,7 @@ import { verifyViewports } from './viewports.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 import { verifyStaleTab } from './stale-tab.acceptance.mjs';
 import { verifyTwoTabs } from './two-tabs.acceptance.mjs';
+import { verifyIntroduction } from './introduction.acceptance.mjs';
 import { verifyMiningFeedback } from './mining-feedback.acceptance.mjs';
 import { verifyFeeMarketCounts, verifyNoticeLifetime } from './notices.acceptance.mjs';
 import { verifyMiningControlsAndSound } from './mining-controls.acceptance.mjs';
@@ -114,6 +115,7 @@ try {
  results.push(...await verifyLongChain(browser, baseURL, output));
  results.push(...await verifyStaleTab(browser, baseURL));
  results.push(...await verifyTwoTabs(browser, baseURL));
+ results.push(...await verifyIntroduction(browser, baseURL, output));
  results.push(...await verifyNoticeLifetime(browser, baseURL, output));
  results.push(...await verifyFeeMarketCounts(browser, baseURL, output));
  results.push(...await verifyMissionVisibility(browser, baseURL, output));
@@ -122,7 +124,7 @@ try {
  results.push(...await verifyMissionReload(browser, baseURL, output));
  results.push(...await verifyForgeMission(browser, baseURL, output));
  results.push(...await verifyTour(browser, baseURL, output));
- page=await openPage(browser,'first',{viewport:{width:1440,height:1000},reducedMotion:'reduce',pool:leaderboardMock,telemetry:telemetryMock});
+ page=await openPage(browser,'introduced',{viewport:{width:1440,height:1000},reducedMotion:'reduce',pool:leaderboardMock,telemetry:telemetryMock});
  // Install once before the app creates timers; all experiments share this clock.
  await page.clock.install();
  page.setDefaultTimeout(10000);

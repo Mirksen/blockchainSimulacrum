@@ -35,7 +35,7 @@ try {
   // A first visit: Panorama welcome, Starting point, then the first Basics scene after
   // "I know what a hash is" (the live site is never answered with "Bitcoin is new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
-    const context = await openContext(browser, 'first', { viewport: { width, height }, reducedMotion: 'reduce' });
+    const context = await openContext(browser, 'introduced', { viewport: { width, height }, reducedMotion: 'reduce' });
     const page = await pageIn(context);
     await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
     const errors = [];
