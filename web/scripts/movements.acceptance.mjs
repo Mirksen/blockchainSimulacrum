@@ -59,6 +59,37 @@ async function visit(page, url) {
 
 const wide = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
+/** The checks open and close, and on a phone the blocks travel between row and list. What is below makes way. */
+async function verifyChain(page, reduced, phone) {
+  const checks = '.chain-band-health-sum';
+  // The first time the checks load on demand: the room for them opens before they are there.
+  await press(page, checks, reduced, { now: { [`${checks}[aria-expanded=true]`]: 1 } });
+  await page.locator('.chain-band-strip .chain-band-chk').first().waitFor();
+  await calm(page, 'Checks');
+  await press(page, checks, reduced, { now: { '.chain-band-strip': 0 }, picture: true });
+  await calm(page, 'Checks');
+  await press(page, checks, reduced, { now: { '.chain-band-strip': 1 }, moves: ['chain-band-chk'] });
+  await calm(page, 'Checks');
+  await press(page, checks, reduced, { now: { '.chain-band-strip': 0 }, picture: true });
+  await calm(page, 'Checks');
+  if (!phone) return;
+
+  const change = '.chain-view-switch';
+  await page.locator(change).click();
+  await page.locator('.chain-timeline-row').first().waitFor();
+  // A tap on a row also opens the block in its window, in front of the row that unfolds.
+  const row = '.chain-timeline-row[data-index] .chain-timeline-sum';
+  for (const expected of [{ now: { '.chain-timeline-det': 1 }, moves: ['chain-timeline-det'] }, { now: { '.chain-timeline-det': 0 }, picture: true }]) {
+    await press(page, row, reduced, expected);
+    await page.locator('.pan-inspector').waitFor();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await calm(page, 'Row');
+  }
+  await press(page, change, reduced, { now: { '.chain-timeline': 0, '.chain-band': 1 }, moves: ['block-assembly'] });
+  await calm(page, 'Row and list');
+}
+
 async function verifyDesk(page, reduced, phone) {
   const more = '.top-bar-more';
   await press(page, more, reduced, { now: { '.top-bar-menu': 1 } });
@@ -66,6 +97,20 @@ async function verifyDesk(page, reduced, phone) {
   await press(page, more, reduced, { now: { '.top-bar-menu': 0 }, picture: true });
   await calm(page, 'Menu');
   await expect(page.locator(more)).toBeFocused();
+
+  // A window that closes gives the page back at once, also to the focus.
+  for (const [opener, window_, close] of [['.pan-actions .round-button', '.settings-dialog', '.settings-dialog .close-button'], ['.pan-name', '.pan-dialog', '.pan-dialog .pan-x'],
+    ['.wallets-card-row', '.participant-details-modal', '.participant-details-modal .close-button']]) {
+    await page.locator(opener).first().press('Enter');
+    // Closed before its first frame there would be nothing to leave.
+    await expect(page.locator(window_).locator('xpath=ancestor-or-self::dialog')).toHaveCSS('opacity', '1');
+    await press(page, close, reduced, { now: { 'dialog[open]': 0 }, picture: true });
+    await expect(page.locator(opener).first()).toBeFocused();
+    await calm(page, window_);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+
+  await verifyChain(page, reduced, phone);
 
   // The new theme is there at once, also under the circle that spreads from the button.
   const theme = await page.locator('html').getAttribute('data-theme');
@@ -182,5 +227,5 @@ export async function verifyMovements(browser, base) {
     } finally { await page.close(); }
     await verifyBoard(browser, base, options, reduced);
   }
-  return ['Menu, theme, views, tour, restart, Chain lab and leaderboard are finished right after the press; only pictures move, and none is left'];
+  return ['Menu, windows, checks, row and list, theme, views, tour, restart, Chain lab and leaderboard are finished right after the press; only pictures move, and none is left'];
 }

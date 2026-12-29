@@ -1288,9 +1288,15 @@ What changes shows where it came from and where it went (Mirko, 2026-12-29).
 - **A window, a sheet or the menu leaves a picture** that goes back the way it
   came, faster than it came (`moves/dialog.js`, `moves/mission.js`,
   `moves/menu.js`). A menu entry that opens another view leaves none: it would
-  cover the new view.
+  cover the new view. The initial of a wallet flies home into its row
+  (`moves/wallet.js`).
 - **Details under a row unfold**, and what follows makes way. Opened again while
   they fold, they go on from there (`useFold.js`, `moves/fold.js`).
+- **The checks** open under the chain and the page below makes way. They land
+  from left to right under their blocks. An error never waits for its turn
+  (`moves/checks.js`).
+- **Row and list:** a block in sight in both travels to its new place, the
+  others come and go in place (`moves/chainView.js`).
 - **Restart** runs the visible blocks back into Genesis, newest first. Payments
   leave, balances fall to zero. A search that starts ends it (`moves/restart.js`).
 - **Leaderboard:** the visitor's row climbs from its old place past the rows it
