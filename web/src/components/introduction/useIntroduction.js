@@ -36,7 +36,7 @@ export function useIntroduction(session, { free, welcome }) {
     load().then(loaded => {
       if (left) return;
       // Somebody who was faster than the network does something else by now.
-      if (document.querySelector('dialog[open]')) { setRun(null); return; }
+      if (document.querySelector(run.start === 'menu' ? 'dialog[open]' : 'dialog[open], .top-bar-menu')) { setRun(null); return; }
       begun.current = started = true;
       setPart(loaded);
       void telemetry.track('introduction_started', { source: run.start === 'menu' ? 'manual' : 'auto' });

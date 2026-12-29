@@ -95,6 +95,16 @@ describe('the introduction begins by itself', () => {
     expect(write).toHaveBeenCalled();
   });
 
+  it('not over a menu that somebody opened before its code was there', async () => {
+    open();
+    const close = await waitFor(() => { const button = /** @type {HTMLElement | null} */ (document.querySelector('.welcome-explore')); expect(button).not.toBeNull(); return button; });
+    act(() => { close.click(); screen.getByRole('button', { name: 'More' }).click(); });
+    await rest();
+    expect(intro()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Watch the introduction' })).toBeTruthy();
+    expect(seen()).toBeNull();
+    expect(settings().slowMotion).toBeFalsy();
+  });
   it('not for somebody who takes the course', async () => {
     open();
     await press('.welcome-course');

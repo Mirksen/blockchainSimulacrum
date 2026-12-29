@@ -191,7 +191,7 @@ try {
   }
   browser = await webkit.launch({ headless: true });
   for (const [label, options] of /** @type {[string, import('playwright').BrowserContextOptions][]} */ ([['phone', devices['iPhone 13']], ['desktop', { viewport: { width: 1512, height: 860 } }]])) {
-    const context = await openContext(browser, 'first', { ...options, reducedMotion: 'reduce' });
+    const context = await openContext(browser, 'introduced', { ...options, reducedMotion: 'reduce' });
     await firstVisit(context, label);
   }
   const turned = await openContext(browser, 'returning', { ...devices['iPhone 13'], reducedMotion: 'reduce' });
