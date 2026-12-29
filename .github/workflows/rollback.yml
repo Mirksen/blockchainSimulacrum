@@ -59,7 +59,11 @@ jobs:
         if: always() && steps.target.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.target.outputs.commit }}
         run: |
-          echo "::notice::master still holds the fault. Revert the merge now: every release until then brings it back."
+          git fetch --quiet --depth=1 origin "$COMMIT"
+          git fetch --quiet --depth=1 origin master
+          if git diff --quiet "$COMMIT" FETCH_HEAD -- :/web :/shared; then echo "The site is what master would publish. Nothing to revert."; exit 0; fi
+          echo "::notice::master still holds what the site has left. Revert that merge now: every release until then brings it back."
           gh run list --repo "$GITHUB_REPOSITORY" --workflow web.yml --branch master --limit 20 --json databaseId,status,displayTitle \
             --jq '.[] | select(.status != "completed") | "::warning::Run \(.databaseId) is about to publish master: \(.displayTitle). Stop it with: gh run cancel \(.databaseId)"'

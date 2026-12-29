@@ -74,7 +74,7 @@ A merge to `master` that changes the site publishes it automatically: after the 
 
 Running the job of an older commit again therefore publishes nothing. If a release is broken for visitors, go back in two moves:
 
-1. **Roll back the site** in the Actions tab, or `gh workflow run rollback.yml`: `.github/workflows/rollback.yml` lets Cloudflare switch to the release before the current one, which it still has with all its files, and waits until the domain serves it <!-- describes .github/workflows/rollback.yml rollback 4b6e2a6f -->. That takes a minute or two. `-f commit=<full hash>` names another of the last releases, also a later one. Called again, it goes further back and never to a release that was left.
+1. **Roll back the site** in the Actions tab, or `gh workflow run rollback.yml`: `.github/workflows/rollback.yml` lets Cloudflare switch to the release before the current one, which it still has with all its files, and waits until the domain serves it <!-- describes .github/workflows/rollback.yml rollback be39891d -->. That takes about two minutes, and the switch itself comes after half a minute. `-f commit=<full hash>` names another of the last releases, also a later one. Called again, it goes further back and never to a release that was left.
 2. Revert the merge on `master` at once. The rollback does not change `master`, so until the revert is merged every other merge publishes the fault again. The revert is checked and published like every other change, which takes about half an hour in all.
 
 A chain that a visitor saved with the newer release stays in the browser, even if the older one cannot read it. Cloudflare lists the last ten versions, two for each release. The leaderboard server is not part of this; see `deploy/lab/README.md`.
