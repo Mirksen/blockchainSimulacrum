@@ -15,8 +15,8 @@ import { seeded } from './random.js';
 
 // What must hold for every route, table and statement of the server, not only for the cases
 // that once broke. It stands for these breakages: a table without a limit could fill the
-// disk; one request for the leaderboard, a profile or a short history ranked the whole table
-// and held up everyone else; a repeated request ranked it again; a request path starting with
+// disk, and so could a table with a limit when its rows were large; one request for the
+// leaderboard, a profile or a short history ranked the whole table and held up everyone else; a repeated request ranked it again; a request path starting with
 // // ended in a 500; one answer mixed two states of the database; a failed eviction left
 // half a write behind, and the retry was a duplicate; totals covered only the rows shown.
 //
@@ -102,6 +102,7 @@ describe('with every table filled to its limit', () => {
         }
       }
       assert.ok(flooding.size >= 1, 'no route was flooded');
+      assert.equal(countOf(db, 'blocks'), MAX_BLOCKS, 'rows of the usual size must reach the limit in rows, not the one in bytes');
     } finally {
       await flooded.close();
     }
@@ -128,6 +129,46 @@ describe('with every table filled to its limit', () => {
     }
     assert.deepEqual([...cut], Object.keys(ROUTES).filter((route) => ROUTES[route].totals), 'each list must be shorter than what it counts');
     assert.ok(compared >= 80, `only ${compared} totals compared`);
+  });
+
+  test('a board of few names behind a full history goes over the table once at most', async () => {
+    const quiet = await startServer({ tip: longTip(), nameLists });
+    try {
+      fillBlocks(quiet.db, quiet.tip, MAX_BLOCKS);
+      // A day after a flood: every row is finished and better than the three blocks since then.
+      quiet.db.prepare("UPDATE blocks SET round_height = round_height - 1000, hash = '00' || substr(hash, 3) WHERE round_height >= ?").run(quiet.tip.windowStart());
+      const fresh = ['late-rig-a', 'late-rig-b', 'late-rig-c'];
+      for (const name of fresh) assert.equal((await send(quiet, share(quiet, name, { exact: 1 }))).status, 200);
+      const { rows, names, result } = await countRows(quiet.db)(() => send(quiet, { path: '/api/leaderboard' }));
+      assert.deepEqual(result.body.recent.rows.map(({ name }) => name).sort(), fresh);
+      assert.equal(result.body.allTime.length, EXPORTS.LEADERBOARD_SIZE);
+      assert.ok(rows <= MAX_BLOCKS + SMALL, `stepped on ${rows} rows of a table with ${MAX_BLOCKS}`);
+      assert.ok(names <= SMALL, `checked ${names} names for visibility`);
+    } finally {
+      await quiet.close();
+    }
+  });
+
+  test('a block of the window leaves the finished rounds as they were, so nobody reads them again', async () => {
+    const db = new DatabaseSync(':memory:');
+    const watched = watch(db);
+    const calm = await startServer({ db: watched.db, tip: longTip(), nameLists });
+    try {
+      fillBlocks(db, calm.tip, 400);
+      const before = await send(calm, { path: '/api/rounds' });
+      assert.ok(before.body.rounds.length > 0);
+      for (const request of [share(calm, 'calm-rig', { exact: 1 }), share(calm, 'calm-rig', { min: 2 }), share(calm, 'calm-rig', { exact: 1, start: 10 ** 6 })]) {
+        assert.equal((await send(calm, request)).status, 200);
+        const read = [];
+        watched.before = (sql) => { if (/\bblocks\b/.test(sql)) read.push(sql); };
+        assert.deepEqual(await send(calm, { path: '/api/rounds' }), before);
+        watched.before = null;
+        assert.deepEqual(read, []);
+      }
+    } finally {
+      await calm.close();
+      db.close();
+    }
   });
 
   describe('counted in rows and names', () => {
@@ -410,9 +451,9 @@ describe('while another process writes', () => {
     }
   }));
 
-  test('after any series of blocks, rounds and hidden names every answer is the one a new server gives', () => onFile(async (db, other) => {
+  for (const [size, maxBlocks] of /** @type {const} */ ([['a table with room', undefined], ['a full table', 60]])) test(`after any series of blocks, rounds and hidden names every answer is the one a new server gives, with ${size}`, () => onFile(async (db, other) => {
     const tip = longTip(6);
-    const srv = await startServer({ db, tip, nameLists });
+    const srv = await startServer({ db, tip, nameLists, maxBlocks });
     const hidden = createHiddenNames(other);
     const changed = new Map(GETS.map(({ path: target }) => [target, 0]));
     const names = [STEADY, HIDDEN, 'one-rig', 'two-rig'];
@@ -431,7 +472,7 @@ describe('while another process writes', () => {
           if (event === 'replace') tip.advance({ height, hash: hex(64) });
           if (event === 'hide') hidden.hide(pick(names), T0);
           if (event === 'unhide') names.forEach(hidden.unhide);
-          const fresh = await startServer({ db, tip, nameLists, startAt: srv.clock.t });
+          const fresh = await startServer({ db, tip, nameLists, maxBlocks, startAt: srv.clock.t });
           try {
             for (const { path: target } of GETS) {
               const answer = await send(srv, { path: target });

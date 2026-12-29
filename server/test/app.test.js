@@ -16,6 +16,7 @@ import {
   MAX_SHARE_ZEROS,
   LEADERBOARD_SIZE,
   MAX_BLOCKS,
+  MAX_DATABASE_BYTES,
 } from '../src/app.js';
 import { createHiddenNames, foldName } from '../src/names.js';
 import {
@@ -496,8 +497,11 @@ describe('the limit on stored blocks', () => {
   const tip = () => fakeTip({ current: ROUND_A });
   const prove2 = async (srv, name, round, exact) => assert.equal((await prove(srv, name, round, { exact })).res.status, 200, name);
 
-  test('MAX_BLOCKS stays well inside the 64 MiB data filesystem', () => {
+  test('the limits stay well inside the 64 MiB data filesystem', () => {
     assert.equal(MAX_BLOCKS, 20_000);
+    // Measured on the host on 2026-12-29: 50 MiB for the database and its write-ahead log (4 MiB).
+    // Blocks that only add to a count can still add 2 MiB to `counted`; under 8 MiB an alert fires.
+    assert.ok(MAX_DATABASE_BYTES <= (50 - 4 - 2 - 8) * 2 ** 20);
   });
 
   test('drops the worst block of the window while finished rounds hold their half', async () => {

@@ -70,8 +70,8 @@ secrets, host paths or runtime environment files. `ALLOWED_ORIGINS` allows the
 intended browser origins; outgoing HTTPS to `mempool.space` supplies public round
 data. The server needs no secret.
 
-The server creates `blocks` and its index if absent: one row per name and round with
-that round's best block and a count, 20,000 rows at most, and `counted`: the
+The server creates `blocks` and its indexes if absent: one row per name and round with
+that round's best block and a count, 20,000 rows and 36 MiB <!-- = server/src/leaderboard.js: MAX_DATABASE_BYTES = # * 2 ** 20 --> at most, and `counted`: the
 hashes of the last 20,000 counted blocks, so that a repeat counts once (ADR 0003). The previous `proofs` and `shares`
 tables are preserved but not read, so older code still starts on this data. Admission must preserve the original
 SQLite files under a writer stop; an empty leaderboard is not a backup. A snapshot
