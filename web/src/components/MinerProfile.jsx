@@ -8,6 +8,7 @@ import { hint, term } from '../lib/hints/pool';
 import { formatFindDifficulty, shareFindResult, shareMessage } from '../lib/shareFind';
 import SealDisc from './SealDisc';
 import { StageHead } from './Stage';
+import { useFold } from './workbench/useFold';
 import './MinerProfile.css';
 
 const blockLink = height => `https://mempool.space/block/${height}`;
@@ -55,6 +56,10 @@ function RoundMetric({ hintKey, children }) {
   return <td role="cell"><span className="miner-profile-cell-label" aria-hidden="true" {...term(hintKey)} />{children}</td>;
 }
 
+function ProofRow({ block }) {
+  return <tr role="row" className="miner-profile-verify-row" ref={useFold()}><td role="cell" colSpan={6}><ProofVerification block={block} /></td></tr>;
+}
+
 function Rounds({ blocks }) {
   const [open, setOpen] = useState(null);
   return <div className="miner-profile-table" tabIndex={0} role="region" aria-labelledby="miner-profile-rounds-title">
@@ -78,7 +83,7 @@ function Rounds({ blocks }) {
                 aria-label={t('Verify the block of round {p0}', { p0: block.round.height })} onClick={() => setOpen(isOpen ? null : key)}>{t('Verify')}</button>
             </div></td>
           </tr>
-          {isOpen && <tr role="row" className="miner-profile-verify-row"><td role="cell" colSpan={6}><ProofVerification block={block} /></td></tr>}
+          {isOpen && <ProofRow block={block} />}
         </Fragment>;
       })}</tbody>
     </table>
