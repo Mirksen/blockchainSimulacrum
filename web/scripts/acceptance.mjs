@@ -4,6 +4,7 @@ import { verifyFeeMission, verifyMerkleMission, verifyMiningLessons, verifySigna
 import { verifyConfirmationsMission, verifySignPaymentMission, verifyTwoNodesMission } from './chain-lab-missions.acceptance.mjs';
 import { verifyPanorama } from './panorama.acceptance.mjs';
 import { verifyDesign } from './design.acceptance.mjs';
+import { verifyMovements } from './movements.acceptance.mjs';
 import { verifyViewports } from './viewports.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 import { verifyStaleTab } from './stale-tab.acceptance.mjs';
@@ -107,6 +108,7 @@ try {
  results.push(...await verifyLabMotion(browser, baseURL, output));
  results.push(...await verifyDesign(browser, baseURL));
  results.push(...await verifyPanorama(browser, baseURL, output));
+ results.push(...await verifyMovements(browser, baseURL));
  results.push(...await verifyViewports(browser, baseURL, output, { pool: leaderboardMock }));
  results.push(...await verifyLongChain(browser, baseURL, output));
  results.push(...await verifyStaleTab(browser, baseURL));
