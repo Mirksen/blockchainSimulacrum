@@ -20,7 +20,7 @@
   display: grid;
   grid-template-columns: var(--rail-cur) minmax(0, 1fr);
 }
-/* The last line of the rail moves with the height of the page: the browser must not hold on to it. */
+/* The rail keeps its place while the page beside it grows: the browser must not hold on to its lines. */
 .wb-rail { min-width: 0; min-height: 0; background: var(--bg-2); overflow-anchor: none; }
 .wb-main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: main / inline-size; }
 .wb-band { flex: none; }
@@ -39,6 +39,10 @@ html:has(.wb-notes) { scroll-padding-bottom: 26vh; }
 
 /* The page scrolls as one piece. Only the mission list scrolls independently. */
 .is-learning .wb-rail { position: sticky; top: 0; align-self: start; height: calc(100dvh - 52px); }
+/* Beside the simulator the column goes on to the end of the page. The missions in it are as high as
+   the window, less the 52 px bar and the 28 px leaderboard line, and stay while the page scrolls. */
+.is-panorama .wb-rail { box-sizing: border-box; border-right: 1px solid var(--line); }
+.is-panorama .wb-rail .mission-rail { position: sticky; top: 0; height: calc(100dvh - 80px); border-right: 0; }
 .wb-view { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; padding: 12px var(--page-x) 24px; }
 
 /* Very wide: cap the workbench and centre it; the background continues. */

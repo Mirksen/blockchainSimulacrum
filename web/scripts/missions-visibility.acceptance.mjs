@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { skipsOf } from '../src/lib/startChoice.js';
-import { asReturningVisitor, atOnce, eventually, expect, gone, menu, openContext, openTab, optOut, pageIn, progressBefore } from './workbench.helpers.mjs';
+import { asReturningVisitor, atOnce, eventually, expect, gone, menu, openContext, openPage, openTab, optOut, pageIn, progressBefore } from './workbench.helpers.mjs';
 
 const RAIL = 'proofofwork-rail-collapsed';
 const SEEN = 'proofofwork-missions-intro-seen';
@@ -74,6 +74,37 @@ export async function verifyCollapsedCoaches(page, baseURL) {
   await page.locator('[data-coach-target="workbench.new-transaction"]').waitFor();
   await expectCollapsed(page);
   await atOnce(async () => assert.deepEqual(await storedProgress(page), progress));
+}
+
+/**
+ * The open rail is as high as the window, not as the page beside it. Otherwise the list has nothing
+ * to scroll, and what the current mission asks lies below the window.
+ * @param {import('playwright').Browser} browser @param {string} baseURL
+ */
+export async function verifyMissionInView(browser, baseURL) {
+  const id = 'send-first-coin';
+  await Promise.all([[1512, 860], [1280, 720]].map(async ([width, height]) => {
+    const page = await openPage(browser, 'returning', { viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.addInitScript(([rail, key, progress]) => {
+      localStorage.setItem(rail, '0');
+      localStorage.setItem(key, progress);
+      localStorage.setItem('proofofwork-tour-seen', '1');
+    }, [RAIL, PROGRESS, JSON.stringify({ ...progressBefore(id), review: id })]);
+    await page.goto(baseURL);
+    const asks = page.locator('.wb-rail .mission-question');
+    await asks.waitFor();
+    await page.waitForFunction(() => document.documentElement.scrollHeight > innerHeight * 1.5);
+    for (const top of [0, height]) {
+      await page.evaluate(y => window.scrollTo(0, y), top);
+      // The cards beside it load late; only then the page has its full height.
+      await atOnce(async () => {
+        const box = await asks.boundingBox();
+        assert.ok(box && box.y >= 0 && box.y + box.height <= height, `${width} × ${height}, scrolled ${top} px: the question stands in the window: ${JSON.stringify(box)}`);
+      }, { page, after: 800 });
+    }
+    await page.context().close();
+  }));
+  return ['The question of the current mission stays in the window while the page beside it loads and scrolls'];
 }
 
 export async function verifyMissionVisibility(browser, baseURL, output) {

@@ -952,6 +952,8 @@ uses fixtures for populated records.
   active mission shows its optional forecast, steps and hint. Keep
   the current instruction and Show me in view when the step changes. Only
   the list scrolls inside the rail; chapter counts exclude skipped missions.
+  The rail is as high as the window and stays while the page scrolls, however
+  long the page is (`Workbench.css`, `verifyMissionInView`).
   Completed entries offer a recap and show the XP and any badge earned.
 - **A result is not yet an explanation.** Replace the steps with a fresh case
   after the last observation. Compare with the learner’s forecast if present.
