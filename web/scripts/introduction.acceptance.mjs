@@ -200,8 +200,9 @@ function leave(browser, base) {
     await isOver(page, label);
     // The held clock runs again, and nothing opens or lights up late.
     await atOnce(async () => assert.deepEqual(await page.evaluate(remains), [], `${label}, later`), { page, after: 2500 });
-    await page.locator('.wallets-card-row').first().click();
-    await expect(page.getByRole('dialog'), `${label}: the page answers`).toBeVisible();
+    // The top bar stays where it is; on a phone the cards below the mempool move with every block that is found.
+    await page.locator('.top-bar-more').click();
+    await expect(page.locator('.top-bar-menu'), `${label}: the page answers`).toBeVisible();
     assert.deepEqual(errors, [], label);
     await page.context().close();
   });
