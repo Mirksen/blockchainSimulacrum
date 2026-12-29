@@ -69,10 +69,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [baseURL, commit, repository] = process.argv.slice(2);
   try {
     if (!/^[0-9a-f]{40}$/.test(commit ?? '') || !repository) throw new Error('usage: release-order.mjs <site> <commit> <owner/repo>');
-    const { publish, message } = await decide({ commit, published: await publishedCommit(baseURL),
+    const published = await publishedCommit(baseURL);
+    const { publish, message } = await decide({ commit, published,
       compare: (own, live) => compareOnGitHub(repository, own, live, { token: process.env.GITHUB_TOKEN }) });
     console.log(message);
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `publish=${publish}\n`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `publish=${publish}\npublished=${published ?? ''}\n`);
   } catch (error) {
     console.log(`::error::${error.message}`);
     process.exit(1);

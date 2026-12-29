@@ -85,10 +85,12 @@ const CASES = {
   'published-is-read-back': {
     good: [
       textRepo({ [WEB]: workflow(run(DEPLOY, 'node .github/scripts/wait-for-release.mjs https://example.org dist')) }),
+      textRepo({ [WEB]: workflow(run('npx wrangler rollback "$VERSION"', 'node .github/scripts/rollback.mjs wait https://example.org "$COMMIT"')) }),
       textRepo({ [WEB]: workflow(['run: |\n          docker push "registry/image:$SHA"\n          DOCKER_CONFIG="$(mktemp -d)" docker pull "registry/image:$SHA"\n          test "$(docker image inspect --format \'{{.Id}}\' "registry/image:$SHA")" = "$ID"']) }),
     ],
     bad: [
       [textRepo({ [WEB]: workflow(run(DEPLOY, 'curl --fail https://example.org')) }), /publishes the site and never reads it back/],
+      [textRepo({ [WEB]: workflow(run('node .github/scripts/rollback.mjs choose https://example.org', 'npx wrangler rollback "$VERSION"')) }), /publishes an earlier release of the site and never reads it back/],
       [textRepo({ [WEB]: workflow(run('docker push "registry/image:$SHA"', 'docker pull "registry/image:$SHA"')) }), /publishes an image and never reads it back/],
     ],
   },
