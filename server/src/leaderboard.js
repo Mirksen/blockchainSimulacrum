@@ -1,6 +1,7 @@
 import { proofScore } from '../../shared/pool-proof.mjs';
 import { leadingHexZeros } from './blockProof.js';
 import { createHiddenNames, foldName } from './names.js';
+import { createTransaction } from './transaction.js';
 
 export const LEADERBOARD_SIZE = 20;
 // The most rounds a miner profile lists.
@@ -43,7 +44,10 @@ function bestBlock(/** @type {Row} */ row, /** @type {number} */ proofs) {
 export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS, maxBytes = MAX_DATABASE_BYTES, now = Date.now }) {
   // Keep the best block and a count per name and round. The earlier shares and
   // proofs tables stay untouched in old databases.
+  // Without secure_delete a replaced or evicted row stays readable in the file, and with it the
+  // name of someone whose rows were deleted since (storedNames.js).
   db.exec(`
+    PRAGMA secure_delete = ON;
     CREATE TABLE IF NOT EXISTS blocks (
       genesis_hash TEXT NOT NULL,
       name TEXT NOT NULL,
@@ -66,21 +70,7 @@ export function createLeaderboard({ db, tip, genesisHash, maxBlocks = MAX_BLOCKS
     );
   `);
 
-  // Synchronous only: keep a multi-query read on one snapshot, or commit a new row and
-  // its eviction together. SQLite may already have rolled back after an I/O error.
-  /** @type {<T>(run: () => T) => T} */
-  function transaction(run) {
-    db.exec('BEGIN');
-    try {
-      const result = run();
-      db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      if (db.isTransaction) db.exec('ROLLBACK');
-      throw error;
-    }
-  }
-
+  const transaction = createTransaction(db);
   const hiddenNames = createHiddenNames(db);
   // Lets the leaderboard compare stored names with hidden_names.folded in SQL.
   db.function('fold_name', { deterministic: true }, (name) => foldName(name));

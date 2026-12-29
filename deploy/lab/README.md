@@ -88,6 +88,27 @@ inside that environment's app container (`node src/admin.js hide <name>`, `unhid
 or `list-hidden`). This updates that environment's SQLite data, not another stack.
 Do not edit the read-only image or restore an old database while public writers run.
 
+## Requests about stored data
+
+The privacy page grants everyone access to what is stored about them, and its deletion. The key is
+the miner name. Run these in the same container as the moderation commands:
+
+1. `node src/admin.js show <name>` prints every row under exactly this spelling as JSON, also for a
+   hidden name and from the unread tables, and lists other spellings that are stored. The public
+   profile is no substitute: it ends after 200 rounds <!-- = server/src/leaderboard.js: MINER_ROUNDS = # --> and is closed for hidden names.
+2. `node src/admin.js delete <name>` deletes these rows and overwrites them in the database files.
+   The running server answers without them at once. Exit status 1 means that something is left:
+   read the message and run the command again. The hashes in `counted` stay; they hold no name and
+   keep a block that is sent again from bringing the name back.
+3. Take a new snapshot. The one from before still holds the rows. Host backups and copies of the
+   log do so until they expire.
+4. Tell the person that their browser goes on mining under this name until they choose another one
+   or clear the data of the site.
+
+Restoring a copy from before the request brings the rows back. Keep the request until the last such
+copy is gone, and delete again before ingress opens. Names are not accounts: anyone can ask for any
+name, so the operator decides whether a request is plausible.
+
 ### Image storage measurement
 
 Release publication and admission require the local Docker containerd image store.
