@@ -80,6 +80,21 @@ export async function verifyMinerName(browser, baseURL, output) {
     await expect(celebration).toHaveText(new RegExp(NAME), { useInnerText: true });
     await page.getByTestId('leaderboard-ticker').locator('.leaderboard-ticker-row.is-own').first().waitFor();
     await page.screenshot({ path: join(output, 'record-celebration.png') });
+    // On a phone the card is one row under the ticker and leaves the new block in view.
+    // The focus keeps the card open while the window changes.
+    await celebration.getByRole('button', { name: 'Close' }).focus();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.evaluate(() => scrollTo(0, 0));
+    await eventually(async () => {
+      const { card, ticker, blocks } = await page.evaluate(() => {
+        const box = selector => [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect().toJSON());
+        return { card: box('.record-celebration-card')[0], ticker: box('.leaderboard-ticker')[0], blocks: box('.chain-band-item .block-assembly') };
+      });
+      assert.ok(Math.abs(card.top - ticker.bottom) < 1, `The record row hangs under the ticker: ${card.top}, ${ticker.bottom}`);
+      assert.ok(blocks.length > 0 && blocks.every(block => block.top >= card.bottom), `No block lies under the record row: ${card.bottom}`);
+    });
+    await page.screenshot({ path: join(output, 'record-celebration-phone.png') });
+    await page.setViewportSize({ width: 1280, height: 830 });
     await celebration.getByRole('button', { name: 'Close' }).click();
     await celebration.waitFor({ state: 'detached' });
     await workbench(page).mine(2).click();

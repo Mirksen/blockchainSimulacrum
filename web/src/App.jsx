@@ -490,6 +490,8 @@ function App() {
       {!showWelcome && <UsageConsent theme={theme} />}
       {!QUIET_VIEWS.includes(view) && <LeaderboardTicker board={board} onOpenPool={() => navigate('pool')}
         onBoard={view === 'pool' ? null : onBoard} refreshKey={boardKey} ownName={identity.signingName} />}
+      {record && <Suspense fallback={null}><RecordCelebration key={record.id} record={record} name={record.name} onClose={() => setRecord(null)}
+        onOpenLeaderboard={() => openProfile(record.name)} /></Suspense>}
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
@@ -504,7 +506,7 @@ function App() {
             collapsed={railCollapsed} onToggle={hideRail} onShowMe={showMe} /></div>
           {atDesk && <Panorama showFailure={showFailure} showPayment={showPayment} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
-              welcome={showWelcome} onWelcomeClose={hide => {
+              onCourse={() => chooseStart('new')} welcome={showWelcome} onWelcomeClose={hide => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
                 setWelcome(false);
               }}
@@ -539,8 +541,6 @@ function App() {
           </Suspense>
         </main>
       </div>
-      {record && <Suspense fallback={null}><RecordCelebration key={record.id} record={record} name={record.name} onClose={() => setRecord(null)}
-        onOpenLeaderboard={() => openProfile(record.name)} /></Suspense>}
       {restarting && <RestartDialog onClose={() => setRestarting(false)} onRestart={() => {
         actions.reset();
         if (atDesk && !stepByStep) {

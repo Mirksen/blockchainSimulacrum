@@ -199,6 +199,8 @@
   "Public miner name": "Öffentlicher Miner-Name",
   "Select Done to use this name for future blocks.": "Mit „Fertig“ übernimmst du den Namen für künftige Blöcke.",
   "Explore first": "Erst umsehen",
+  "New to Bitcoin? Take the course": "Neu bei Bitcoin? Zum Kurs",
+  ", about five minutes": ", etwa fünf Minuten",
   "1 payment is ready.": "Eine Zahlung wartet.",
   "{payments} payments are ready.": "{payments} Zahlungen warten.",
   "Miners look for a hash starting with at least {zeros}. The winner earns virtual coins.": "Miner suchen einen Hash, der mit mindestens {zeros} beginnt. Der Gewinner verdient virtuelle Coins.",

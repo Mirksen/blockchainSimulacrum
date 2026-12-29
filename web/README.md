@@ -41,7 +41,7 @@ The site opens Panorama. Close its welcome to explore without mining, or choose 
 **Starting point** (`#/start`) asks "Where do you want to start?". "Bitcoin is new to
 me" and "I know what a hash is" open the Basics course with the missions; "Just let me
 play" opens the simulator with the missions hidden behind the Missions entry. The
-question stays available from the welcome and the menu. Collapse the desktop rail or use Hide missions
+question stays available from the menu; the welcome links newcomers straight to the course. Collapse the desktop rail or use Hide missions
 on smaller screens to explore without coach marks. In free play, **Missions**
 opens a preview beside the current activity. **Show me** switches to the
 guided task. Closing the preview keeps your current experiment and preference.
