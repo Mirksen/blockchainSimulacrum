@@ -14,3 +14,7 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /de/privacy*
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/404*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/de/404*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

@@ -34,18 +34,18 @@ it('takes the ticker, then the card, and the top of the view where there is neit
 it('names the visitor only for a block that goes to the leaderboard', () => {
   const rows = [{ name: 'other', rank: 1 }, { name: 'Mirko', rank: 2 }];
   const { rerender } = render(<FindNotice find={find} identity={identity('sending')} boardRows={rows} />);
-  expect(parts()).toEqual(['Mirko', 'Hal mined #3 · 2 zeros']);
+  expect(parts()).toEqual(['Mirko', 'Hal mined your block #3 · 2 zeros']);
   rerender(<FindNotice find={find} identity={identity('accepted')} boardRows={rows} />);
-  expect(parts()).toEqual(['#2 · Mirko', 'Hal mined #3 · 2 zeros']);
+  expect(parts()).toEqual(['#2 · Mirko', 'Hal mined your block #3 · 2 zeros']);
   rerender(<FindNotice find={find} identity={identity('failed')} boardRows={rows} />);
-  expect(notice().textContent).toBe('Hal mined #3 · 2 zeros');
+  expect(notice().textContent).toBe('Hal mined your block #3 · 2 zeros');
 });
 
 it('calls a block under an invalid name local and leaves the name out', () => {
   const name = 'Alpengrün';
   render(<FindNotice find={{ ...find, name }} identity={identity('local', { signingName: name, valid: false })} />);
-  expect(parts()).toEqual(['Local only', 'Hal mined #3 · 2 zeros']);
-  expect(said()).toBe('Local only: Hal mined #3 · 2 zeros');
+  expect(parts()).toEqual(['Local only', 'Hal mined your block #3 · 2 zeros']);
+  expect(said()).toBe('Local only: Hal mined your block #3 · 2 zeros');
 });
 
 it('says each find once: a later answer changes the line, not what is read aloud', () => {
@@ -57,8 +57,8 @@ it('says each find once: a later answer changes the line, not what is read aloud
   rerender(<FindNotice find={find} identity={identity('accepted')} boardRows={[{ name: 'Mirko', rank: 1 }]} />);
   expect(said()).toBe(first);
   rerender(<FindNotice find={{ ...find, id: '00cd', index: 4 }} identity={identity('accepted')} />);
-  expect(said()).toBe('Hal mined #4 · 2 zeros');
+  expect(said()).toBe('Hal mined your block #4 · 2 zeros');
   // The answer about #3 says nothing about #4.
-  expect(notice().textContent).toBe('Hal mined #4 · 2 zeros');
+  expect(notice().textContent).toBe('Hal mined your block #4 · 2 zeros');
   expect(screen.getByRole('status')).toBe(region);
 });

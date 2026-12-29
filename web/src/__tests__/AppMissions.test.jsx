@@ -290,7 +290,7 @@ describe('optional missions in App', () => {
   it('keeps controls usable for this visit when storage is blocked', async () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError'); });
     render(<App />);
-    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
     fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();

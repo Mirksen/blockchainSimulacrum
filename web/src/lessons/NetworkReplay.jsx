@@ -99,11 +99,11 @@ function Transport({ run, dispatch, de }) {
       <select aria-label={de ? 'Tempo' : 'Speed'} value={speed} onChange={event => setSpeed(Number(event.target.value))}>
         {[0.5, 1, 2].map(n => <option key={n} value={n}>{de ? String(n).replace('.', ',') : n}×</option>)}
       </select>
-      <span>{seconds(Math.floor(time), de)} / {seconds(last, de)} s</span>
+      <span>{seconds(Math.floor(time), de)} / {seconds(last, de)}&nbsp;s</span>
     </div>
     <div className="net-track">
       <input type="range" min="0" max={last} step="1" value={Math.floor(time)} disabled={!last}
-        aria-label={de ? 'Modellzeit' : 'Model time'} aria-valuetext={`${seconds(Math.floor(time), de)} s`}
+        aria-label={de ? 'Modellzeit' : 'Model time'} aria-valuetext={`${seconds(Math.floor(time), de)}\u00a0s`}
         onChange={event => seek(Number(event.target.value))} />
       <div aria-hidden="true">{marks.map(t => <i key={t} style={{ left: `${100 * t / (last || 1)}%` }} />)}</div>
     </div>
@@ -159,7 +159,7 @@ const Traffic = memo(/** @param {{ state: TimedState, time: number, dispatch: Di
       <strong>{de ? 'Laufzeit pro Nachricht' : 'Delay per message'}</strong>
       {links.map(link => <label key={link}>{link[0]}–{link[1]}
         <select value={state.delay[link]} onChange={event => dispatch({ type: 'delay', link, ticks: Number(event.target.value) })}>
-          {delays.map(ticks => <option key={ticks} value={ticks}>{seconds(ticks, de)} s</option>)}
+          {delays.map(ticks => <option key={ticks} value={ticks}>{seconds(ticks, de)}&nbsp;s</option>)}
         </select>
       </label>)}
     </div>
@@ -168,7 +168,7 @@ const Traffic = memo(/** @param {{ state: TimedState, time: number, dispatch: Di
         : 'Times show when messages will arrive. Bring one forward on any connected link.'}</p>
       <div className="net-tools">{state.queue.map((m, index) => <button key={`${m.to}-${payload(m)}`} className="btn" disabled={m.due === null}
         onClick={() => dispatch({ type: 'deliver', index })}>
-        {m.from} → {m.to} · {payload(m)} · {m.due === null ? (de ? 'getrennt' : 'held') : `${seconds(m.due, de)} s`}
+        {m.from} → {m.to} · {payload(m)} · {m.due === null ? (de ? 'getrennt' : 'held') : `${seconds(m.due, de)}\u00a0s`}
         {m.start !== null && m.start <= time && (de ? ' · unterwegs' : ' · in transit')}
       </button>)}</div>
     </details>
@@ -189,7 +189,7 @@ const Compare = memo(/** @param {CompareProps} props */ function Compare({ origi
     <button className="btn" onClick={() => dispatch({ type: 'compare' })}>{de ? 'Ab hier vergleichen' : 'Compare from here'}</button>
   </div>;
   return <div className="net-compare">
-    <h3>{de ? 'Gleicher Start' : 'Same start'} · {seconds(Math.floor(split), de)} s</h3>
+    <h3>{de ? 'Gleicher Start' : 'Same start'} · {seconds(Math.floor(split), de)}&nbsp;s</h3>
     <p>{example ? (de ? 'Nur der dritte Fund wechselt von B zu A. Was passiert mit X?' : 'Only the third find changes from B to A. What happens to X?')
       : (de ? 'Ändere die Variante auf der Karte. Die Uhr steuert beide Verläufe.' : 'Change the variant on the map. One clock controls both runs.')}</p>
     <table><caption>{de ? 'Spitze · Mempool je Rechner' : 'Tip · mempool at each node'}</caption>
@@ -210,7 +210,7 @@ const Compare = memo(/** @param {CompareProps} props */ function Compare({ origi
 const EventLog = memo(/** @param {{ frames: Frame[], frame: Frame, dispatch: Dispatch<ReplayAction>, de: boolean }} props */ function EventLog({ frames, frame, dispatch, de }) {
   return <details><summary>{de ? 'Zu einem Ereignis springen' : 'Jump to an event'} · {frames.length}</summary>
     <div className="net-log">{frames.map(f => <button key={f.time} aria-current={f === frame ? 'step' : undefined}
-      onClick={() => dispatch({ type: 'seek', time: f.time })}><b>{seconds(f.time, de)} s</b>{caption(f, de)}</button>)}</div>
+      onClick={() => dispatch({ type: 'seek', time: f.time })}><b>{seconds(f.time, de)}&nbsp;s</b>{caption(f, de)}</button>)}</div>
   </details>;
 });
 

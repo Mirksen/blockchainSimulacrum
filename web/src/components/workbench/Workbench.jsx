@@ -102,13 +102,15 @@ class Band extends Component {
   }
 }
 
-/** @param {Omit<Parameters<typeof import('./ChangeNotes').default>[0], 'events'> & { events: ReturnType<typeof chainEventsOf> }} props */
+/** @param {Omit<Parameters<typeof import('./ChangeNotes').default>[0], 'events' | 'known'> & { events: ReturnType<typeof chainEventsOf> }} props */
 function WorkbenchNotes({ events, blocks, ...props }) {
   // Restore only recent explanations, then keep each new one for its own lifetime.
   // The first block keys this component, so a reset starts a fresh notice window.
+  const all = Object.values(events).flat();
   const [after] = useState(() => blocks.length - 4);
-  const recent = Object.values(events).flat().filter(event => event.index > after);
-  return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} blocks={blocks} {...props} /></Suspense>;
+  const [known] = useState(() => all.map(event => event.kind + event.index));
+  const recent = all.filter(event => event.index > after);
+  return recent.length > 0 && <Suspense fallback={null}><ChangeNotes events={recent} known={known} blocks={blocks} {...props} /></Suspense>;
 }
 
 /**

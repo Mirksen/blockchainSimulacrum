@@ -118,7 +118,7 @@ export const MISSIONS = freeze([
   {
     id: 'change-one-letter', get title() { return t('One letter, everything changes'); }, chapter: 'basics', view: 'basics',
     steps: [
-      { id: 'change-one', get coach() { return t('change one'); }, get text() { return t('Change one character on the right.'); }, target: 'basics.compare' },
+      { id: 'change-one', get coach() { return t('change one'); }, get text() { return t('Change one character in your copy.'); }, target: 'basics.compare' },
       { id: 'keep-small', get coach() { return t('keep small'); }, get text() { return t('Try three more versions, each one character away from the original.'); }, target: 'basics.compare' }
     ],
     get hint() { return t('Add a zero, swap a letter, add a space. Watch the counter.'); },

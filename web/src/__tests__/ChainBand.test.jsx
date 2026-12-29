@@ -75,7 +75,7 @@ describe('ChainBand tiles and selection', () => {
     expect(numbers).toEqual(['#0', '#1', '#2', '#3', '#4']);
     expect([...container.querySelectorAll('.chain-band-tile-face .chain-band-num')]).toHaveLength(0);
     const candidate = screen.getByRole('group', { name: 'Candidate block 5, not mined yet, 2 transactions waiting; '
-      + 'Difficulty check after #10: at 3.9 s per block the difficulty rises to 3; Halving at #8: the reward drops to 0.78125' });
+      + 'Difficulty check after #10: at 3.9\u00a0s per block the difficulty rises to 3; Halving at #8: the reward drops to 0.78125' });
     expect(candidate.querySelector('.chain-band-num').textContent).toBe('#5');
     expect(within(candidate).queryByText('next')).toBeNull();
     expect(within(tile(4)).queryByText('newest')).toBeNull();
@@ -105,17 +105,17 @@ describe('ChainBand tiles and selection', () => {
       const { container } = renderBand();
       act(() => { vi.advanceTimersByTime(5000); });
       const ages = () => [...container.querySelectorAll('.chain-band-tile-face .chain-band-age')].map(age => age.textContent);
-      expect(ages()).toEqual(['15 s ago', '13 s ago', '11 s ago', '9 s ago', '7 s ago']);
+      expect(ages()).toEqual(['15\u00a0s ago', '13\u00a0s ago', '11\u00a0s ago', '9\u00a0s ago', '7\u00a0s ago']);
       // The age sits in the bottom line beside the hash, never in the top row.
       expect(container.querySelectorAll('.chain-band-tile-foot .chain-band-age')).toHaveLength(5);
       expect(container.querySelectorAll('.chain-band-tile-top .chain-band-age')).toHaveLength(0);
       // T0 + 65 s: blocks #0 to #2 are a minute old, #3 (59 s) and #4 (57 s) are not.
       act(() => { vi.advanceTimersByTime(50000); });
-      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', '59 s ago', '57 s ago']);
+      expect(ages()).toEqual(['1\u00a0min ago', '1\u00a0min ago', '1\u00a0min ago', '59\u00a0s ago', '57\u00a0s ago']);
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(ages()).toEqual(['1 min ago', '1 min ago', '1 min ago', '1 min ago', '58 s ago']);
+      expect(ages()).toEqual(['1\u00a0min ago', '1\u00a0min ago', '1\u00a0min ago', '1\u00a0min ago', '58\u00a0s ago']);
       act(() => { vi.advanceTimersByTime(4000); });
-      expect(ages()).toEqual(Array(5).fill('1 min ago'));
+      expect(ages()).toEqual(Array(5).fill('1\u00a0min ago'));
     } finally {
       vi.useRealTimers();
     }

@@ -27,10 +27,10 @@ describe('ActivityCard', () => {
   it('shows block times against the target with the average', () => {
     render(<ActivityCard confirmed={confirmed} blockTimes={blockTimes} targetSeconds={10} />);
     const card = screen.getByRole('region', { name: 'Activity' });
-    expect(card.textContent).toContain('avg 6.9 s · target 10 s');
-    const list = screen.getByRole('list', { name: /^Block times, scale 0 to 12.4 s, target 10 s, average 6.9 s/ });
+    expect(card.textContent).toContain('avg 6.9\u00a0s · target 10\u00a0s');
+    const list = screen.getByRole('list', { name: /^Block times, scale 0 to 12.4\ss, target 10\ss, average 6.9\ss/ });
     const rows = within(list).getAllByRole('listitem');
-    expect(rows.map(r => r.textContent)).toEqual(['#47.1 s', '#38.0 s', '#20.1 s', '#112.4 s (over the target)']);
+    expect(rows.map(r => r.textContent)).toEqual(['#47.1\u00a0s', '#38.0\u00a0s', '#20.1\u00a0s', '#112.4\u00a0s (over the target)']);
     expect(rows[3].classList.contains('is-over')).toBe(true);
     expect(rows[3].querySelector('.activity-card-bar-fill').style.width).toBe('100%');
   });
@@ -40,7 +40,7 @@ describe('ActivityCard', () => {
     const card = screen.getByRole('region', { name: 'Activity' });
     expect(card.textContent).toContain('No confirmed transactions yet.');
     expect(card.textContent).toContain('No block times yet.');
-    expect(card.textContent).toContain('target 10 s');
+    expect(card.textContent).toContain('target 10\u00a0s');
     expect(card.textContent).not.toContain('avg');
   });
 });

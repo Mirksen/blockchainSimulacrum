@@ -32,9 +32,9 @@ export const timeFor = (/** @type {import('../../lib/miningTarget').Work} */ wor
 // A rough duration for an expected time: seconds, minutes, hours or days.
 export function duration(/** @type {Seconds} */ seconds) {
   if (!Number.isFinite(seconds)) return '–';
-  if (seconds < 90) return `${fixed(seconds, seconds < 10 ? 1 : 0)} s`;
-  if (seconds < 5400) return `${fixed(seconds / 60)} min`;
-  if (seconds < 172800) return `${fixed(seconds / 3600)} h`;
+  if (seconds < 90) return `${fixed(seconds, seconds < 10 ? 1 : 0)}\u00a0s`;
+  if (seconds < 5400) return `${fixed(seconds / 60)}\u00a0min`;
+  if (seconds < 172800) return `${fixed(seconds / 3600)}\u00a0h`;
   // eslint-disable-next-line pow/plural-by-count -- two days or more, see the line above
   return t('{n} days', { n: Math.round(seconds / 86400).toLocaleString(locale()) });
 }

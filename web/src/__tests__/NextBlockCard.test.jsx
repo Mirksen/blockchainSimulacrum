@@ -36,7 +36,7 @@ describe('NextBlockCard', () => {
     expect(onMine).toHaveBeenCalledTimes(1);
     const text = card().textContent;
     expect(text).toContain('2 tx selected · reward 1.5625');
-    expect(text).toContain('Last round #4: Lars won at nonce 5,775 · 332 tries · 7.1 s');
+    expect(text).toContain('Last round #4: Lars won at nonce 5,775 · 332 tries · 7.1\u00a0s');
     expect(text).toContain('nonce 905 · 0/2 zeros');
     expect(text).not.toContain('builds on');
     expect(text).not.toMatch(/bits 0x/);
@@ -325,7 +325,7 @@ describe('NextBlockCard', () => {
     expect(text).toContain('Peak 1/2');
     expect(text).not.toContain('close');
     expect(text).toContain('backed');
-    expect(text).toContain('148 attempts · 3.4 s of the 10 s target');
+    expect(text).toContain('148 attempts · 3.4\u00a0s of the 10\u00a0s target');
     const minasHash = screen.getByLabelText(/^Current hash 0b7e41c9/);
     expect(minasHash.querySelectorAll('.next-block-hx-c.is-hit')).toHaveLength(1);
     expect(minasHash.textContent).toBe(race.perMiner.Minas.hash);
@@ -383,7 +383,7 @@ describe('NextBlockCard', () => {
     const onMine = vi.fn();
     render(<NextBlockCard {...base} mode="paused" race={race} onMine={onMine} />);
     expect(filledPrimaries()).toHaveLength(1);
-    expect(card().textContent).toContain('Paused after 148 attempts · 3.4 s. Mining again starts a fresh search.');
+    expect(card().textContent).toContain('Paused after 148 attempts · 3.4\u00a0s. Mining again starts a fresh search.');
     fireEvent.click(screen.getByRole('button', { name: 'Mine block' }));
     expect(onMine).toHaveBeenCalledTimes(1);
   });

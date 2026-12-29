@@ -33,7 +33,7 @@ function leadingZeros(count) {
     : t('{count} leading zeros', { count });
 }
 
-function recordCopy({ kind, rank, zeros, places, previousZeros }) {
+function recordCopy({ kind, rank, zeros, places, previousZeros, winner }) {
   switch (kind) {
     case 'top':
       return {
@@ -43,7 +43,9 @@ function recordCopy({ kind, rank, zeros, places, previousZeros }) {
     case 'entered':
       return {
         title: t('You are on the leaderboard!'),
-        text: t('Rank #{rank} of all time with {zeros}.', { rank, zeros: leadingZeros(zeros) }),
+        // The miner is unknown for a block found before this page was loaded.
+        text: winner ? t('{winner} mined your block: rank #{rank} of all time with {zeros}.', { winner, rank, zeros: leadingZeros(zeros) })
+          : t('Rank #{rank} of all time with {zeros}.', { rank, zeros: leadingZeros(zeros) }),
         more: t('Every block can take you higher.'),
       };
     case 'climbed':

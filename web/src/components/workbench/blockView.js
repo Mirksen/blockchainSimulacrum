@@ -60,21 +60,21 @@ export function formatAmount(/** @type {Coins | number | null | undefined} */ va
 // "7.1 s"; null when there is no duration (Genesis, unknown timestamps).
 export function formatSeconds(/** @type {number | null | undefined} */ seconds) {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return null;
-  return `${localDecimal(Math.max(0, seconds).toFixed(1))} s`;
+  return `${localDecimal(Math.max(0, seconds).toFixed(1))}\u00a0s`;
 }
 
 // Block age, distinct from the interval between consecutive blocks.
 export function formatAge(/** @type {number | null} */ time, now = Math.floor(Date.now() / 1000)) {
   if (time === null || !Number.isFinite(time) || !Number.isFinite(now)) return null;
   const seconds = Math.max(0, Math.floor(now - time));
-  if (seconds < 60) return `${seconds} s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h`;
+  if (seconds < 60) return `${seconds}\u00a0s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}\u00a0min`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}\u00a0h`;
   return t('{n} d', { n: Math.floor(seconds / 86400) });
 }
 
 export function formatInterval(/** @type {number | null | undefined} */ seconds) {
-  return typeof seconds === 'number' && Number.isFinite(seconds) ? `${localDecimal(String(Math.max(0, seconds)))} s` : null;
+  return typeof seconds === 'number' && Number.isFinite(seconds) ? `${localDecimal(String(Math.max(0, seconds)))}\u00a0s` : null;
 }
 
 const ORDINALS = [

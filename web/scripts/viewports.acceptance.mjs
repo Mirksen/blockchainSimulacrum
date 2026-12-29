@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { CHAIN_EXPERIMENTS, MISSIONS } from '../src/lib/missions.js';
 import { lessonHash } from '../src/lib/learningLinks.js';
 import { START_KEY } from '../src/lib/startChoice.js';
-import { eventually, expect, openContext, optOut, pageIn } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openContext, optOut, pageIn } from './workbench.helpers.mjs';
 
 // web/DESIGN.md, "Screen sizes": the main action and what it changes fit on one screen.
 // The heights are those of real browser windows, not of the devices around them.
@@ -50,6 +50,25 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
         const inView = [...race.blocks, ...race.action, ...(width < 1024 ? [] : race.lanes)];
         assert.ok(inView.every(bottom => bottom <= height), `${at}: chain, action and race fit: ${JSON.stringify(race)}`);
       });
+      // The number grows and the target gets other digits at every check. A header that needs a
+      // second line for some of them would push the action down in the middle of a run.
+      await atOnce(async () => assert.deepEqual(await page.evaluate(() => {
+        const [title, zeros] = ['.next-block-title', '.pan-target-trigger b'].map(selector => document.querySelector(selector));
+        const [number, start] = [title.lastChild, zeros.firstChild].map(node => /** @type {Text} */ (node));
+        const now = [number.data, start.data];
+        // The first target is whole zeros, so the page shows no digits behind them yet.
+        const digits = zeros.parentNode.appendChild(document.createTextNode(''));
+        const top = () => Math.round(document.querySelector('.wb-next .btn-primary').getBoundingClientRect().top);
+        const before = top(), moved = [];
+        for (const [index, target] of /** @type {const} */ ([[1, '0000'], [25, '00000fff'], [250, '0000108f'], [250, '00000a3c']])) {
+          number.data = now[0].replace(/\d+$/, String(index));
+          [start.data, digits.data] = [/^0*/.exec(target)[0], target.replace(/^0*/, '')];
+          if (top() !== before) moved.push(`#${index} ${target}`);
+        }
+        [number.data, start.data] = now;
+        digits.remove();
+        return moved;
+      }), [], `${at}: the header keeps its height`));
       if (output) await page.screenshot({ path: join(output, `viewport-panorama-${width}-${locale}.png`) });
 
       for (const hash of LEARNING) {
@@ -180,6 +199,35 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
         assert.ok(Math.abs(head[0] - head[1]) < 4, `${at}: target and + Miner share a line: ${head}`);
         if (width > 1024) assert.ok(lanes.length === 3 && lanes.every(bottom => bottom <= height), `${at}: every lane in view: ${lanes}`);
       });
+      if (width > 1024) continue;
+      // How many attempts a search counts depends on the device. The line has to hold for a quick one, too:
+      // the numbers in full, then the target as a whole or not at all.
+      await page.locator('.chain-details-toggle').click();
+      await page.evaluate(() => { globalThis.quickSearch = new Promise((resolve, reject) => {
+        const end = performance.now() + 20000;
+        const look = () => {
+          const line = document.querySelector('.next-block-foot:has(.next-block-count)');
+          if (!line) return performance.now() < end ? requestAnimationFrame(look) : reject(new Error('No line with the attempts of the search'));
+          resolve([['148', '0.2'], ['552,300', '1.5'], ['88,888,888', '888.8']].map(([attempts, time]) => {
+            const copy = /** @type {HTMLElement} */ (line.cloneNode(true));
+            line.after(copy);
+            const [first, second] = copy.querySelectorAll('.next-block-count b');
+            [first.textContent, second.textContent] = [attempts, `${time}\u00a0s`];
+            const [row, numbers, goal] = ['.next-block-count', '.next-block-count > span', '.next-block-goal'].map(part => copy.querySelector(part).getBoundingClientRect());
+            const found = { attempts, numbers: numbers.right <= row.right + 1 && numbers.bottom <= row.bottom + 1,
+              goal: goal.top >= row.bottom - 1 ? 'gone' : goal.right <= row.right + 1 ? 'whole' : 'cut' };
+            copy.remove();
+            return found;
+          }));
+        };
+        look();
+      }); });
+      await page.locator('.wb-next .btn-primary').click();
+      await atOnce(async () => {
+        const found = await page.evaluate(() => globalThis.quickSearch);
+        assert.ok(found.every(({ numbers, goal }) => numbers && goal !== 'cut'), `${at}: attempts, time and target of a search: ${JSON.stringify(found)}`);
+        if (width >= 390) assert.equal(found[0].goal, 'whole', `${at}: a short search shows its target`);
+      });
     } finally {
       await context.close();
     }
@@ -200,7 +248,7 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
   } finally {
     await context.close();
   }
-  return ['Viewports: chain, main action and race share one screen at 1512 × 860 and 1366 × 657, chain and action at 390 × 664 and on a phone on its side, the whole race at 1194 × 834, in both languages; every learning view keeps its action beside the result; blocks follow the window height'];
+  return ['Viewports: chain, main action and race share one screen at 1512 × 860 and 1366 × 657, chain and action at 390 × 664 and on a phone on its side, the whole race at 1194 × 834, in both languages; the line of a search holds millions of attempts on a phone; every learning view keeps its action beside the result; blocks follow the window height'];
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {

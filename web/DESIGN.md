@@ -93,7 +93,9 @@ ticker's changing leader in its description. Check both languages in
 `MissionRail.test.jsx`, `TextHashLab.test.jsx`, `LeaderboardTicker.test.jsx`,
 `Experiment.test.jsx` and `NetworkReplay.test.jsx`.
 Use the blockchain terms the simulation shows (hash, nonce, mempool,
-coinbase, difficulty).
+coinbase, difficulty). German keeps “Proof of Work”, like the name of the page, and gives the
+German word only once, as its explanation (`lint/languages.js`). A number and its unit stay on one line
+(`lint/rules/formatted-values.js`).
 
 | Rule | Instead of | Better |
 |---|---|---|
@@ -116,6 +118,14 @@ link carries the page language back to Panorama (`/?lang=en` or `/?lang=de`).
 Review the return with the opposite browser language in both themes
 (`public/privacy.html`, `public/de/privacy.html`, `src/i18n/preference.js`).
 `scripts/languages.acceptance.mjs` checks the pages and theme.
+
+### An address without a page
+
+It answers 404 with a page in the look of the privacy page, never with nothing: what happened, that
+the chain is safe, and the ways to Panorama, the course and the experiments. Below `/de/` the page
+is German, elsewhere English with German below it, because nobody chose a language yet
+(`public/404.html`, `public/de/404.html`, `missingPage.test.js`). `/de` and `/en` are guessed
+addresses of the app and lead there in that language (`public/_redirects`).
 
 ### Hints
 
@@ -387,7 +397,10 @@ decision, 2026-10-27):
   visitor's name, a card drops in at the top with a confetti burst and a
   short fanfare (with Sound on): "You are on the leaderboard!" (first time
   on the board), "New rank: #N" (a better rank), "Rank #1 of all time!" or
-  "New best: N zeros" (more leading zeros at the same rank). It names the
+  "New best: N zeros" (more leading zeros at the same rank). The first card says which miner
+  found the visitor's block ("Laszlo mined your block: rank #21 …"), and so does the line beside
+  the ticker: visitors took the simulated miner for a rival (Mirko, 2026-12-29). A block found
+  before the page was loaded has no known miner; the card then names the rank alone. It shows the
   rank or zeros in a gold badge and the visitor's name, offers
   "Leaderboard" (the visitor's profile) and ×, closes after 6 s, on Escape
   or with ×, holds while pointer or focus rest on it and never blocks the
@@ -610,7 +623,8 @@ decision, 2026-10-27):
   exact next payout including fees, previous hashes, gaps between blocks and
   tile pace bars. Both controls share the same pill dimensions. During mining,
   Details also shows the live round explanation, attempts, elapsed time, target
-  bar and All streams (one row without the bar on a narrow card). Keep the lanes visible either way, with status above the
+  bar and All streams (one row without the bar on a narrow card, where the target
+  shows whole or not at all). Keep the lanes visible either way, with status above the
   hash on narrow phones (`NextBlockCard.jsx`, `Panorama.css`). Starting or ending a
   search moves nothing: the line with All streams stays and is switched off without a
   search, and between Auto rounds the lanes keep the last result (`flows` in
@@ -665,15 +679,21 @@ decision, 2026-10-27):
     "check in 5" and "½ in 3" (hover: the forecast), or the difficulty already
     changed for it.
   - **The moment explains itself:** after a check changed the difficulty or a block
-    halved the reward, a calm note at the bottom of the workbench gives cause and effect
+    halved the reward, a calm note at the lower edge of the window gives cause and effect
     ("Difficulty rose from 5 to 6 after #20. Blocks #11–#20 took 6.1 s on average,
     faster than 7 s …"). It stays for 30 seconds or until "Got it"; hovering or keyboard
     focus pauses its remaining time, including while more blocks arrive. A difficulty
     the learner set by hand gets no note. New experiments halve every 21 blocks;
-    saved experiments retain their chosen interval. The notes use the full width below the cards. In the fixed desktop layout they
-    form a footer with bounded scrolling; the card grid can scroll while notes
-    reserve that space, so wallets and mempool stay reachable; below 1024 px they follow the cards in
-    normal page flow. The short found-block notice appears at the top right,
+    saved experiments retain their chosen interval. The notes have their place below the
+    cards and stay at the lower edge of the window until the page is scrolled there, because an
+    explanation nobody sees explains nothing (Mirko, 2026-12-29). They cover the page behind them,
+    so they stand on the ground of the page and take one line where it fits, and whatever the Tab key
+    reaches stops above them. On an upright phone the race is at the lower edge: there only the newest
+    note shows, in a place of its own under the ticker. The page scrolls by its height when it comes
+    and goes, so nothing below it moves under a finger. After a reload an old note waits below the
+    cards there, or it would push Mine block out of the first window. Neither place covers Mine block or Pause
+    (`Workbench.css`, `KeyFigures.css`, `ChangeNotes.jsx`, checked by
+    `scripts/mining-feedback.acceptance.mjs`). The short found-block notice appears at the top right,
     separate from the centered leaderboard celebration.
   - **Kept in view in Step by step:** from 1024 px on, once the chain scrolls out of view, a slim
     bar at the top of the main column repeats the key figures ("Chain #25" and the
@@ -1048,6 +1068,8 @@ pages") as the filled action.
 - An explicit navigation action selects the scene. The result remains on screen
   when a mission completes. **Show me** opens the active scene and focuses its
   control after the scene loads. Step labels occupy space alongside the ring.
+  **Continue** after the last scene opens the next mission at its title, not at its button
+  (Mirko, 2026-12-29; `AppStart.test.jsx`).
   In guided mode the way on passes over skipped scenes. The recap may warm the
   next guided Hash lab when data saving is off.
 - **One bar says how it goes on** (Mirko, 2026-12-22). It sits at the foot of every
@@ -1330,6 +1352,9 @@ race. `scripts/viewports.acceptance.mjs` checks all of
 them; add a new view or a taller block to that check, not another height range for one
 device.
 
+**A new page starts at its top at once**, before its lab has loaded, so nothing moves when
+the lab arrives (`startPage` in `App.jsx`). Back and Forward keep their positions.
+
 | Viewport | Behavior |
 |---|---|
 | ≥ 1260 wide | Three cards across. Scroll the page for extra rows and rule explanations, not a nested grid. |
@@ -1337,7 +1362,7 @@ device.
 | ≥ 2200 wide | Content capped at ~2160 px and centered; the background continues. |
 | ≥ 860 tall and ≥ 1512 wide | The blocks grow with the window, up to 1.5 times: housing, display and labels share one unit, `--u` (`ChainBand.css`, `Panorama.css`). |
 | < 800 tall (e.g. 1366 × 657) | The chain uses the small blocks of the compact band at every width (`Workbench.jsx`). A row of the three cards takes 50 instead of 58 px, and their headers and Mine block follow (`--row` in `Panorama.css`). Type keeps its size. Wallets, payments and the last round continue below. |
-| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. Below 1260 it spans Mempool and Wallets, so an iPad on its side shows every lane. |
+| 1024–1279 wide | Collapsed Missions entry unless explicitly opened; the row scrolls sideways. Below 1400 the race takes a little more of the row than Mempool, so its German header and lanes stay on one line. In a card up to 560 px wide that header is set tighter: the target changes its length at every check, and a second line would push Mine block down. Below 1260 it spans Mempool and Wallets, so an iPad on its side shows every lane. |
 | 768–1079 wide, free play | The actions of the top bar take a second row. From 1080 on the bar is one row of 52 px (`Panorama.css`, `scripts/panorama.acceptance.mjs`). |
 | 768–1023 wide | Mission rail becomes a bar on top; the chain becomes the **compact band**: one sideways-swiping row of Polar blocks (number, time, miner, short hash; no tooltip), the candidate at its end, the "Chain valid" pill and Details (inline figures in Step by step) above it. A tap inspects a block like a click on a full tile. A switch in the header ("List"; icon alone when sharing a narrow row with inline figures) shows the chain instead as the **vertical list** (Mirko, 2026-11-03): newest on top, the candidate first, a tap opens the full hash with Copy and "Try a sample chain"; "Row" switches back, and the browser remembers the choice. The new switch takes the focus over from the one that was used, without scrolling; a new window size never moves the focus (`AppChainView.test.jsx`). The race spans Mempool and Wallets on tablets. |
 | < 768 wide | On phones, stack the compact top bar, mission bar, compact band, Next block, Mempool and Wallets. The page source has the same order at every width, for Tab and screen readers (rule `reading-order` in `scripts/page-rules.page.js`). In short landscape windows use the layout below. At 350–445 px, keep the default target and + Miner on the same row. Long block numbers and targets may wrap (`Panorama.css`). |
@@ -1600,15 +1625,20 @@ actions leads newcomers straight to the Basics course, like "Bitcoin is new to m
 (Mirko, 2026-12-29); the filled button stays **Mine block**. The Starting point
 question itself stays in the menu, not on the welcome (`AppStart.test.jsx`). Tight
 windows drop the duration before anything scrolls (`Welcome.css`, checked by
-`scripts/viewports.acceptance.mjs`). The welcome ends its toolbar with
+`scripts/viewports.acceptance.mjs`). Keep the story as short as it is: in small windows one more
+line makes the welcome scroll. The window opens together with its content, never empty, and
+reading starts at the question: the heading takes the focus, not the close button
+(`Panorama.jsx`, `late-moves` in `scripts/invariants.moves.mjs`). The welcome ends its toolbar with
 language, theme and close. Panorama keeps the name in an accent pill, followed by
 settings, restart, sound, theme, language and more, with Explain on touch screens
 (`Panorama.jsx`, `TopBar.jsx`, `Welcome.jsx`). These actions share the close disc.
 `ThemeButton.jsx` fills exactly half the circle without stroking the diameter.
 Check alignment in `scripts/panorama.acceptance.mjs`; review the glyphs in both themes.
 The theme switch changes the whole desk. A first visit starts dark, also on a device set to
-light (Mirko, 2026-12-29; `App.jsx`, `AppStart.test.jsx`); lesson pages and the privacy page
-follow the device. Auto-mining keeps running in a hidden tab (Mirko, 2026-12-29). Don’t show again
+light (Mirko, 2026-12-29; `App.jsx`, `AppStart.test.jsx`); lesson pages, the privacy page and the
+page for a missing address follow the device. On a phone the bar of the browser continues the top
+bar in both themes (`lib/showTheme.js`), and the home screen shows the orange logo on the dark ground
+(`scripts/touch-icon.mjs`, `sharePreview.test.js`). Auto-mining keeps running in a hidden tab (Mirko, 2026-12-29). Don’t show again
 persists locally; the menu can reopen it. Nothing mines on arrival. Check
 `AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
 At desktop widths the chain spans the race, mempool and wallets, in that order.

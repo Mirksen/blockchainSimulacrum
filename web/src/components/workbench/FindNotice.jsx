@@ -10,7 +10,7 @@ import './FindNotice.css';
 export function FindNotice({ find, identity, boardRows }) {
   const entry = find?.mined && identity.signingName === find.name && identity.entry?.height === find.index ? identity.entry.state : null;
   const local = entry === 'local' ? t('Local only') : '';
-  const text = find && `${find.winner} ${t('mined #')}${find.index} · ${find.zeros} ${find.zeros === 1 ? t('zero') : t('zeros')}`;
+  const text = find && `${find.winner} ${t('mined your block #')}${find.index} · ${find.zeros} ${find.zeros === 1 ? t('zero') : t('zeros')}`;
   let label = local;
   if (entry === 'sending') label = find.name;
   if (entry === 'accepted') {

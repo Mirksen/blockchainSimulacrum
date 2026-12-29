@@ -34,6 +34,10 @@ land on the leaderboard, with the name directly visible while mining: "jeder Blo
    rate limits were rejected: neither stops a script that rotates addresses, and both hit honest
    visitors. Measured: 54 MiB free on the host; 20,000 realistic rows take 24.8 MiB, and dropping a
    row at that size costs about 8 ms on the m1.
+   The database also stays under 36 MiB <!-- = server/src/leaderboard.js: MAX_DATABASE_BYTES = # * 2 ** 20 --> (added 2026-12-29). Rows of the usual size all fit, but
+   20,000 rows of the largest size the server accepts would take 48 MiB and the write-ahead log 4 more:
+   the disk was full before the limit in rows, and no block of anyone counted any more. Whichever
+   limit comes first, the worst hash goes.
 6. **The server checks work, not a chain.** Each visitor's chain lives in their own browser, so it
    cannot check `previousHash`. It checks that the header hashes as claimed, that its merkle root
    leads to a coinbase and that the coinbase ends with this name's commitment. Malformed
@@ -53,6 +57,14 @@ land on the leaderboard, with the name directly visible while mining: "jeder Blo
    got lost could not send a block again without counting it twice. The limits per address leave
    room for a class behind one school connection: 30 browsers on Auto-mine send about 170 blocks a
    minute, and at the earlier limit of 120 a quarter of their blocks was lost.
+
+10. **A full table is an ordinary state** (added 2026-12-29). One address can fill 20,000 rows in 67
+   minutes, and they stay. So the cost of an answer must not grow with the table: the board reads the
+   best blocks in the order of the index `blocks_rank` and ends after its last place, and the finished
+   rounds are read again only when one of them changed. Before, each counted block sorted the whole
+   table for the next reader. With 30 browsers on Auto-mine, a full table and a server slowed to the
+   speed of the host, sending a block took 2 to 3 seconds and more than a third of the blocks met the
+   browser's limit of 10 seconds; now all arrive at the first try, half of them within 0.04 seconds.
 
 ## Consequences
 

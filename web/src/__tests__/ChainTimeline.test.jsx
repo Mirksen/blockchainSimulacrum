@@ -44,7 +44,7 @@ describe('ChainTimeline', () => {
     expect(rows.slice(1).map(element => element.querySelector('.chain-timeline-n').textContent)).toEqual(['#4', '#3', '#2', '#1', '#0']);
     expect(screen.getByRole('group', { name: 'Candidate block 5, not mined yet, 2 transactions waiting' }).textContent).toContain('Mine below');
     expect(row(4).getAttribute('aria-pressed')).toBe('true');
-    expect(row(3).getAttribute('aria-label')).toBe('Block 3, Minas, 1 tx, 2 s, hash 0003cc…cc03, link to block 2 intact');
+    expect(row(3).getAttribute('aria-label')).toBe('Block 3, Minas, 1 tx, 2\u00a0s, hash 0003cc…cc03, link to block 2 intact');
   });
 
   it('expands a tapped row with the full hash, Copy and Try a sample chain, and selects it', async () => {

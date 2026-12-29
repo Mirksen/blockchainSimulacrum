@@ -195,7 +195,9 @@
   /* One row, also with the numbers of a search in it: the card keeps its height. The text says what the bar shows. */
   .next-block-foot { flex-wrap: nowrap; white-space: nowrap; }
   .next-block-foot.is-note { white-space: normal; }
-  .next-block-foot > span:first-child:not(.next-block-end) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A quick device counts millions of attempts. The target then wraps out of the one line there is: whole or not at all. */
+  .next-block-count { display: flex; flex-wrap: wrap; min-width: 0; height: 1lh; overflow: hidden; }
+  .next-block-goal { white-space: pre; }
   .next-block-timebar { display: none; }
   /* The text of a running search takes a line more than the last result. */
   .next-block-body:has(.next-block-foot) .next-block-summary { min-height: 4.05em; }

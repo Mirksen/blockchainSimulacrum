@@ -16,7 +16,7 @@ import { blockHash, HEADER_HEX_LENGTH, leadingHexZeros, MAX_BRANCH_LENGTH, MAX_C
  */
 
 export { leadingHexZeros, HISTORY_ROUNDS };
-export { LEADERBOARD_SIZE, MINER_ROUNDS, MAX_BLOCKS, MAX_COUNTED } from './leaderboard.js';
+export { LEADERBOARD_SIZE, MINER_ROUNDS, MAX_BLOCKS, MAX_COUNTED, MAX_DATABASE_BYTES } from './leaderboard.js';
 
 // The fixed genesis block of proofofwork.fyi (shared/genesis.json, written by
 // shared/mine-genesis.mjs). Every proof names its hash: the work was done for this chain.

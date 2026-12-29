@@ -13,7 +13,7 @@ import './ActivityCard.css';
 // targetSeconds: the target block time
 
 const decimal = text => locale() === 'de' ? text.replace('.', ',') : text;
-const secondsText = value => `${decimal(Number(value).toFixed(1))} s`;
+const secondsText = value => `${decimal(Number(value).toFixed(1))}\u00a0s`;
 
 function activityLabel(label) {
   if (label === '1 transfer') return t('1 transfer');
@@ -60,7 +60,7 @@ export function ActivityCard({ people, confirmed = [], blockTimes = [], targetSe
           <div className="card-kit-head">
             <h2 className="card-kit-title" {...term('activity.times')}>{t('Block times')}</h2>
             <span className="card-kit-aside">
-              {average != null ? <>{t('avg')} <b>{secondsText(average)}</b> · </> : null}{t('target')} <b>{target} s</b>
+              {average != null ? <>{t('avg')} <b>{secondsText(average)}</b> · </> : null}{t('target')} <b>{target}{'\u00a0'}s</b>
             </span>
           </div>
           <ul className="activity-card-list" aria-label={average != null

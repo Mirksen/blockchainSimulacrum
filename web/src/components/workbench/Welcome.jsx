@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef } from 'react';
 import { t } from '../../i18n.js';
 import { ThemeButton } from '../ThemeButton';
 import { LanguageSwitch } from '../LanguageSwitch';
@@ -14,6 +14,9 @@ export default function Welcome({ snapshot, identity, boardRows, canMine, onClos
   const { blocks, participants, difficulty, settings, blockTemplate } = snapshot;
   const index = blocks.length - 1;
   const art = useRef(null);
+  const heading = useRef(null);
+  // Reading starts at the question, not at the way out.
+  useEffect(() => { heading.current.focus({ preventScroll: true }); }, []);
   // Keep the effect in the lazy Welcome chunk, including when the parent
   // dialog handles Escape, a click outside or the close button.
   useImperativeHandle(prepareExit, () => () => prepareLanding(art.current, theme === 'light', index), [theme, index]);
@@ -31,11 +34,11 @@ export default function Welcome({ snapshot, identity, boardRows, canMine, onClos
     </div>
     <div className="welcome-copy">
       <div className="welcome-kicker">Proof of work &emsp;/&emsp; {t('Interactive lab')}</div>
-      <h2>{t('Who will mine')}<br /> <em>{t('the next block?')}</em></h2>
+      <h2 ref={heading} tabIndex={-1}>{t('Who will mine')}<br /> <em>{t('the next block?')}</em></h2>
       <p className="welcome-story">{canMine ? <>
         {index > 0 && <>{t('{minerName} mined block #{index}.', { minerName, index })}{' '}</>}
         {payments > 0 && <>{payments === 1 ? t('1 payment is ready.') : t('{payments} payments are ready.', { payments })}{' '}</>}
-        {t('Miners look for a hash starting with at least {zeros}. The winner earns virtual coins.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
+        {t('Your miners look for a hash starting with at least {zeros}. The winner earns virtual coins.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
         {settings.autoMine ? t('Mining continues until you pause.') : t('Mine one block at a time.')}
       </> : t('The chain must be valid before you mine the next block. The seal shows the stored hash.')}</p>
       <MinerName identity={identity} rows={boardRows} welcome />
