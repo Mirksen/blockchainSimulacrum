@@ -18,11 +18,12 @@ function sharedStorage() {
   return { items, getItem: key => items.get(key) ?? null, removeItem: key => items.delete(key),
     setItem(key, value) { items.set(key, String(value)); globalThis.dispatchEvent(new Event('storage')); } };
 }
-async function openTab() {
+async function openTab(view = storage) {
   vi.resetModules();
+  await (await import('../lib/chainStore')).prepareChain(view); // As main.jsx does before the app starts.
   const { AUTO_MINE_MS, browserStore, createTestClock, createWorkbenchSession, inlineSearch } = await import('../lib/workbenchSession');
   const clock = createTestClock(1_000);
-  const session = createWorkbenchSession({ config, clock, store: browserStore(storage), search: inlineSearch(clock) });
+  const session = createWorkbenchSession({ config, clock, store: browserStore(view), search: inlineSearch(clock) });
   open.push(session);
   const events = [];
   session.subscribe(happened => events.push(...happened));
@@ -31,7 +32,35 @@ async function openTab() {
     hashes: () => now().blocks.map(block => block.hash),
     async mine() { const race = session.actions.mine(); await clock.advance(0); return race; } };
 }
+const STAMP = 'proofofwork-chain-stamp';
+// The one database of the browser, as far as longChainStore.js uses it. localStorage refuses
+// the chain itself, as a full one would, so every save goes there.
+let database;
+function longSaves() {
+  database = new Map();
+  const { setItem } = storage;
+  storage.setItem = (key, value) => {
+    if (key === 'proofofwork-chain' && value.length > 100) throw new DOMException('No room', 'QuotaExceededError');
+    setItem.call(storage, key, value);
+  };
+  const answer = result => { const request = { result }; queueMicrotask(() => request.onsuccess?.()); return request; };
+  vi.stubGlobal('IDBKeyRange', { bound: () => null });
+  vi.stubGlobal('indexedDB', { open: () => answer({ transaction() {
+    const transaction = { objectStore: () => ({
+      get: key => answer(database.get(key)),
+      getAll: () => answer([...database].filter(([key]) => key !== 'head').sort(([a], [b]) => a - b).map(([, value]) => value)),
+      clear: () => database.clear(), put: (value, key) => { database.set(key, value); },
+    }) };
+    queueMicrotask(() => queueMicrotask(() => transaction.oncomplete()));
+    return transaction;
+  } }) });
+}
 const settle = async () => { for (let i = 0; i < 50; i++) await Promise.resolve(); };
+// The blocks are in the database, and localStorage tells the other tabs.
+const longSaved = count => vi.waitFor(() => {
+  expect(database.get('head')?.count).toBe(count);
+  expect(storage.items.get(STAMP)).toBe(database.get('head').stamp);
+});
 const savedHashes = () => JSON.parse(storage.items.get('proofofwork-chain')).blocks.map(block => block.hash);
 const look = value => { hidden = value; document.dispatchEvent(new Event('visibilitychange')); };
 
@@ -40,7 +69,7 @@ beforeEach(() => {
   hidden = false;
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
 });
-afterEach(() => { open.splice(0).forEach(session => session.dispose()); delete document.hidden; });
+afterEach(() => { vi.unstubAllGlobals(); open.splice(0).forEach(session => session.dispose()); delete document.hidden; });
 
 describe('two tabs on one chain', () => {
   it('goes on with the blocks of the other tab instead of saving over them', async () => {
@@ -240,5 +269,52 @@ describe('two tabs on one chain', () => {
     await settle();
     expect(first.hashes()).toEqual(second.hashes());
     expect(savedHashes()).toHaveLength(2);
+  });
+
+  it.each([0, 1, 2])('keeps a block found while localStorage is behind the database, at save %i of three', async arrived => {
+    longSaves();
+    // What this tab has heard of the stamp: the browser tells it later than the database does.
+    let heard = null;
+    const late = { ...storage, getItem: key => (key === STAMP ? heard : storage.getItem(key)),
+      setItem(key, value) { if (key === STAMP) heard = value; storage.setItem(key, value); } };
+    const first = await openTab(late);
+    await first.mine();
+    await longSaved(1);
+    const second = await openTab();
+    const stamps = [];
+    for (const count of [2, 3, 4]) {
+      await second.mine();
+      await longSaved(count);
+      stamps.push(storage.getItem(STAMP));
+    }
+    // It hears of the first of these saves and finds the last one in the database.
+    heard = stamps[0];
+    globalThis.dispatchEvent(new Event('storage'));
+    await vi.waitFor(() => expect(first.hashes()).toEqual(second.hashes()));
+    const race = first.actions.mine();
+    heard = stamps[arrived];
+    await first.clock.advance(0);
+    expect((await race).ok).toBe(true);
+    await longSaved(5);
+    expect(first.now().blocks).toHaveLength(6);
+    await vi.waitFor(() => expect(second.hashes()).toEqual(first.hashes()));
+  });
+
+  it('goes on saving when the tab before closed between its save and its stamp', async () => {
+    longSaves();
+    const first = await openTab();
+    await first.mine();
+    await longSaved(1);
+    const before = storage.getItem(STAMP);
+    const second = await openTab();
+    await second.mine();
+    await longSaved(2);
+    storage.items.set(STAMP, before);
+    open.splice(0).forEach(session => session.dispose());
+    const next = await openTab();
+    expect(next.now().blocks).toHaveLength(3);
+    await next.mine();
+    await longSaved(3);
+    expect(next.now().blocks).toHaveLength(4);
   });
 });

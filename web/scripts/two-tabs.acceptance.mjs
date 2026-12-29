@@ -92,7 +92,8 @@ export async function verifyTwoTabs(browser, base) {
       const first = await start(context, 1);
       const second = await start(context, 1);
       await answers(first).first().waitFor();
-      await answers(second).nth(SOLUTIONS[id]).click();
+      // By key: the mission list still moves while the page below it grows, and a click would miss.
+      await answers(second).nth(SOLUTIONS[id]).press('Enter');
       await eventually(async () => assert.ok((await completed(second)).includes(id)));
       // Answered over there, so this tab does not ask again. Its own steps leave the answer alone.
       await expect(answers(first)).toHaveCount(0);
