@@ -85,6 +85,56 @@ describe('HintLayer', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('closes only for a scroll that moves its control, and waits again while one is still reported', () => {
+    render(<><Page /><div data-testid="chain" /><div data-testid="dialog"><button type="button" data-hint="Seconds per block">Time</button></div></>);
+    const time = screen.getByRole('button', { name: 'Time' });
+    fireEvent.pointerOver(time, { pointerType: 'mouse' });
+    // The chain behind a dialog follows its newest block by itself.
+    act(() => { vi.advanceTimersByTime(200); });
+    fireEvent.scroll(screen.getByTestId('chain'));
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(screen.getByRole('tooltip').textContent).toContain('Seconds per block');
+    fireEvent.scroll(screen.getByTestId('chain'));
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    // Late event of a scroll that ended before the bubble opened, then one that moves the control.
+    fireEvent.scroll(screen.getByTestId('dialog'));
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    time.getBoundingClientRect = () => new DOMRect(40, 0, 80, 30);
+    fireEvent.scroll(screen.getByTestId('dialog'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    // The mouse rests on the control while the scroll that brought it there is still reported.
+    fireEvent.pointerOut(time, { pointerType: 'mouse', relatedTarget: document.body });
+    act(() => { vi.advanceTimersByTime(1000); });
+    fireEvent.pointerOver(time, { pointerType: 'mouse' });
+    act(() => { vi.advanceTimersByTime(200); });
+    fireEvent.scroll(screen.getByTestId('dialog'));
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(screen.getByRole('tooltip').textContent).toContain('Seconds per block');
+  });
+
+  it.each([
+    ['more room below', 40, 200, 152],
+    ['more room above', 120, 280, 8],
+    ['a gap that just fits', 156, 280, 8],
+  ])('stays inside a low window between two edges: %s', (_, from, to, top) => {
+    const height = window.innerHeight;
+    const size = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(138);
+    try {
+      window.innerHeight = 298;
+      render(<Page />);
+      backHal().getBoundingClientRect = () => new DOMRect(200, from, 100, to - from);
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      act(() => backHal().focus());
+      expect(screen.getByRole('tooltip').style.top).toBe(`${top}px`);
+    } finally {
+      window.innerHeight = height;
+      size.mockRestore();
+    }
+  });
+
   it('waits for mouse movement when a click moves another hint under the pointer', () => {
     render(<Page />);
     const point = { pointerType: 'mouse', clientX: 216, clientY: 82 };
@@ -319,6 +369,16 @@ describe('HintLayer beside the folded menu', () => {
     backHal().getBoundingClientRect = () => new DOMRect(100, 100, 100, 40);
     act(() => backHal().focus());
     expect(screen.getByRole('tooltip').hasAttribute('data-astray')).toBe(false);
+  });
+
+  it('does not come for an entry the mouse has left while the menu scrolls', () => {
+    resize(390, 760);
+    render(<Menu />);
+    fireEvent.pointerOver(tour(), { pointerType: 'mouse' });
+    fireEvent.pointerOut(tour(), { pointerType: 'mouse', relatedTarget: document.body });
+    fireEvent.scroll(document.querySelector('.top-bar-menu'));
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('opens in a low window only on request', () => {

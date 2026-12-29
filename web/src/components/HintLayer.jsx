@@ -15,8 +15,8 @@ import './HintLayer.css';
 // - in explain mode (the "?" in the top bar, lib/hints/helpMode.js) a transparent layer
 //   catches every tap and shows the hint of whatever lies under the finger, so nothing
 //   acts until the learner taps Done.
-// Escape, typing, a click, scrolling and resizing close the bubble. While it shows, the element is
-// described by it for screen readers.
+// Escape, typing, a click, resizing and a scroll that moves the element close the bubble. While it
+// shows, the element is described by it for screen readers.
 //
 // The bubble sits in the top layer (popover="manual") where the browser supports it, so it
 // also shows above open modal dialogs.
@@ -56,7 +56,7 @@ export function HintLayer() {
   const [missing, setMissing] = useState(false);
   const bubbleRef = useRef(null);
   const bannerRef = useRef(null);
-  const state = useRef({ target: null, timer: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null, touched: false, asked: null, top: 0, rest: null });
+  const state = useRef({ target: null, timer: null, due: null, warmUntil: 0, suppressed: null, downShown: null, touchTerm: null, touched: false, asked: null, top: 0, left: 0, rest: null });
   const explaining = useHelpMode();
 
   const hide = useCallback(() => {
@@ -80,6 +80,7 @@ export function HintLayer() {
     if (!text || !target.isConnected) return;
     if (s.target && s.target !== target) removeToken(s.target, 'aria-describedby', id);
     s.target = target;
+    ({ top: s.top, left: s.left } = target.getBoundingClientRect());
     addToken(target, 'aria-describedby', id);
     setMissing(false);
     setShown({ target, title: target.getAttribute('data-hint-title') || '', text, language: locale() });
@@ -90,6 +91,7 @@ export function HintLayer() {
     const schedule = target => {
       clearTimeout(s.timer);
       if (Date.now() < s.warmUntil) { show(target); return; }
+      s.due = target;
       s.timer = setTimeout(() => show(target), SHOW_DELAY);
     };
     // Typing, a click, a panel that collapses or a bubble that closes can bring another control under a
@@ -124,7 +126,7 @@ export function HintLayer() {
       if (!from || from.contains(event.relatedTarget)) return;
       if (from === s.suppressed) s.suppressed = null;
       if (from === s.target || !s.target) {
-        if (from.closest('.top-bar-menu')) { clearTimeout(s.timer); s.timer = setTimeout(hide, 200); }
+        if (from.closest('.top-bar-menu')) { clearTimeout(s.timer); s.due = null; s.timer = setTimeout(hide, 200); }
         else hide();
       }
     };
@@ -162,9 +164,16 @@ export function HintLayer() {
       else setHelpMode(false);
     };
     const onMove = event => {
-      // The event of a scroll comes late, often after the tap or the key that opened the bubble. It
-      // closes nothing in explain mode or in the folded menu while the element stands where it stood.
-      if (event.type === 'scroll' && s.target && (explaining || (menuOf(s.target) && menuHasRoom())) && s.target.getBoundingClientRect().top === s.top) return;
+      if (event.type === 'scroll') {
+        // Only what holds the element moves it: the chain behind a dialog scrolls by itself.
+        if (event.target instanceof Node && !event.target.contains(s.target ?? s.due)) return;
+        // The event of a scroll comes late: the mouse, a tap or a key may already have asked about the
+        // element where it stands now. So it only lets a waiting bubble wait again, and closes one
+        // whose element has moved since. In explain mode the chain may go on moving sideways.
+        if (!s.target) { if (s.timer) schedule(s.due); return; }
+        const { top, left } = s.target.getBoundingClientRect();
+        if (top === s.top && (explaining || left === s.left)) return;
+      }
       if (s.target || s.timer) hide();
     };
     document.addEventListener('pointerover', onPointerOver);
@@ -270,20 +279,25 @@ export function HintLayer() {
     }
     const rect = shown.target.getBoundingClientRect();
     state.current.top = rect.top;
+    state.current.left = rect.left;
     const width = bubble.offsetWidth;
     const height = bubble.offsetHeight;
     const viewW = document.documentElement.clientWidth || window.innerWidth;
     const viewH = hintFloor();
     // Leave the byte counts below the header visible while explaining their sum.
     const preferAbove = shown.target.matches('.header-bytes-heading');
-    const below = rect.top - GAP - height < EDGE || (!preferAbove && rect.bottom + GAP + height <= viewH - EDGE);
+    const spareAbove = rect.top - GAP - height - EDGE, spareBelow = viewH - EDGE - height - GAP - rect.bottom;
+    const below = (!preferAbove && spareBelow >= 0) || (spareAbove < 0 && spareBelow > spareAbove);
     let top = below ? rect.bottom + GAP : rect.top - GAP - height;
+    // A low window may have no room on either side: the bubble stays inside it and comes closer to its element.
+    const squeezed = !menu && spareAbove < 0 && spareBelow < 0;
+    if (squeezed) top = Math.max(EDGE, Math.min(top, viewH - EDGE - height));
     const center = rect.left + rect.width / 2;
     // Chain hints must leave the adjacent mission rail clickable after it collapses.
     const band = shown.target.closest('.chain-band')?.getBoundingClientRect();
     const minLeft = band && band.left + width <= viewW - EDGE ? Math.max(EDGE, band.left) : EDGE;
     let left = Math.max(minLeft, Math.min(center - width / 2, viewW - EDGE - width));
-    let side = below ? 'below' : 'above', aims = true;
+    let side = below ? 'below' : 'above', aims = !squeezed;
     if (menu) {
       const box = docks ? menuBox(menu) : menu.getBoundingClientRect();
       if (!docks && box.left - GAP - width >= EDGE) {
