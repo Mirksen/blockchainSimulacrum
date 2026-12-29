@@ -443,14 +443,15 @@
         if (getComputedStyle(choice).appearance !== 'none' && (width > height * 1.6 || height > width * 1.6)) report(choice, `${Math.round(width)} × ${Math.round(height)} px`);
       }
     },
-    // The current entry of a list or course is in view when the list opens.
+    // The current entry of a list or course is in view when the list opens. Whoever scrolled that list
+    // to another entry (`reach`) left the current one on purpose.
     'current-hidden': (root, report) => {
       for (const current of root.querySelectorAll('[aria-current]:not([aria-current="false"])')) {
         if (!seen(current) || hiddenFromAll(current)) continue;
         const box = current.getBoundingClientRect();
         for (let parent = current.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
           const style = getComputedStyle(parent);
-          if (!scrolls(style.overflowX) && !scrolls(style.overflowY)) continue;
+          if ((!scrolls(style.overflowX) && !scrolls(style.overflowY)) || leftByHand.has(parent)) continue;
           const frame = parent.getBoundingClientRect();
           if (box.top > frame.bottom - 8 || box.bottom < frame.top + 8 || box.left > frame.right - 8 || box.right < frame.left + 8) report(current, `"${say(current)}" is scrolled out of ${name(parent)}`);
         }
@@ -607,11 +608,16 @@
     const heading = [...document.querySelectorAll('main h1, main h2')].find(node => seen(node) && !hiddenFromAll(node))?.getBoundingClientRect();
     return { url: location.href, heading: !heading || (heading.top >= -1 && heading.bottom <= innerHeight), size: `${innerWidth} ${document.documentElement.lang}`, scroll: scrollY, look: look(), scene: scene(), modal: front() !== document.body, focus: focus(), expanded: control?.getAttribute('aria-expanded') ?? null };
   };
+  /** The lists that `reach` scrolled. */
+  const leftByHand = new WeakSet();
   // Puts the focus on a control the way a keyboard user finds it.
   const reach = key => {
     const control = controls().find(entry => entry.key === key)?.element;
     if (!control) return null;
+    const lists = [];
+    for (let parent = control.parentElement; parent && parent !== document.body; parent = parent.parentElement) lists.push({ parent, top: parent.scrollTop, left: parent.scrollLeft });
     control.scrollIntoView({ block: 'center', behavior: 'instant' });
+    for (const { parent, top, left } of lists) if (parent.scrollTop !== top || parent.scrollLeft !== left) leftByHand.add(parent);
     /** @type {HTMLElement} */ (control).focus();
     return { ...state(key), destructive: deletes(control) };
   };
