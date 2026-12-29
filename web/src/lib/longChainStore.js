@@ -5,9 +5,10 @@
 //
 // Two tabs share the chain and take over each other's saves (chainStore.js). Each run of saves has
 // its own `writer`; when the head names another one, the save replaces every block, so the blocks
-// of two chains never mix, not even when both save at the same moment.
+// of two chains never mix, not even when both save at the same moment. The head also carries the
+// stamp of its save: localStorage tells it to the other tabs later than the database shows the blocks.
 import { blockRecord } from './blockchain';
-import { CHAIN_KEY, isOutdated, LONG_MARKER, serializeChain, stamp } from './chainStore';
+import { CHAIN_KEY, isOutdated, LONG_MARKER, nextStamp, serializeChain, stamp } from './chainStore';
 
 const DATABASE = 'proofofwork-chain';
 const STORE = 'chain';
@@ -69,16 +70,16 @@ const start = (chain, storage, report, head, blocks) => {
   kept = { chain, storage, report, writer: `${Date.now()}-${Math.random()}`, head, blocks, revision: 0, dirty: new Set(), state: 'saving' };
 };
 
-/** Reads the saved chain into this module (`saved` returns it); false when there is none. */
+/** Reads the saved chain into this module (`saved` returns it). Returns its stamp ('' from an earlier release), null when there is none. */
 export async function read() {
   stored = true;
   const [head, blocks] = await transact('readonly', store => {
     const requests = [store.get(HEAD), store.getAll(IDBKeyRange.bound(1, Number.MAX_SAFE_INTEGER))];
     return () => requests.map(request => request.result);
   }) ?? [];
-  if (!head || head.count !== blocks.length) return false;
+  if (!head || head.count !== blocks.length) return null;
   start(null, null, () => {}, head.text, blocks);
-  return true;
+  return /** @type {string} */ (head.stamp ?? '');
 }
 
 /** The chain as last saved or read, in the form deserializeChain takes; null when there is none. */
@@ -134,6 +135,7 @@ async function write(/** @type {Kept} */ first) {
     const save = next;
     const { head } = save;
     const { writer } = save;
+    const own = nextStamp();
     const blocks = [...save.blocks];
     const dirty = [...save.dirty];
     save.dirty.clear();
@@ -146,7 +148,7 @@ async function write(/** @type {Kept} */ first) {
             const mine = before.result?.writer === writer;
             if (!mine) store.clear();
             for (const index of mine ? dirty : blocks.keys()) store.put(blocks[index], index + 1);
-            store.put({ writer, count: blocks.length, text: head }, HEAD);
+            store.put({ writer, count: blocks.length, text: head, stamp: own }, HEAD);
           } catch {
             // Not every browser ends the transaction for an error thrown here.
             store.transaction.abort();
@@ -156,7 +158,7 @@ async function write(/** @type {Kept} */ first) {
       // Another tab may have saved a chain that fits localStorage meanwhile: that one counts then.
       if (save === kept && save.storage && !isOutdated(save.storage)) {
         save.storage.setItem(CHAIN_KEY, LONG_MARKER);
-        stamp(save.storage);
+        stamp(save.storage, own);
       }
       save.state = 'saved';
     } catch {
