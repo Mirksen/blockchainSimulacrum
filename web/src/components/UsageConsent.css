@@ -25,15 +25,6 @@
   .is-panorama .usage-consent-copy { flex: 1; }
   .is-panorama .usage-consent-actions { width: 240px; }
 }
-/* A phone on its side has no corner to spare: the notice takes a row there on every view. */
-@media (min-width: 601px) and (max-height: 480px) {
-  .app-shell > .usage-consent {
-    position: static; z-index: auto; width: auto; max-height: none; margin: var(--s-2) var(--page-x); box-shadow: none;
-    flex-flow: row; align-items: center; gap: var(--s-4); padding-block: 5px;
-  }
-  .app-shell > .usage-consent .usage-consent-copy { flex: 1; }
-  .app-shell > .usage-consent .usage-consent-actions { width: 240px; }
-}
 @media (max-width: 600px) {
   .usage-consent {
     position: static; z-index: auto; flex: none; width: auto; max-height: none;
