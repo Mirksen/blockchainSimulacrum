@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { MAX_BRANCH_LENGTH, MAX_COINBASE_HEX_LENGTH } from '../src/blockProof.js';
 import { createLeaderboard, MAX_COUNTED } from '../src/leaderboard.js';
 import { createHiddenNames } from '../src/names.js';
 import { fillCounted } from './harness.js';
@@ -98,4 +99,30 @@ test('missing rounds and hidden names have distinct results from empty lists', (
   assert.equal(board.minerProfile(name), null);
   assert.deepEqual(board.standings().allTime, []);
   assert.deepEqual(board.finishedRounds().rounds, []);
+});
+
+test('the largest blocks the server accepts cannot fill the disk, and an ordinary block still counts', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const maxBytes = 2 ** 20;
+  const board = createLeaderboard({ db, tip: fakeTip({ current: ROUND_A, window: 1 }), genesisHash: TEST_GENESIS, maxBytes, now: () => T0 });
+  const used = () => db.prepare('SELECT (page_count - freelist_count) * page_size AS n FROM pragma_page_count, pragma_freelist_count, pragma_page_size').get().n;
+  const rows = () => db.prepare('SELECT COUNT(*) AS n FROM blocks').get().n;
+  const hashOf = (first, i) => `${first}${i.toString(16).padStart(63, '0')}`;
+  const large = { header: 'a'.repeat(160), coinbase: 'b'.repeat(MAX_COINBASE_HEX_LENGTH), branch: Array(MAX_BRANCH_LENGTH).fill('c'.repeat(64)) };
+  const send = (i, first, proof) => board.recordVerifiedBlock({ name: `flood-${String(i).padStart(14, '0')}`, round: ROUND_A, hash: hashOf(first, i), zeros: 1, proof });
+  // Small blocks first: each of them makes way for a better and much larger one of its name.
+  for (let i = 0; i < 800; i += 1) send(i, '2', { header: 'a', coinbase: 'b', branch: [] });
+  assert.equal(rows(), 800, 'small rows stay below the limit');
+  for (let i = 0; i < 800; i += 1) {
+    send(i, '1', large);
+    assert.ok(used() <= maxBytes, `${used()} bytes after ${i + 1} larger blocks`);
+  }
+  for (let i = 800; i < 2000; i += 1) {
+    send(i, '1', large);
+    assert.ok(used() <= maxBytes, `${used()} bytes after ${i + 1} blocks`);
+  }
+  assert.ok(rows() > 200, `only ${rows()} rows are left`);
+  assert.equal(board.recordVerifiedBlock(block(ROUND_A, '0')), true);
+  assert.equal(board.standings().allTime[0].name, name);
 });
