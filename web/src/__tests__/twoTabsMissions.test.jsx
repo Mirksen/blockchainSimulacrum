@@ -43,6 +43,16 @@ describe('two tabs on one mission progress', () => {
     expect(stored().completed).toEqual(BOTH);
   });
 
+  it('saves again what the other tab saved over before it heard of it', () => {
+    openTab();
+    const second = openTab();
+    const before = storage.items.get(STORAGE_KEY);
+    answer(second, CASE);
+    storage.items.set(STORAGE_KEY, before);
+    deliver();
+    expect(stored().completed).toEqual(BOTH);
+  });
+
   it('counts a mission once that is answered in both tabs', () => {
     const first = openTab(), second = openTab();
     telemetry.track.mockClear();

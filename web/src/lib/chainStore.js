@@ -35,20 +35,28 @@ let onSaved = () => {};
 const TAB = Math.random().toString(36).slice(2);
 /** @type {string | null} */
 let seen = null;      // The stamp of the save this tab last read or wrote.
+/** @type {string | null} */
+let passed = null;    // What localStorage still said when that save was read from IndexedDB.
 
 const stampIn = (/** @type {ChainStorage | null | undefined} */ storage) => { try { return storage?.getItem(STAMP_KEY) ?? null; } catch { return null; } };
 
+const numberOf = (/** @type {string | null} */ of) => parseInt(of ?? '') || 0;
+const tabOf = (/** @type {string | null} */ of) => of?.split('.')[1];
+
+/** The stamp of this tab's next save. Counts on from the save before, so no two in a row look the same. */
+export const nextStamp = () => `${numberOf(seen) + 1}.${TAB}`;
+
 /** Marks the save just completed as this tab's. */
-export function stamp(/** @type {ChainStorage} */ storage) {
-  // Counts on from the save before, so no two saves in a row look the same.
-  const own = `${(parseInt(seen ?? '') || 0) + 1}.${TAB}`;
+export function stamp(/** @type {ChainStorage} */ storage, own = nextStamp()) {
   try { storage.setItem(STAMP_KEY, own); seen = own; } catch { /* No room for it: the stamp before stays. */ }
 }
 
 /** Whether another tab has saved a chain that this one has not seen. */
 export function isOutdated(/** @type {ChainStorage | null | undefined} */ storage) {
   const latest = stampIn(storage);
-  return latest !== null && latest !== seen;
+  if (latest === null || latest === seen || latest === passed) return false;
+  // On its way here is only a save the same tab made before the one already read.
+  return tabOf(latest) !== tabOf(seen) || numberOf(latest) > numberOf(seen);
 }
 
 /**
@@ -145,7 +153,10 @@ export async function prepareChain(/** @type {ChainStorage | null | undefined} *
   seen = latest;
   // Nothing there (the browser cleared it): start fresh. Not readable now: it may be next time.
   try {
-    if (!await (await longStore()).read() && savedText(storage) === LONG_MARKER) storage.removeItem(CHAIN_KEY);
+    const read = await (await longStore()).read();
+    // IndexedDB can be ahead of localStorage: the save read may be newer than the stamp found there.
+    if (read) { seen = read; passed = latest; }
+    if (read === null && savedText(storage) === LONG_MARKER) storage.removeItem(CHAIN_KEY);
   } catch { unread = {}; }
 }
 
