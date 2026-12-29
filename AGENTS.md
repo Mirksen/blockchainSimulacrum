@@ -36,8 +36,10 @@ out of code, commits, issues and PRs.
   look outside this repository (`docs/guards.md`, "Before a merge"): read those yourself.
 - The startup CSS has little room left (limits in `web/scripts/check-bundle.mjs`).
   A pull request has to leave a reserve, so that the next one still fits beside it.
-- A merge that touches `web/` or `shared/` publishes the website <!-- describes .github/workflows/web.yml deploy 67dd1a0b -->.
-  An older run started again publishes nothing; to go back, revert the merge.
+- A merge that touches `web/` or `shared/` publishes the website <!-- describes .github/workflows/web.yml deploy e3a6cb14 -->.
+  An older run started again publishes nothing. If a release is broken for visitors:
+  `gh workflow run rollback.yml`, then revert the merge at once
+  (`README.md`, "Hosting on Cloudflare").
   Server changes only produce a release candidate; the live API needs a separate host
   update <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.
 - `npm --prefix web run deploy:production` publishes directly. Run it only when explicitly asked.
