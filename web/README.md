@@ -36,7 +36,7 @@ After changing a network trace or its visible text, regenerate the silent walk-t
 
 ## Optional missions and storage
 
-The site opens Panorama. Close its welcome to explore without mining, or choose **Mine block** to begin. The menu can reopen the welcome and switch to **Step by step** with automatic repeats off and block details below the cards.
+The site opens Panorama. Close its welcome to explore without mining, or choose **Mine block** to begin. After the first closing in free play an introduction explains two blocks, one lit part of the page at a time; it can be skipped at every point. The menu can show it again, reopen the welcome and switch to **Step by step** with automatic repeats off and block details below the cards.
 
 **Starting point** (`#/start`) asks "Where do you want to start?". "Bitcoin is new to
 me" and "I know what a hash is" open the Basics course with the missions; "Just let me
@@ -47,7 +47,7 @@ opens a preview beside the current activity. **Show me** switches to the
 guided task. Closing the preview keeps your current experiment and preference.
 
 The browser stores the visibility choice (`proofofwork-rail-collapsed`), the starting
-point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`), a coin name chosen in Settings (`proofofwork-coin-name`) and mission progress (`proofofwork-missions`) in
+point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), the introduction already seen (`proofofwork-introduction-seen`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`), a coin name chosen in Settings (`proofofwork-coin-name`) and mission progress (`proofofwork-missions`) in
 localStorage. Opening or hiding missions does not erase progress. Completed missions
 survive a reload; unfinished hash/chain-lab steps restart because the experiments'
 state is temporary. These values are

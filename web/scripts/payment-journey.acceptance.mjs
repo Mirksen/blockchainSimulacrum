@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 export async function verifyPaymentJourney(browser, base, audit) {
   if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) return;
   for (const [width, height, waits] of /** @type {const} */ ([[1440, 900, false], [390, 844, true]])) {
-    const context = await openContext(browser, 'first', { viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const context = await openContext(browser, 'introduced', { viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     try {
       const page = await pageIn(context);
       const errors = [];

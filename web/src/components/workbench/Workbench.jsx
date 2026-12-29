@@ -22,6 +22,7 @@ import { focusIsFree } from '../../lib/keepFocus';
 import { KeyFigureBar, KeyFigures } from './KeyFigures';
 import { colorOf } from './minerColors';
 import { late } from './lateMotion';
+import { afterMoment } from './momentClock';
 import './Workbench.css';
 import './WalletFeedback.css';
 
@@ -133,7 +134,7 @@ function WorkbenchNotes({ events, blocks, ...props }) {
  * What Panorama puts in place of the steps: its mempool with the receipt of a found block and its block window.
  * @typedef {{ Pool: (props: Omit<MempoolProps, 'settled'> & { moment?: Moment | null, onOpen?: (opened: Opened) => void }) => ReactNode,
  *   Inspector: (props: { block: object, onClose: () => void, children: ReactNode }) => ReactNode,
- *   index: number | null, inspect: (index: number | null) => void }} FreePlay
+ *   index: number | null, inspect: (index: number | null) => void, introducing: boolean }} FreePlay
  * @param {{ title: ReactNode, panorama: FreePlay | null,
  *   showFailure: Ref<() => void>, showPayment: Ref<(index?: number, txid?: string) => void>, openMinerName: string | undefined,
  *   session: Session, coinName: string, identity: import('../../hooks/useMinerIdentity').MinerIdentity, boardRows: Leaderboard['allTime'] | null, coach: import('./CoachMark').Coach | null,
@@ -209,8 +210,7 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   }), [session, setSelectedIndex, setDetailsOpen, setRepairFocus, setHealthOpen, setInspection, setDismissedNotes]);
   useEffect(() => {
     if (!blockMoment) return;
-    const timer = setTimeout(() => setBlockMoment(null), 2400);
-    return () => clearTimeout(timer);
+    return afterMoment(2400, () => setBlockMoment(null));
   }, [blockMoment]);
   // Nothing clicked follows the newest block; a click holds a block until it is clicked again.
   const onSelect = index => {
@@ -234,7 +234,8 @@ export function Workbench({ title, panorama, showFailure, showPayment, openMiner
   const narrow = useSyncExternalStore(...NARROW);
   const compact = useSyncExternalStore(...SHORT) || narrow;
   const [chainView, setChainView] = useState(readChainView);
-  const showList = narrow && chainView === 'list';
+  // The introduction draws the link between two blocks, and only the row shows them side by side.
+  const showList = narrow && chainView === 'list' && !panorama?.introducing;
   const [network, setNetwork] = useState(null);
   // Switching representation is no new block (returning to the workbench mounts without one).
   const [momentCompact, setMomentCompact] = useState(compact);

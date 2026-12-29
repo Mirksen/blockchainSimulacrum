@@ -180,7 +180,7 @@ heading visible. ARIA references must resolve in the current state
 
 - **Top bar:** the logo and wordmark link home to Panorama (`#/`) without resetting the chain. Navigation follows with **Basics · Panorama · Hash lab · Chain lab ·
   Leaderboard**, folded into the menu on phones. Free players can reopen
-  Welcome to Panorama or select Step by step from the menu. Settings, Starting point and the tour form one
+  Welcome to Panorama, watch the [introduction](#introduction) or select Step by step from the menu. Settings, Starting point and the tour form one
   group, sound, theme and usage sharing another. Restart chain sits beside the virtual
   coin and save note, never at initial focus (`TopBar.jsx`, `TopBar.test.jsx`);
   the leaderboard ticker runs directly below it, except on the start question
@@ -404,7 +404,7 @@ decision, 2026-10-27):
   rank or zeros in a gold badge and the visitor's name, offers
   "Leaderboard" (the visitor's profile) and ×, closes after 6 s, on Escape
   or with ×, holds while pointer or focus rest on it and never blocks the
-  page. The ticker's own refreshes and other miners' blocks celebrate
+  page. During the introduction it waits for the end. The ticker's own refreshes and other miners' blocks celebrate
   nothing. Under `prefers-reduced-motion` the card fades in without
   confetti. Below 1024 px it is one row that hangs under the sticky ticker, over
   the missions bar (Mirko, 2026-12-29): the block just found stays in view. The
@@ -800,6 +800,7 @@ decision, 2026-10-27):
   closes or shows another miner, and when the learner leaves the workbench, so Auto-mine's next
   block runs at full speed. While it is on, the Next block header says "Slow motion · 4 tries/s"
   with "Normal speed" instead of "Mining block #N…", and the candidate tile says "slow motion";
+  its time counts for the block and not for the difficulty check;
   the **best hash** of the round (the smallest); a **histogram** of the
   round's attempts by leading zeros against what chance predicts (each zero 16 times rarer);
   **luck** (blocks won against the summed share, only after five races this session); and
@@ -1099,6 +1100,59 @@ pages") as the filled action.
   block commits to the hash of its predecessor" for someone who just came
   to look.
 
+### Introduction
+
+The first time somebody closes the welcome in free play, the page goes dark and
+one part of it is lit at a time (Mirko, 2026-12-29). The introduction follows two
+real blocks from the search to the payout, in twelve stops: who searches, where the
+attempts add up, the reward in the wallet, the link to the block before and what a
+block contains; then the payments that wait, one of them opened, the second find,
+the coins on their way and what arrived; at the end how it goes on and why the
+pace changes.
+
+- **Only the card answers.** Unlike the [arrival tour](#arrival-tour) it leads:
+  the page behind it is `inert`, its keys wait, and a filled button names what
+  happens next (Full speed, Open block, Open payment, Mine block #2). Skip is on
+  every card, Escape works at every moment, also while something moves. A search
+  that takes longer than 8 s says so and offers Skip as well.
+- **Everything lit is the page itself.** Only the dark, a ring, the card and the
+  numbers are drawn over it, in the top layer (`light.js`). The rest loses light
+  and colour (`--intro-dark`), so that no other filled button calls. The card never
+  covers what it explains: beside it on wide windows, at the lower edge of a
+  phone, over the whole height at the free side of a phone on its side. An open
+  window makes room for it there.
+- **It follows a turned phone** and a dragged window at every stop: the page, the row
+  of blocks and an open window go to what is lit, at once and without gliding. The
+  bars of a phone browser that come and go with the scrolling change nothing.
+- **The moment is held.** With the second block the sparks stop in the air and the
+  first three carry the numbers of their sentences. Only the reward, the payments
+  and the flashes of the wallets stand still (`momentClock.js`); the block itself
+  lands as always.
+- **The words are true for any two blocks.** They come from the chain: who found
+  it, how many zeros, how many attempts (`words.jsx`). A target finer than whole
+  zeros, a single miner, a block without payments and a fixed number of zeros each
+  have their own sentence. Name what stands on the page, never a colour or a position.
+- **It leaves nothing behind.** However it ends, repeats, speed and the followed
+  payment are as before, nothing stays dark or out of reach. After the last card, or
+  after Skip when the visitor had started mining, the search goes on.
+- **Once by itself**, on a chain without a mined block and never for somebody who
+  takes the course. The menu item Watch the introduction shows it again on the next
+  two blocks. Going to another view ends it.
+- **One explanation at a time.** The usage notice, a record and its sound wait for
+  its end.
+- It loads on demand while the welcome is read. If its code does not arrive, the
+  visit goes on without it, at full speed.
+- Slow motion belongs to the time of a block and not to the search time the
+  difficulty check uses. Reading the first cards slowly must not make mining easier
+  (`workbenchSession.js`).
+
+Under `prefers-reduced-motion` nothing glides or is held: the light changes at once,
+and the ninth card explains the finished payments. Check all stops, the ways out and the
+second time in `scripts/introduction.acceptance.mjs` (Chromium and WebKit; its pictures
+are for review), the words in `introduction.test.jsx`, the start in
+`AppIntroduction.test.jsx`. The WebKit of Playwright does not draw `backdrop-filter`:
+look at the missing colour of the rest in Safari.
+
 ### Arrival tour
 
 The first time a guided learner reaches the workbench, five stops name its
@@ -1327,6 +1381,8 @@ What changes shows where it came from and where it went (Mirko, 2026-12-29).
 - **Chain lab:** a change runs along the links from block to block. Typing on
   does not start it again (`chainLabMotion.js`).
 - **Tour:** ring and card travel to the next stop (`tourMotion.js`).
+- **Introduction:** what stays lit glides, what is new comes on after the old has gone
+  out (`light.js`). The card leaves while something happens that needs no words.
 - **Missions:** a finished step gets its check, the next one moves up and the
   bar grows. Loading old progress acknowledges nothing (`moves/mission.js`).
 
@@ -1695,6 +1751,7 @@ motion (`Panorama.jsx`, `Welcome.jsx`, `genesisLanding.js`,
 `genesisEnergy.js`). Check both starts and a saved chain in
 `scripts/panorama-arrivals.acceptance.mjs`. Review the direction in both
 layouts and themes, including when Genesis is outside the rendered window.
+On a new chain the [introduction](#introduction) begins once the block has landed.
 
 **Feedback on the desk.** Chain details expand to their contents, moving the
 cards below with them (`Workbench.jsx`, `ChainBand.css`). A successful manual

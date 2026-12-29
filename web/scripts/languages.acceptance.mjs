@@ -75,7 +75,7 @@ async function check(page, view, lang, theme, width) {
 }
 
 async function run(width, theme) {
-  const page = await openPage(browser, 'first', { viewport: { width, height: width < 600 ? 844 : 960 }, colorScheme: theme, reducedMotion: 'reduce', locale: 'en-US' });
+  const page = await openPage(browser, 'introduced', { viewport: { width, height: width < 600 ? 844 : 960 }, colorScheme: theme, reducedMotion: 'reduce', locale: 'en-US' });
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.add(`${page.url()} ${error.message}`));
   await page.addInitScript(light => localStorage.setItem('proofofwork-light', light ? '1' : '0'), theme === 'light');

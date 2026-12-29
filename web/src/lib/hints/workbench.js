@@ -82,6 +82,7 @@ export const WORKBENCH_HINTS = {
     title: t('Starting point'),
     text: t('Answer the first question again: start with the Basics course, skip its fingerprint scenes, or just play with the simulator. Completed missions stay completed.')
   }; },
+  'menu.introduction': { get title() { return t('Watch the introduction'); }, get text() { return t('Two blocks from the search to the payout, one step at a time. The blocks are real and join your chain. You can leave at any point.'); } },
   'menu.tour': { get title() { return t('Tour of the simulator'); }, get text() { return t('A five-stop tour of Panorama: the chain, the selected block, the next block, the mempool and the wallets. It uses the step-by-step view and pauses automatic mining. Your chain stays as it is.'); } },
   get 'menu.settings'() { return {
     title: t('Settings'),
