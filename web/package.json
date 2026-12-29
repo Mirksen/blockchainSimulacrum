@@ -33,7 +33,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@babel/parser": "^7.29.11",
+    "@babel/parser": "^8.1.9",
     "@eslint/js": "^10.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
