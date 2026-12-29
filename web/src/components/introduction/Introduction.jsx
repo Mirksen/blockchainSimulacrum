@@ -10,7 +10,7 @@ import { clock } from '../workbench/momentClock';
 import { scrollBehavior } from '../workbench/motion';
 import { glideTo, holdMoment, releaseMoment } from './holdMoment';
 import { shine } from './light';
-import { cardMode, factOf, find, isStill, makeRoom, nextPayment, paymentsHeading, rollRow, scrollInside, tileOf } from './places';
+import { cardMode, factOf, find, frameRow, frameWindow, isStill, makeRoom, nextPayment, paymentsHeading, tileOf } from './places';
 import { actionAt, wordsAt } from './words';
 import '../workbench/cardKit.css';
 import './Introduction.css';
@@ -69,11 +69,26 @@ const windowSize = /** @type {const} */ ([(/** @type {() => void} */ notify) => 
   return () => removeEventListener('resize', notify);
 }, () => `${innerWidth}x${innerHeight}`]);
 
+// A turned phone or a dragged window. The bars of a phone browser that come and go with the scrolling are not:
+// answering them would scroll against the finger.
+const BARS = 120;
+const shapeNow = () => /** @type {const} */ ([innerWidth, innerHeight]);
+function useShape() {
+  const [shape, setShape] = useState(shapeNow);
+  useEffect(() => {
+    const look = () => setShape(old => (old[0] === innerWidth && Math.abs(old[1] - innerHeight) <= BARS ? old : shapeNow()));
+    addEventListener('resize', look);
+    return () => removeEventListener('resize', look);
+  }, []);
+  return shape;
+}
+
 /** @param {{ session: Session, start: 'mine' | 'look' | 'menu', height: number, onEnd: (reason: EndReason, stop: Stop) => void }} props */
 export default function Introduction({ session, start, height, onEnd }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
-  useSyncExternalStore(...windowSize);
+  useSyncExternalStore(...windowSize); // The words fit the height.
+  const shape = useShape();
   const [place, setPlace] = useState(/** @type {Place | null} */ (null));
   const [quiet, setQuiet] = useState(false); // The card is away while something happens that needs no words.
   const [host, setHost] = useState(/** @type {HTMLElement | null} */ (null)); // The open window the introduction explains.
@@ -95,7 +110,7 @@ export default function Introduction({ session, start, height, onEnd }) {
   const first = useMemo(() => foundAt(snapshot, height, null), [snapshot, height]);
   const second = useMemo(() => foundAt(snapshot, height + 1, opened), [snapshot, height, opened]);
   const layer = useRef(null), dark = useRef(null), rings = useRef(null), card = useRef(null), chip = useRef(null), link = useRef(null), marks = useRef(null), touch = useRef(null), heading = useRef(null);
-  const held = useRef(null);
+  const held = useRef(null), drawn = useRef(shape);
   const over = useRef(false), busy = useRef(false), reached = useRef(/** @type {Stop} */ ('miners'));
 
   const has = (/** @type {number} */ index) => session.getSnapshot().blocks.length > index;
@@ -155,7 +170,7 @@ export default function Introduction({ session, start, height, onEnd }) {
       return 'balance';
     },
     async balance() {
-      rollRow(tileOf(height - 1)); // A narrow row shows its end, and the link needs both blocks.
+      frameRow('link', height); // A narrow row shows its end.
       return 'link';
     },
     async link() {
@@ -166,9 +181,7 @@ export default function Introduction({ session, start, height, onEnd }) {
       if (over.current) { void closeWindow(); return null; }
       if (!open) return 'pool';
       makeRoom();
-      const row = factOf('previous'), foot = (find('.pan-inspector .block-tx-row') ?? paymentsHeading())?.getBoundingClientRect().bottom ?? 0;
-      const top = row?.getBoundingClientRect().top ?? 0, small = cardMode() !== 'beside';
-      if (small || foot > innerHeight - 20) scrollInside(row, top - (small ? cardMode() === 'side' ? 24 : 44 : Math.max(20, innerHeight - 60 - (foot - top))));
+      frameWindow('inside');
       held.current = null;
       setHost(find('dialog[open]'));
       return 'inside';
@@ -198,11 +211,7 @@ export default function Introduction({ session, start, height, onEnd }) {
       if (over.current) { void closeWindow(); return null; }
       if (!open) return ways.pay();
       makeRoom();
-      if (cardMode() !== 'beside') {
-        const flow = find('.details-modal .value-flow');
-        const room = cardMode() === 'dock' ? innerHeight - 330 : innerHeight - 20;
-        scrollInside(flow, Math.max(0, (flow?.getBoundingClientRect().bottom ?? 0) - room));
-      }
+      frameWindow('pay');
       held.current = null;
       setHost(find('dialog[open]'));
       return 'pay';
@@ -240,7 +249,7 @@ export default function Introduction({ session, start, height, onEnd }) {
     async after() {
       releaseMoment();
       toTop();
-      rollRow(tileOf(height), { end: true });
+      frameRow('loop', height);
       return 'loop';
     },
     loop: async () => 'pace',
@@ -295,7 +304,7 @@ export default function Introduction({ session, start, height, onEnd }) {
       page.style.paddingBottom = '';
       if (panel) panel.inert = false;
     };
-  }, [place, host]);
+  }, [place, host, shape]);
   // Safari and the back gesture of a phone close a window without a key.
   const onCancel = useEffectEvent((/** @type {Event} */ event) => {
     event.preventDefault();
@@ -336,11 +345,15 @@ export default function Introduction({ session, start, height, onEnd }) {
   // The light goes from place to place and follows what it shows.
   useLayoutEffect(() => {
     if (!place) { held.current = null; return undefined; }
+    // In another shape the page shows another part of itself, and there is nothing to glide from.
+    const turned = drawn.current !== shape;
+    drawn.current = shape;
+    if (turned) held.current = null;
     // Above every window; a browser without popovers keeps it below them.
     if (!layer.current.matches(':popover-open')) layer.current.showPopover?.();
-    return shine({ place, quiet, held, inWindow: host !== null, heads: second?.picks ?? [], facts: { height, winner: first?.winner, second: second?.winner },
+    return shine({ place, quiet, held, turned, inWindow: host !== null, heads: second?.picks ?? [], facts: { height, winner: first?.winner, second: second?.winner },
       nodes: () => ({ dark: dark.current, rings: rings.current, card: card.current, chip: chip.current, link: link.current, marks: marks.current, touch: touch.current }) });
-  }, [place, quiet, host, height, first?.winner, second?.winner, second?.picks]);
+  }, [place, quiet, host, shape, height, first?.winner, second?.winner, second?.picks]);
   // Every stop is read from its title.
   useEffect(() => { if (stop && !quiet) heading.current?.focus({ preventScroll: true }); }, [stop, quiet]);
 

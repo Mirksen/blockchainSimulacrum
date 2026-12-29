@@ -102,7 +102,7 @@ html:has(.intro) { overflow-anchor: none; }
 [data-beat="3"] .intro-loop li:nth-child(4), [data-beat="4"] .intro-loop li { opacity: 1; }
 
 .intro-chip {
-  position: absolute; box-sizing: border-box; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 16px); translate: -50% 0; padding: 9px 16px;
+  position: absolute; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; padding: 9px 16px;
   border: 1px solid var(--line-3); border-radius: 22px; background: var(--panel); color: var(--text-2); text-align: center; animation: intro-chip 320ms 420ms ease-out backwards;
 }
 .intro-chip p { margin: 0; font-weight: 500; line-height: 1.3; }

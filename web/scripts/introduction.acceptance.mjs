@@ -24,11 +24,22 @@ const flaws = (/** @type {string} */ shown) => {
   const shared = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
   const covered = lit.reduce((sum, ring) => sum + shared(ring, c), 0);
   const words = card.querySelector('.intro-words');
+  // How much of a node its windows and the screen show. At `loop` the light travels, and a phone shows one part at a time.
+  const share = node => {
+    const { left, top, right, bottom, width, height } = box(node), seen = { left: Math.max(0, left), top: Math.max(0, top), right: Math.min(innerWidth, right), bottom: Math.min(innerHeight, bottom) };
+    for (let pane = node.parentElement; pane && pane !== document.body; pane = pane.parentElement) {
+      if (getComputedStyle(pane).overflowY === 'visible') continue;
+      const edge = box(pane);
+      Object.assign(seen, { left: Math.max(seen.left, edge.left), top: Math.max(seen.top, edge.top), right: Math.min(seen.right, edge.right), bottom: Math.min(seen.bottom, edge.bottom) });
+    }
+    return Math.max(0, seen.right - seen.left) * Math.max(0, seen.bottom - seen.top) / (width * height || 1);
+  };
   const marks = [...document.querySelectorAll('.intro-marks i:not([hidden])')].map(box);
   return [
     !lit.length && 'nothing is lit',
     lit.some(ring => ring.width < 20 || ring.height < 12) && 'a lit part is only a strip',
     [...document.querySelectorAll(shown)].some(node => shared(box(node), c) > 1) && `the card covers ${shown}`,
+    stop !== 'loop' && [...document.querySelectorAll(shown)].some(node => share(node) < .6) && `${shown} is out of sight`,
     covered > 1 && `the card covers ${Math.round(covered)} px² of what is lit`,
     (c.left < -.5 || c.top < -.5 || c.right > innerWidth + .5 || c.bottom > innerHeight + .5) && 'the card leaves the screen',
     [...card.querySelectorAll('*')].some(node => box(node).right > c.right + 1) && 'something is wider than the card',
@@ -124,6 +135,25 @@ export async function walk(browser, base, output, { width, height, name = `${wid
   }
   await isOver(page, `${name}, after the last stop`);
   assert.deepEqual(errors, [], name);
+  await page.context().close();
+}
+
+/** A phone turned at every stop, and back: light, card, row and open window follow. */
+async function turn(browser, base) {
+  const errors = [], upright = { width: 390, height: 844 };
+  const page = await arrive(browser, base, upright, { errors, hasTouch: true, isMobile: browser.browserType().name() === 'chromium', locale: 'de-DE' });
+  const intro = introduction(page);
+  await page.locator('.welcome-mine').click();
+  for (const stop of STOPS) {
+    await intro.at(stop);
+    for (const size of [{ width: 844, height: 390 }, upright]) {
+      await page.setViewportSize(size);
+      await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], `turned to ${size.width}x${size.height}`));
+    }
+    await intro.next();
+  }
+  await isOver(page, 'turned');
+  assert.deepEqual(errors, []);
   await page.context().close();
 }
 
@@ -241,11 +271,12 @@ export async function verifyIntroduction(browser, base, output) {
   await inParallel([
     () => again(browser, base),
     () => without(browser, base),
+    () => turn(browser, base),
     () => walk(browser, base, output, { width: 1512, height: 860 }),
     () => walk(browser, base, output, { width: 390, height: 844 }, { ...phone, storage: { 'proofofwork-light': '1' } }),
     () => walk(browser, base, output, { width: 844, height: 390 }, phone),
     () => walk(browser, base, output, { width: 768, height: 1024 }, { ...phone, reducedMotion: 'reduce' }),
     ...leave(browser, base)
   ], 6);
-  return ['Introduction: twelve stops on four screens, ten ways out, once by itself, again from the menu, and a visit without its code'];
+  return ['Introduction: twelve stops on four screens and on a turned phone, ten ways out, once by itself, again from the menu, and a visit without its code'];
 }

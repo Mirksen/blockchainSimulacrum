@@ -1,5 +1,5 @@
 import { scrollBehavior } from '../workbench/motion';
-import { RADIUS, around, beatAt, boxOf, cardMode, clamp, factOf, find, isShort, isStill, litAt, nextPayment, paymentsHeading, rowOf, showsRound, tileOf } from './places';
+import { RADIUS, around, beatAt, boxOf, cardMode, clamp, factOf, find, frameRow, frameWindow, isShort, isStill, litAt, nextPayment, paymentsHeading, rowOf, showsRound, tileOf } from './places';
 
 // Draws the dark over the page with the lit parts cut out, and keeps the card, the numbers and the pointers at what
 // they belong to while the page scrolls, moves and changes. Everything is measured again in every frame.
@@ -11,7 +11,8 @@ import { RADIUS, around, beatAt, boxOf, cardMode, clamp, factOf, find, isShort, 
  *   link: HTMLElement | null, marks: HTMLElement | null, touch: HTMLElement | null }} Nodes
  * `quiet`: the card is away while something happens. `held`: what is lit now, kept between two places.
  * `heads`: the payments that carry a number, and who gets them.
- * @typedef {{ place: Place, facts: Facts, quiet: boolean, inWindow: boolean, nodes: () => Nodes, held: { current: Box[] | null },
+ * `turned`: the window has another shape than before.
+ * @typedef {{ place: Place, facts: Facts, quiet: boolean, inWindow: boolean, turned: boolean, nodes: () => Nodes, held: { current: Box[] | null },
  *   heads: { txid: string, to: string }[] }} Scene
  */
 
@@ -20,6 +21,7 @@ const EDGE = 16;
 const TRAVEL_MS = 620;
 const OUT_MS = 220;
 const ON_MS = 420;
+const SETTLE_MS = 1000;
 const ease = (/** @type {number} */ part) => (part < .5 ? 4 * part ** 3 : 1 - (-2 * part + 2) ** 3 / 2);
 /** @type {(a: Box, b: Box) => boolean} */
 const meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -38,7 +40,7 @@ function cover(node, target) {
 }
 
 /** Starts to draw and returns how to stop. */
-export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, nodes, held, heads }) {
+export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, turned, nodes, held, heads }) {
   const begun = performance.now();
   const lit = (/** @type {number} */ now) => litAt(place, facts, now - begun);
   const docked = () => cardMode() === 'dock';
@@ -51,7 +53,7 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, node
   function bring() {
     const parts = lit(performance.now());
     if (!parts.length) return;
-    const [, top, , bottom] = around(parts), behavior = scrollBehavior();
+    const [, top, , bottom] = around(parts), behavior = turned ? 'instant' : scrollBehavior();
     const room = docked() ? innerHeight - (nodes().card?.offsetHeight || 230) - 24 : innerHeight;
     // The sparks need the card above them.
     if (place === 'flow' && cardMode() === 'beside') scrollTo({ top: Math.max(0, scrollY + bottom - innerHeight + 18), behavior });
@@ -63,6 +65,8 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, node
   /** The part of the window the card leaves free. @type {(parts: Box[]) => Box} */
   function room(parts) {
     const { card } = nodes(), free = /** @type {Box} */ ([4, 4, innerWidth - 4, innerHeight - 4]);
+    // How the card stands comes first: after a phone was turned, its old width would leave no room at all.
+    if (card && cardMode() !== 'beside') card.dataset.side = cardMode();
     if (!card || quiet || !parts.length) return free;
     if (docked()) free[3] = innerHeight - card.offsetHeight - 24;
     if (cardMode() === 'side') {
@@ -114,9 +118,7 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, node
   // Beside what it explains. The pointer aims at the lit part itself, `goal`; the card may stand beside more than that.
   /** @type {(card: HTMLElement, beside: Box, goal: Box) => void} */
   function put(card, [left, top, right, bottom], goal) {
-    const mode = cardMode();
-    card.dataset.side = mode;
-    if (mode !== 'beside') { card.style.left = card.style.top = card.style.width = ''; return; }
+    if (cardMode() !== 'beside') { card.style.left = card.style.top = card.style.width = ''; return; }
     // Beside an open window, not over it.
     const space = left - 39;
     card.style.width = inWindow && space >= 250 && space < 372 ? px(space) : '';
@@ -196,10 +198,18 @@ export function shine(/** @type {Scene} */ { place, facts, quiet, inWindow, node
     }));
   }
 
-  if (!inWindow && place !== 'found' && !(place === 'loop' && showsRound())) bring();
+  const show = () => {
+    if (turned) frameRow(place, facts.height);
+    if (inWindow) return turned && frameWindow(place);
+    if (place !== 'found' && !(place === 'loop' && showsRound())) bring();
+  };
+  show();
+  let frames = 0;
   const draw = () => {
     frame = requestAnimationFrame(draw);
     const now = performance.now(), { card, chip, touch } = nodes();
+    // The page takes its new shape over the next frames, and on a busy phone over many.
+    if (turned && ++frames % 8 === 0 && (frames < 60 || now - begun < SETTLE_MS)) show();
     const beat = place === 'loop' ? beatAt(now - begun) : null;
     const next = beat !== null ? `beat ${beat}` : place === 'balance' && now - begun >= 1100 ? 'close' : 'wide';
     if (phase && next !== phase) {

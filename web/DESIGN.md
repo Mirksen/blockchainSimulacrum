@@ -1121,6 +1121,9 @@ pace changes.
   covers what it explains: beside it on wide windows, at the lower edge of a
   phone, over the whole height at the free side of a phone on its side. An open
   window makes room for it there.
+- **It follows a turned phone** and a dragged window at every stop: the page, the row
+  of blocks and an open window go to what is lit, at once and without gliding. The
+  bars of a phone browser that come and go with the scrolling change nothing.
 - **The moment is held.** With the second block the sparks stop in the air and the
   first three carry the numbers of their sentences. Only the reward, the payments
   and the flashes of the wallets stand still (`momentClock.js`); the block itself

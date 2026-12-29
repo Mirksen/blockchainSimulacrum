@@ -57,17 +57,39 @@ function scrollerOf(node, axis) {
   return null;
 }
 /** Rolls the row of blocks until `node` is at its left edge, or to its end. */
-export function rollRow(/** @type {HTMLElement | null} */ node, { end = false } = {}) {
+function rollRow(/** @type {HTMLElement | null} */ node, { end = false } = {}) {
   const band = scrollerOf(node, 'x');
   if (!node || !band) return;
   const left = end ? band.scrollWidth : band.scrollLeft + node.getBoundingClientRect().left - band.getBoundingClientRect().left - 24;
   band.scrollTo({ left, behavior: 'instant' });
 }
+/** Rolls the row to the blocks a place shows. @type {(place: Place, height: number) => void} */
+export function frameRow(place, height) {
+  if (place === 'link') rollRow(tileOf(height - 1)); // The link needs both blocks.
+  else if (place === 'found') rollRow(tileOf(height));
+  else if (place === 'tries' || place === 'race' || place === 'loop') rollRow(tileOf(height), { end: true });
+}
 /** Scrolls the window around `node` by `way` pixels. */
-export const scrollInside = (/** @type {Element | null} */ node, /** @type {number} */ way) => scrollerOf(node, 'y')?.scrollBy({ top: way, behavior: 'instant' });
+const scrollInside = (/** @type {Element | null} */ node, /** @type {number} */ way) => scrollerOf(node, 'y')?.scrollBy({ top: way, behavior: 'instant' });
 
 /** On a phone on its side an open window leaves one side to the card (Introduction.css). */
 export const makeRoom = () => find('dialog[open]')?.setAttribute('data-beside-card', '');
+
+/** Scrolls an open window until the card can stand beside what it explains there. @type {(place: Place) => void} */
+export function frameWindow(place) {
+  const mode = cardMode(), small = mode !== 'beside';
+  if (place === 'inside') {
+    // On a phone on its side the details scroll within the window, and the window itself stays at its start.
+    const row = factOf('previous'), outer = scrollerOf(scrollerOf(row, 'y')?.parentElement ?? null, 'y');
+    if (outer) outer.scrollTop = 0;
+    const top = row?.getBoundingClientRect().top ?? 0;
+    const foot = (find('.pan-inspector .block-tx-row') ?? paymentsHeading())?.getBoundingClientRect().bottom ?? 0;
+    if (small || foot > innerHeight - 20) scrollInside(row, top - (small ? mode === 'side' ? 24 : 44 : Math.max(20, innerHeight - 60 - (foot - top))));
+  } else if (small) {
+    const flow = find('.details-modal .value-flow');
+    scrollInside(flow, (flow?.getBoundingClientRect().bottom ?? 0) - (innerHeight - (mode === 'dock' ? 330 : 20)));
+  }
+}
 
 const lanes = () => grow(boxOf([find('.next-block-lanes')]), 10);
 const candidate = () => grow(boxOf([find('.chain-band-cand .block-assembly')]), 16, 14);
