@@ -757,11 +757,12 @@ export class Blockchain {
   // leading zeros (often the same) and target before and after, with the target block time
   // and the measured pace the check used; null when the target stays. A later
   // setting or re-mine leaves the record as it was (issue #110).
+  // `slowMs`: how long the search ran in slow motion. It belongs to the time of the block and not to the sample.
   /**
-   * @type {(candidate: Candidate, nonce: number, hash: string, sample?: Sample | null) => { status: 'rejected', reason: ProofProblem }
+   * @type {(candidate: Candidate, nonce: number, hash: string, sample?: Sample | null, slowMs?: number) => { status: 'rejected', reason: ProofProblem }
    *   | { status: 'stale' } | { status: 'accepted', block: MinedBlock, retarget: Retarget | null }}
    */
-  acceptBlock(candidate, nonce, hash, sample = null) {
+  acceptBlock(candidate, nonce, hash, sample = null, slowMs = 0) {
     const problem = proofProblem(candidate, nonce, hash);
     if (problem) return { status: 'rejected', reason: problem };
     if (this.blockArray.length !== candidate.height || this.tip.hash !== candidate.previousHash) {
@@ -793,7 +794,7 @@ export class Blockchain {
     if (sample) {
       this.samples = [...this.samples.slice(1 - CHECK_EVERY), sample];
       // The header is stamped when its search starts, so only the race knows how long the block took.
-      block.seconds = Math.round((sample.ms + sample.pause) / 100) / 10;
+      block.seconds = Math.round((sample.ms + slowMs + sample.pause) / 100) / 10;
     }
     if (!this.challenge && isCheckHeight(candidate.height)) {
       // A caller without search metrics (e.g. historical replay) only has header times.

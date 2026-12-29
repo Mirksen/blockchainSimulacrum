@@ -167,7 +167,7 @@ describe('a number no visitor should be able to enter', () => {
   // strict ones: a wrong value is refused, never turned into another one.
   const SENSIBLE = { name: 'MinerA', next: 'Other', except: null, noun: 'wallet', isMiner: false, sender: null, senderName: 'MinerA', recipientName: 'WalletC', reference: '', publicKey: null,
     options: {}, candidate: null, miner: null, tx: null, hash: '', bad: null, minerPublicKey: '', sample: null };
-  const NUMBERS = { amount: 0.5, transactionFee: 0.00001, feeRate: 5, fee: 1000, newAmount: 1, percent: 40, hashpower: 7, value: 5, index: 2, blockIndex: 2, txIndex: 0, height: 2, from: 1, space: 1300, nonce: 5 };
+  const NUMBERS = { amount: 0.5, transactionFee: 0.00001, feeRate: 5, fee: 1000, newAmount: 1, percent: 40, hashpower: 7, value: 5, index: 2, blockIndex: 2, txIndex: 0, height: 2, from: 1, space: 1300, nonce: 5, slowMs: 40 };
   const STRICT = new Set(['amount', 'transactionFee', 'feeRate', 'newAmount']);
   const parametersOf = method => {
     const list = /^[^(]*\(((?:[^()]|\([^()]*\))*)\)/.exec(method.toString().replaceAll(/\/\*.*?\*\//gs, ''))[1];

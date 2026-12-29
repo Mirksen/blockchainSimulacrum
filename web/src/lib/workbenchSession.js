@@ -46,7 +46,7 @@ import { deserializeChain, endRefusal, isOutdated, loadChain, saveChain, seriali
  * @typedef {{ current(): Signature | null, submit(block: MinedBlock, signature: Signature, height: number): unknown,
  *   keep?(block: MinedBlock, height: number): void }} Signer
  * @typedef {'manual' | 'auto' | 'demo' | 'remine'} RaceMode
- * @typedef {{ aborted: boolean, finished: boolean, startedAt: number, attempts: number, stop: AbortController, difficulty: Zeros, minerCount: number,
+ * @typedef {{ aborted: boolean, finished: boolean, startedAt: number, slowMs: number, slowSince: number | null, attempts: number, stop: AbortController, difficulty: Zeros, minerCount: number,
  *   transactionCount: number, backed: string | null, mode: RaceMode, height: number, operationId: number, slowMotion: boolean,
  *   control?: SearchControl }} Race
  * What the session shows of its chain.
@@ -559,7 +559,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   }
   function lockRace(/** @type {Blockchain} */ chain, /** @type {Member[]} */ miners, /** @type {RaceMode} */ mode, /** @type {number} */ height) {
     /** @type {Race} */
-    const race = { aborted: false, finished: false, startedAt: clock.now(), attempts: 0, stop: new AbortController(),
+    const race = { aborted: false, finished: false, startedAt: clock.now(), slowMs: 0, slowSince: state.slow ? clock.now() : null, attempts: 0, stop: new AbortController(),
       difficulty: chain.miningDifficulty, minerCount: miners.length,
       transactionCount: mode === 'remine' ? chain.blockArray[height].transactions.length - 1 : chain.memPool.length,
       backed: state.backed, mode, height, operationId: ++nextOperationId, slowMotion: state.slow };
@@ -567,6 +567,10 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     void telemetry.track(/** @type {const} */ (`${raceEvent(race)}_started`), raceProperties(race));
     return race;
   }
+
+  // Slow motion is there to look at. As search time it would make the miners seem slow, and the difficulty check
+  // would keep their target far too easy.
+  const slowMsOf = (/** @type {Race} */ race) => race.slowMs + (race.slowSince === null ? 0 : clock.now() - race.slowSince);
 
   // A new block on top of the chain: `{ success, winner, block, height, epoch, retarget, run }`.
   /** @type {(mode: 'manual' | 'auto' | 'demo', setup?: { aborted: boolean } | null) => Promise<BlockWon | RaceLost>} */
@@ -598,9 +602,10 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     /** @type {Retarget | null} */
     let retarget = null;
     const result = await runRace(race, chain, miners, prepare, (candidate, found) => {
+      const slowMs = slowMsOf(race);
       const outcome = chain.acceptBlock(candidate, found.nonce, found.hash, {
-        attempts: race.attempts, ms: Math.max(1, clock.now() - race.startedAt), pause: state.autoMine ? AUTO_MINE_MS : 0
-      });
+        attempts: race.attempts, ms: Math.max(1, clock.now() - race.startedAt - slowMs), pause: state.autoMine ? AUTO_MINE_MS : 0
+      }, slowMs);
       if (outcome.status !== 'accepted') return null;
       retarget = outcome.retarget;
       if (retarget && retarget.from !== retarget.to) void telemetry.track('difficulty_changed', { previous: retarget.from, value: retarget.to });
@@ -993,13 +998,16 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       return changed();
     },
     // Slow motion: the race tries one nonce every SLOW_MS until it is switched off or the race ends.
-    /** @type {(on: boolean) => ActionResult} */
-    setSlowMotion(on) {
+    /** @type {(on: boolean, by?: { source?: 'manual' | 'auto' }) => ActionResult} */
+    setSlowMotion(on, { source = 'manual' } = {}) {
       const slow = Boolean(on);
       if (slow === state.slow) return { ok: true, snapshot, events: [] };
       state.slow = slow;
-      if (state.race && slow) state.race.slowMotion = true;
-      void telemetry.track('settings_changed', { setting: 'slow_motion', value: slow });
+      if (state.race) {
+        if (slow) Object.assign(state.race, { slowMotion: true, slowSince: clock.now() });
+        else Object.assign(state.race, { slowMs: slowMsOf(state.race), slowSince: null });
+      }
+      if (source === 'manual') void telemetry.track('settings_changed', { setting: 'slow_motion', value: slow });
       state.race?.control?.update({ slow });
       return done({});
     },
