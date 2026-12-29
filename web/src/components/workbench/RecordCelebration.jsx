@@ -7,7 +7,8 @@ import './RecordCelebration.css';
 // celebration"): a card drops in at the top with a burst of confetti, says what was
 // reached and offers the leaderboard. It does not block the page, closes by itself after
 // `durationMs`, on Escape or with ×, and holds while pointer or focus rest on it. Under
-// prefers-reduced-motion the card simply fades in, without confetti.
+// prefers-reduced-motion the card simply fades in, without confetti. Below 1024 px it is
+// one row that hangs under the ticker, so App.jsx renders it right after the ticker.
 export const CELEBRATION_MS = 6000;
 const PIECES = 40;
 const COLORS = ['var(--coach)', 'var(--green)', 'var(--amber)', 'var(--hal)', 'var(--dorian)', 'var(--laszlo)'];
@@ -42,7 +43,8 @@ function recordCopy({ kind, rank, zeros, places, previousZeros }) {
     case 'entered':
       return {
         title: t('You are on the leaderboard!'),
-        text: t('Rank #{rank} of all time with {zeros}. Every block can take you higher.', { rank, zeros: leadingZeros(zeros) }),
+        text: t('Rank #{rank} of all time with {zeros}.', { rank, zeros: leadingZeros(zeros) }),
+        more: t('Every block can take you higher.'),
       };
     case 'climbed':
       return {
@@ -111,7 +113,7 @@ export function RecordCelebration({ record, name, onClose, onOpenLeaderboard, du
         </span>
         <span className="record-celebration-body">
           <strong className="record-celebration-title">{copy.title}</strong>
-          <span className="record-celebration-text">{copy.text}</span>
+          <span className="record-celebration-text">{copy.text}{copy.more && <span className="record-celebration-more"> {copy.more}</span>}</span>
           {name && <span className="record-celebration-name">{name}</span>}
         </span>
         <span className="record-celebration-actions">

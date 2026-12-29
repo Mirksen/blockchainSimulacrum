@@ -140,7 +140,7 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
       await context.close();
     }
   }
-  for (const [width, height] of [[734, 343], [838, 390], [932, 430]]) {
+  for (const [width, height] of [[734, 343], [838, 390], [932, 430], [390, 664], [1366, 657]]) {
     const context = await openContext(browser, 'first', { viewport: { width, height }, reducedMotion: 'reduce', locale: 'de-DE', pool });
     try {
       const page = await pageIn(context);
@@ -149,13 +149,13 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
       await start.waitFor();
       // A configured build asks about usage sharing here; both answers belong in the first picture.
       await eventually(async () => {
-        const ends = await page.locator('.pan-welcome :is(.welcome-mine, .usage-consent button)').evaluateAll(buttons => buttons.map(button => {
+        const ends = await page.locator('.pan-welcome :is(.welcome-mine, .welcome-course, .usage-consent button)').evaluateAll(buttons => buttons.map(button => {
           const card = button.closest('.pan-welcome').getBoundingClientRect(), { right, bottom } = button.getBoundingClientRect();
           return [Math.round(card.right - right), Math.round(card.bottom - bottom)];
         }));
-        assert.ok(ends.flat().every(distance => distance > 0), `${width} × ${height}: start and usage answers inside the welcome: ${JSON.stringify(ends)}`);
+        assert.ok(ends.flat().every(distance => distance > 0), `${width} × ${height}: start, course and usage answers inside the welcome: ${JSON.stringify(ends)}`);
       });
-      if (output) await page.screenshot({ path: join(output, `viewport-welcome-landscape-${width}.png`) });
+      if (output) await page.screenshot({ path: join(output, `viewport-welcome-${width}.png`) });
     } finally {
       await context.close();
     }

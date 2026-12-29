@@ -393,7 +393,11 @@ decision, 2026-10-27):
   or with ×, holds while pointer or focus rest on it and never blocks the
   page. The ticker's own refreshes and other miners' blocks celebrate
   nothing. Under `prefers-reduced-motion` the card fades in without
-  confetti.
+  confetti. Below 1024 px it is one row that hangs under the sticky ticker, over
+  the missions bar (Mirko, 2026-12-29): the block just found stays in view. The
+  row keeps badge, title, one sentence and ×; the ticker above names the visitor
+  and opens the leaderboard (`RecordCelebration.css`, checked by
+  `scripts/miner-name.acceptance.mjs`).
 - **Missions and the learning path are one track** (Mirko). The three guided
   experiments become missions; the learning path dialog goes away. A
   mission names the view it needs, switches to that tab and marks the
@@ -424,7 +428,7 @@ decision, 2026-10-27):
   discards that draft (`SettingsDialog.jsx`, `SettingsDialog.test.jsx`,
   `scripts/panorama.acceptance.mjs`).
 - **Usage sharing** is on by default and can be turned off (Mirko, 2026-11-03:
-  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama and narrow screens, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
+  opt-out, not opt-in). A first visit shows a notice inside the welcome while it is open. If still unanswered, it sits in the page flow on Panorama, on narrow screens and on phones held sideways, or at the bottom left on other desktop views: "This site counts usage", one sentence on what is and is not sent, a link to the
   [privacy policy](#privacy-pages), a filled "OK" and a plain "Opt out" beside it
   (Mirko, 2026-11-04: OK is the suggested answer, opting out stays one click and
   needs no extra menu). In More, opening usage sharing brings the checkbox into
@@ -1544,14 +1548,20 @@ The name label says it is public. Close and Explore first both dismiss
 without mining. In the separate name dialog only Done changes the active name;
 Escape and Close discard even a valid draft. In Explain mode the name, network
 and target give hints instead of opening their controls. Keep the target and
-Done clear of the bubble (`scripts/panorama.acceptance.mjs`). Starting point stays in the
-menu, not on the welcome (`AppStart.test.jsx`). The welcome ends its toolbar with
+Done clear of the bubble (`scripts/panorama.acceptance.mjs`). One text line below the
+actions leads newcomers straight to the Basics course, like "Bitcoin is new to me"
+(Mirko, 2026-12-29); the filled button stays **Mine block**. The Starting point
+question itself stays in the menu, not on the welcome (`AppStart.test.jsx`). Tight
+windows drop the duration before anything scrolls (`Welcome.css`, checked by
+`scripts/viewports.acceptance.mjs`). The welcome ends its toolbar with
 language, theme and close. Panorama keeps the name in an accent pill, followed by
 settings, restart, sound, theme, language and more, with Explain on touch screens
 (`Panorama.jsx`, `TopBar.jsx`, `Welcome.jsx`). These actions share the close disc.
 `ThemeButton.jsx` fills exactly half the circle without stroking the diameter.
 Check alignment in `scripts/panorama.acceptance.mjs`; review the glyphs in both themes.
-The theme switch changes the whole desk. Don’t show again
+The theme switch changes the whole desk. A first visit starts dark, also on a device set to
+light (Mirko, 2026-12-29; `App.jsx`, `AppStart.test.jsx`); lesson pages and the privacy page
+follow the device. Auto-mining keeps running in a hidden tab (Mirko, 2026-12-29). Don’t show again
 persists locally; the menu can reopen it. Nothing mines on arrival. Check
 `AppStart.test.jsx`, `scripts/acceptance.mjs` and `scripts/quality.acceptance.mjs`.
 At desktop widths the chain spans the race, mempool and wallets, in that order.

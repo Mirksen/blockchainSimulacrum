@@ -45,6 +45,7 @@ export default function Welcome({ snapshot, identity, boardRows, canMine, onClos
         </button>}
         <button type="button" className="welcome-explore" onClick={() => onClose()}>{t('Explore first')}</button>
       </div>
+      <button type="button" className="welcome-course" onClick={() => onClose('course')}>{t('New to Bitcoin? Take the course')}<span className="welcome-course-time">{t(', about five minutes')}</span> <span aria-hidden="true">→</span></button>
       <div className="welcome-options">
         <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>
       </div>

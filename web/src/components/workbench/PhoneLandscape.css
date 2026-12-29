@@ -16,6 +16,13 @@
   /* stylelint-disable-next-line pow/viewport-width-needs-limit -- the menu floats over the page (TopBar.css) */
   .top-bar .top-bar-menu { width: min(600px, 100vw - 24px); max-height: calc(100dvh - 60px); display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
   .top-bar-menu-section + .top-bar-menu-section:nth-child(2) { border-top: 0; }
+  /* No corner is free for the question about counted usage: on every view it takes a row of its own. */
+  .app-shell > .usage-consent {
+    position: static; z-index: auto; width: auto; max-height: none; margin: var(--s-2) var(--page-x); box-shadow: none;
+    flex-flow: row; align-items: center; gap: var(--s-4); padding-block: 5px;
+    & > .usage-consent-copy { flex: 1; }
+    & > .usage-consent-actions { width: 240px; }
+  }
 
   /* Chain and race side by side, Mempool and Wallets below them. */
   .app-shell.is-panorama { --row: 44px; }
