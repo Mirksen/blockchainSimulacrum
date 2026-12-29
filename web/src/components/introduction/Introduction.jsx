@@ -297,7 +297,7 @@ export default function Introduction({ session, start, height, onEnd }) {
   }), [session, height, onEnd]);
   useEffect(() => { if (stop) reached.current = stop; }, [stop]);
   // Only the card answers while the page is dark. Behind an open window the page is out of reach anyway.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const page = document.getElementById('root');
     if (!place || !page) return undefined;
     const panel = /** @type {HTMLElement | null | undefined} */ (host?.firstElementChild);
@@ -362,8 +362,8 @@ export default function Introduction({ session, start, height, onEnd }) {
     return shine({ place, quiet, held, turnedAt: turnedAt.current, inWindow: host !== null, heads: second?.picks ?? [], facts: { height, winner: first?.winner, second: second?.winner },
       nodes: () => ({ dark: dark.current, rings: rings.current, card: card.current, chip: chip.current, link: link.current, marks: marks.current, touch: touch.current }) });
   }, [place, quiet, host, shape, height, first?.winner, second?.winner, second?.picks]);
-  // Every stop is read from its title.
-  useEffect(() => { if (stop && !quiet) heading.current?.focus({ preventScroll: true }); }, [stop, quiet]);
+  // Every stop is read from its title. The focus comes with the card: a key in between would reach the page behind.
+  useLayoutEffect(() => { if (stop && !quiet) heading.current?.focus({ preventScroll: true }); }, [stop, quiet]);
 
   if (!place) return null;
   const words = stop && wordsAt(stop, { snapshot, height, first, second, payment, spent, exact: isExact(snapshot.nextBlock) });

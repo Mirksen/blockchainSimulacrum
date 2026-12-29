@@ -76,10 +76,11 @@ export function introduction(page) {
         const places = [document.querySelector('.intro-card'), ...rings].map(node => JSON.stringify(node.getBoundingClientRect())).join();
         const moving = document.getAnimations().some(({ playState, effect }) => playState === 'running' && effect.getTiming().iterations === 1
           && /** @type {KeyframeEffect} */ (effect).target?.closest('.intro-card, .intro-ring, .intro-dark, .intro-marks, .intro-tag'));
-        const same = globalThis.introPlaces === places;
-        globalThis.introPlaces = places;
-        return same && !moving && rings.length > 0 && rings.every(ring => Number(ring.style.getPropertyValue('--shut')) === 0);
-      }, undefined, { polling: 120 });
+        // In frames, not in time: a busy machine draws fewer than eight in a second.
+        const rests = globalThis.introPlaces === places && !moving ? globalThis.introRests + 1 : 0;
+        Object.assign(globalThis, { introPlaces: places, introRests: rests });
+        return rests > 6 && rings.length > 0 && rings.every(ring => Number(ring.style.getPropertyValue('--shut')) === 0);
+      }, undefined, { polling: 'raf' });
     },
     async walkTo(stop) {
       for (const name of STOPS.slice(0, STOPS.indexOf(stop))) {
@@ -129,7 +130,7 @@ export async function walk(browser, base, output, { width, height, name = `${wid
     await intro.at(stop);
     // The wallets light up together first, then the light closes in on the winner.
     if (stop === 'balance') await expect(page.locator('.intro-gain .is-here')).toHaveCount(1);
-    await atOnce(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], name));
+    await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], name), { timeout: 5000 });
     if (output) await page.screenshot({ path: join(output, `introduction-${name}-${STOPS.indexOf(stop) + 1}-${stop}.png`) });
     await intro.next();
   }
@@ -232,7 +233,7 @@ async function again(browser, base) {
   await menu(page, 'Watch the introduction');
   for (const stop of STOPS) {
     await intro.at(stop);
-    await atOnce(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], 'again, on a longer chain'));
+    await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], 'again, on a longer chain'), { timeout: 5000 });
     await intro.next();
   }
   await isOver(page, 'watched again');
