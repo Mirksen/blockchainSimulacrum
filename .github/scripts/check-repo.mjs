@@ -369,6 +369,9 @@ const READ_BACK = [
   { what: 'the site', publishes: ({ words }) => words[0] === 'wrangler' && words[1] === 'deploy' && !words.includes('--dry-run'),
     proof: (command, later) => later.some((next) => nodeFiles(next)[0]?.endsWith('wait-for-release.mjs')),
     how: 'wait with .github/scripts/wait-for-release.mjs, which compares every asset in several rounds; one matching page is no proof' },
+  { what: 'an earlier release of the site', publishes: ({ words }) => words[0] === 'wrangler' && words[1] === 'rollback',
+    proof: (command, later) => later.some((next) => nodeFiles(next)[0]?.endsWith('rollback.mjs') && next.words.includes('wait')),
+    how: 'wait with .github/scripts/rollback.mjs, which reads the commit of the site in several rounds' },
 ];
 export function publishedIsReadBack(repo) {
   const found = workflowsOf(repo).flatMap(({ file, jobs }) => jobs.flatMap(({ commands }) => commands.flatMap((command, index) => READ_BACK
@@ -397,7 +400,8 @@ export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
   'repository.yml': { repository: 3 }, 'advisories.yml': { advisories: 1 },
   'live-browser.yml': { live_browser: 6.8 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
-  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 14, invariants: 6, exceptions: 0.3, webkit: 14, 'web-ready': 0.1, deploy: 8 },
+  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 14, invariants: 6, exceptions: 0.3, webkit: 14, 'web-ready': 0.1, deploy: 10 },
+  'rollback.yml': { rollback: 3 }, // an estimate until it has run
 };
 const ROOM = 1.5;
 /** A job has a limit, and room below it: a job at its limit is cancelled although every check is green. */
