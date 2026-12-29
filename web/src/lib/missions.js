@@ -908,6 +908,19 @@ function normalize(/** @type {any} from storage, checked here */ stored) {
   return progress;
 }
 
+/**
+ * `progress` with what another tab has `saved` since: what was completed there is completed, and its
+ * later starting point counts. The step stays unless the active mission is a different one now.
+ * @type {(progress: Progress, saved: Progress) => Progress}
+ */
+export function joinProgress(progress, saved) {
+  const completed = inTrackOrder([...progress.completed, ...saved.completed]);
+  const skipped = skippedOf(saved).filter(id => !completed.includes(id));
+  if (completed.length === progress.completed.length && skipped.join() === skippedOf(progress).join()) return progress;
+  const next = { ...progress, completed, skipped };
+  return activeMission(next) === activeMission(progress) ? next : { ...initialProgress(), completed, skipped };
+}
+
 /** Reads progress from a Storage-like object; missing, blocked or corrupt storage starts fresh. */
 export function load(/** @type {Pick<Storage, 'getItem'> | null | undefined} */ storage) {
   try {

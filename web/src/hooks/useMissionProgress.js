@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeMission, activeStep, load, reduce, save, setSkipped } from '../lib/missions';
+import { activeMission, activeStep, joinProgress, load, reduce, save, setSkipped, STORAGE_KEY } from '../lib/missions';
 import { skipsOf } from '../lib/startChoice';
 import { telemetry } from '../lib/telemetry';
 
 /** @import { LessonEvent, Mission, Step } from '../lib/missions' */
+
+const savedText = (/** @type {Storage | null} */ storage) => { try { return storage?.getItem(STORAGE_KEY) ?? null; } catch { return null; } };
 
 export function useMissionProgress(/** @type {Storage | null} */ storage) {
   const [progress, setProgress] = useState(() => load(storage));
@@ -12,7 +14,32 @@ export function useMissionProgress(/** @type {Storage | null} */ storage) {
   const current = useRef(progress);
   const started = useRef(new Map());
   const [saved, setSaved] = useState(false);
-  useEffect(() => { setSaved(save(storage, current.current)); }, [storage, progress]);
+  // What this tab last saw stored; anything else was saved by another tab.
+  const known = useRef(/** @type {string | null | undefined} */ (undefined));
+  // Progress that only repeats what is stored. Saving it would close a case open in the other tab.
+  const repeated = useRef(/** @type {typeof progress | null} */ (null));
+  // This tab saves its whole progress, so it first takes over what others completed meanwhile.
+  const latest = useCallback(() => {
+    const text = savedText(storage);
+    if (known.current !== undefined && text !== null && text !== known.current) {
+      known.current = text;
+      const stored = load(storage);
+      const joined = joinProgress(current.current, stored);
+      if (joined !== current.current && joined.completed.length === stored.completed.length) repeated.current = joined;
+      current.current = joined;
+      setProgress(joined);
+    }
+    return current.current;
+  }, [storage]);
+  useEffect(() => {
+    if (latest() === repeated.current) return;
+    setSaved(save(storage, current.current));
+    known.current = savedText(storage);
+  }, [latest, storage, progress]);
+  useEffect(() => {
+    globalThis.addEventListener('storage', latest);
+    return () => globalThis.removeEventListener('storage', latest);
+  }, [latest]);
 
   const seen = useCallback((/** @type {Mission | null | undefined} */ mission, /** @type {Step} */ step) => {
     const { enabled, visit } = telemetry.getSnapshot();
@@ -22,7 +49,7 @@ export function useMissionProgress(/** @type {Storage | null} */ storage) {
   }, []);
 
   const report = useCallback((/** @type {LessonEvent} */ event) => {
-    const before = current.current;
+    const before = latest();
     const after = reduce(before, event, 'guided');
     if (after === before) return;
     current.current = after;
@@ -39,10 +66,10 @@ export function useMissionProgress(/** @type {Storage | null} */ storage) {
         void telemetry.track('mission_step_completed', { mission: mission.id, step: finished.id });
       }
     }
-  }, [seen]);
+  }, [latest, seen]);
 
   const choose = useCallback((/** @type {import('../lib/startChoice').Choice} */ choice) => {
-    const before = current.current;
+    const before = latest();
     const after = setSkipped(before, skipsOf(choice));
     if (after === before) return;
     current.current = after;
@@ -52,7 +79,7 @@ export function useMissionProgress(/** @type {Storage | null} */ storage) {
     }
     const previous = activeMission(before);
     if (previous && after.skipped.includes(previous.id)) started.current.delete(previous.id);
-  }, []);
+  }, [latest]);
 
   return { progress, saved, report, choose, seen };
 }

@@ -3,10 +3,11 @@
 // with everything else. A save writes only the blocks that changed, all in one transaction, so
 // the database always holds a complete chain: the last one that fitted.
 //
-// Two tabs may both save. Each run of saves has its own `writer`; when the head names another
-// one, the save replaces every block, so the blocks of two chains never mix.
+// Two tabs share the chain and take over each other's saves (chainStore.js). Each run of saves has
+// its own `writer`; when the head names another one, the save replaces every block, so the blocks
+// of two chains never mix, not even when both save at the same moment.
 import { blockRecord } from './blockchain';
-import { CHAIN_KEY, LONG_MARKER, serializeChain } from './chainStore';
+import { CHAIN_KEY, isOutdated, LONG_MARKER, serializeChain, stamp } from './chainStore';
 
 const DATABASE = 'proofofwork-chain';
 const STORE = 'chain';
@@ -152,7 +153,11 @@ async function write(/** @type {Kept} */ first) {
           }
         };
       });
-      if (save === kept) save.storage?.setItem(CHAIN_KEY, LONG_MARKER);
+      // Another tab may have saved a chain that fits localStorage meanwhile: that one counts then.
+      if (save === kept && save.storage && !isOutdated(save.storage)) {
+        save.storage.setItem(CHAIN_KEY, LONG_MARKER);
+        stamp(save.storage);
+      }
       save.state = 'saved';
     } catch {
       // The database keeps the last save that fitted; the next change tries again.

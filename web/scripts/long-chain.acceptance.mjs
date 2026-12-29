@@ -345,18 +345,20 @@ export async function verifyLongSave(browser, base, saved) {
     await written(page, BLOCKS + 2);
     await load(page, BLOCKS + 3);
     await eventually(async () => assert.equal(await status(page), valid, 'A long chain loads as it was: valid'));
-    // Two tabs save different chains in turn: the last one counts, and their blocks never mix.
+    // Two tabs go on with each other's blocks (two-tabs.acceptance.mjs), here through the database.
     const other = await start(context, BLOCKS + 3);
     await mine(other, BLOCKS + 3);
     await mine(other, BLOCKS + 4);
     await written(other, BLOCKS + 4);
-    await mine(page, BLOCKS + 3);
-    await written(page, BLOCKS + 3);
-    await other.close();
-    await load(page, BLOCKS + 4);
-    await eventually(async () => assert.equal(await status(page), valid, 'The blocks of two tabs do not mix'));
-    // Restart chain replaces the long save.
+    await mine(page, BLOCKS + 5);
+    await written(page, BLOCKS + 5);
+    await workbench(other).mine(BLOCKS + 6).waitFor();
+    await load(page, BLOCKS + 6);
+    await eventually(async () => assert.equal(await status(page), valid, 'The blocks of two tabs make one valid chain'));
+    // Restart chain replaces the long save, in the other tab too.
     await menu(page, 'Restart chain');
+    await workbench(other).mine(1).or(other.getByRole('button', { name: 'Start demo', exact: true })).first().waitFor();
+    await other.close();
     await until(() => inDatabase(page), now => now.count === 0 && now.heights.length === 0, 'Restart empties the database');
     await eventually(async () => assert.equal(JSON.parse(await local(page)).blocks.length, 0));
   } finally { await context.close(); }

@@ -139,6 +139,13 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   rollback) and the next one reads it again. An edited save still loads while invalid, exactly as it
   was left. Saved after every change; Restart chain replaces it. Saves written by released versions
   are kept as test data in `web/src/__tests__/fixtures/released-chains.json`.
+- **Two tabs** — one browser has one saved chain, however many tabs show it. Every save leaves a
+  **stamp** (`proofofwork-chain-stamp`: a number that counts on, and the tab). A tab never saves over
+  a stamp it has not seen. It **takes over** that chain first, as after a reload, and goes on with
+  it: Auto-mine continues on the shared chain, and a search for a block found over there ends. A tab
+  out of sight that does nothing by itself waits until it is looked at. Restart chain counts for
+  every tab and switches Auto-mine and Auto-transact off there too. A chain this version cannot read
+  stays as it is, and the tab keeps its own unsaved.
 
 ## Search
 
@@ -201,7 +208,9 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   for the active ID. Only a correct answer completes it. A saved case may include the
   optional prediction index, never the retry or a snapshot of the lab. Restore a case only
   if it still matches the active ID. Practice counts observations separately and awards no
-  guided credit. See [the walkthrough](docs/learning-path.md).
+  guided credit. Tabs join their progress (`joinProgress`): a mission completed in one is completed
+  in all, the starting point chosen last counts, and the current step stays with its tab.
+  See [the walkthrough](docs/learning-path.md).
 
 - **Hash lab / chain lab / learning path** — isolated experiments with their own temporary state;
   they never change the simulator chain or wallets. The block-header and chain experiments hash real 80-byte headers: the learner's
