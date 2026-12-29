@@ -19,6 +19,8 @@ afterEach(async () => { await setLanguage('en', false); closeBrowser(); });
 // Everything the app stores. `setting`: a control of the frame changes it. `privacy`: how the
 // privacy page names it, in English and in German.
 const DISPLAY = [/display settings between visits/, /speichert der Browser .* deine Anzeigeeinstellungen/];
+const CHAIN = [/Your browser saves your simulated chain, wallets, keys, seed words, transaction references/,
+  /speichert der Browser deine simulierte Kette, Wallets, Schlüssel, Wiederherstellungswörter, Verwendungszwecke/];
 const STORED = {
   'proofofwork-light': { setting: true, privacy: DISPLAY },
   'proofofwork-step-by-step': { setting: true, privacy: DISPLAY },
@@ -32,8 +34,9 @@ const STORED = {
   'pow.analytics.enabled': { setting: true, privacy: [/Your choice is saved in your browser/, /Dein Browser speichert deine Wahl/] },
   'proofofwork-pool-name': { setting: true, privacy: [/Your browser saves .* miner name/, /speichert der Browser .* Miner-Namen/] },
   'proofofwork-coin-name': { setting: true, privacy: [/Your browser saves .* coin name/, /speichert der Browser .* Coin-Namen/] },
-  'proofofwork-chain': { privacy: [/Your browser saves your simulated chain, wallets, keys, seed words, transaction references/,
-    /speichert der Browser deine simulierte Kette, Wallets, Schlüssel, Wiederherstellungswörter, Verwendungszwecke/] },
+  'proofofwork-chain': { privacy: CHAIN },
+  // The number of that save and a name the tab draws at every load, so two tabs notice each other. It never leaves the browser.
+  'proofofwork-chain-stamp': { privacy: CHAIN },
   'proofofwork-missions': { privacy: [/Your browser saves .* mission progress/, /speichert der Browser .* Missionsfortschritte/] },
   'proofofwork-start': { privacy: [/Your browser saves .* mission progress/, /speichert der Browser .* Missionsfortschritte/] },
   // The file of the version this tab was reloaded for. It says nothing about the visitor and goes with the tab.

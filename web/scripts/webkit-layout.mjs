@@ -5,6 +5,7 @@ import { verifyMerkleMission } from './new-missions.acceptance.mjs';
 import { verifyViewportDetails } from './viewport-details.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
+import { verifyTwoTabs } from './two-tabs.acceptance.mjs';
 // Layout checks in WebKit, the engine of Safari on iPhone: the Chrome acceptance
 // (scripts/acceptance.mjs) does not see engine-specific layout. Today: the blocks of the
 // chain band stand apart, with the link between them, on a phone and on a desktop.
@@ -223,6 +224,7 @@ try {
   for (const result of await verifyMovements(browser, baseURL)) console.log(`WebKit: ${result}`);
   await verifyLabMotion(browser, baseURL, screenshots);
   for (const result of await verifyLongChain(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);
+  for (const result of await verifyTwoTabs(browser, baseURL)) console.log(`WebKit: ${result}`);
   for (const result of await verifyTour(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);
   console.log('WebKit layout: start question and Basics scenes fit; chain band blocks stand apart; edited block hashes fit at 390 px and 320 px');
 } finally {

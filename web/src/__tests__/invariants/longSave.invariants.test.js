@@ -16,7 +16,7 @@ const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(
 function manualDatabase() {
   let records = null;
   let queue = [];
-  const database = { full: false, get idle() { return !queue.length; }, dropOpenWork() { queue = []; } };
+  const database = { full: false, get idle() { return !queue.length; }, dropOpenWork() { queue = []; }, empty() { records = new Map(); } };
   const inOrder = keys => [...keys].filter(key => typeof key === 'number').sort((a, b) => a - b);
   function transaction(_name, mode) {
     const work = [];
@@ -176,6 +176,36 @@ describe('a long chain in the database', () => {
     } catch (error) {
       throw new Error(`${error.message}\n${'actual' in error ? differences(error.actual, error.expected) : ''}\nSeed ${seed}, steps: ${steps.join(', ')}`, { cause: error });
     }
+  });
+
+  // Another tab restarts the chain, or saves one that fits localStorage, while this page still works
+  // on its long one: that save counts, whatever ends here later.
+  it.each(['writes', 'reads'])('leaves the newer save of another tab alone that arrives while it %s', async work => {
+    const database = manualDatabase();
+    vi.stubGlobal('indexedDB', database.api);
+    const storage = memoryStorage(ROOM);
+    const visit = async () => {
+      vi.resetModules();
+      const [store, model] = await Promise.all([import('../../lib/chainStore'), import('../../lib/blockchain'), import('../../lib/longChainStore')]);
+      return { ...store, ...model };
+    };
+    const app = await visit();
+    const chain = eventfulChain(app.createBlockchain, { blocks: 14 });
+    expect(app.saveChain(storage, chain)).toBe('saving');
+    await vi.dynamicImportSettled();
+    await settle();
+    const later = work === 'writes' ? null : await database.finish().then(visit);
+    if (later) expect(storage.getItem(app.CHAIN_KEY)).toBe(app.LONG_MARKER);
+    const reading = later?.prepareChain(storage);
+    await settle();
+    const newer = JSON.stringify(app.serializeChain(app.createBlockchain()));
+    if (later) database.empty();
+    storage.setItem(app.CHAIN_KEY, newer);
+    storage.setItem(app.STAMP_KEY, '9.other');
+    await database.finish();
+    await reading;
+    expect(storage.getItem(app.CHAIN_KEY)).toBe(newer);
+    expect((later ?? app).isOutdated(storage)).toBe(true);
   });
 
   it('really did all of this', () => {

@@ -8,8 +8,10 @@
 //   chain   optional start chain; else the store's saved chain, else createBlockchain(config)
 //   search  the proof-of-work search: browserSearch (a worker where there is one) or inlineSearch(clock)
 //   clock   { setTimeout, clearTimeout, now }: realClock or createTestClock()
-//   store   { available, load(), save(chain) -> saveState, restart?(), watch?(listener(saveState)) -> unwatch }:
-//           browserStore(storage) or memoryStore(); `watch` reports saves that end later
+//   store   { available, load(), save(chain) -> saveState, restart?(), watch?(listener(saveState)) -> unwatch,
+//             isOutdated?(), takeOver?() -> promise of a chain, watchTabs?(listener(hidden)) -> unwatch }:
+//           browserStore(storage) or memoryStore(); `watch` reports saves that end later. The last
+//           three are for a second tab that saved a newer chain: the session goes on with that one
 //   config  the settings of a new chain (also after a reset)
 // subscribe(listener) calls listener(events, snapshot) after every change; `events` are the
 // typed results of that change (empty for search progress). Every action returns
@@ -22,7 +24,7 @@ import { follow, paymentView, recordPayment } from './paymentJourney';
 import { isHarder, MIN_DIFFICULTY, MAX_DIFFICULTY } from './difficulty';
 import { satoshisOf } from './money';
 import { telemetry, failureCode } from './telemetry';
-import { deserializeChain, endRefusal, loadChain, saveChain, serializeChain, watchSaves } from './chainStore';
+import { deserializeChain, endRefusal, isOutdated, loadChain, saveChain, serializeChain, takeOver, watchSaves, watchTabs } from './chainStore';
 
 /**
  * @import { Bits, Zeros } from '../../../shared/bitcoin-block.mjs'
@@ -65,7 +67,8 @@ import { deserializeChain, endRefusal, loadChain, saveChain, serializeChain, wat
  * @typedef {ReturnType<typeof createWorkbenchSession>} Session
  * @typedef {{ setTimeout(callback: () => void, ms: number): unknown, clearTimeout(id: unknown): void, now(): number }} Clock
  * @typedef {{ available: boolean, load(): Blockchain | null, save(chain: Blockchain): SaveState,
- *   restart?(): void, watch?(listener: (state: SaveState) => void): () => void }} SessionStore
+ *   restart?(): void, watch?(listener: (state: SaveState) => void): () => void, isOutdated?(): boolean,
+ *   takeOver?(): Promise<Blockchain | null>, watchTabs?(listener: (hidden: boolean) => void): () => void }} SessionStore
  * @typedef {ReturnType<typeof blockViewOf>} BlockView
  * @typedef {'busy' | 'no_miners' | 'chain_invalid' | 'invalid_state' | 'reward_too_small' | 'invalid_block' | 'repair_first' | 'unexpected'} FailureCode
  * A race without a block: stopped by the learner or overtaken by another action, or failed for a reason the learner must read.
@@ -172,7 +175,9 @@ export const inlineSearch = (clock = realClock) => (/** @type {RunOptions} */ op
 // The chain saved in `storage` (localStorage or alike, lib/chainStore.js); null keeps nothing.
 /** @type {(storage: ChainStorage | null) => SessionStore} */
 export function browserStore(storage) {
-  return { available: Boolean(storage), load: () => (storage ? loadChain(storage) : null), save: chain => saveChain(storage, chain), restart: endRefusal, watch: watchSaves };
+  return { available: Boolean(storage), load: () => (storage ? loadChain(storage) : null), save: chain => saveChain(storage, chain),
+    restart: () => endRefusal(storage), watch: watchSaves,
+    isOutdated: () => isOutdated(storage), takeOver: () => takeOver(storage), watchTabs: listener => watchTabs(storage, listener) };
 }
 // The saved form kept in memory: `saved` is the last saved form, `saves` counts the saves.
 export function memoryStore(/** @type {ReturnType<typeof serializeChain> | null} */ saved = null) {
@@ -309,11 +314,19 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   /** @type {FollowedPayment | null} */
   let followedPayment = null;
   let snapshot = build();
+  // Set while the chain of another tab is read; `joins` counts the chains taken over.
+  /** @type {Promise<void> | null} */
+  let joining = null;
+  let joins = 0;
+  // A chain that no save holds stays with its tab: taking another one over would lose it.
+  const unsaved = () => state.saveState === 'too-large' || state.saveState === 'unavailable';
   const unwatch = store?.watch?.(saveState => {
     if (state.saveState === saveState) return;
     state.saveState = saveState;
     publish();
   });
+  // A tab nobody looks at waits until it is seen again, unless it would go on by itself.
+  const unwatchTabs = store?.watchTabs?.(hidden => { if (!hidden || busy() || state.running || state.autoTransact) join(); });
 
   /** @returns {Snapshot} */
   function build() {
@@ -328,13 +341,78 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     });
   }
   const busy = () => Boolean(state.race || state.setup);
-  // The chain changed: new views, and the store keeps it.
-  function chainChanged() {
+  function viewChain() {
     const ledger = state.chain.ledger();
     chainView = chainViewOf(state.chain, ledger === viewedLedger ? chainView : null);
     followedPayment = paymentView(state.followed, chainView);
     viewedLedger = ledger;
-    if (store) state.saveState = store.save(state.chain);
+  }
+  // The chain changed: new views, and the store keeps it.
+  function chainChanged() {
+    viewChain();
+    if (!store) return;
+    const saveState = store.save(state.chain);
+    const outdated = store.isOutdated?.();
+    if (!outdated || !unsaved()) state.saveState = saveState;
+    if (outdated) join();
+  }
+  // Another tab saved a newer chain, and saving over it would lose its blocks: go on with it. The
+  // running search ends, like a miner's whose block somebody else found.
+  function join() {
+    if (joining || unsaved() || !store?.takeOver) return;
+    const before = state.chain;
+    cancel('rejected');
+    joining = store.takeOver().then(chain => {
+      joining = null;
+      publish(state.chain === before ? goOnWith(chain) : []); // Restarted meanwhile: that counts.
+    });
+  }
+  /** @type {(chain: Blockchain | null) => SessionEvent[]} */
+  function goOnWith(chain) {
+    joins++;
+    cancel('rejected');
+    if (!chain) {
+      if (store) state.saveState = store.save(state.chain); // 'unavailable' where this version cannot read it.
+      return [];
+    }
+    const { blockArray: known } = state.chain;
+    const grown = chain.blockArray[known.length - 1]?.hash === known[known.length - 1].hash;
+    const { backed } = state;
+    forgetRaces();
+    if (grown) {
+      if (backed !== null && chain.getParticipantByName(backed)?.isMiner) state.backed = backed;
+      chain.blockArray.slice(known.length).forEach((block, offset) => {
+        state.followed = recordPayment(state.followed, chainView, block, known.length + offset);
+      });
+      if (!chain.memPool.some(tx => tx.createHash() === state.manualTxid)) state.manualTxid = null;
+    } else {
+      // Restarted or mined again over there: what this tab did belongs to a chain that is gone.
+      forgetChain();
+      state.autoMine = false;
+      state.autoTransact = false;
+      state.running = false;
+    }
+    state.chain = chain;
+    state.restored = true;
+    state.saveState = 'saved';
+    viewChain();
+    if (!chainView.chainValid) state.running = false; // As after an edit made here.
+    return grown ? [] : [{ type: 'reset' }];
+  }
+  // What a reload forgets too: the last race and what the learner expected of it.
+  function forgetRaces() {
+    state.progress = NO_PROGRESS;
+    state.raceWinner = null;
+    state.backed = null;
+    state.lastRound = null;
+    state.error = '';
+  }
+  function forgetChain() {
+    forgetRaces();
+    state.luck = NO_LUCK;
+    state.manualTxid = null;
+    state.followed = null;
+    state.dry = null;
   }
   function publish(/** @type {SessionEvent[]} */ events = []) {
     snapshot = build();
@@ -352,7 +430,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
 
   // Auto-mine and Auto-transact: each timer exists exactly while its condition holds.
   function schedule() {
-    const idle = !busy() && state.run === IDLE;
+    const idle = !busy() && state.run === IDLE && !joining;
     const valid = chainView.chainValid;
     const mine = state.running && state.autoMine && valid && idle;
     if (mine && timers.mine === null) timers.mine = clock.setTimeout(() => { timers.mine = null; void mineNext('auto'); }, AUTO_MINE_MS);
@@ -550,7 +628,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
         state.error = '';
         if (setsRunning && !state.autoMine) state.running = false;
       },
-      aborted() {},
+      aborted() { if (setsRunning && !state.autoMine && !busy()) state.running = false; },
       failed({ error }) {
         state.error = error || MINING_FAILED;
         state.running = false;
@@ -577,7 +655,18 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
 
   // Play and every Auto-mine block: one race for the next block.
   async function mineNext(/** @type {'manual' | 'auto'} */ mode = 'manual') {
-    const result = await raceNewBlock(mode);
+    if (joining) {
+      await joining;
+      if (!state.running) return outcomeOf(aborted(), []);
+    }
+    const height = state.chain.blockArray.length;
+    let result, known;
+    do {
+      known = joins;
+      result = await raceNewBlock(mode);
+      if (joining) await joining;
+      // Taken over from another tab, but still without this block: search again, on that chain.
+    } while (known !== joins && !result.success && state.running && !busy() && state.chain.blockArray.length === height);
     if (result.success) {
       state.lastRound = roundOf(result.height, result, state.manualTxid);
       state.followed = recordPayment(state.followed, chainView, result.block, result.height);
@@ -941,15 +1030,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       state.chain = createBlockchain({ ...config, miningDifficulty: fixed ? config.miningDifficulty : miningDifficulty, halvingEvent, targetSeconds });
       if (fixed) state.chain.requestDifficulty(miningDifficulty, { source: 'challenge' });
       state.restored = false;
-      state.progress = NO_PROGRESS;
-      state.raceWinner = null;
-      state.backed = null;
-      state.luck = NO_LUCK;
-      state.lastRound = null;
-      state.manualTxid = null;
-      state.followed = null;
-      state.error = '';
-      state.dry = null;
+      forgetChain();
       return changed({}, [{ type: 'reset' }]);
     }
   });
@@ -965,6 +1046,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     // another race or refill. The session stays usable (React may mount it again).
     dispose() {
       unwatch?.();
+      unwatchTabs?.();
       state.running = false;
       state.autoMine = false;
       state.autoTransact = false;

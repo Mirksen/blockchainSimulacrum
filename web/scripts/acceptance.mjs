@@ -8,6 +8,7 @@ import { verifyMovements } from './movements.acceptance.mjs';
 import { verifyViewports } from './viewports.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 import { verifyStaleTab } from './stale-tab.acceptance.mjs';
+import { verifyTwoTabs } from './two-tabs.acceptance.mjs';
 import { verifyMiningFeedback } from './mining-feedback.acceptance.mjs';
 import { verifyFeeMarketCounts, verifyNoticeLifetime } from './notices.acceptance.mjs';
 import { verifyMiningControlsAndSound } from './mining-controls.acceptance.mjs';
@@ -112,6 +113,7 @@ try {
  results.push(...await verifyViewports(browser, baseURL, output, { pool: leaderboardMock }));
  results.push(...await verifyLongChain(browser, baseURL, output));
  results.push(...await verifyStaleTab(browser, baseURL));
+ results.push(...await verifyTwoTabs(browser, baseURL));
  results.push(...await verifyNoticeLifetime(browser, baseURL, output));
  results.push(...await verifyFeeMarketCounts(browser, baseURL, output));
  results.push(...await verifyMissionVisibility(browser, baseURL, output));

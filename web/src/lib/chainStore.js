@@ -5,6 +5,9 @@
 // (lib/longChainStore.js, loaded when needed), and localStorage holds a marker instead.
 // The localStorage key always names the save that counts, and it changes only after the new
 // save is complete, so growing past the limit never leaves the learner without one.
+//
+// All tabs of a browser share this one chain. Every save leaves the stamp of its tab, and a tab
+// never saves over a stamp it has not seen: it takes the newer chain over first (`takeOver`).
 import { Blockchain } from './blockchain';
 import { telemetry } from './telemetry';
 
@@ -14,6 +17,8 @@ export const CHAIN_VERSION = 1;
 export const MAX_SAVED_CHARS = 2_000_000;
 // What localStorage holds while the chain is in IndexedDB; a version older pages refuse.
 export const LONG_MARKER = '{"version":2}';
+// Which save counts, as `<number>.<tab>`. A key of its own: earlier releases keep reading the rest.
+export const STAMP_KEY = 'proofofwork-chain-stamp';
 
 /** @typedef {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} ChainStorage */
 /** @type {typeof import('./longChainStore') | null} */
@@ -27,6 +32,40 @@ let unread = null;
 /** @typedef {'saved' | 'saving' | 'too-large' | 'unavailable'} SaveState */
 /** @type {(state: SaveState) => void} */
 let onSaved = () => {};
+const TAB = Math.random().toString(36).slice(2);
+/** @type {string | null} */
+let seen = null;      // The stamp of the save this tab last read or wrote.
+
+const stampIn = (/** @type {ChainStorage | null | undefined} */ storage) => { try { return storage?.getItem(STAMP_KEY) ?? null; } catch { return null; } };
+
+/** Marks the save just completed as this tab's. */
+export function stamp(/** @type {ChainStorage} */ storage) {
+  // Counts on from the save before, so no two saves in a row look the same.
+  const own = `${(parseInt(seen ?? '') || 0) + 1}.${TAB}`;
+  try { storage.setItem(STAMP_KEY, own); seen = own; } catch { /* No room for it: the stamp before stays. */ }
+}
+
+/** Whether another tab has saved a chain that this one has not seen. */
+export function isOutdated(/** @type {ChainStorage | null | undefined} */ storage) {
+  const latest = stampIn(storage);
+  return latest !== null && latest !== seen;
+}
+
+/**
+ * Calls `listener(hidden)` when another tab has saved, and again when this tab comes back into view.
+ * @type {(storage: ChainStorage | null, listener: (hidden: boolean) => void) => () => void}
+ */
+export function watchTabs(storage, listener) {
+  const { document } = globalThis;
+  if (!storage || !document) return () => {};
+  const look = () => { if (isOutdated(storage)) listener(document.hidden); };
+  globalThis.addEventListener('storage', look);
+  document.addEventListener('visibilitychange', look);
+  return () => {
+    globalThis.removeEventListener('storage', look);
+    document.removeEventListener('visibilitychange', look);
+  };
+}
 
 /** Calls `listener(saveState)` when a save in the background ends; returns the unsubscriber. */
 export function watchSaves(/** @type {(state: SaveState) => void} */ listener) {
@@ -65,6 +104,7 @@ function grow(storage, chain) {
 /**
  * Saves `chain`. Returns 'saved', 'saving' (a long chain on its way to IndexedDB; watchSaves
  * tells the end), 'too-large' (it did not fit; the last save that did stays) or 'unavailable'.
+ * Another tab's newer save stays too: 'saving', and `isOutdated` says to take that one over.
  * @type {(storage: ChainStorage | null | undefined, chain: Blockchain) => SaveState}
  */
 export function saveChain(storage, chain) {
@@ -74,6 +114,7 @@ export function saveChain(storage, chain) {
     if (unread.chain === chain) return 'unavailable';
     unread = null;
   }
+  if (isOutdated(storage)) return 'saving';
   if (long?.holds(chain)) return long.save();
   try {
     const text = JSON.stringify(serializeChain(chain));
@@ -83,20 +124,37 @@ export function saveChain(storage, chain) {
     return error?.name === 'QuotaExceededError' ? grow(storage, chain) : 'unavailable';
   }
   growing = null;
+  stamp(storage);
   long?.clear();
   return 'saved';
 }
 
-/** The learner restarted the chain: the next save may replace one this version refused. */
-export function endRefusal() { unread = null; }
+/** The learner restarted the chain: the next save may replace one this version refused or this tab has not seen. */
+export function endRefusal(/** @type {ChainStorage | null} */ storage) {
+  unread = null;
+  seen = stampIn(storage);
+}
 
 const savedText = (/** @type {ChainStorage | null | undefined} */ storage) => { try { return storage?.getItem(CHAIN_KEY) ?? null; } catch { return null; } };
 
 /** Reads a long chain from IndexedDB so that loadChain finds it; call it once before the app starts. */
 export async function prepareChain(/** @type {ChainStorage | null | undefined} */ storage) {
+  // The stamp first: a save that arrives while this one is read still counts as not seen.
+  const latest = stampIn(storage);
   if (!storage || savedText(storage) !== LONG_MARKER) return;
+  seen = latest;
   // Nothing there (the browser cleared it): start fresh. Not readable now: it may be next time.
-  try { if (!await (await longStore()).read()) storage.removeItem(CHAIN_KEY); } catch { unread = {}; }
+  try {
+    if (!await (await longStore()).read() && savedText(storage) === LONG_MARKER) storage.removeItem(CHAIN_KEY);
+  } catch { unread = {}; }
+}
+
+/** The chain another tab saved last, or null when there is none or this version cannot use it. */
+export async function takeOver(/** @type {ChainStorage | null} */ storage) {
+  growing = null;
+  unread = null;
+  await prepareChain(storage);
+  return loadChain(storage);
 }
 
 /**
@@ -105,7 +163,9 @@ export async function prepareChain(/** @type {ChainStorage | null | undefined} *
  * @type {(storage: ChainStorage | null | undefined) => Blockchain | null}
  */
 export function loadChain(storage) {
+  const latest = stampIn(storage);
   const text = savedText(storage);
+  if (text !== LONG_MARKER) seen = latest;
   if (!storage || !text || unread) return null;
   let parsed;
   try { parsed = JSON.parse(text); } catch {
