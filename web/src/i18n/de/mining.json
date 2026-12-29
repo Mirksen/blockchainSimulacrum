@@ -198,7 +198,7 @@
   "{name} recent peak {peak} of {difficulty} leading zeros": "{name}: Bester Wert zuletzt bei führenden Nullen: {peak} von {difficulty}",
   "Live round #{index}: the first hash not above the target wins. It starts with at least {target} · every try is a new nonce": "Runde #{index} läuft: Es gewinnt der erste Hash, der nicht über dem Zielwert liegt. Er beginnt mindestens mit {target} · jeder Versuch nutzt eine neue Nonce",
   "{attempts} attempts · {time}": "Versuche: {attempts} · {time}",
-  " of the {goal} s target": " von {goal} s Zielzeit",
+  " of the {goal} target": " von {goal} Zielzeit",
   "{elapsed} of {goal} seconds": "{elapsed} von {goal} Sekunden",
   "Hide streams": "Versuche ausblenden",
   "All streams": "Alle Versuche",

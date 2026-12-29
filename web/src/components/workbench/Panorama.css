@@ -328,7 +328,7 @@
     & .pan-target b { letter-spacing: 0; }
   }
 }
-@container next (min-width: 446px) and (max-width: 496px) {
+@container next (min-width: 446px) and (max-width: 560px) {
   .is-panorama .wb-grid:not(.is-stepped) .next-block-head:lang(de) {
     gap: 4px;
     & :is(.btn-tinted, .pan-target-trigger) { padding-inline: 8px; font-size: 13px; letter-spacing: -.03em; }

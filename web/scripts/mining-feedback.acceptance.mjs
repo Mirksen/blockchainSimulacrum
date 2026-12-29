@@ -124,20 +124,40 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
       return ![...document.querySelectorAll('.top-bar button, .wb-band button')].map(button => button.getBoundingClientRect())
         .some(button => button.width && button.left < box.right && button.right > box.left && button.top < box.bottom && button.bottom > box.top);
     });
-    const layout = await eventually(async () => {
-      const layout = await page.evaluate(() => {
-        const footer = document.querySelector('.wb-notes').getBoundingClientRect();
-        const grid = document.querySelector('.wb-grid').getBoundingClientRect();
-        return { footerTop: footer.top, footerBottom: footer.bottom, gridBottom: grid.bottom, height: innerHeight };
-      });
-      assert.ok(layout.footerTop >= layout.gridBottom - 1, 'Explanations follow the cards');
-      return layout;
-    });
-    await notes.scrollIntoViewIfNeeded();
-    await eventually(async () => {
-      const noteBox = await notes.boundingBox();
-      assert.ok(noteBox.y >= 0 && noteBox.y + noteBox.height <= layout.height + 1, 'Explanations are reachable by scrolling the page');
-    });
+    // A smaller window would hide the icon before its sparks have started.
+    await page.waitForFunction(() => globalThis.feedbackAnimations.includes('kf-rule-spark'));
+    // An explanation of something that happens now is no use below the window.
+    for (const size of [{ width: 1366, height: 657 }, { width: 844, height: 390 }, { width: 390, height: 664 }, { width: 1512, height: 860 }]) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => scrollTo(0, 0));
+      await eventually(async () => assert.deepEqual(await page.evaluate(() => {
+        const note = document.querySelector('.kf-note')?.getBoundingClientRect();
+        if (!note) return null;
+        const mine = document.querySelector('.next-block-action').getBoundingClientRect();
+        return { seen: note.height > 0 && note.top >= 0 && note.bottom <= innerHeight, overMine: note.top < mine.bottom && note.bottom > mine.top && note.left < mine.right && note.right > mine.left };
+      }), { seen: true, overMine: false }, `The newest note is in the window at ${size.width} × ${size.height} and leaves Mine block free`));
+    }
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await eventually(async () => assert.ok(await page.evaluate(() =>
+      document.querySelector('.wb-notes').getBoundingClientRect().top >= document.querySelector('.wb-grid').getBoundingClientRect().bottom - 1),
+    'At the end of the page the notes stand below the cards and cover none'));
+    // On an upright phone they take a place above everything else. Nothing below them moves when one goes.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await settle(page);
+    for (const top of [420, 200]) {
+      await page.evaluate(top => scrollTo(0, top), top);
+      await atOnce(async () => assert.equal(await page.evaluate(async () => {
+        const action = () => Math.round(document.querySelector('.next-block-action').getBoundingClientRect().top);
+        const before = action();
+        /** @type {HTMLElement} */ (document.querySelector('.kf-note-ok')).click();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return action() - before;
+      }), 0, `Mine block stays in place when a note goes at ${top} px`));
+    }
+    await expect(notes).toHaveCount(0);
+    await page.setViewportSize({ width: 1512, height: 860 });
+    await page.evaluate(() => scrollTo(0, 0));
+    await settle(page);
     await eventually(async () => assert.ok(await page.locator('.next-block').evaluate(el =>
       el.querySelector('.next-block-lanes').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom),
     'The miner lanes remain inside their card above the lower cards'));

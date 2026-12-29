@@ -168,15 +168,14 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
         title={title} panorama={stepByStep ? null : { Pool, Inspector, index, inspect }} />
       {children}
     </Suspense>
-    {welcome && <Modal label={t('Welcome to Panorama')} onClose={dismiss}>
+    {/* The window opens with its content: an empty one would grow in front of the visitor. */}
+    {welcome && <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading Panorama…')}</p>}><Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />
-        <Suspense fallback={<p role="status" data-loading>{t('Loading Panorama…')}</p>}>
-          <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
-            onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
-        </Suspense>
+        <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
+          onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
       </div>
-    </Modal>}
+    </Modal></Suspense>}
     {editingName && <Suspense fallback={null}><NameDialog identity={identity} rows={boardRows} busy={busy} close={close} /></Suspense>}
   </>;
 }

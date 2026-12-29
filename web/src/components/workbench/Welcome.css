@@ -16,6 +16,8 @@ html[data-theme="light"] .pan-welcome { background: var(--bg-2); }
 .welcome-tools { display: flex; align-items: center; position: absolute; z-index: 2; right: calc(var(--tool-inset) + 44px); top: var(--tool-inset); }
 .welcome-kicker { color: var(--text-3); font: 600 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
 .welcome-copy h2 { margin: 22px 0 18px; font: normal clamp(46px, 4.6vw, 72px)/1.01 Georgia, serif; letter-spacing: -.064em; }
+/* The heading takes the focus so that the reader starts there. It is no control. */
+.welcome-copy h2:focus { outline: none; }
 .welcome-copy em { color: var(--blue); }
 html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--line) 3px; text-underline-offset: .1em; }
 .welcome-story {

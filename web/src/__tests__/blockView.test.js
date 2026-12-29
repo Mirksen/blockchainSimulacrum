@@ -49,7 +49,7 @@ describe('shortHash and zerosOf', () => {
     expect(zerosOf(null)).toBe(0);
   });
   it('formats seconds and block lists', () => {
-    expect(formatSeconds(7.08)).toBe('7.1 s');
+    expect(formatSeconds(7.08)).toBe('7.1\u00a0s');
     expect(formatSeconds(null)).toBeNull();
     expect(listBlocks([3])).toBe('#3');
     expect(listBlocks([3, 4, 5])).toBe('#3, #4 and #5');
@@ -190,21 +190,21 @@ describe('healthSummary', () => {
 describe('formatAge', () => {
   const NOW = T0 + 1000000;
   it.each([
-    [0, '0 s'], [4, '4 s'], [5, '5 s'], [59, '59 s'], [60, '1 min'], [119, '1 min'],
-    [120, '2 min'], [3599, '59 min'], [3600, '1 h'], [86399, '23 h'], [86400, '1 d'], [172800, '2 d']
+    [0, '0\u00a0s'], [4, '4\u00a0s'], [5, '5\u00a0s'], [59, '59\u00a0s'], [60, '1\u00a0min'], [119, '1\u00a0min'],
+    [120, '2\u00a0min'], [3599, '59\u00a0min'], [3600, '1\u00a0h'], [86399, '23\u00a0h'], [86400, '1 d'], [172800, '2 d']
   ])('words an age of %i s as "%s"', (age, text) => {
     expect(formatAge(NOW - age, NOW)).toBe(text);
   });
   it('clamps future times at zero and has no age without a time', () => {
-    expect(formatAge(NOW + 30, NOW)).toBe('0 s');
+    expect(formatAge(NOW + 30, NOW)).toBe('0\u00a0s');
     expect(formatAge(null, NOW)).toBeNull();
     expect(formatAge(undefined, NOW)).toBeNull();
     expect(formatAge(NOW, Number.NaN)).toBeNull();
   });
   it('reads the clock when no time is given', () => {
     // The fake clock stands at T0.
-    expect(formatAge(T0 - 12)).toBe('12 s');
-    expect(formatAge(T0 - 125)).toBe('2 min');
+    expect(formatAge(T0 - 12)).toBe('12\u00a0s');
+    expect(formatAge(T0 - 125)).toBe('2\u00a0min');
   });
 });
 
@@ -218,7 +218,7 @@ describe('band layout', () => {
 describe('candidate copy', () => {
   it('words each candidate state', () => {
     expect(candidateCopy({ index: 5, txCount: 2, state: 'idle' })).toMatchObject({ tag: null, what: '2 tx waiting', down: 'Mine it below' });
-    expect(candidateCopy({ index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 1480 })).toMatchObject({ tag: null, time: '3.4 s', tries: '1,480' });
+    expect(candidateCopy({ index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 1480 })).toMatchObject({ tag: null, time: '3.4\u00a0s', tries: '1,480' });
     const slow = candidateCopy({ index: 5, txCount: 2, state: 'mining', elapsedMs: 3400, attempts: 12, slow: true });
     expect(slow.tag).toBe('slow motion');
     expect(slow.label).toContain('being mined in slow motion');

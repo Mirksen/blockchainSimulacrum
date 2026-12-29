@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import './fixtures/patience';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,7 +74,7 @@ describe('Panorama home', () => {
     history.replaceState(null, '', path);
     render(<App />);
     expect(main().getAttribute('aria-label')).toBe('Panorama');
-    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
     expect(await within(welcome).findByRole('heading', { name: 'Who will mine the next block?' }, LOAD)).toBeTruthy();
     expect(within(welcome).getByRole('textbox', { name: 'Public miner name' })).toBeTruthy();
     expect(within(welcome).getByText(/verified work appear on the public leaderboard/)).toBeTruthy();
@@ -96,9 +96,29 @@ describe('Panorama home', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
+  it('opens the welcome with its content and lets the reader start at the question', async () => {
+    render(<App />);
+    const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
+    // At once: a window that waits for its content would grow in front of the reader.
+    expect(document.activeElement).toBe(within(welcome).getByRole('heading', { name: 'Who will mine the next block?' }));
+  });
+
+  it('gives the bar of a phone browser the colour of the top bar', () => {
+    const bar = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#000000' }));
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(element => /** @type {any} */ ({
+      getPropertyValue: name => `${name} of ${/** @type {HTMLElement} */ (element).dataset.theme}` }));
+    localStorage.setItem('proofofwork-panorama-intro', 'hide');
+    try {
+      render(<App />);
+      expect(bar.content).toBe('--bg-2 of dark');
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }));
+      expect(bar.content).toBe('--bg-2 of light');
+    } finally { bar.remove(); }
+  });
+
   it('takes a newcomer from the welcome to the course without mining', async () => {
     render(<App />);
-    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
     fireEvent.click(await within(welcome).findByRole('button', { name: /^New to Bitcoin\? Take the course/ }, LOAD));
     await findCourse();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -113,7 +133,7 @@ describe('Panorama home', () => {
   it('restores the light theme on reload and lets a returning player reopen the welcome', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);
-    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
     fireEvent.click(await within(welcome).findByRole('checkbox', {}, LOAD));
     fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }));
@@ -123,14 +143,14 @@ describe('Panorama home', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Welcome to Panorama' }));
-    expect(screen.getByRole('dialog', { name: 'Welcome to Panorama' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD)).toBeTruthy();
   });
 });
 
 describe('Welcome dialog counts', () => {
   const openWelcome = async () => {
     render(<App />);
-    const welcome = screen.getByRole('dialog', { name: 'Welcome to Panorama' });
+    const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
     return { welcome, mine: await within(welcome).findByRole('button', { name: 'Mine block #1' }, LOAD) };
   };
   it('reports a click on Mine block once, and no setting the app switched itself', async () => {
@@ -406,6 +426,27 @@ describe('the Basics view', () => {
     expect(await screen.findByText('work', {}, LOAD)).toBeTruthy();
   });
 
+  it('starts the mission after the course at its title, and Show me at its button', async () => {
+    localStorage.setItem(START_KEY, 'new');
+    localStorage.setItem(RAIL, '0');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS }));
+    history.replaceState(null, '', '/#/basics');
+    const scrolled = [];
+    Element.prototype.scrollIntoView = function () { scrolled.push(this); };
+    vi.stubGlobal('scrollY', 900);
+    const top = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    try {
+      render(<App />);
+      await findCourse();
+      act(() => course.props.onContinue());
+      await screen.findByText('work', {}, LOAD);
+      expect(location.hash).toBe('#/hash-lab');
+      await waitFor(() => expect(document.activeElement).toBe(main()));
+      expect(top).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
+      expect(scrolled).toEqual([]);
+    } finally { delete Element.prototype.scrollIntoView; }
+  });
+
   it('continues to the workbench when no mission is left', async () => {
     localStorage.setItem(START_KEY, 'new');
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: MISSIONS.map(mission => mission.id) }));
@@ -507,5 +548,36 @@ describe('counting the start and the missions', () => {
     render(<StrictMode><App /></StrictMode>);
     expect(counted('mission_completed')).toEqual([]);
     expect(counted('start_chosen')).toEqual([]);
+  });
+});
+
+describe('the focus after a page change', () => {
+  // Browsers move the focus to the new page a frame later. Whoever is quicker has moved on.
+  const follow = hash => act(() => { location.hash = hash; globalThis.dispatchEvent(new HashChangeEvent('hashchange')); });
+  /** @type {FrameRequestCallback[]} */
+  let frames;
+  const nextFrame = () => act(() => { for (const frame of frames.splice(0)) frame(0); });
+  beforeEach(() => {
+    localStorage.setItem('proofofwork-panorama-intro', 'hide');
+    localStorage.setItem(START_KEY, 'play');
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', callback => frames.push(callback));
+    render(<App />);
+  });
+
+  it('goes to the content', () => {
+    const more = screen.getByRole('button', { name: 'More' });
+    act(() => more.focus());
+    follow('#/hash-lab');
+    nextFrame();
+    expect(document.activeElement).toBe(main());
+  });
+
+  it('stays with a control that was reached before the frame', () => {
+    follow('#/hash-lab');
+    const more = screen.getByRole('button', { name: 'More' });
+    act(() => more.focus());
+    nextFrame();
+    expect(document.activeElement).toBe(more);
   });
 });

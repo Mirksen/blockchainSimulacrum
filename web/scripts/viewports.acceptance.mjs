@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { CHAIN_EXPERIMENTS, MISSIONS } from '../src/lib/missions.js';
 import { lessonHash } from '../src/lib/learningLinks.js';
 import { START_KEY } from '../src/lib/startChoice.js';
-import { eventually, expect, openContext, optOut, pageIn } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, openContext, optOut, pageIn } from './workbench.helpers.mjs';
 
 // web/DESIGN.md, "Screen sizes": the main action and what it changes fit on one screen.
 // The heights are those of real browser windows, not of the devices around them.
@@ -50,6 +50,22 @@ export async function verifyViewports(browser, base, output, { pool = undefined 
         const inView = [...race.blocks, ...race.action, ...(width < 1024 ? [] : race.lanes)];
         assert.ok(inView.every(bottom => bottom <= height), `${at}: chain, action and race fit: ${JSON.stringify(race)}`);
       });
+      // The number grows and the target gets other digits at every check. A header that needs a
+      // second line for some of them would push the action down in the middle of a run.
+      await atOnce(async () => assert.deepEqual(await page.evaluate(() => {
+        const [title, zeros] = ['.next-block-title', '.pan-target-trigger b'].map(selector => document.querySelector(selector));
+        const [number, start, digits] = [title.lastChild, zeros.firstChild, zeros.nextSibling].map(node => /** @type {Text} */ (node));
+        const now = [number.data, start.data, digits.data];
+        const top = () => Math.round(document.querySelector('.wb-next .btn-primary').getBoundingClientRect().top);
+        const before = top(), moved = [];
+        for (const [index, target] of /** @type {const} */ ([[1, '0000'], [25, '00000fff'], [250, '0000108f'], [250, '00000a3c']])) {
+          number.data = now[0].replace(/\d+$/, String(index));
+          [start.data, digits.data] = [/^0*/.exec(target)[0], target.replace(/^0*/, '')];
+          if (top() !== before) moved.push(`#${index} ${target}`);
+        }
+        [number.data, start.data, digits.data] = now;
+        return moved;
+      }), [], `${at}: the header keeps its height`));
       if (output) await page.screenshot({ path: join(output, `viewport-panorama-${width}-${locale}.png`) });
 
       for (const hash of LEARNING) {

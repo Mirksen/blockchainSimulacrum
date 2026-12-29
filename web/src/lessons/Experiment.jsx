@@ -42,7 +42,7 @@ function MiningPower({ de }) {
     </label>
     <label><input type="checkbox" checked={adjust} onChange={event => setAdjust(event.target.checked)} />
       {de ? 'Schwierigkeit proportional anpassen' : 'Adjust difficulty proportionally'}</label>
-    <p role="status">{de ? 'Schwierigkeit' : 'Difficulty'}: {percent(adjust ? power : 100, de)} · {de ? 'Wartezeit' : 'Wait'}: {adjust ? 10 : intervalMinutes(power)} min</p>
+    <p role="status">{de ? 'Schwierigkeit' : 'Difficulty'}: {percent(adjust ? power : 100, de)} · {de ? 'Wartezeit' : 'Wait'}: {adjust ? 10 : intervalMinutes(power)}&nbsp;min</p>
     <p>{de ? 'Eine ideale Anpassung stellt den Mittelwert wieder her. Bitcoin passt die Schwierigkeit nicht sofort an, sondern alle 2.016 Blöcke.' : 'An ideal adjustment restores the average. Bitcoin adjusts every 2,016 blocks, not instantly.'}</p>
   </section>;
 }

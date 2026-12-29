@@ -2,7 +2,7 @@
 import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChainEventNotes } from '../components/workbench/ChangeNotes';
+import ChangeNotes, { ChainEventNotes } from '../components/workbench/ChangeNotes';
 
 const first = { key: 'reward-21', kind: 'halving', title: 'Reward changed', text: 'Synthetic reward notice' };
 const second = { key: 'difficulty-30', kind: 'up', title: 'Difficulty changed', text: 'Synthetic difficulty notice' };
@@ -86,5 +86,27 @@ describe('chain event notice lifetime', () => {
     expect(vi.getTimerCount()).toBe(0);
     wait(30_000);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the notes of the workbench', () => {
+  // The check after #20 and the halving at #21 share an index. A visitor may come back between them.
+  const check = { kind: 'difficulty', index: 21, from: 4, to: 5, source: 'check', checked: 20, window: { first: 12, last: 20, seconds: 5 } };
+  const halving = { kind: 'halving', index: 21, from: 3.125, to: 1.5625 };
+  const notes = (events, known) => {
+    render(<ChangeNotes events={/** @type {any} */ (events)} known={known} blocks={Array.from({ length: 22 }, (_, i) => ({ hash: String(i) }))}
+      halvingInterval={21} targetSeconds={10} coinName="Testcoin" blockMoment={null} dismissed={null} onDismiss={() => {}} />);
+    return screen.getByRole('complementary', { name: 'What changed' });
+  };
+
+  it('begin with the newest: a phone shows only that one', () => {
+    const titles = [...notes([check, halving], []).querySelectorAll('.kf-note')].map(note => note.className);
+    expect(titles).toEqual(['kf-note is-halving', 'kf-note is-up']);
+  });
+
+  it('take the place at the top of a phone only for what happened during the visit', () => {
+    expect(notes([check], ['difficulty21']).classList.contains('is-fresh')).toBe(false);
+    cleanup();
+    expect(notes([check, halving], ['difficulty21']).classList.contains('is-fresh')).toBe(true);
   });
 });

@@ -33,7 +33,6 @@ export const EXCEPTIONS = [
   { rule: 'cut-text', where: 'next-block-hx', why: 'A running hash only has to show its start; the found one is written out in the block.' },
   { rule: 'small-text', where: 'block-display', why: 'The display drawn on the small block; the same count runs in the lane below.' },
   { rule: 'small-text', where: 'pan-screen', at: / first$/, why: 'The welcome card shows a small picture of the block; the block itself is readable in Panorama.' },
-  { rule: 'late-moves', where: 'pan-welcome > button.round-button.close-button', why: 'The welcome window says that it is loading and grows once when it has loaded.' },
   { rule: 'block-jumps', where: 'while the changed blocks are mined again', why: 'Each repaired block is a race of its own: the lanes take the place of the next step, then the step after it takes theirs.' },
   { rule: 'reading-order', where: 'close-button', why: 'The way out stands in the corner and is the last stop of its head at every width, also where the tabs wrap below it.' },
   { rule: 'name-mismatch', where: 'chain-band-tile-face', why: 'The tile is a small picture of the block. Its name starts with the number written above it.' }
