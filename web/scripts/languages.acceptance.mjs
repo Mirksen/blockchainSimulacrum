@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { pages, url } from '../src/lessons/catalog.js';
 import { CHAIN_EXPERIMENTS, MISSIONS } from '../src/lib/missions.js';
-import { atOnce, eventually, expect, openPage } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, openPage } from './workbench.helpers.mjs';
 import { mockLeaderboard } from './leaderboard-growth.acceptance.mjs';
 
 // Exercise a real switch, not two independent screenshots. The locale of the
@@ -237,7 +237,7 @@ async function run(width, theme) {
     await page.locator('.workbench-tour').waitFor();
     await both('tour');
     await page.keyboard.press('Escape');
-    await page.locator('.workbench-tour').waitFor({ state: 'hidden' });
+    await gone(page.locator('.workbench-tour'));
     const prediction = page.locator('.mission-question:visible button').first();
     await prediction.click();
     const progress = () => page.evaluate(() => localStorage.getItem('proofofwork-missions'));

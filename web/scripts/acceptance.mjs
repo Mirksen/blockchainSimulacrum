@@ -21,7 +21,7 @@ import { verifyBasics } from './basics.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifyPool } from './pool.acceptance.mjs';
 import { verifyMinerName } from './miner-name.acceptance.mjs';
-import { atOnce, eventually, expect, headerHash, menu, openPage, openTab, settle, snapshot, TELEMETRY_HOST, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, headerHash, menu, openPage, openTab, settle, snapshot, TELEMETRY_HOST, workbench } from './workbench.helpers.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
@@ -138,7 +138,7 @@ try {
   await page.screenshot({path:join(output,'view-usage-notice-1440.png')});
   await eventually(async () => assert.equal(await usageNotice.locator('.btn-primary').innerText(),'OK','OK is the one filled button'));
   await usageNotice.getByRole('button',{name:'Opt out',exact:true}).click();
-  await usageNotice.waitFor({state:'detached'});
+  await gone(usageNotice);
   telemetryRequests.length = 0;
   results.push('First visit: usage sharing is on with a notice; Opt out stops it and the notice stays away');
  } else {
@@ -234,7 +234,7 @@ try {
   await coin.waitFor();
   await eventually(async () => assert.equal(await coin.innerText(), 'powfyicoin · virtual', `The menu names the virtual coin at ${width}`));
   await page.keyboard.press('Escape');
-  await coin.waitFor({state:'detached'});
+  await gone(coin);
  }
  await page.setViewportSize({width:1440,height:1000});
  await settle(page);
@@ -294,12 +294,12 @@ try {
  await expect(digits).toHaveAttribute('aria-valuenow', '2');
  await eventually(async () => assert.deepEqual(await band.locator('.hashline code').allTextContents().then(lines => lines.map(line => line.length)), [64, 64]));
  await digits.press('Escape');
- await digits.waitFor({ state: 'detached' });
+ await gone(digits);
  await expect(comparison).toBeFocused();
  await eventually(async () => assert.ok(await checks.getByRole('listitem').count() >= 3, 'One check per block and the candidate'));
  await pill.click();
  await expect(pill).toHaveAttribute('aria-expanded', 'false');
- await checks.waitFor({state:'detached'});
+ await gone(checks);
  results.push('Chain band: one scrolling row, block numbers above tiles, ages in minutes on the tile foot without "meets"; the "Chain valid" pill toggles the checks');
 
  // The block card names no miner in its head; the Next block card shows no link, bits or odds.
@@ -348,7 +348,7 @@ try {
  for (let i = 0; i < 28; i++) await page.keyboard.press('ArrowRight');
  await share.filter({hasText:/^33%$/}).waitFor();
  await editor.getByRole('button',{name:'Close miner details',exact:true}).click();
- await editor.waitFor({state:'detached'});
+ await gone(editor);
  results.push('One click opens the left miner drawer: a rename reaches the lane, the wallets and the chain tiles; the share slider gives way in proportion');
 
  await page.getByRole('button',{name:'New transaction',exact:true}).click();
@@ -375,7 +375,7 @@ try {
  await expect(pendingDialog.locator('details:not([open])'), 'Pending payment starts with scripts and raw bytes collapsed').toHaveCount(2);
  await expect(pendingDialog.getByRole('list',{name:'Outputs'}).getByRole('listitem'), 'Payment, change and memo').toHaveCount(3);
  await page.keyboard.press('Escape');
- await pendingDialog.waitFor({state:'hidden'});
+ await gone(pendingDialog);
  results.push('The form previews coins, change, fee, size and fee rate; a pending transaction shows its inputs, outputs and the next block\'s space');
  await wb.mine(3).click();
  await wb.mine(4).waitFor({timeout:30000});
@@ -418,10 +418,10 @@ try {
  await expect(nested).toHaveText(/Fee = inputs − outputs/, { useInnerText: true });
  await expect(nested).toHaveText(/The owner’s signature fits every input/, { useInnerText: true });
  await page.keyboard.press('Escape');
- await nested.waitFor({state:'hidden'});
+ await gone(nested);
  await expect(dialog).toBeVisible();
  await page.keyboard.press('Escape');
- await dialog.waitFor({state:'hidden'});
+ await gone(dialog);
  results.push('Wallet balance updates; wallet and transaction dialogs open and Escape closes them');
 
  const tamper = async (index, amount) => {
@@ -491,7 +491,7 @@ try {
  await eventually(async () => assert.ok(await closeChecks.evaluate(button => button.querySelector('svg') && button.offsetWidth >= 44 && button.offsetHeight >= 44),
   'Block checks use the shared close target'));
  await invalidPill.click();
- await checks.waitFor({state:'detached'});
+ await gone(checks);
  await expect(invalidPill, 'The invalid pill closes the checks').toHaveAttribute('aria-expanded', 'false');
  await invalidPill.click();
  await checks.waitFor();
@@ -535,7 +535,7 @@ try {
  const blockTx = page.getByRole('dialog',{name:'Transaction details'});
  await blockTx.waitFor();
  await page.keyboard.press('Escape');
- await blockTx.waitFor({state:'hidden'});
+ await gone(blockTx);
  await wb.tile(2).click();
  await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #4','A second click follows the newest again'));
  await expect(wb.tile(4)).toHaveAttribute('aria-pressed', 'false');
@@ -560,7 +560,7 @@ try {
  await page.getByRole('button',{name:'Scripts, signature and raw bytes',exact:true}).click();
  await eventually(async () => assert.equal(await blockTx.locator('.details-modal-pill').first().innerText(), '1 confirmation', 'The edited #4 cannot confirm #3'));
  await page.keyboard.press('Escape');
- await blockTx.waitFor({state:'hidden'});
+ await gone(blockTx);
  await wb.tile(3).click();
  await eventually(async () => assert.equal(await wb.shown().innerText(),'Block #4'));
  await page.getByRole('button',{name:'Undo edit',exact:true}).first().click();
@@ -673,7 +673,7 @@ try {
  await nextCard.getByRole('button',{name:'Normal speed',exact:true}).waitFor();
  await page.screenshot({path:join(output,'slow-motion-running.png')});
  await drawer.getByRole('button',{name:'Close miner details',exact:true}).click();
- await drawer.waitFor({state:'detached'});
+ await gone(drawer);
  await nextCard.getByText('Mining block #1…',{exact:true}).waitFor();
  await expect(nextCard.getByRole('button',{name:'Normal speed',exact:true}), 'Closing the drawer ends slow motion').toHaveCount(0);
  await page.getByRole('button',{name:'Hide streams',exact:true}).click();
@@ -682,7 +682,7 @@ try {
  const atPause = await wb.tiles().count();
  await page.getByRole('button',{name:'Pause',exact:true}).press('Enter');
  await expect(page.locator('.next-block .btn-primary'), 'Pause keeps keyboard focus as Play').toBeFocused();
- await page.getByRole('button',{name:'Pause',exact:true}).waitFor({state:'detached'});
+ await gone(page.getByRole('button',{name:'Pause',exact:true}));
  await atOnce(async () => assert.equal(await wb.tiles().count(), atPause, 'Pause commits no block'), {page, after: 1000});
  results.push('Difficulty 10 mines in a worker and can be paused without a committed block; the race fits five widths');
  await menu(page, 'Settings');
@@ -720,7 +720,7 @@ try {
  await wb.minerButton('Newminer4').click();
  await eventually(async () => assert.equal(await wb.minerDrawer('Newminer4').locator('output.miner-share-value').innerText(), '25%', 'A new miner joins with an equal share'));
  await wb.minerDrawer('Newminer4').getByRole('button',{name:'Close miner details',exact:true}).click();
- await wb.minerDrawer('Newminer4').waitFor({state:'detached'});
+ await gone(wb.minerDrawer('Newminer4'));
  await menu(page, 'Restart chain');
  await expect(page.locator('.next-block-lane[data-miner="Newminer4"]'), 'Reset removes a created miner').toHaveCount(0);
  await page.getByRole('button',{name:'Start demo',exact:true}).waitFor();
@@ -879,7 +879,7 @@ try {
  await expect(mobileDigit).toHaveAttribute('aria-valuenow', '63');
  await expect(mobileLens.getByRole('button', { name: 'Target: Valid' })).toHaveAttribute('aria-pressed', 'true');
  await mobilePill.click();
- await mobileChecks.waitFor({state:'detached'});
+ await gone(mobileChecks);
  await expect(mobile.locator('.top-bar-chain')).toHaveCount(0);
  results.push('Phone: the compact band shows the same "Chain valid" pill and it toggles the checks');
  // A few more blocks, so the small blocks clearly overflow the phone width.

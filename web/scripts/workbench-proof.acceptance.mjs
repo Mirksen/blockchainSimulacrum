@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { atOnce, eventually, expect, headerHash, menu, openContext, openPage, pageIn, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, headerHash, menu, openContext, openPage, pageIn, POOL_HOST, settle, snapshot, workbench } from './workbench.helpers.mjs';
 
 const reverse = hex => Buffer.from(hex, 'hex').reverse().toString('hex');
 const sha256d = bytes => createHash('sha256').update(createHash('sha256').update(bytes).digest()).digest();
@@ -100,7 +100,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await form.getByLabel('Amount (proof-fixturescoin)', { exact: true }).fill('0.1');
     await form.getByLabel(/^Reference/).fill('Synthetic inclusion transfer');
     await form.getByRole('button', { name: 'Add to mempool', exact: true }).click();
-    await form.waitFor({ state: 'hidden' });
+    await gone(form);
     await wb.mine(3).click();
     await wb.mine(4).waitFor();
     await wb.select(3);
@@ -146,7 +146,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await restart.waitFor();
     await expect(restart.getByRole('button', { name: 'Keep chain' })).toBeFocused();
     await page.keyboard.press('Escape');
-    await restart.waitFor({ state: 'detached' });
+    await gone(restart);
     await expect(more).toBeFocused();
     await atOnce(async () => assert.deepEqual(await savedState(page), before, 'Escape keeps the chain and the learner’s progress'));
     await expect(txid()).toHaveValue(selectedTxid);
@@ -224,7 +224,7 @@ export async function verifyWorkbenchProof(browser, baseURL, output) {
     await verdict('Inclusion proven').waitFor();
     await expect(txid()).toHaveValue(selectedTxid);
     await source.getByRole('button', { name: 'Use example block', exact: true }).click();
-    await source.waitFor({ state: 'hidden' });
+    await gone(source);
     await expect(lab.getByRole('group', { name: 'Transactions in the block', exact: true }).filter({ visible: true })).not.toHaveCount(0);
     await lab.getByLabel('Payment text of transaction 5', { exact: true }).waitFor();
     await verdict('Inclusion proven').waitFor();

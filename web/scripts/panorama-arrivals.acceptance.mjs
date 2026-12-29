@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { atOnce, eventually, expect } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone } from './workbench.helpers.mjs';
 
 // Freeze the real housing at contact, independent of browser speed.
 export async function verifyGenesis(page, base, reduced, mine = false) {
@@ -43,7 +43,7 @@ export async function verifyGenesis(page, base, reduced, mine = false) {
       assert.ok(start < 1 && landing < 6 && width < 8, `Genesis starts on the welcome model and lands on its place: ${JSON.stringify({ start, landing, width })}`);
     }
   });
-  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+  await gone(page.locator('dialog[open]'));
   await expect(page.locator('.genesis-landing')).toHaveCount(0);
   if (!mine) await expect(page.locator('.next-block-lane.is-live')).toHaveCount(0);
 }
@@ -94,7 +94,7 @@ export async function verifyResume(page, chain, reduced, mine) {
     assert.deepEqual(result, { hidden: true, stayed: true, live: mine, flight: !reduced },
       'The opening block warps toward hidden Genesis without taking over the chain');
   });
-  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+  await gone(page.locator('dialog[open]'));
 }
 
 // A short phone hides the illustration. Dismissing Welcome must still
@@ -190,7 +190,7 @@ async function receipt(page, reduced) {
     }
   });
   await page.keyboard.press('Escape');
-  await page.locator('.transaction-details-modal').waitFor({ state: 'detached' });
+  await gone(page.locator('.transaction-details-modal'));
   await finish(page, reduced);
   await expect(page.locator('.receipt-amount')).toHaveCount(0);
   await expect(open).toBeFocused();
@@ -203,7 +203,7 @@ async function receipt(page, reduced) {
   const same = page.locator(`[data-txid="${id}"]`).first();
   if (!reduced) await atOnce(async () => assert.ok(Math.abs((await same.boundingBox()).y - top) < 1, 'No jump on unfollow'));
   await finish(page, reduced);
-  await page.locator('.follow-exit').waitFor({ state: 'detached' });
+  await gone(page.locator('.follow-exit'));
   await expect(same.locator('[aria-current=true]')).toHaveCount(0);
   await expect(page.locator('.mempool-card-action .btn-tinted')).toBeFocused();
 }
@@ -226,7 +226,7 @@ async function create(page, trigger, name, reduced) {
     assert.ok(badge.every(e => e.text === name[0] && e.inert));
   });
   await expect(button).toBeFocused();
-  await page.locator('.creation-initial, .creation-exit').first().waitFor({ state: 'detached' });
+  await gone(page.locator('.creation-initial, .creation-exit').first());
 }
 
 async function changeMiner(page, reduced) {
@@ -245,7 +245,7 @@ async function changeMiner(page, reduced) {
     assert.deepEqual(result.map(e => e.node), reduced ? [] : ['miner-drawer-head', 'miner-drawer-body']);
   });
   await panel.locator('.close-button:not(:disabled)').press('Enter');
-  await panel.waitFor({ state: 'detached' });
+  await gone(panel);
 }
 
 export async function verifyArrivals(page, width, reduced) {
@@ -264,7 +264,7 @@ export async function verifyArrivals(page, width, reduced) {
   await page.locator('.settings-dialog-panel').waitFor();
   await finish(page, reduced);
   await page.keyboard.press('Escape');
-  await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+  await gone(page.locator('.settings-dialog'));
 
   const wide = width >= 1024;
   const opener = page.locator(wide ? '.mission-rail-access' : '.mission-rail-bar');

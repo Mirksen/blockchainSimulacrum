@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { verifyTextHashLab } from './text-hash.acceptance.mjs';
 import { join } from 'node:path';
-import { eventually, expect, headerHash, labHeader, openTab, settle, snapshot } from './workbench.helpers.mjs';
+import { eventually, expect, gone, headerHash, labHeader, openTab, settle, snapshot } from './workbench.helpers.mjs';
 
 const nonceLabel = 'Nonce';
 const TWO_ZEROS = 0x2000ffff;
@@ -65,7 +65,7 @@ export async function verifyHashLab(page, output, before) {
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openTab(page, 'Panorama');
-  await lab.waitFor({ state: 'hidden' });
+  await gone(lab);
   await eventually(async () => assert.deepEqual(await snapshot(page), before, 'The hash lab leaves the chain and wallets untouched'));
   await openTab(page, 'Hash lab');
   await page.getByRole('button', { name: 'Block header', exact: true }).click();

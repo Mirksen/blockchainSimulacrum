@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { atOnce, eventually, headerHash, menu, openTab, settle, snapshot } from './workbench.helpers.mjs';
+import { atOnce, eventually, gone, headerHash, menu, openTab, settle, snapshot } from './workbench.helpers.mjs';
 
 export async function verifyChainLab(page, output, before) {
   const lab = page.locator('section.chain-lab');
@@ -12,7 +12,7 @@ export async function verifyChainLab(page, output, before) {
     await dialog.waitFor();
     const value = await read(dialog);
     await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'detached' });
+    await gone(dialog);
     return value;
   };
   const checks = number => inspect(number, dialog => dialog.getByRole('list', { name: `Block ${number} checks`, exact: true }).getByRole('listitem').allInnerTexts());
@@ -122,7 +122,7 @@ export async function verifyChainLab(page, output, before) {
   await openTab(page, 'Chain lab');
   await eventually(async () => assert.deepEqual(await hashes(), original, 'Reopening restores the deterministic sample'));
   await openTab(page, 'Panorama');
-  await lab.waitFor({ state: 'hidden' });
+  await gone(lab);
   await eventually(async () => assert.deepEqual(await snapshot(page), before, 'The chain lab leaves the simulator chain and wallets untouched'));
   return ['Chain lab: edit, real recomputed double SHA-256 over 80 bytes and sequential repair verified',
     'Chain lab: bounded search Stop and reset verified',

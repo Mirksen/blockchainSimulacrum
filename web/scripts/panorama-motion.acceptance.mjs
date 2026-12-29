@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { verifyArrivals, verifyGenesis, verifyListExit, verifyRate, verifyResume } from './panorama-arrivals.acceptance.mjs';
 import { savedLongChain } from './long-chain.acceptance.mjs';
-import { atOnce, eventually, expect, openPage } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, openPage } from './workbench.helpers.mjs';
 
 // Pin an intermediate frame of the real animation, independent of browser speed.
 async function interrupt(page, button, model, close, reduced) {
@@ -24,7 +24,7 @@ async function interrupt(page, button, model, close, reduced) {
     assert.equal(animated, !reduced, button);
     if (!reduced) assert.ok(before.every((value, i) => Math.abs(value - after[i]) < 1), `${button} changed position or size at reversal`);
   });
-  await housing.waitFor({ state: 'detached' });
+  await gone(housing);
   await expect(opener, button).toBeFocused();
 }
 
@@ -47,7 +47,7 @@ async function verifyPayment(page, reduced) {
     await form.locator('select').nth(2).selectOption(rate);
     await page.evaluate(() => { window.arrivals = []; });
     await submit.press('Enter');
-    await form.waitFor({ state: 'detached' });
+    await gone(form);
     await expect(open).toBeFocused();
     await eventually(async () => assert.deepEqual(await page.evaluate(() => window.arrivals), reduced ? [] : [recipient]));
   }
@@ -108,7 +108,7 @@ export async function verifyPanoramaMotion(browser, base) {
       await page.locator('.wb-network').press('Enter');
       await interrupt(page, '.net-tile', '.net-display', '.net-detail .net-dismiss', reduced);
       await page.keyboard.press('Escape');
-      await page.locator('.net-desk').waitFor({ state: 'hidden' });
+      await gone(page.locator('.net-desk'));
 
       const toggle = page.locator('.chain-details-toggle');
       await atOnce(async () => {
@@ -129,7 +129,7 @@ export async function verifyPanoramaMotion(browser, base) {
       });
       await page.locator('.chain-details .kf').waitFor();
       await toggle.press('Escape');
-      await page.locator('.chain-details').waitFor({ state: 'hidden' });
+      await gone(page.locator('.chain-details'));
       await atOnce(async () => {
         const marked = await page.locator('.next-block-lane-end button').first().evaluate(async (/** @type {HTMLElement} */ button) => {
           button.click();
@@ -141,15 +141,17 @@ export async function verifyPanoramaMotion(browser, base) {
       const miner = page.locator('.next-block-who').first();
       await miner.press('Enter');
       await page.locator('.miner-drawer .close-button').press('Enter');
-      await page.locator('.miner-drawer').waitFor({ state: 'detached' });
+      await gone(page.locator('.miner-drawer'));
       await expect(miner).toBeFocused();
       const wallet = page.locator('.wallets-card-row').first();
       await wallet.scrollIntoViewIfNeeded();
       await wallet.press('Enter');
-      await page.locator('.participant-details-modal').waitFor();
+      // Closed before its first frame there would be nothing to fly home.
+      await expect(page.locator('dialog:has(.participant-details-modal)')).toHaveCSS('opacity', '1');
       await page.keyboard.press('Escape');
-      await page.locator('.participant-details-modal').waitFor({ state: 'detached' });
-      await eventually(async () => assert.deepEqual(await page.evaluate(() => window.effects), reduced ? [] : ['miner-drawer', 'details-modal-av']));
+      await gone(page.locator('.participant-details-modal'));
+      // The initial of the wallet flies out of its row and home again.
+      await eventually(async () => assert.deepEqual(await page.evaluate(() => window.effects), reduced ? [] : ['miner-drawer', 'details-modal-av', 'details-modal-av']));
       await verifyPayment(page, reduced);
       await verifyArrivals(page, width, reduced);
       assert.deepEqual(errors, []);

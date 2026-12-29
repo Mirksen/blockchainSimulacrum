@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { verifyPanoramaMotion } from './panorama-motion.acceptance.mjs';
-import { assertSealCentered, atOnce, eventually, expect, menu, openPage } from './workbench.helpers.mjs';
+import { assertSealCentered, atOnce, eventually, expect, gone, menu, openPage } from './workbench.helpers.mjs';
 
 async function verifyNetworkDesk(page) {
   const open = page.getByRole('button', { name: 'Network', exact: true });
@@ -29,10 +29,10 @@ async function verifyNetworkDesk(page) {
     return model.offsetLeft + model.offsetWidth <= facts.offsetLeft && panel.scrollHeight <= panel.clientHeight;
   }), 'The desktop block and local knowledge sit side by side'));
   await page.keyboard.press('Escape');
-  await detail.waitFor({ state: 'detached' });
+  await gone(detail);
   await expect(tile).toBeFocused();
   await page.keyboard.press('Escape');
-  await lab.waitFor({ state: 'hidden' });
+  await gone(lab);
   await expect(open).toBeFocused();
   await open.click();
   await expect(slider).toHaveValue('204');
@@ -48,7 +48,7 @@ async function verifyNetworkDesk(page) {
   await lab.getByRole('button', { name: 'Send X', exact: false }).click();
   await lab.getByRole('button', { name: 'Mine at A' }).click();
   await lab.getByRole('button', { name: 'Back to Panorama' }).click();
-  await lab.waitFor({ state: 'hidden' });
+  await gone(lab);
   await atOnce(async () => assert.deepEqual(await saved(), before, 'Model finds leave the mined chain and missions untouched'));
 }
 
@@ -62,7 +62,7 @@ async function openChallenge(page) {
 async function setChallenge(page, key) {
   await (await openChallenge(page)).getByRole('button', { name: key, exact: true }).click();
   await page.keyboard.press('Escape');
-  await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+  await gone(page.locator('.settings-dialog'));
 }
 
 async function verifyLiveDetails(page, disclosure) {
@@ -250,7 +250,7 @@ async function verifyExplainRoom(browser, baseURL) {
       await phone.locator('.hint-help-catch').tap({ position: { x: link.x + link.width / 2, y: link.y + link.height / 2 } });
       await phone.locator('.hint-layer').getByText(await last.getAttribute('data-hint'), { exact: true }).waitFor();
       await banner.getByRole('button').tap();
-      await banner.waitFor({ state: 'detached' });
+      await gone(banner);
       await eventually(async () => assert.equal(await height(), before, 'The room goes with the banner'));
       await atOnce(async () => assert.equal(new URL(phone.url()).hash, '#/start', 'The tap opened nothing'));
     } finally { await phone.close(); }
@@ -293,7 +293,7 @@ async function verifyMenuExplanations(browser, baseURL) {
         }
         assert.equal(heights.size, 1, `The menu keeps its height: ${[...heights]}`);
         await phone.keyboard.press('Escape');
-        await menuBox.waitFor({ state: 'detached' });
+        await gone(menuBox);
         await expect(more).toBeFocused();
       }
       if (height < 480) continue;
@@ -338,7 +338,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     });
     await name.fill('Miner-42');
     await intro.getByRole('button', { name: 'Explore first', exact: true }).click();
-    await intro.waitFor({ state: 'hidden' });
+    await gone(intro);
     await expect(page.locator('.chain-band-tile')).toHaveCount(1);
     await page.reload();
     await expect(intro.getByRole('textbox')).toHaveValue('Miner-42');
@@ -354,7 +354,7 @@ export async function verifyPanorama(browser, baseURL, output) {
       await atOnce(async () => assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-pool-name')), 'Miner-42'));
       if (draft === 'X') await page.keyboard.press('Escape');
       else await editor.getByRole('button', { name: 'Close' }).click();
-      await editor.waitFor({ state: 'hidden' });
+      await gone(editor);
       await eventually(async () => assert.equal(await page.locator('.pan-identity').textContent(), 'Miner-42'));
     }
     const strip = page.locator('.chain-band-cand .filament');
@@ -369,7 +369,7 @@ export async function verifyPanorama(browser, baseURL, output) {
       assert.ok(breathing > 0 && breathing === await genesis.locator('.filament i').count());
     });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await genesis.locator('.idle-accent').waitFor({ state: 'detached' });
+    await gone(genesis.locator('.idle-accent'));
     await expect(genesis.locator('.idle-lamp')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await genesis.locator('.idle-accent').waitFor();
@@ -407,12 +407,12 @@ export async function verifyPanorama(browser, baseURL, output) {
         'The target explanation stays within its card');
     });
     await page.mouse.move(1, 1);
-    await explanation.waitFor({ state: 'hidden' });
+    await gone(explanation);
     await target.click();
     await page.mouse.move(1, 1);
     await expect(explanation, 'A click keeps the explanation open').toBeVisible();
     await page.keyboard.press('Escape');
-    await explanation.waitFor({ state: 'hidden' });
+    await gone(explanation);
     const challenge = await openChallenge(page);
     const keys = challenge.getByRole('button');
     await eventually(async () => assert.deepEqual(await keys.allTextContents(), ['Auto', '6', '7', '8', '9', '10']));
@@ -434,7 +434,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await expect(page.locator('#block-seconds')).toBeEnabled();
     await expect(strip.locator('i')).toHaveCount(4);
     await page.keyboard.press('Escape');
-    await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+    await gone(page.locator('.settings-dialog'));
     const mine = desk.getByRole('button', { name: 'Mine block', exact: true });
     const start = page.getByRole('button', { name: 'Press to mine · block #1' });
     const lid = page.locator('.chain-band-cand .block-lid');
@@ -557,7 +557,7 @@ export async function verifyPanorama(browser, baseURL, output) {
     await eventually(async () => assert.equal(await target.locator('b').textContent(), '0000000'));
     await challenge.getByRole('button', { name: 'Auto', exact: true }).click();
     await page.keyboard.press('Escape');
-    await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+    await gone(page.locator('.settings-dialog'));
     await eventually(async () => assert.equal(await target.locator('b').textContent(), '0000'));
     const detailsToggle = page.getByRole('button', { name: 'Details for the chain' });
     const space = desk.getByRole('meter', { name: 'Block space of #2' });
@@ -717,7 +717,7 @@ export async function verifyPanorama(browser, baseURL, output) {
       sample();
     });
     await page.getByRole('button', { name: 'Close block', exact: true }).click();
-    await inspector.waitFor({ state: 'detached' });
+    await gone(inspector);
     await eventually(async () => assert.ok(await page.evaluate(() => globalThis.returnAngle < 180), 'The inspector reverses the turn on the way back'));
     await page.mouse.move(1, 1);
     await page.waitForFunction(() => globalThis.afterglow >= 1.19);
@@ -791,7 +791,7 @@ export async function verifyPanorama(browser, baseURL, output) {
         await assertSealCentered(inspector);
         await eventually(async () => assert.ok(Math.abs(await sealRatio(inspector) - await sealRatio(sealed)) < .01));
         await page.keyboard.press('Escape');
-        await inspector.waitFor({ state: 'detached' });
+        await gone(inspector);
         const toggle = page.getByRole('button', { name: 'Menu', exact: true });
         await toggle.press('Enter');
         const popup = page.locator('.top-bar-menu');
@@ -808,7 +808,7 @@ export async function verifyPanorama(browser, baseURL, output) {
         await page.locator('.hint-layer').filter({ hasText: 'Bitcoin targets' }).waitFor();
         await page.mouse.move(0, 0);
         await page.keyboard.press('Escape');
-        await page.locator('.settings-dialog').waitFor({ state: 'detached' });
+        await gone(page.locator('.settings-dialog'));
         await expect(toggle).toBeFocused();
       }
     }

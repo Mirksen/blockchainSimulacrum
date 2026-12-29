@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { STORAGE_KEY } from '../src/lib/missions.js';
 import { START_KEY } from '../src/lib/startChoice.js';
 import { stopsFor, TOUR_KEY } from '../src/lib/tour.js';
-import { atOnce, eventually, expect, menu, openContext, pageIn, progressBefore, workbench } from './workbench.helpers.mjs';
+import { atOnce, eventually, expect, gone, menu, openContext, pageIn, progressBefore, workbench } from './workbench.helpers.mjs';
 
 // The arrival tour of the workbench (src/components/workbench/WorkbenchTour.jsx): a guided
 // visitor who finished the course and both lab missions arrives at the workbench, walks the
@@ -179,7 +179,7 @@ export async function verifyTour(browser, baseURL, output) {
         await page.screenshot({ path: join(output, `tour-stop-${number}-dark-1440.png`) });
         await press(page, number < 5 ? 'Next' : 'Done');
       }
-      await card(page).waitFor({ state: 'detached' });
+      await gone(card(page));
       await page.locator(DEMO_COACH).waitFor();
       // The app moves the focus in the frame after the tour closes.
       await page.waitForFunction(selector => document.querySelector(selector)?.contains(document.activeElement), DEMO_COACH, { timeout: 5000 })
@@ -225,7 +225,7 @@ export async function verifyTour(browser, baseURL, output) {
         }
         await press(page, number < 5 ? 'Next' : 'Done');
       }
-      await card(page).waitFor({ state: 'detached' });
+      await gone(card(page));
       await page.locator('.wb-mbar .mission-question').waitFor();
       if (width === 390) await firstPayment(page, 'phone');
       await page.context().close();
@@ -237,7 +237,7 @@ export async function verifyTour(browser, baseURL, output) {
       const page = await visit();
       await page.getByRole('dialog', { name: PLAIN[0].title, exact: true }).waitFor();
       await press(page, 'Skip tour');
-      await card(page).waitFor({ state: 'detached' });
+      await gone(card(page));
       await page.locator(DEMO_COACH).waitFor();
       await eventually(async () => assert.equal(await seen(page), '1'));
       await page.reload();
@@ -255,7 +255,7 @@ export async function verifyTour(browser, baseURL, output) {
       await menu(page, 'Tour of the simulator');
       await expectStop(page, TECHNICAL, 1, 'Stop 1 from the menu');
       await page.keyboard.press('Escape');
-      await card(page).waitFor({ state: 'detached' });
+      await gone(card(page));
       await page.locator(DEMO_COACH).waitFor();
       await eventually(async () => assert.equal(await seen(page), '1'));
       await page.context().close();

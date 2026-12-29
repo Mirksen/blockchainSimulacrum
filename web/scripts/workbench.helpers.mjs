@@ -92,6 +92,13 @@ export async function asReturningVisitor(target, visitor = 'returning') {
 }
 
 /**
+ * Waits until nothing of it is seen any more. What closes is gone at once, but its picture still leaves
+ * (web/DESIGN.md, "Movement"): for a moment both are in the page, and `waitFor` insists on one.
+ * @param {import('playwright').Locator} locator
+ */
+export const gone = locator => expect(locator.filter({ visible: true })).toHaveCount(0);
+
+/**
  * Answers the usage notice of a first visit, before anything else is pressed: the answer takes the
  * focus. Only a build with a token asks, and EXPECT_POSTHOG says that this is one.
  * The answered notice is gone at once, but the page finds the focus a new place three frames later
