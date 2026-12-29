@@ -291,6 +291,27 @@ describe('saving', () => {
   });
 });
 
+describe('slow motion', () => {
+  // It is there to look at. Read for a while, it once made the miners seem so slow that the difficulty check
+  // hardly raised a target that was far too easy (a sixteenth of what the miners could do).
+  it('is part of the time of a block, but no search time for the difficulty check', async () => {
+    const waits = clock => (options => new Promise(resolve => { clock.setTimeout(() => resolve(inlineSearch(clock)(options)), 40_000); }));
+    const chain = createBlockchain(config);
+    const clock = createTestClock(1_000);
+    const session = createWorkbenchSession({ config, clock, store: null, chain, search: waits(clock) });
+    sessions.push(session);
+    const race = session.actions.mine();
+    await clock.advance(1_000);
+    session.actions.setSlowMotion(true);
+    await clock.advance(30_000);
+    session.actions.setSlowMotion(false);
+    await clock.advance(9_000);
+    expect((await race).ok).toBe(true);
+    expect(chain.samples).toEqual([{ attempts: expect.any(Number), ms: 10_000, pause: 0 }]);
+    expect(chain.blockArray[1].seconds).toBe(40);
+  });
+});
+
 describe('Auto-transact', () => {
   it('refills only an empty mempool, after its interval', async () => {
     const { clock, actions, now } = start();

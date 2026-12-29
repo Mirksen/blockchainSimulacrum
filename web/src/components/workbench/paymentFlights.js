@@ -1,6 +1,7 @@
 import { t } from '../../i18n.js';
 import { sparkScale, lightTrail } from './spark';
 import { walletTrail } from './walletTrail';
+import { clock, momentNow } from './momentClock';
 // A destination belongs to the wallet, even across overlapping animation batches.
 // Each particle train owns its pulse. The shared label lives until the final flight ends.
 function walletTargets() {
@@ -72,7 +73,7 @@ export function paymentFlights(flights) {
   const rows = () => Array.from(document.querySelectorAll('.mempool-card-tx[data-txid]'));
   function play(transfers, delay, confirmedRow = null, settled = !!confirmedRow) {
     if (!transfers.length || flights.motion.matches) return;
-    const started = performance.now() + (settled ? 104 : 0);
+    const started = momentNow() + (settled ? 104 : 0);
     let active;
     const jobs = [];
     const origins = new Map();
@@ -110,6 +111,7 @@ export function paymentFlights(flights) {
         const job = element(svg, 'g', {
           'data-from': coinbase ? 'Coinbase' : from,
           'data-to': to,
+          'data-txid': txid,
           'data-ink': ink,
         });
         if (settled) job.dataset.confirmed = 'true';
@@ -152,7 +154,8 @@ export function paymentFlights(flights) {
       if (!e || !e.isConnected || !e.getClientRects().length) return false;
       const b = rect(e),
         y = b.y + b.height / 2;
-      if (y < 55 || y > innerHeight - 12) return false;
+      // While the page is dark nothing covers its upper edge.
+      if (y < (clock.sky ? 8 : 55) || y > innerHeight - 12) return false;
       for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
         if (getComputedStyle(p).overflowY === 'visible') continue;
         const r = rect(p);
@@ -160,17 +163,18 @@ export function paymentFlights(flights) {
       }
       return b.width > 0;
     }
-    function draw(now) {
-      const ms = now - started - delay;
+    function draw() {
+      const now = momentNow(),
+        ms = now - started - delay;
       if (ms < 0) return;
       if (!active) init();
-      if (!active.isConnected) document.body.append(active);
+      if (!active.isConnected) (clock.sky ?? document.body).append(active);
       // Bound the stagger even for a full block. Keep all confirmed rows
       // through the last arrival and the beginning of its fade.
       const spacing = settled ? 200 / Math.max(1, jobs.length - 1) : jobs.length > 5 ? 290 : 158;
       if (!jobs.length || ms > 1450 + spacing * (jobs.length - 1)) return false;
       const coords = jobs.map((item, index) => {
-        const { row, dest, coinbase } = item;
+        const { row, dest, coinbase, payer } = item;
         if (!dest.isConnected) return null;
         const b = rect(dest),
           real = visible(dest);
@@ -183,7 +187,9 @@ export function paymentFlights(flights) {
         if (item.launch) return { ...item.launch, ...endpoint };
         const badge = connected && row.querySelector(coinbase ? '.tx-cube' : '.tx-from .card-kit-av');
         const name = connected && row.querySelector('.tx-from .tx-name');
-        const source = visible(badge) ? badge : visible(name) ? name : null;
+        // In the introduction a payment whose row is out of sight flies from wallet to wallet.
+        const home = clock.sky && payer && visible(payer) ? payer : null;
+        const source = visible(badge) ? badge : visible(name) ? name : home;
         if (!source) return { ...endpoint, source: null };
         const a = rect(source);
         item.launch = { x: a.x + a.width / 2, y: a.y + a.height / 2, source };
@@ -269,7 +275,10 @@ export function paymentFlights(flights) {
             dx = u - sign * 14 - x,
             dy = v - y;
           const arch = Math.min(36, Math.abs(dx) * 0.095);
-          const pos = (f) => [x + dx * f, y + dy * f * f * (3 - 2 * f) - arch * Math.sin(f * Math.PI)];
+          // Straight down the list it would cover the names.
+          const bow = source === payer && Math.abs(dx) < 40 ? 128 : 0;
+          const pos = (f) => [x + dx * f + bow * Math.sin(f * Math.PI), y + dy * f * f * (3 - 2 * f) - arch * Math.sin(f * Math.PI)];
+          if (clock.sky) job.dataset.head = pos(q).join();
           trail.render(pos, q, age, 735, scale);
           shade(q, pos, Math.max(0, age - 735), ink);
           halo.setAttribute('cx', u);

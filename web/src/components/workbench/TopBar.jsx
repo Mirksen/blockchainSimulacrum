@@ -45,6 +45,7 @@ const Icon = {
   more: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>,
   reset: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   start: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><path d="M8 3h4.5l1.5 1.75-1.5 1.75H8zM8 8H3.5L2 9.75 3.5 11.5H8z" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinejoin="round" /></svg>,
+  introduction: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l3.5 9h-11z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round" /><path d="M4 14h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>,
   tour: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" strokeWidth="1.4" fill="none" /><path d="M10.6 5.4 9 9 5.4 10.6 7 7z" fill="currentColor" /></svg>,
   settings: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><circle cx="11" cy="4.5" r="1.6" stroke="currentColor" strokeWidth="1.4" fill="none" /><circle cx="5" cy="11.5" r="1.6" stroke="currentColor" strokeWidth="1.4" fill="none" /></svg>,
   soundOn: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6v4h2.5l3.5 3V3L5 6z" fill="currentColor" /><path d="M10.8 5.5a3.5 3.5 0 0 1 0 5M12.6 3.8a6 6 0 0 1 0 8.4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" /></svg>,
@@ -79,7 +80,7 @@ function NavLinks({ view, onSelect, className }) {
 
 export function TopBar({
   view = 'workbench', controlsRef, onNavigate, coinName = DEFAULT_COIN_NAME, saveState = null,
-  theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, onWelcome, steps, onToggleSteps, compact = false,
+  theme = 'dark', onTheme, muted = false, onMuted, onReset, onOpenSettings, onOpenStart, onOpenTour, onWelcome, onIntroduction, steps, onToggleSteps, compact = false,
 }) {
   const [open, setOpen] = useState(false);
   const explaining = useHelpMode();
@@ -211,9 +212,12 @@ export function TopBar({
                 <NavLinks view={view} onSelect={navigate} className="top-bar-menu-nav" />
               </nav>
             )}
-            {(onWelcome || onToggleSteps) && <div className="top-bar-menu-section">
+            {(onWelcome || onIntroduction || onToggleSteps) && <div className="top-bar-menu-section">
               {onWelcome && <button className="top-bar-item" onClick={() => { close(); onWelcome(); }}>
                 <Logo />{t('Welcome to Panorama')}
+              </button>}
+              {onIntroduction && <button className="top-bar-item" {...hint('menu.introduction')} onClick={() => { close(); onIntroduction(); }}>
+                {Icon.introduction}{t('Watch the introduction')}
               </button>}
               {onToggleSteps && <button className="top-bar-item" aria-pressed={steps} {...hint('menu.steps')}
                 onClick={() => { close(); onToggleSteps(); }}>

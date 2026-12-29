@@ -85,6 +85,14 @@ async function verifyPaymentRows(browser, base) {
       await eventually(async () => assert.ok((await jump.boundingBox()).height >= 44, `Zum Mining is a full target at ${width}px`));
     }
     await page.setViewportSize({ width: 390, height: 784 });
+    // WebKit forgets the scrolling of a press that falls into the first moments of a new window size: 8 of 150
+    // stayed where they were, and none of 450 after twenty frames. Nobody turns and presses that fast.
+    await jump.focus();
+    await page.evaluate(() => new Promise(done => {
+      let frames = 0;
+      const tick = () => (++frames > 20 ? done(undefined) : requestAnimationFrame(tick));
+      tick();
+    }));
     for (const go of [() => jump.press('Enter'), () => jump.tap()]) {
       await go();
       await expect(start).toBeFocused();

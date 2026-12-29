@@ -24,7 +24,10 @@ export function walletTrail(host, ink, index = 0) {
       clear();
       return;
     }
-    if (!canvas) canvas = layer(host, reward ? 'reward' : 'payment');
+    if (!canvas) {
+      canvas = layer(host, reward ? 'reward' : 'payment');
+      canvas.dataset.nth = index;
+    }
     const a = point(0),
       b = point(1),
       mid = point(0.5),

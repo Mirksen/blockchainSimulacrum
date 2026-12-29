@@ -162,6 +162,7 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   entrant id (from the next turn on) and `slow` (**slow motion**: one attempt every `SLOW_MS`,
   entrants drawn by weight, every attempt reported). A worker search receives each update as a
   message. The simulator ends slow motion with the race it was switched on for.
+  Its time belongs to the block, not to the search time the difficulty check uses.
 - **Search detail** — with `detail`, each entrant's snapshot also carries its **stream** (the newest
   `STREAM_LIMIT` attempts), its **best** attempt (the smallest hash) and `zeroCounts` (attempts by
   leading zeros, the last bucket holding `COUNT_ZEROS` or more). The miner race uses it.
@@ -175,6 +176,9 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
 - **Arrival tour** — `web/src/lib/tour.js` and `components/workbench/WorkbenchTour.jsx`: five stops over
   the workbench regions marked `data-tour`, shown once to a guided learner (`proofofwork-tour-seen`).
   It reads the same **tone** as the mission texts.
+- **Introduction** — `web/src/lib/introduction.js` and `components/introduction/`: twelve **stops** over
+  two real blocks, shown once in free play after the welcome (`proofofwork-introduction-seen`) and
+  again from the menu. It leads and lights one part of the dark page; the arrival tour only points.
 - **Basics course** — the six scenes before the simulator (`web/src/components/basics/`), each a
   mission of the chapter `basics` shown in the Basics view. A scene builds its own evidence and
   reports it like a lab. Its words are everyday pictures, handed over to the simulator's terms once,
