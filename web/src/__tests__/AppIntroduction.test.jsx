@@ -81,6 +81,20 @@ describe('the introduction begins by itself', () => {
     expect(intro()).toBeNull();
   });
 
+  it('only once in a visit where the browser keeps nothing', async () => {
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    open();
+    await press('.welcome-explore');
+    await waitFor(() => expect(intro()).not.toBeNull());
+    leave();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Welcome to Panorama' }));
+    await press('.welcome-explore');
+    await rest();
+    expect(intro()).toBeNull();
+    expect(write).toHaveBeenCalled();
+  });
+
   it('not for somebody who takes the course', async () => {
     open();
     await press('.welcome-course');

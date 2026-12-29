@@ -315,6 +315,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     const blocked = await visit({ width: 390, storageBlocked: true });
     await choice(blocked, 'play').click();
     await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
+    await blocked.locator('.intro-card').getByRole('button', { name: 'Skip', exact: true }).click();
+    await gone(blocked.locator('.intro'));
     await access(blocked).click();
     await blocked.getByText(/^Only for this visit/).waitFor();
     await blocked.getByRole('button', { name: 'Close missions', exact: true }).click();

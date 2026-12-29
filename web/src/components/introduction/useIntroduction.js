@@ -19,8 +19,9 @@ export function useIntroduction(session, { free, welcome }) {
   const [run, setRun] = useState(/** @type {{ start: 'mine' | 'look' | 'menu', height: number } | null} */ (null));
   const [part, setPart] = useState(/** @type {Awaited<ReturnType<typeof load>> | null} */ (null));
   const told = useRef(false);
+  const begun = useRef(false); // Where the browser keeps nothing, once in a visit.
   if (run && !free) setRun(null);
-  const isDue = useCallback(() => !readFlag(INTRO_KEY) && session.getSnapshot().blocks.length === 1, [session]);
+  const isDue = useCallback(() => !begun.current && !readFlag(INTRO_KEY) && session.getSnapshot().blocks.length === 1, [session]);
   useEffect(() => { if (welcome && isDue()) load().catch(() => {}); }, [welcome, isDue]);
   const begin = useCallback((/** @type {'mine' | 'look' | 'menu'} */ start) => {
     // In the same step as the press: the first race begins with its first attempts.
@@ -29,15 +30,14 @@ export function useIntroduction(session, { free, welcome }) {
   }, [actions, session]);
   useEffect(() => {
     if (!run) return undefined;
-    let left = false;
-    let begun = false;
+    let left = false, started = false;
     told.current = false;
     actions.setSlowMotion(true, { source: 'auto' });
     load().then(loaded => {
       if (left) return;
       // Somebody who was faster than the network does something else by now.
       if (document.querySelector('dialog[open]')) { setRun(null); return; }
-      begun = true;
+      begun.current = started = true;
       setPart(loaded);
       void telemetry.track('introduction_started', { source: run.start === 'menu' ? 'manual' : 'auto' });
     }, () => { if (!left) setRun(null); });
@@ -45,7 +45,7 @@ export function useIntroduction(session, { free, welcome }) {
       left = true;
       actions.setSlowMotion(false, { source: 'auto' });
       // Leaving the page ends it for good too, like the tour.
-      if (!begun) return;
+      if (!started) return;
       writeFlag(INTRO_KEY, true);
       if (!told.current) void telemetry.track('introduction_ended', { reason: 'left_view' });
     };
