@@ -4,8 +4,8 @@ import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { asReturningVisitor, isolateNetwork, POOL_HOST } from '../../web/scripts/workbench.helpers.mjs';
 import { isRound } from '../../server/src/bitcoinTip.js';
-import { GENESIS } from '../../server/src/app.js';
-import { proofPrefix } from '../../shared/pool-proof.mjs';
+import { GENESIS, PROOF_ZEROS } from '../../server/src/app.js';
+import { NAME_RE, proofPrefix } from '../../shared/pool-proof.mjs';
 
 const site = 'https://proofofwork.fyi';
 const name = 'Hal-Finney-12';
@@ -24,6 +24,8 @@ export async function checkBoard(get = fetch) {
   const challenge = await read('/api/challenge?name=' + name);
   assert.ok(isRound(challenge.round) && challenge.name === name && challenge.genesisHash === GENESIS.hash);
   assert.equal(challenge.prefix, proofPrefix(GENESIS.hash, challenge.round, name));
+  // The host can ask for more zeros than the website mines. Then every weaker block is refused.
+  assert.equal(challenge.minZeros, PROOF_ZEROS, 'zeros a block needs to count');
   const board = await read('/api/leaderboard');
   assert.ok(board.genesisHash === GENESIS.hash && Array.isArray(board.allTime) && Array.isArray(board.recent?.rows));
   // A new block may arrive between these reads.
@@ -33,6 +35,12 @@ export async function checkBoard(get = fetch) {
   const history = await read('/api/rounds?limit=1');
   assert.ok(history.genesisHash === GENESIS.hash && Array.isArray(history.rounds) &&
     history.rounds.length <= 1 && history.rounds.every(row => isRound(row.round)));
+  // A profile has queries of its own. The leader's exists as long as anyone is on the board.
+  const leader = board.allTime[0]?.name;
+  if (leader === undefined) return;
+  assert.match(leader, NAME_RE);
+  const profile = await read('/api/miner?name=' + leader);
+  assert.ok(profile.name === leader && Array.isArray(profile.blocks) && profile.blocks.length > 0, 'profile of the leader');
 }
 
 export async function checkPage(browser, url = site) {
@@ -75,7 +83,7 @@ async function run() {
         await checkPage(browser);
         console.log('Page ready, automatic mining off');
         await checkBoard();
-        console.log('Public round, leaderboard, history and CORS OK');
+        console.log('Public round, leaderboard, history, profile and CORS OK');
         return;
       } catch (error) {
         if (attempt === 2) throw error;
