@@ -400,7 +400,7 @@ export const USUAL_MINUTES = {
   // repository.yml and advisories.yml: an estimate until they have run, then the measured value.
   'repository.yml': { repository: 3 }, 'advisories.yml': { advisories: 1 },
   'live-browser.yml': { live_browser: 6.8 }, 'monitor.yml': { probe: 0.5 }, 'production.yml': { production: 4.1 },
-  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 14, invariants: 6, exceptions: 0.3, webkit: 14, 'web-ready': 0.1, deploy: 10.6 },
+  'server.yml': { server: 1.8, publish: 0.9 }, 'web.yml': { languages: 1.3, web: 18.8, invariants: 6, exceptions: 0.3, webkit: 17.2, 'web-ready': 0.1, deploy: 13.7 },
   'rollback.yml': { rollback: 2.1 },
 };
 const ROOM = 1.5;
