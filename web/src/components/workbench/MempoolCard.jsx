@@ -1,7 +1,7 @@
 import { TxPath } from './TxPath';
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canMove, visibleBox } from './motion';
-import { paymentMotion, prepareStop, previewRate } from './paymentMotion';
+import { late } from './lateMotion';
+import { visibleBox } from './motion';
 import { locale, t } from '../../i18n.js';
 import { DEFAULT_FEE_RATE, FEE_RATES, validPaymentAmount } from '../../lib/blockchain';
 import { DEFAULT_COIN_NAME } from '../../lib/coinName';
@@ -78,7 +78,7 @@ function SpendPreview({ plan, to }) {
   const fee = useRef(null);
   const change = useRef(null);
   useLayoutEffect(() => {
-    previewRate(previous.current, plan, fee.current, change.current);
+    late(fee.current, moves => moves.previewRate(previous.current, plan, fee.current, change.current));
     previous.current = plan;
   }, [plan]);
   if (!plan) return null;
@@ -271,7 +271,8 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = DEFAULT_COIN_NAME, reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
 }) {
-  /** @typedef {{ tx: import('../../lib/blockchain').Transaction, plan: ReturnType<import('../../lib/blockchain').Blockchain['planAtRate']> }} Leaving  A sent form while it folds away. */
+  /** @typedef {{ tx: import('../../lib/blockchain').Transaction, plan: ReturnType<import('../../lib/blockchain').Blockchain['planAtRate']>,
+   *   play: typeof import('./moves').paymentMotion }} Leaving  A sent form while it folds away. */
   const [{ open, key, leaving }, setForm] = useState(/** @type {{ open: boolean, key: number, leaving?: Leaving | null }} */ ({ open: false, key: 0 }));
   const trigger = useRef(null);
   const arrivalRow = useRef(null);
@@ -287,13 +288,13 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   const closeForm = (tx, plan) => {
     // Only a successful manual submission has an arrival. Keep its now inert
     // form for the fold, including the preview from before the coins were spent.
-    const arrival = tx && !settled && canMove(trigger.current) ? { tx, plan } : null;
+    const arrival = tx && !settled ? late(trigger.current, moves => ({ tx, plan, play: moves.paymentMotion })) : null;
     setForm({ open: false, key, leaving: arrival });
     trigger.current?.focus({ preventScroll: !!arrival });
   };
   useLayoutEffect(() => {
     if (!leaving) return;
-    return paymentMotion(trigger.current.closest('.mempool-card'), arrivalRow.current, () => setForm({ open: false, key }));
+    return leaving.play(trigger.current.closest('.mempool-card'), arrivalRow.current, () => setForm({ open: false, key }));
   }, [leaving, key]);
   const wallets = participants.map(p => typeof p === 'string' ? { id: p, name: p }
     : { id: p.publicKey ?? /** @type {PublicKey} a fixed wallet without a key keeps its name */ (p.name), name: p.name });
@@ -337,7 +338,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
       {/* The hint stays until the followed payment takes its place: the list below moves once. */}
       {followed ? <Suspense fallback={<div data-loading>{suggestion}</div>}><FollowedPayment {...followed}
         onStop={() => {
-          stop.current = prepareStop(trigger.current.closest('.mempool-card'));
+          stop.current = late(trigger.current, moves => moves.prepareStop(trigger.current.closest('.mempool-card')));
           followed.onStop();
           trigger.current.focus({ preventScroll: !!stop.current });
         }} /></Suspense>

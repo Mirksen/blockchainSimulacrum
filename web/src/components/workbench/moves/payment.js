@@ -1,4 +1,4 @@
-import { canMove, inertCopy, reveal, travel, visibleBox } from './motion';
+import { inertCopy, reveal, travel, visibleBox } from '../motion';
 
 // The mempool is fee-ordered. A new payment need not be the first row,
 // or even the one the user is following.
@@ -38,7 +38,7 @@ export function paymentMotion(card, row, finish) {
 }
 
 export function previewRate(previous, plan, fee, change) {
-  if (!plan || !previous || previous.feeRate === plan.feeRate || !canMove(fee)) return;
+  if (!plan || !previous || previous.feeRate === plan.feeRate) return;
   const light = (node, delay) => node.animate([{},
     { backgroundColor: 'var(--blue-bg)', color: 'var(--proof-color)', boxShadow: '0 0 0 3px var(--blue-bg)', offset: .18 },
     { backgroundColor: 'var(--blue-bg)', color: 'var(--blue)', offset: .62 }, {}
@@ -51,7 +51,7 @@ export function previewRate(previous, plan, fee, change) {
 // following a different one must not play an unfollow animation.
 export function prepareStop(card) {
   const shell = card?.closest('.app-shell');
-  if (!shell || !canMove(card)) return;
+  if (!shell) return;
   const banner = card.querySelector('.follow-payment');
   const box = visibleBox(banner);
   if (!box) return;
