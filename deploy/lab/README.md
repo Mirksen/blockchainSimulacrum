@@ -18,7 +18,7 @@ A successful push run on `master` publishes
 `lab-release-<run_id>-<run_attempt>/release.json`. The image has an OCI revision label;
 the declaration binds its repository digest, full revision, complete retained app+tunnel allocation,
 ARM64 platform, data version and exact successful workflow run
-<!-- describes .github/workflows/server.yml publish 9ef06c71 -->. PRs only check and
+<!-- describes .github/workflows/server.yml publish d9bb5c43 -->. PRs only check and
 produce the short-lived checked-image artifact; they do not publish a release.
 The package is intended for public anonymous pulls, matching this public source
 repository. Confirm package visibility and anonymous digest access before admission.
@@ -36,7 +36,7 @@ bash deploy/lab/proofofwork/test/image-check.sh proofofwork-lab:checked
 
 ## Operator admission and updates
 
-A merge produces a candidate artifact <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.
+A merge produces a candidate artifact <!-- describes .github/workflows/server.yml publish d9bb5c43 -->.
 The installed host operator independently
 verifies the exact successful `server.yml` push run on `master`, its revision and
 artifact bytes. An operator-protected receipt is required for admission or update.

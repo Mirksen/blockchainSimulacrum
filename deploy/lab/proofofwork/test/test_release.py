@@ -88,6 +88,24 @@ class ReleaseContract(unittest.TestCase):
         result = release.declaration(app, self.tunnel, self.revision, 123)
         self.assertEqual(result["image_bytes"], 330313189)
 
+    def test_tunnel_source_names_one_version_with_its_digest(self):
+        digest = "sha256:" + "e" * 64
+        line = "FROM cloudflare/cloudflared:2026.1.2@" + digest
+        self.assertEqual(
+            release.tunnel_source.parse("# reason\n" + line + "\n"),
+            ("cloudflare/cloudflared@" + digest, "2026.1.2"),
+        )
+        for text in (
+            "",
+            line + "\n" + line,
+            "FROM cloudflare/cloudflared:2026.1.2",
+            "FROM cloudflare/cloudflared@" + digest,
+            "FROM cloudflare/cloudflared:latest@" + digest,
+            "FROM other/cloudflared:2026.1.2@" + digest,
+        ):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                release.tunnel_source.parse(text)
+
     def test_unpushed_or_wrong_tunnel_cannot_be_published(self):
         app = copy.deepcopy(self.app)
         app["RepoDigests"] = ["other/synthetic@sha256:" + "f" * 64]

@@ -47,7 +47,7 @@ The leaderboard is shared by every visitor. You start with a generated name from
 
 Public names pass a moderation check: the server folds a name (case, accents, ß, digit look-alikes, separators) and refuses it if it contains a blocked term or equals a reserved one; an operator can hide a name later. The blocked terms in `server/data/blocked-names.txt` come from the English and German lists of [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) by the LDNOOBW contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); this project adds German umlaut spellings when it loads them.
 
-The server lives in `server/` (Node 24, no runtime dependencies, SQLite). `deploy/lab/` builds it into one image and declares a release; a merge to `master` only publishes a checked release candidate, and the live API changes with a separate host update <!-- describes .github/workflows/server.yml publish 9ef06c71 -->; see `deploy/lab/README.md`.
+The server lives in `server/` (Node 24, no runtime dependencies, SQLite). `deploy/lab/` builds it into one image and declares a release; a merge to `master` only publishes a checked release candidate, and the live API changes with a separate host update <!-- describes .github/workflows/server.yml publish d9bb5c43 -->; see `deploy/lab/README.md`.
 
 ## Verify
 

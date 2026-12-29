@@ -41,5 +41,5 @@ out of code, commits, issues and PRs.
   `gh workflow run rollback.yml`, then revert the merge at once
   (`README.md`, "Hosting on Cloudflare").
   Server changes only produce a release candidate; the live API needs a separate host
-  update <!-- describes .github/workflows/server.yml publish 9ef06c71 -->.
+  update <!-- describes .github/workflows/server.yml publish d9bb5c43 -->.
 - `npm --prefix web run deploy:production` publishes directly. Run it only when explicitly asked.
