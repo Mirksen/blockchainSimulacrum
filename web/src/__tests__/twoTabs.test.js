@@ -2,6 +2,7 @@
 // Two tabs of one browser on one saved chain (CONTEXT.md, "Saved chain"). Each tab is a module
 // graph of its own, as in the browser; the storage between them tells the other one about a save.
 // In real tabs, with both engines: scripts/two-tabs.acceptance.mjs.
+import './fixtures/patience';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/wallet', async original => ({ ...await original(), deriveWallet: (await import('./invariants/random')).quickWallet }));
@@ -200,6 +201,32 @@ describe('two tabs on one chain', () => {
     await first.mine();
     expect(first.now().saveState).toBe('saved');
     expect(savedHashes()).toEqual(first.hashes().slice(1));
+  });
+
+  it('keeps the blocks no save has room for, and the save of the other tab', async () => {
+    const first = await openTab();
+    await first.mine();
+    const second = await openTab();
+    const room = storage.items.get('proofofwork-chain').length;
+    const { setItem } = storage;
+    // No IndexedDB here either, so the longer chain stays in its tab.
+    storage.setItem = (key, value) => { if (value.length > room) throw new DOMException('No room', 'QuotaExceededError'); setItem(key, value); };
+    await first.mine();
+    await vi.dynamicImportSettled();
+    await vi.waitFor(() => expect(first.now().saveState).toBe('too-large'));
+    storage.setItem = setItem;
+    second.actions.createWallet('Carol');
+    await settle();
+    expect(first.hashes()).toHaveLength(3);
+    await first.mine();
+    await settle();
+    expect(first.hashes()).toHaveLength(4);
+    expect(first.now().saveState).toBe('too-large');
+    expect(savedHashes()).toEqual(second.hashes().slice(1));
+    first.actions.reset();
+    await settle();
+    expect(first.now().saveState).toBe('saved');
+    expect(second.hashes()).toHaveLength(1);
   });
 
   it('never leaves the same stamp twice in a row, even if both tabs drew the same name', async () => {

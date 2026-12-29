@@ -144,8 +144,8 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   a stamp it has not seen. It **takes over** that chain first, as after a reload, and goes on with
   it: Auto-mine continues on the shared chain, and a search for a block found over there ends. A tab
   out of sight that does nothing by itself waits until it is looked at. Restart chain counts for
-  every tab and switches Auto-mine and Auto-transact off there too. A chain this version cannot read
-  stays as it is, and the tab keeps its own unsaved.
+  every tab and switches Auto-mine and Auto-transact off there too. A tab whose own chain no save
+  holds, because there is no room or this version cannot read what is stored, keeps it unsaved.
 
 ## Search
 

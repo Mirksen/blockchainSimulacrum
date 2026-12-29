@@ -318,7 +318,8 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   /** @type {Promise<void> | null} */
   let joining = null;
   let joins = 0;
-  let unusable = false; // This version cannot read what the other tab saves.
+  // A chain that no save holds stays with its tab: taking another one over would lose it.
+  const unsaved = () => state.saveState === 'too-large' || state.saveState === 'unavailable';
   const unwatch = store?.watch?.(saveState => {
     if (state.saveState === saveState) return;
     state.saveState = saveState;
@@ -349,13 +350,16 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   // The chain changed: new views, and the store keeps it.
   function chainChanged() {
     viewChain();
-    if (store) state.saveState = store.save(state.chain);
-    if (store?.isOutdated?.()) join();
+    if (!store) return;
+    const saveState = store.save(state.chain);
+    const outdated = store.isOutdated?.();
+    if (!outdated || !unsaved()) state.saveState = saveState;
+    if (outdated) join();
   }
   // Another tab saved a newer chain, and saving over it would lose its blocks: go on with it. The
   // running search ends, like a miner's whose block somebody else found.
   function join() {
-    if (joining || unusable || !store?.takeOver) return;
+    if (joining || unsaved() || !store?.takeOver) return;
     const before = state.chain;
     cancel('rejected');
     joining = store.takeOver().then(chain => {
@@ -368,8 +372,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     joins++;
     cancel('rejected');
     if (!chain) {
-      if (store) state.saveState = store.save(state.chain);
-      unusable = state.saveState === 'unavailable';
+      if (store) state.saveState = store.save(state.chain); // 'unavailable' where this version cannot read it.
       return [];
     }
     const { blockArray: known } = state.chain;
@@ -1027,7 +1030,6 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       state.chain = createBlockchain({ ...config, miningDifficulty: fixed ? config.miningDifficulty : miningDifficulty, halvingEvent, targetSeconds });
       if (fixed) state.chain.requestDifficulty(miningDifficulty, { source: 'challenge' });
       state.restored = false;
-      unusable = false;
       forgetChain();
       return changed({}, [{ type: 'reset' }]);
     }
