@@ -1,0 +1,90 @@
+/* What a rule change means, in a few words (ChangeNotes.jsx; web/DESIGN.md, "The moment explains itself").
+   Comes with the first note. */
+
+/* A rule change explains itself while it happens: its note stays at the lower edge of the window
+   until the page is scrolled to its place below the cards. What the Tab key reaches stops above it. */
+.wb-notes { flex: none; position: sticky; bottom: 0; z-index: 30; padding: 0 var(--page-x) var(--s-3); max-height: 26vh; overflow-y: auto; background: var(--bg); }
+html:has(.wb-notes:not(.is-apart)) { scroll-padding-bottom: 26vh; }
+/* In Step by step the race reaches down to that edge. The notes leave its column free and stand under
+   Mempool and Wallets, so Mine block stays in reach however many there are. */
+.is-stepped ~ .wb-notes:not(.is-apart) {
+  display: grid; grid-template-columns: var(--desk); column-gap: var(--desk-gap); padding-bottom: 0; background: none; pointer-events: none;
+}
+.is-stepped ~ .wb-notes:not(.is-apart) > .kf-notes { grid-column: 2 / -1; margin: 0; padding: var(--s-2) 0 var(--s-3); background: var(--bg); pointer-events: auto; }
+/* No edge is free: on an upright phone, and where the race of Step by step stands across the page. There
+   the newest note takes a place of its own at the top; ChangeNotes.jsx keeps the page below it where it
+   was. A note from before the visit waits below the cards. */
+.wb-notes.is-apart { position: static; max-height: none; overflow: visible; }
+.wb-notes.is-apart.is-fresh { order: -1; position: sticky; top: 0; bottom: auto; padding-bottom: 0; }
+.is-apart.is-fresh .kf-note + .kf-note { display: none; }
+html:has(.is-apart.is-fresh) { scroll-padding: 140px 0 0; }
+/* Two corrections of the scroll position would be one too many (Workbench.css). */
+html:has(.is-stepped ~ .is-apart) { overflow-anchor: none; }
+.record-celebration ~ .wb-shell .is-apart { opacity: 0; pointer-events: none; }
+/* The leaderboard line stays at the top there. */
+@media (max-width: 1023.98px) { .wb-notes.is-apart.is-fresh { top: 28px; } }
+@media (max-width: 767.98px) and (orientation: portrait) { .wb-notes { padding-inline: var(--s-2); } }
+
+/* What just changed, calm, one line each, dismissible */
+.kf-notes { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
+.kf-note {
+  display: flex; align-items: flex-start; gap: 10px; padding: 7px 10px 7px 8px; border-radius: var(--r-md);
+  border: 1px solid var(--blue-line); background: linear-gradient(var(--blue-bg), var(--blue-bg)) var(--panel); color: var(--text-2); box-shadow: 0 14px 34px -14px var(--shadow);
+  font-size: 12px; line-height: 17px; white-space: normal;
+}
+.kf-note b { color: var(--text); font-weight: 600; }
+.kf-note-icon {
+  flex: none; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center;
+  background: var(--blue); color: var(--on-accent); font: 700 12px/1 var(--mono);
+}
+.kf-note.is-halving { border-color: color-mix(in srgb, var(--amber) 45%, transparent); background-image: linear-gradient(var(--amber-bg), var(--amber-bg)); }
+.kf-note.is-halving .kf-note-icon { background: var(--amber); color: var(--on-light); }
+.kf-note-body { min-width: 0; flex: 1 1 auto; }
+.kf-note-text { display: block; color: var(--text-3); }
+.kf-note-ok {
+  flex: none; height: 24px; padding: 0 var(--s-2); border-radius: 5px; border: 1px solid var(--line-3);
+  background: transparent; color: var(--text-2); font: 12px/1 var(--ui); cursor: pointer;
+}
+.kf-note-ok:hover { border-color: var(--blue); color: var(--text); }
+.kf-note-ok:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Rule changes get a small, finite celebration; the explanatory text stays still. */
+.kf-note-icon { position: relative; width: 36px; height: 36px; font-size: 22px; background: var(--panel); color: var(--coach); }
+.kf-note.is-halving .kf-note-icon { background: var(--panel); color: var(--amber); }
+.kf-coin { display: flex; gap: 2px; }
+.kf-coin i { display: block; width: 10px; height: 24px; background: var(--amber); }
+.kf-coin i:first-child { border-radius: 24px 0 0 24px; }
+.kf-coin i:last-child { border-radius: 0 24px 24px 0; }
+.kf-sparks { position: absolute; inset: 0; pointer-events: none; }
+.kf-sparks i { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; background: currentColor; opacity: 0; --x: 21px; --y: -20px; }
+.kf-sparks i:nth-child(2) { --x: -21px; --y: -20px; }
+.kf-sparks i:nth-child(3) { --x: 22px; --y: 18px; }
+.kf-sparks i:nth-child(4) { --x: -22px; --y: 18px; }
+.kf-zero-change { display: block; font: 600 15px/20px var(--mono); color: var(--proof-color); margin-bottom: 4px; }
+.kf-zero-change b { display: inline-block; }
+.kf-zero-change b.is-removed { text-decoration: line-through; color: var(--text-3); }
+/* It covers something while it stays at the edge of the window, so it is as low as it can be. */
+@container main (min-width: 600px) {
+  .kf-note { align-items: center; padding-block: 5px; }
+  .kf-note-body { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+  .kf-zero-change { margin: 0; }
+}
+@media (max-width: 767.98px) and (orientation: portrait) {
+  .kf-note-icon { display: none; }
+  .kf-note { padding-inline: 10px; }
+  .kf-zero-change { display: inline-block; margin: 0 6px 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kf-note.is-live .kf-arrow { animation: kf-rule-rise 480ms ease-out both; }
+  .kf-note.is-live .kf-sparks i { animation: kf-rule-spark 480ms ease-out both; }
+  .kf-note.is-live .kf-coin i:first-child { animation: kf-half-left 480ms ease-out both; }
+  .kf-note.is-live .kf-coin i:last-child { animation: kf-half-right 480ms ease-out both; }
+  .kf-note.is-live .kf-zero-change b { animation: kf-extra-zero 420ms cubic-bezier(.2,1.4,.4,1) both; }
+  .kf-note.is-live .kf-zero-change b.is-removed { animation: kf-zero-removed 420ms ease-out both; }
+}
+@keyframes kf-rule-rise { 0% { transform: translateY(8px); opacity: 0; } 70% { transform: translateY(-3px); opacity: 1; } 100% { transform: none; } }
+@keyframes kf-rule-spark { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x),var(--y)); } }
+@keyframes kf-extra-zero { 0% { opacity: 0; transform: translateY(-10px) scale(.4); } 70% { opacity: 1; transform: translateY(2px) scale(1.1); } 100% { transform: none; } }
+@keyframes kf-zero-removed { from { opacity: 1; transform: translateY(-4px); } to { opacity: .5; transform: none; } }
+@keyframes kf-half-left { from { transform: translateX(1px); } 65% { transform: translateX(-4px) rotate(-12deg); } to { transform: translateX(-1px); } }
+@keyframes kf-half-right { from { transform: translateX(-1px); } 65% { transform: translateX(4px) rotate(12deg); } to { transform: translateX(1px); } }

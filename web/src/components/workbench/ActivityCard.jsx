@@ -2,7 +2,7 @@ import { TxPath } from './TxPath';
 import './cardKit.css';
 import { locale, t } from '../../i18n.js';
 import { formatAmount } from './blockView';
-import { term } from '../../lib/hints';
+import { term } from '../../lib/hints/stepped';
 import './ActivityCard.css';
 
 // Activity card (web/DESIGN.md, "Card grid": only on tall screens). Recent

@@ -126,34 +126,8 @@ export async function verifyMiningFeedback(browser, baseURL, output) {
     });
     // A smaller window would hide the icon before its sparks have started.
     await page.waitForFunction(() => globalThis.feedbackAnimations.includes('kf-rule-spark'));
-    // An explanation of something that happens now is no use below the window.
-    for (const size of [{ width: 1366, height: 657 }, { width: 844, height: 390 }, { width: 390, height: 664 }, { width: 1512, height: 860 }]) {
-      await page.setViewportSize(size);
-      await page.evaluate(() => scrollTo(0, 0));
-      await eventually(async () => assert.deepEqual(await page.evaluate(() => {
-        const note = document.querySelector('.kf-note')?.getBoundingClientRect();
-        if (!note) return null;
-        const mine = document.querySelector('.next-block-action').getBoundingClientRect();
-        return { seen: note.height > 0 && note.top >= 0 && note.bottom <= innerHeight, overMine: note.top < mine.bottom && note.bottom > mine.top && note.left < mine.right && note.right > mine.left };
-      }), { seen: true, overMine: false }, `The newest note is in the window at ${size.width} × ${size.height} and leaves Mine block free`));
-    }
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await eventually(async () => assert.ok(await page.evaluate(() =>
-      document.querySelector('.wb-notes').getBoundingClientRect().top >= document.querySelector('.wb-grid').getBoundingClientRect().bottom - 1),
-    'At the end of the page the notes stand below the cards and cover none'));
-    // On an upright phone they take a place above everything else. Nothing below them moves when one goes.
-    await page.setViewportSize({ width: 390, height: 664 });
-    await settle(page);
-    for (const top of [420, 200]) {
-      await page.evaluate(top => scrollTo(0, top), top);
-      await atOnce(async () => assert.equal(await page.evaluate(async () => {
-        const action = () => Math.round(document.querySelector('.next-block-action').getBoundingClientRect().top);
-        const before = action();
-        /** @type {HTMLElement} */ (document.querySelector('.kf-note-ok')).click();
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return action() - before;
-      }), 0, `Mine block stays in place when a note goes at ${top} px`));
-    }
+    // Where the notes stand and what they leave free: notes-place.acceptance.mjs.
+    await notes.getByRole('button', { name: 'Got it' }).evaluateAll((/** @type {HTMLElement[]} */ buttons) => buttons.forEach(button => button.click()));
     await expect(notes).toHaveCount(0);
     await page.setViewportSize({ width: 1512, height: 860 });
     await page.evaluate(() => scrollTo(0, 0));

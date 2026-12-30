@@ -6,6 +6,7 @@ import {
 } from '../components/workbench/blockParts';
 import { CandidateCell, HealthCell } from '../components/workbench/ChainChecks';
 import { buildBlockViews, formatAmount, healthSummary, statusLabel, statusSentence } from '../components/workbench/blockView';
+import { hint } from '../lib/hints/stepped';
 
 // Synthetic chain: Genesis + three mined blocks by two made-up miners, fixed timestamps.
 const T0 = Date.parse('2026-01-02T12:00:00Z') / 1000;
@@ -48,7 +49,7 @@ describe('CopyButton', () => {
   it('copies in a card as text only, with its own names and hint, and lets the click through', async () => {
     vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
     const outer = vi.fn();
-    render(<div onClick={outer}><CopyButton text={NOW} look="card" label="Copy hash" copiedLabel="hash copied" hintKey="block.copy" /></div>);
+    render(<div onClick={outer}><CopyButton text={NOW} look="card" label="Copy hash" copiedLabel="hash copied" about={hint('block.copy')} /></div>);
     const button = screen.getByRole('button', { name: 'Copy hash' });
     expect(button.className).toBe('card-kit-copy');
     expect(button.querySelector('svg')).toBeNull();

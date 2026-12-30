@@ -69,13 +69,13 @@ const COPY_LOOKS = {
 };
 
 // Copy with a guarded clipboard: no clipboard, no error, no "Copied".
-// `label` names the button, `copiedLabel` names it while it confirms.
+// `label` names the button, `copiedLabel` names it while it confirms, `about` is its hint.
 export function CopyButton(props) {
   // A changed text starts a new lifetime, including when an earlier text returns.
   return <CopyValueButton key={props.text} {...props} />;
 }
 
-function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('Copied'), look = 'band', className = '', hintKey = null }) {
+function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('Copied'), look = 'band', className = '', about = null }) {
   const [copied, setCopied] = useState(null);
   const latestRequest = useRef(null);
   const style = look === 'card' ? COPY_LOOKS.card : COPY_LOOKS.band;
@@ -95,7 +95,7 @@ function CopyValueButton({ text, label = t('Copy full hash'), copiedLabel = t('C
   };
   return (
     <button type="button" className={`${style.className} ${className}`.trim()} onClick={copy} aria-label={copied ? copiedLabel : label}
-      {...(hintKey ? hint(hintKey) : null)}>
+      {...about}>
       {style.icon && <CopyIcon />}{copied ? t('Copied') : t('Copy')}
     </button>
   );

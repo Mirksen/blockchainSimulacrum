@@ -24,10 +24,6 @@
 .wb-rail { min-width: 0; min-height: 0; background: var(--bg-2); overflow-anchor: none; }
 .wb-main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: main / inline-size; }
 .wb-band { flex: none; }
-/* A rule change explains itself while it happens: its note stays at the lower edge of the window
-   until the page is scrolled to its place below the cards. What the Tab key reaches stops above it. */
-.wb-notes { flex: none; position: sticky; bottom: 0; z-index: 30; padding: 0 var(--page-x) var(--s-3); max-height: 26vh; overflow-y: auto; background: var(--bg); }
-html:has(.wb-notes) { scroll-padding-bottom: 26vh; }
 .wb-mbar { display: none; }
 
 .wb-grid > * { min-width: 0; min-height: 0; }
@@ -61,17 +57,10 @@ html:has(.wb-notes) { scroll-padding-bottom: 26vh; }
   .wb-rail { display: none; }
   .wb-mbar { display: block; border-bottom: 1px solid var(--line); }
 }
-/* On an upright phone the race is at the lower edge. There the newest note takes a place of its
-   own under the ticker; ChangeNotes.jsx keeps the page below it where it was. A note from before
-   the visit waits below the cards. */
+/* On an upright phone a note above the page moves it (ChangeNotes.jsx). Not every browser corrects the
+   scroll position by itself, and two corrections would be one too many. */
 @media (max-width: 767.98px) and (orientation: portrait) {
-  .wb-notes { position: static; padding-inline: var(--s-2); max-height: none; overflow: visible; }
-  .wb-notes.is-fresh { order: -1; position: sticky; top: 28px; bottom: auto; padding-bottom: 0; }
-  .is-fresh .kf-note + .kf-note { display: none; }
-  html:has(.is-fresh) { scroll-padding: 140px 0 0; }
-  /* Not every browser corrects the scroll position by itself, and two corrections would be one too many. */
   html:has(.wb-grid) { overflow-anchor: none; }
-  .record-celebration ~ .wb-shell .wb-notes { opacity: 0; pointer-events: none; }
 }
 
 /* One short arrival per accepted block; repair and restored history stay still. */

@@ -2,17 +2,19 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HintLayer } from '../components/HintLayer';
-import { HINTS, hint, term } from '../lib/hints';
+import { HINTS, hint } from '../lib/hints';
 import { BASICS_HINTS, hint as basicsHint } from '../lib/hints/basics';
 import { setHelpMode } from '../lib/hints/helpMode';
 import { DETAILS_HINTS } from '../lib/hints/details';
 import { LAB_HINTS, hint as labHint } from '../lib/hints/labs';
 import { POOL_HINTS, hint as poolHint } from '../lib/hints/pool';
+import { SETTINGS_HINTS } from '../lib/hints/settings';
 import { START_HINTS } from '../lib/hints/start';
+import { STEPPED_HINTS, term } from '../lib/hints/stepped';
 import { WORKBENCH_HINTS } from '../lib/hints/workbench';
 
 // Every catalog: the first page's (HINTS) and those that ship with a lazily loaded view.
-const CATALOGS = { WORKBENCH_HINTS, DETAILS_HINTS, BASICS_HINTS, LAB_HINTS, POOL_HINTS, START_HINTS };
+const CATALOGS = { WORKBENCH_HINTS, DETAILS_HINTS, BASICS_HINTS, LAB_HINTS, POOL_HINTS, SETTINGS_HINTS, START_HINTS, STEPPED_HINTS };
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => { vi.useRealTimers(); cleanup(); });
