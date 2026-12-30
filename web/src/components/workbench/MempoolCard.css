@@ -79,6 +79,10 @@
   &:last-child { margin-bottom: var(--place); }
   .is-steady:not(.is-all) &:nth-child(7) { margin-bottom: 0; }
 }
+/* The way of the coinbase stays on one line, also with "Gewinner" and eight decimals. */
+@container mempool-card (max-width: 350px) {
+  .is-panorama .mempool-card.is-steady .tx-cube { width: 18px; height: 18px; }
+}
 
 @container mempool-card (max-width: 520px) {
   .mempool-card-aside { display: none; }
