@@ -59,6 +59,31 @@
 .mempool-card-space-value { font-family: var(--mono); color: var(--text-2); }
 .mempool-card-space-counts { flex-basis: 100%; color: var(--text-2); }
 
+/* Free play with the cards one below the other (MempoolCard.jsx): five payments, the line about the others and the
+   coinbase keep their places, whatever a block takes along. Opened, there is room for eight payments. */
+.is-panorama .mempool-card.is-steady {
+  & .mempool-card-list { --place: calc(var(--row) - 4px); flex: none; height: calc(6 * var(--place) + 44px); }
+  &.is-all .mempool-card-list { height: auto; min-height: calc(9 * var(--place) + 44px); max-height: none; }
+  & .mempool-card-tx { flex: none; height: var(--place); padding-block: 0; }
+  & .mempool-card-tx.is-waiting { align-content: center; row-gap: 1px; }
+  & .mempool-card-tx.is-coinbase { margin-top: 0; column-gap: 6px; }
+  & .is-coinbase .tx-path { flex-wrap: nowrap; }
+}
+.mempool-card-more {
+  flex: none; display: flex; align-items: center; height: 44px; margin-top: auto; padding-inline: 18px;
+  font-size: var(--type-meta); line-height: 1.35; color: var(--text-2);
+  & button { display: flex; align-items: center; gap: 6px; height: 44px; font: inherit; color: inherit; text-decoration: none; }
+  & svg { color: var(--coach); }
+  & [aria-expanded=true] svg { transform: rotate(180deg); }
+  /* A receipt has no coinbase. Its place stays free, or takes a sixth payment. */
+  &:last-child { margin-bottom: var(--place); }
+  .is-steady:not(.is-all) &:nth-child(7) { margin-bottom: 0; }
+}
+/* The way of the coinbase stays on one line, also with "Gewinner" and eight decimals. */
+@container mempool-card (max-width: 350px) {
+  .is-panorama .mempool-card.is-steady .tx-cube { width: 18px; height: 18px; }
+}
+
 @container mempool-card (max-width: 520px) {
   .mempool-card-aside { display: none; }
   .mempool-card-action { margin-left: auto; }

@@ -41,7 +41,7 @@ function Pool({ moment, onOpen, replay, ...props }) {
   const rows = receipt ? moment.payments.map(tx => ({
     ...tx, tx, id: tx.txid, inputs: tx.inputs.length, reference: tx.memo
   })) : props.transactions;
-  return <MempoolCard {...props} transactions={rows} replay={replay}
+  return <MempoolCard {...props} queue={props} transactions={rows} replay={replay}
     settled={receipt ? moment.index : null} space={receipt ? null : props.space} mining={!receipt && props.mining}
     onOpenTransaction={receipt ? (/** @type {import('../../lib/tx/describe').TxView} */ view) => onOpen({ kind: 'transaction', view, blockIndex: moment.index }) : props.onOpenTransaction} />;
 }

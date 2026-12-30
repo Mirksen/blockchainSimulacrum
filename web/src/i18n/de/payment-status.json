@@ -1,5 +1,11 @@
 {
   "Select a payment to follow it into a block.": "Wähle eine Zahlung aus, um sie bis in den Block zu verfolgen.",
+  "Tap a payment to follow it.": "Tippe eine Zahlung an, um ihr zu folgen.",
+  "1 more waiting": "1 weitere wartet",
+  "{count} more waiting": "{count} weitere warten",
+  "1 more": "1 weitere",
+  "{count} more": "{count} weitere",
+  "Show fewer": "Weniger zeigen",
   "It needs coins from another waiting payment. The group does not fit in the remaining {free} B.": "Diese Zahlung braucht Münzen aus einer anderen wartenden Zahlung. Die übrigen {free} B reichen für die Gruppe nicht aus.",
   "An edit made the coins this payment needs unavailable.": "Seit einer Änderung fehlen die Münzen für diese Zahlung.",
   "It needs {size} B. Only {free} B remain after the other payments.": "Sie braucht {size} B. Nach den anderen Zahlungen bleiben nur {free} B frei.",
