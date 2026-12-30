@@ -19,6 +19,8 @@ const look = () => {
   const notes = [...document.querySelectorAll('.kf-note')].map(note => note.getBoundingClientRect()).filter(note => note.height);
   return {
     seen: notes.length > 0 && notes[0].top >= 0 && notes[0].bottom <= innerHeight,
+    // Beside the race they begin where Mempool does.
+    aligned: !document.querySelector('.wb-notes:not(.is-apart)') || Math.abs(notes[0]?.left - document.querySelector('.wb-mempool').getBoundingClientRect().left) <= 1,
     covering: notes.filter(note => note.top < mine.bottom && note.bottom > mine.top && note.left < mine.right && note.right > mine.left).length
   };
 };
@@ -59,7 +61,7 @@ export async function verifyNotesPlace(browser, baseURL) {
       await page.setViewportSize({ width, height });
       await expect(apart, `The place of the notes at ${width} × ${height}`).toHaveCount(across ? 1 : 0);
       await page.evaluate(() => scrollTo(0, 0));
-      await eventually(async () => assert.deepEqual(await page.evaluate(look), { seen: true, covering: 0 },
+      await eventually(async () => assert.deepEqual(await page.evaluate(look), { seen: true, aligned: true, covering: 0 },
         `The newest note is in the window at ${width} × ${height}, and none covers Mine block`));
     }
     await page.setViewportSize({ width: 1512, height: 860 });
