@@ -15,7 +15,6 @@ out of code, commits, issues and PRs.
   proof rules both use. Do not copy a rule from `shared/`.
 - Root `main.js`, `blockchain.js` and `config.js` are the historical terminal version.
 - Every mined block counts on the leaderboard (ADR 0003). Do not add a minimum difficulty.
-- `npm ci` in the root changes tracked files in `node_modules/`. Never commit them.
 
 ## Verify
 

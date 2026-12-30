@@ -159,6 +159,33 @@ scenario('audit returns false for malformed signatures instead of throwing', () 
   chain.blockArray[1].transactions[0].signature = 'not-a-signature';
   assert.equal(chain.areTxValid(), false);
 });
+// Signed by the program of 2026-12-30, which took the curve from the package elliptic 6.6.1.
+const SIGNED = {
+  sender: '042650eccb327383efdc89891dabcdd20dab35d5259c6a8d2f6adf85ab8d2e0d909cb6738a83795db3a95cdef5238118eb782e2dffb4a7408c49e7cec08da1e254',
+  recipient: '04b10193adc5271163d93a5a65792c211cd8fd06e23ef3540751fc9fbf4f4f8f235921289a2cf29419852a292c819f16329c8e7935c79e07159d0721f5e6cacea2',
+  amount: 1, transactionFee: 0.25, referenceNumber: 'Bill N°230411'
+};
+const SIGNATURE = '3045022100a4fb0f21c3d4b9b74f01202665d50bea67bea14821937b30de63df3ff70282aa0220438d0d02f80c2faac8c5d80a2530908188a4efb957715fa2b32258a11848f10b';
+scenario('a signature made with another library is checked the same way', () => {
+  const { constructor: Transaction } = transfer(network());
+  const signed = (fields = {}, signature = SIGNATURE) => {
+    const { sender, recipient, amount, transactionFee, referenceNumber } = { ...SIGNED, ...fields };
+    return Object.assign(new Transaction(sender, recipient, amount, transactionFee, referenceNumber), { signature });
+  };
+  assert.equal(signed().isValid(), true);
+  assert.equal(signed({ amount: 2 }).isValid(), false);
+  assert.equal(signed({ sender: SIGNED.recipient }).isValid(), false, 'somebody else did not sign it');
+  assert.equal(signed({ sender: SIGNED.sender.replace(/.$/, '5') }).isValid(), false, 'a sender that is no point on the curve');
+  for (const signature of [`${SIGNATURE}0`, `${SIGNATURE}00`, `${SIGNATURE}xy`, SIGNATURE.toUpperCase(), SIGNATURE.slice(2), {}, 7]) {
+    assert.equal(signed({}, signature).isValid(), false, `the signature ${String(signature)}`);
+  }
+});
+scenario('keys have the length of a point and a number on the curve', () => {
+  for (const { publicKey, privateKey } of network().participants) {
+    assert.match(publicKey, /^04[0-9a-f]{128}$/);
+    assert.match(privateKey, /^[0-9a-f]{64}$/);
+  }
+});
 scenario('a transaction already mined cannot be replayed into the pool', () => {
   const chain = network(); transfer(chain); chain.mineNextBlock();
   assert.throws(() => chain.appendTx(chain.blockArray[1].transactions[0]), /duplicate/i);

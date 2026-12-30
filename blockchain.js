@@ -16,11 +16,24 @@
 // *Valentic, Mirko  21.06.2021    major security re-conceptiopn
 */
 
-const { createHash } = require("node:crypto");
+const { createHash, createPublicKey, generateKeyPairSync, sign, verify } = require("node:crypto"); // Node brings hashes, keys and signatures along, so this program needs no package
 const SHA256 = (value) => createHash("sha256").update(value).digest("hex");
-const EC = require("elliptic").ec; // importing signature module for transaction sign
-const ec = new EC("secp256k1"); // we pick Elliptic:secp256k1 - it refers to the parameters of the elliptic curve and defines its standard attributes defined in SEC
+const CURVE = "secp256k1"; // the elliptic curve of Bitcoin - the name refers to its parameters and standard attributes defined in SEC
 const config = require("./config");
+
+// A public key is a point on the curve. As text it is 04 followed by the two coordinates of the point, 64 hex digits each.
+const toHex = (coordinate) => Buffer.from(coordinate, "base64url").toString("hex");
+function publicKeyText(key) {
+  const { x, y } = key.export({ format: "jwk" });
+  return `04${toHex(x)}${toHex(y)}`;
+}
+// Throws when the text is no point on the curve.
+function publicKeyFrom(text) {
+  const [, x, y] = /^04([0-9a-f]{64})([0-9a-f]{64})$/.exec(text) ?? [];
+  if (!x) throw new Error("This is not a public key.");
+  const [first, second] = [x, y].map((coordinate) => Buffer.from(coordinate, "hex").toString("base64url"));
+  return createPublicKey({ format: "jwk", key: { kty: "EC", crv: CURVE, x: first, y: second } });
+}
 
 // Use integer smallest units for validation, balances and fee accounting.
 const DECIMALS = 8;
@@ -77,17 +90,17 @@ class Participant {
 
   // create a cryptographic key pair
   createKeypair = () => {
-    const keyPair = ec.genKeyPair();
+    const keyPair = generateKeyPairSync("ec", { namedCurve: CURVE });
     return keyPair;
   };
   // get the separate public key out of the pair
   derivePublicKey = () => {
-    const pubKey = this.keyPair.getPublic("hex");
+    const pubKey = publicKeyText(this.keyPair.publicKey);
     return pubKey;
   };
   // get the separate private key out of the pair
   derivePrivateKey = () => {
-    const privKey = this.keyPair.getPrivate("hex");
+    const privKey = toHex(this.keyPair.privateKey.export({ format: "jwk" }).d);
     return privKey;
   };
 }
@@ -102,24 +115,28 @@ class Transaction {
     this.referenceNumber = referenceNumber; // freely choosable reference for transaction labeling
   }
 
+  // everything the hash and the signature stand for
+  contents = () => {
+    return JSON.stringify([
+      this.sender, this.recipient, this.amount, this.transactionFee, this.referenceNumber,
+    ]);
+  };
+
   // we create a unique hash (fingerprint-like identifier) for the specific transaction
   createHash = () => {
-    return SHA256(JSON.stringify([
-      this.sender, this.recipient, this.amount, this.transactionFee, this.referenceNumber,
-    ]));
+    return SHA256(this.contents());
   };
 
   // the previous hash together with our private key resulting in a unique Signature, proofing the ownership of the wallet to verify transactions in the ledger, otherwise the transaction will be rejected
   sign = (signingKey) => {
-    if (signingKey.getPublic("hex") !== this.sender) {
+    if (publicKeyText(signingKey.publicKey) !== this.sender) {
       // checks if the signature matches the myPublicKey
       throw new Error(
         "Transaction rejected: the signing key does not match the sender."
       );
     }
-    const hashTx = this.createHash();
-    const sig = signingKey.sign(hashTx, "base64"); // we sign the hash of our transaction, afterwards encoding the data to hex/base64 format
-    this.signature = sig.toDER("hex"); // defining blocks' signature and declaring hex-format via parameter
+    const sig = sign("sha256", Buffer.from(this.contents()), signingKey.privateKey); // we sign the SHA-256 hash of our transaction, the same one createHash returns
+    this.signature = sig.toString("hex"); // defining transactions' signature and declaring hex-format via parameter
   };
 
   // transaction validity check
@@ -131,8 +148,10 @@ class Transaction {
           typeof this.referenceNumber !== "string") return false;
       if (this.sender === null) return this.transactionFee === 0;
       if (amount === 0 || typeof this.sender !== "string" || !this.signature) return false;
-      const publicKey = ec.keyFromPublic(this.sender, "hex");
-      return publicKey.validate().result && publicKey.verify(this.createHash(), this.signature);
+      const sig = Buffer.from(this.signature, "hex");
+      // Buffer.from stops at the first character that is no hex digit, so compare what it has read.
+      return sig.toString("hex") === this.signature &&
+        verify("sha256", Buffer.from(this.contents()), publicKeyFrom(this.sender), sig);
     } catch {
       return false;
     }

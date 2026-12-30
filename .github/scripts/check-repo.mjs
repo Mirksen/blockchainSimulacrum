@@ -857,9 +857,7 @@ export function check(name, repo, ...options) {
 // ---------------------------------------------------------------- with the network
 
 /** Accepted advisories, each for one lock file. After that day, or in another part of the repository, the finding is back. */
-export const ACCEPTED_ADVISORIES = [
-  { id: 'GHSA-848j-6mx2-7j84', file: 'package-lock.json', until: '2027-06-30', reason: 'elliptic in the historical terminal program: keys of a demo on the reader\'s own machine, no fixed version' },
-];
+export const ACCEPTED_ADVISORIES = /** @type {{ id: string, file: string, until: string, reason: string }[]} */ ([]);
 /** What reaches visitors has no open advisory, fixed or not; a tool has no serious one that an update would solve. */
 export function advisories(reports, today, accepted = ACCEPTED_ADVISORIES) {
   return some(reports, 'lock files').flatMap(({ file, runtime, all }) => {
