@@ -100,8 +100,12 @@ the miner name. Run these in the same container as the moderation commands:
    The running server answers without them at once. Exit status 1 means that something is left:
    read the message and run the command again. The hashes in `counted` stay; they hold no name and
    keep a block that is sent again from bringing the name back.
-3. Take a new snapshot. The one from before still holds the rows. Host backups and copies of the
-   log do so until they expire.
+3. On the host, take a snapshot, run `fstrim` on the environment's data mount, then take a second
+   snapshot. The rows were also in the write-ahead log, and its freed blocks keep them readable in
+   the raw disk image that a snapshot copies. `fstrim` empties free blocks, but not those reserved
+   for the files the running server holds open; the first snapshot unmounts the image and releases
+   them. Each one interrupts the API for about 15 seconds. Host backups and copies of the log hold
+   the rows until they expire.
 4. Tell the person that their browser goes on mining under this name until they choose another one
    or clear the data of the site.
 
