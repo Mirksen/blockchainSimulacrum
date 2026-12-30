@@ -1,5 +1,6 @@
 import { TxPath } from './TxPath';
-import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { STACKED } from '../../hooks/media.js';
 import { late } from './lateMotion';
 import { visibleBox } from './motion';
 import { locale, t } from '../../i18n.js';
@@ -8,7 +9,7 @@ import { DEFAULT_COIN_NAME } from '../../lib/coinName';
 import { MAX_MEMO_BYTES } from '../../lib/tx/script';
 import { CoachMark } from './CoachMark';
 import { RepeatToggle } from './RepeatToggle';
-import { ReplayIcon } from './blockParts';
+import { ChevronIcon, ReplayIcon } from './blockParts';
 import { formatAmount, personName } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
@@ -43,8 +44,18 @@ const FollowedPayment = lazy(() => import('./FollowedPayment'));
  *   onCreateTransaction: Session['actions']['createTransaction'], onPreviewTransaction: Snapshot['previewTransaction'],
  *   onOpenTransaction: (tx: Transaction | TxView, origin: { node: Element, box: object | null }) => void,
  *   autoTransact: boolean, onAutoTransact: Session['actions']['setAutoTransact'], newTxGlow: boolean, firstPaymentReady: boolean,
- *   coach: import('./CoachMark').Coach | null, settled?: number | null, replay?: (() => void) | null }} MempoolProps
+ *   coach: import('./CoachMark').Coach | null, settled?: number | null, replay?: (() => void) | null,
+ *   queue?: Pick<MempoolProps, 'transactions' | 'space'> }} MempoolProps
+ * `queue` is what waits, also behind a receipt. Only free play passes it: there the card keeps its height on a phone.
  */
+
+// With the cards one below the other, every line of this one has its place (MempoolCard.css): a block that takes
+// its payments along moves no wallet. Five payments show, and one line below them says how many more there are.
+/** The first five and always those the visitor cares about, in the order of the queue. @type {(rows: Row[], own: (row: Row) => unknown) => Row[]} */
+function firstFive(rows, own) {
+  let room = 5 - rows.filter(own).length;
+  return rows.filter(row => own(row) || room-- > 0);
+}
 
 const coinCount = count => count === 1 ? t('1 coin') : t('{count} coins', { count });
 const formatBytes = bytes => `${bytes.toLocaleString(locale())} B`;
@@ -64,6 +75,12 @@ function waitLabel(reason) {
   if (reason === 'full') return t('waits · block full');
   if (reason === 'parent') return t('waits for another payment');
   if (reason === 'invalid') return t('invalid after an edit');
+}
+// Payments that do not show. They wait when the next block has no room for any of them, or was found without them.
+function moreLabel(rest, settled) {
+  const count = rest.length;
+  if (settled || rest.every(tx => tx.waits)) return count === 1 ? t('1 more waiting') : t('{count} more waiting', { count });
+  return count === 1 ? t('1 more') : t('{count} more', { count });
 }
 // The parts of a row, each with its own word, for a reader that hears them in one go.
 function rowName(tx) {
@@ -266,7 +283,7 @@ function BlockSpace({ space, nextIndex }) {
 }
 
 /** @param {MempoolProps} props */
-export function MempoolCard({ settled, replay, paused, onExplain, followed,
+export function MempoolCard({ queue, settled, replay, paused, onExplain, followed,
   people, traced,
   transactions = [], space = null, showSpace = true, nextIndex, mining = false, remining = null, participants = [], coinName = DEFAULT_COIN_NAME, reward,
   onCreateTransaction, onPreviewTransaction, onOpenTransaction, autoTransact = false, onAutoTransact, newTxGlow = false, firstPaymentReady = false, coach = null
@@ -285,7 +302,12 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   }, [tracking]);
   const demoRecapId = useId();
   const stateId = useId();
+  const stacked = useSyncExternalStore(...STACKED);
+  const steady = queue && stacked;
+  const [all, setAll] = useState(false);
+  const [sent, setSent] = useState(null);
   const closeForm = (tx, plan) => {
+    if (tx) setSent(tx);
     // Only a successful manual submission has an arrival. Keep its now inert
     // form for the fold, including the preview from before the coins were spent.
     const arrival = tx && !settled ? late(trigger.current, moves => ({ tx, plan, play: moves.paymentMotion })) : null;
@@ -301,13 +323,17 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
   const pending = transactions.length;
   const suggestFollowing = pending > 0 && onOpenTransaction && !settled && !paused && !open &&
     !firstPaymentReady && coach?.target !== 'workbench.new-transaction';
-  const suggestion = suggestFollowing && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>;
+  const suggestion = suggestFollowing && !steady && <p className="mempool-card-follow-hint">{t('Select a payment to follow it into a block.')}</p>;
   const beforeReward = nextIndex === 1 && pending === 0;
   const selecting = mining;
   const hasState = !settled && !paused;
   const included = space?.included ?? transactions.filter(tx => !tx.waits).length;
+  // A receipt has six payments at most, and the coinbase leaves its place to the sixth.
+  const shown = steady && !all && !settled ? firstFive(transactions, row => row.tx && (row.tx === sent || row.id === tracking)) : transactions;
+  const rest = settled ? queue?.transactions ?? [] : transactions.filter(tx => !shown.includes(tx));
+  const room = steady ? queue.space : pending > 0 && space;
   return (
-    <section className={`card-kit mempool-card${selecting ? ' is-mining' : ''}`} aria-label={t('Mempool')}>
+    <section className={`card-kit mempool-card${selecting ? ' is-mining' : ''}${steady ? all ? ' is-steady is-all' : ' is-steady' : ''}`} aria-label={t('Mempool')}>
       <div className="card-kit-head">
         <h2 className="card-kit-title" {...term('mempool.title')}>{t('Mempool')}</h2>
         {replay && <button className="wallet-replay" type="button" aria-label={t('Replay transaction flow')} title={t('Replay transaction flow')} onClick={replay}><ReplayIcon /></button>}
@@ -350,7 +376,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
       {paused && !settled && <p className="mempool-card-demo-recap">
         {t('New payments cannot be confirmed until the chain is valid.')} <button type="button" className="card-kit-link" onClick={onExplain}>{t('Why?')}</button>
       </p>}
-      {!paused && showSpace && space && pending > 0 && <BlockSpace space={space} nextIndex={nextIndex} />}
+      {!paused && showSpace && room && <BlockSpace space={room} nextIndex={nextIndex} />}
       <ul className="mempool-card-list" aria-label={settled ? t('Confirmed transactions') : t('Pending transactions')}>
         {pending === 0 && !(open && beforeReward) && (
           <li className="card-kit-empty mempool-card-empty">{nextIndex === 1 ? <>
@@ -361,7 +387,7 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
             {!paused && <small>{t('Add one with + Transaction, or mine #{nextIndex} with only its coinbase.', { nextIndex })}</small>}
           </>}</li>
         )}
-        {transactions.map((tx, i) => (
+        {shown.map((tx, i) => (
           <li ref={leaving && tx.tx === leaving.tx ? arrivalRow : null}
             data-linked={traced === tx.to || undefined} data-txid={tx.id} key={tx.id ?? i} className={`mempool-card-tx${tx.reference === 'Demo distribution' ? ' is-demo' : ''}${selecting && !tx.waits ? ' is-mining' : ''}${tx.waits ? ' is-waiting' : ''}`}>
             <span className="mempool-card-what">
@@ -387,6 +413,9 @@ export function MempoolCard({ settled, replay, paused, onExplain, followed,
             <span className="mempool-card-amt">{formatAmount(tx.amount)}</span>
           </li>
         ))}
+        {steady && <li className="mempool-card-more">{all || rest.length
+          ? <button type="button" className="card-kit-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('Show fewer') : moreLabel(rest, settled)}<ChevronIcon /></button>
+          : suggestFollowing && !followed && t('Tap a payment to follow it.')}</li>}
         {!settled && !paused && <li className="mempool-card-tx is-coinbase">
           <span className="mempool-card-what"><b {...term('mempool.coinbase')}><TxPath future /></b><small><span className="tx-full">{t('added when #{n} is mined', { n: nextIndex })}</span><span className="tx-short">{t('in #')}{nextIndex}</span></small></span>
           <span className="mempool-card-amt">{reward != null ? formatAmount(reward) : ''}</span>

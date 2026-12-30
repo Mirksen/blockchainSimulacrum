@@ -6,6 +6,7 @@ import { verifyPanorama } from './panorama.acceptance.mjs';
 import { verifyDesign } from './design.acceptance.mjs';
 import { verifyMovements } from './movements.acceptance.mjs';
 import { verifyViewports } from './viewports.acceptance.mjs';
+import { verifySteadyDesk } from './steady-desk.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 import { verifyStaleTab } from './stale-tab.acceptance.mjs';
 import { verifyTwoTabs } from './two-tabs.acceptance.mjs';
@@ -112,6 +113,7 @@ try {
  results.push(...await verifyPanorama(browser, baseURL, output));
  results.push(...await verifyMovements(browser, baseURL));
  results.push(...await verifyViewports(browser, baseURL, output, { pool: leaderboardMock }));
+ results.push(...await verifySteadyDesk(browser, baseURL));
  results.push(...await verifyLongChain(browser, baseURL, output));
  results.push(...await verifyStaleTab(browser, baseURL));
  results.push(...await verifyTwoTabs(browser, baseURL));

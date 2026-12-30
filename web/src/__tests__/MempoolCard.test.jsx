@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MempoolCard } from '../components/workbench/MempoolCard';
 import { setLanguage } from '../i18n.js';
 
@@ -310,6 +310,86 @@ describe('MempoolCard', () => {
     render(<MempoolCard transactions={queued} nextIndex={7} mining participants={participants} space={{ bytes: 250, capacity: 1300, included: 1, total: 2 }} />);
     expect(screen.getAllByText('being mined into #7')).toHaveLength(1);
     expect(screen.getAllByText('waits · block full')).toHaveLength(1);
+  });
+
+  describe('on a phone in free play', () => {
+    const queue = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, tx: { id: i }, from: 'Alice', to: 'Bob', amount: (i + 1) / 10, waits: i > 4 ? 'full' : null }));
+    const space = { bytes: 1130, capacity: 1300, included: 5, total: 8 };
+    const amounts = () => [...document.querySelectorAll('.mempool-card-tx[data-txid] .mempool-card-amt')].map(cell => cell.textContent);
+    const steps = () => [...document.querySelectorAll('.mempool-card-list > li')].map(row => row.className.split(' ').at(-1));
+    const Phone = ({ waiting = queue, ...props }) => <MempoolCard queue={{ transactions: waiting, space }} transactions={waiting} space={space} showSpace={false}
+      nextIndex={2} participants={participants} onOpenTransaction={vi.fn()} {...props} />;
+    beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows five payments, counts the others and opens the whole queue on request', () => {
+      const { rerender } = render(<Phone />);
+      expect(amounts()).toEqual(['0.10', '0.20', '0.30', '0.40', '0.50']);
+      expect(steps().slice(-2)).toEqual(['mempool-card-more', 'is-coinbase']);
+      const more = screen.getByRole('button', { name: '3 more waiting' });
+      more.focus();
+      fireEvent.click(more);
+      expect(amounts()).toHaveLength(8);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Show fewer', expanded: true }));
+      // It stays open while a block takes its payments along, and can be closed with a short queue too.
+      rerender(<Phone settled={2} transactions={queue.slice(0, 5)} waiting={queue.slice(5)} />);
+      rerender(<Phone waiting={queue.slice(5)} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+      expect(amounts()).toHaveLength(3);
+      expect(screen.getByText('Tap a payment to follow it.')).toBeTruthy();
+      expect(screen.queryByText('Select a payment to follow it into a block.')).toBeNull();
+    });
+
+    it('says that payments wait only when the next block has no room for them', () => {
+      const { rerender } = render(<Phone waiting={queue.slice(0, 6)} />);
+      expect(screen.getByRole('button', { name: '1 more waiting' })).toBeTruthy();
+      rerender(<Phone waiting={queue.map(tx => ({ ...tx, waits: tx.id === 'p7' ? 'full' : null }))} />);
+      expect(screen.getByRole('button', { name: '3 more' })).toBeTruthy();
+      rerender(<Phone waiting={queue.slice(0, 6).map(tx => ({ ...tx, waits: null }))} />);
+      expect(screen.getByRole('button', { name: '1 more' })).toBeTruthy();
+    });
+
+    it('a receipt shows all its payments and still counts what waits', () => {
+      render(<Phone settled={2} transactions={queue.slice(0, 6)} waiting={queue.slice(6)} />);
+      expect(amounts()).toHaveLength(6);
+      expect(screen.getByRole('button', { name: '2 more waiting' })).toBeTruthy();
+      expect(steps().at(-1)).toBe('mempool-card-more');
+    });
+
+    it('keeps the followed payment and the one just sent in view', () => {
+      const followed = { payment: { txid: 'p7' }, onOpen: vi.fn(), onStop: vi.fn() };
+      const mine = { id: 'mine' };
+      const waiting = [...queue, { id: 'p8', tx: mine, from: 'Alice', to: 'Bob', amount: 0.9, waits: 'full' }];
+      const props = { followed, onCreateTransaction: () => ({ ok: true, tx: mine }), waiting: queue };
+      const { rerender } = render(<Phone {...props} />);
+      expect(amounts()).toEqual(['0.10', '0.20', '0.30', '0.40', '0.80']);
+      fireEvent.click(newTx());
+      const field = name => screen.getByRole('form', { name: 'New transaction' }).elements.namedItem(name);
+      fireEvent.change(field('from'), { target: { value: 'Alice' } });
+      fireEvent.change(field('to'), { target: { value: 'Bob' } });
+      fireEvent.change(field('amount'), { target: { value: '0.9' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add to mempool' }));
+      rerender(<Phone {...props} waiting={waiting} />);
+      expect(amounts()).toEqual(['0.10', '0.20', '0.30', '0.80', '0.90']);
+      expect(screen.getByRole('button', { name: '4 more' }), 'Two of them fit into the next block').toBeTruthy();
+    });
+
+    it('keeps the line about block space while Details are open, also behind a receipt', () => {
+      const { rerender } = render(<Phone showSpace />);
+      rerender(<Phone showSpace settled={1} space={null} transactions={queue.slice(0, 5)} />);
+      expect(screen.getByRole('meter', { name: 'Block space of #2' }).getAttribute('aria-valuenow')).toBe('1130');
+    });
+
+    it('leaves the card of the step-by-step view and of wide windows alone', () => {
+      const { unmount } = render(<Phone queue={undefined} />);
+      expect(amounts()).toHaveLength(8);
+      expect(steps()).not.toContain('mempool-card-more');
+      unmount();
+      vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+      render(<Phone />);
+      expect(amounts()).toHaveLength(8);
+      expect(steps()).not.toContain('mempool-card-more');
+    });
   });
 
   it('everything fits: no waiting count and the familiar "goes into #N"', () => {

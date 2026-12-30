@@ -189,7 +189,9 @@ export function paymentFlights(flights) {
         const name = connected && row.querySelector('.tx-from .tx-name');
         // In the introduction a payment whose row is out of sight flies from wallet to wallet.
         const home = clock.sky && payer && visible(payer) ? payer : null;
-        const source = visible(badge) ? badge : visible(name) ? name : home;
+        // On a phone the payments beyond the first five are behind one line (MempoolCard.jsx) and start there.
+        const more = !row && !coinbase && document.querySelector('.mempool-card-more svg');
+        const source = visible(badge) ? badge : visible(name) ? name : home ?? (visible(more) ? more : null);
         if (!source) return { ...endpoint, source: null };
         const a = rect(source);
         item.launch = { x: a.x + a.width / 2, y: a.y + a.height / 2, source };

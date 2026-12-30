@@ -25,6 +25,7 @@ export async function verifyPaymentJourney(browser, base, audit) {
       const block = index => page.locator(`.chain-band-item[data-index="${index}"]`).first().waitFor({ state: 'attached' });
       await block(1);
       await page.clock.fastForward(800);
+      if (waits) await page.getByRole('button', { name: '3 more waiting' }).press('Enter');
       const row = page.locator('.mempool-card-tx[data-txid]' + (waits ? '.is-waiting' : ':not(.is-waiting)')).first();
       const id = await row.getAttribute('data-txid');
       await expect(page.locator('.mempool-card-tx[data-txid]')).toHaveCount(8);
@@ -87,6 +88,7 @@ export async function verifyPaymentJourney(browser, base, audit) {
       await eventually(async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
       await page.getByRole('button', { name: 'Stop following this payment' }).press('Enter');
       await expect(marker).toHaveCount(0);
+      if (waits) await expect(page.getByRole('button', { name: 'Show fewer' }), 'The list stays open from block to block').toHaveAttribute('aria-expanded', 'true');
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
