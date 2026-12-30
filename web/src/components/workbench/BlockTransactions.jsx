@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n.js';
 import { formatAmount, localDecimal } from './blockView';
 import './cardKit.css';
-import { hint, term } from '../../lib/hints';
+import { hint, term } from '../../lib/hints/stepped';
 import { useFold } from './useFold';
 import './BlockTransactions.css';
 

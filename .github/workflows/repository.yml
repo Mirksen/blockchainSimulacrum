@@ -18,9 +18,7 @@ jobs:
         with:
           node-version-file: web/.node-version
           cache: npm
-          cache-dependency-path: |
-            web/package-lock.json
-            package-lock.json
+          cache-dependency-path: web/package-lock.json
       # Misspelled English words, exceptions in _typos.toml.
       - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
       - run: node --test .github/scripts/*.test.mjs
@@ -30,6 +28,5 @@ jobs:
       # Also covers the terminal program, which no other workflow watches.
       - run: npm --prefix web run check:types
       - run: npm --prefix web exec -- knip --directory web --production --no-progress
-      # The terminal program. This changes tracked files in node_modules/, only on this runner.
-      - run: npm ci
+      # The terminal program. It needs no package.
       - run: npm test

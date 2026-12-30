@@ -5,7 +5,7 @@ import { CloseButton } from '../CloseButton';
 import { late } from './lateMotion';
 import { enterDialog } from './motion';
 import './SettingsDialog.css';
-import { hint, term } from '../../lib/hints';
+import { hint, term } from '../../lib/hints/settings';
 import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS, MIN_HALVING_INTERVAL, MAX_HALVING_INTERVAL } from '../../lib/blockchain';
 import { MIN_DIFFICULTY, MAX_DIFFICULTY } from '../../lib/difficulty';
 import { MIN_CHALLENGE } from '../../lib/miningTarget';

@@ -5,7 +5,7 @@ import { CoachMark } from './CoachMark';
 import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, personName, statusKind, statusLabel, zerosOf } from './blockView';
 import { Avatar, CheckIcon, CopyButton } from './blockParts';
 import './cardKit.css';
-import { hint, term } from '../../lib/hints';
+import { hint, term } from '../../lib/hints/stepped';
 import './SelectedBlockCard.css';
 import './InspectorDetails.css';
 
@@ -172,7 +172,7 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
   const minerName = block.miner ?? null;
   const editorOpen = editorFor === block.index;
   const numberLocale = locale() === 'de' ? 'de-DE' : 'en-US';
-  const copyHash = { look: 'card', label: t('Copy hash'), copiedLabel: t('hash copied'), hintKey: 'block.copy' };
+  const copyHash = { look: 'card', label: t('Copy hash'), copiedLabel: t('hash copied'), about: hint('block.copy') };
   const remined = t('re-mined after an edit');
 
   const aside = {

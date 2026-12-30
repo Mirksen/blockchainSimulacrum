@@ -263,7 +263,7 @@ describe('the tamper form', () => {
       const last = chain.blockArray[index].transactions.length - 1;
       fireEvent.change(form.querySelector('select'), { target: { value: String(last) } });
       fireEvent.change(form.querySelector('input'), { target: { value: '0.0625' } });
-      await click(within(form).getByText('Change amount'));
+      await click(form.querySelector('[type="submit"]'));
       const after = storedChain();
       expect(after.edits.map(({ blockIndex, txIndex }) => ({ blockIndex, txIndex }))).toEqual([{ blockIndex: index, txIndex: last }]);
       expect(after.blocks.flatMap((block, i) => (JSON.stringify(block) === JSON.stringify(before[i]) ? [] : [i + 1]))).toEqual([index]);

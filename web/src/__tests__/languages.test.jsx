@@ -6,7 +6,7 @@ import { preferredLanguage } from '../i18n/preference.js';
 import { initialProgress, MISSIONS, reduce, textOf } from '../lib/missions';
 import { questions } from '../lib/missionQuestions';
 import { stopsFor } from '../lib/tour';
-import { hint } from '../lib/hints';
+import { hint } from '../lib/hints/stepped';
 import { ShippingQuestion } from '../components/ShippingQuestion';
 
 const switchTo = lang => act(async () => { await setLanguage(lang); });

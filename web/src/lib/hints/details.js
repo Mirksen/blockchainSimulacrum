@@ -1,4 +1,4 @@
-// Loaded only when a block, wallet or transaction dialog opens.
+// Loaded only when a block, wallet or transaction dialog or a miner's drawer opens.
 import { createHints } from './index';
 import { t } from '../../i18n.js';
 
@@ -197,6 +197,10 @@ export const DETAILS_HINTS = {
   get 'details.size'() { return {
     title: t('Bytes'),
     text: t('The transaction’s size. Block space is limited, so miners compare fees per byte. This simulator uses Bitcoin’s original format. In the newer one (SegWit), signature data counts only a quarter.')
+  }; },
+  get 'next.hashpower'() { return {
+    title: t('Hashpower'),
+    text: t('This miner’s share of all hashpower: how many hashes it tries compared with the others, and so its chance to find the next block. The other miners’ shares adjust proportionally. Works during a race too. In Bitcoin, this is the miner’s share of the network’s total hash rate.')
   }; }
 };
 

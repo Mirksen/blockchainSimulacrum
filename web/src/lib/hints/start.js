@@ -6,6 +6,8 @@ import { t } from '../../i18n.js';
 import { createHints } from './index';
 
 export const START_HINTS = {
+  'lesson.resume': { get text() { return t('Open your next Basics scene with guidance and keep the starting point you chose.'); } },
+  'lesson.questions': { get text() { return t('Open an experiment directly. The links keep your starting choice and completed missions.'); } },
   'start.new': { get text() { return t('Open the Basics course in plain words. Completed scenes stay completed. Change this any time under Starting point in the menu.'); } },
   'start.hash': { get text() { return t('Open Basics without the two fingerprint exercises. Completed scenes stay completed. Change this any time under Starting point in the menu.'); } },
   'start.play': { get text() { return t('Open Panorama and fold the missions away. Completed ones stay completed. Change this any time under Starting point in the menu.'); } },

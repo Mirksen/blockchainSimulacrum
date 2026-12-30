@@ -139,8 +139,8 @@ for fun: nothing is at stake", not "Back this miner".
 - The texts live in `src/lib/hints/` (one catalog per area); components take
   them with `hint(key)` for controls and `term(key)` for words and labels.
   A view that loads on demand ships its catalog with it (the labs, the
-  leaderboard page, the Basics course, Starting point) and takes `hint` and `term` from that
-  catalog; the first page carries only its own.
+  leaderboard page, the Basics course, Starting point, the settings, the block details of
+  Step by step) and takes `hint` and `term` from that catalog; the first page carries only its own.
   `term()` adds a quiet dotted underline, so a learner sees what explains
   itself. An unknown key throws.
 - One bubble (`HintLayer`, mounted once in `App.jsx`) shows them, in the top
@@ -688,12 +688,15 @@ decision, 2026-10-27):
     cards and stay at the lower edge of the window until the page is scrolled there, because an
     explanation nobody sees explains nothing (Mirko, 2026-12-29). They cover the page behind them,
     so they stand on the ground of the page and take one line where it fits, and whatever the Tab key
-    reaches stops above them. On an upright phone the race is at the lower edge: there only the newest
-    note shows, in a place of its own under the ticker. The page scrolls by its height when it comes
+    reaches stops above them. No place covers Mine block or Pause, however many notes there are. In Step
+    by step the race reaches down to the lower edge, so the notes stand under Mempool and Wallets and
+    leave its column free. Where the race stands across the page there, below 1260 px or beside an open
+    miner drawer, and on an upright phone in either view, no edge is free: only the newest note
+    shows, in a place of its own at the top, below 1024 px under the ticker. The page scrolls by its height when it comes
     and goes, so nothing below it moves under a finger. After a reload an old note waits below the
-    cards there, or it would push Mine block out of the first window. Neither place covers Mine block or Pause
-    (`Workbench.css`, `KeyFigures.css`, `ChangeNotes.jsx`, checked by
-    `scripts/mining-feedback.acceptance.mjs`). The short found-block notice appears at the top right,
+    cards there, or it would push Mine block out of the first window
+    (`ChangeNotes.jsx`, `ChangeNotes.css`, checked in both browsers by
+    `scripts/notes-place.acceptance.mjs`). The short found-block notice appears at the top right,
     separate from the centered leaderboard celebration.
   - **Kept in view in Step by step:** from 1024 px on, once the chain scrolls out of view, a slim
     bar at the top of the main column repeats the key figures ("Chain #25" and the

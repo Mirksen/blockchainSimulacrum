@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n.js';
 import { media } from '../../hooks/media';
+import { onResize } from '../../lib/onResize';
 import { eventNote } from './eventNote';
+import './ChangeNotes.css';
 
 /* ---------- what changed: 30 seconds per note, paused while reading ---------- */
 
@@ -53,22 +55,29 @@ export function ChainEventNotes({ notes = [], onDismiss }) {
   );
 }
 
-/** Where a fresh note stands above everything else, as in Workbench.css. */
+/** On an upright phone the race is at the lower edge in either view. */
 const UPRIGHT = media('(max-width: 767.98px) and (orientation: portrait)');
+
+/** In Step by step: does the race stand across the whole page, and not in a column beside Mempool? */
+const isAcross = () => {
+  const [race, mempool] = ['.wb-next', '.wb-mempool'].map(card => document.querySelector(`.is-stepped > ${card}`)?.getBoundingClientRect());
+  return !!race && !!mempool && mempool.left < race.right;
+};
+const onDesk = (/** @type {() => void} */ notify) => onResize(document.querySelectorAll('.wb-grid'), notify);
 
 /**
  * Whoever is about to press Pause finds it where it was: the page scrolls by the height that comes or goes.
  * @param {import('react').RefObject<HTMLElement | null>} box
+ * @param {boolean} apart  Do the notes have a place of their own (ChangeNotes.css)?
  * @param {boolean} fresh
  */
-function useSteadyPage(box, fresh) {
-  const upright = useSyncExternalStore(...UPRIGHT);
-  const held = useRef({ upright, height: 0 });
+function useSteadyPage(box, apart, fresh) {
+  const held = useRef({ apart, height: 0 });
   useLayoutEffect(() => {
-    const height = upright && fresh ? box.current?.offsetHeight ?? 0 : 0;
-    // A turned phone lays out the whole page again: nothing to hold on to.
-    const change = held.current.upright === upright ? height - held.current.height : 0;
-    held.current = { upright, height };
+    const height = apart && fresh ? box.current?.offsetHeight ?? 0 : 0;
+    // A turned phone or another view lays out the whole page again: nothing to hold on to.
+    const change = held.current.apart === apart ? height - held.current.height : 0;
+    held.current = { apart, height };
     if (change) window.scrollBy({ top: change, behavior: 'instant' });
   });
 }
@@ -85,9 +94,12 @@ export default function ChangeNotes({ events, known, blocks, halvingInterval, ta
     // for a check saved before that was recorded.
     const note = eventNote(event, { halvingInterval, targetSeconds, coinName });
     return note && { ...note, change: event, motion: blockMoment?.changes.find(change => change.kind === event.kind && change.index === event.index), key: `${note.key}@${blocks[event.index - 1]?.hash}` };
-  }).filter(note => note && !dismissed?.has(note.key)).reverse(); // The newest first: a phone shows only that one.
+  }).filter(note => note && !dismissed?.has(note.key)).reverse(); // The newest first: a place of its own shows only that one.
   const box = useRef(/** @type {HTMLElement | null} */ (null));
   const fresh = notes.some(note => !known.includes(note.change.kind + note.change.index));
-  useSteadyPage(box, fresh);
-  return notes.length > 0 && <aside ref={box} className={`wb-notes${fresh ? ' is-fresh' : ''}`} aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
+  const upright = useSyncExternalStore(...UPRIGHT);
+  const across = useSyncExternalStore(onDesk, isAcross);
+  const apart = upright || across;
+  useSteadyPage(box, apart, fresh);
+  return notes.length > 0 && <aside ref={box} className={`wb-notes${apart ? ' is-apart' : ''}${fresh ? ' is-fresh' : ''}`} aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
 }

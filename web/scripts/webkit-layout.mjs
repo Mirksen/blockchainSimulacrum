@@ -5,6 +5,7 @@ import { verifyMerkleMission } from './new-missions.acceptance.mjs';
 import { verifyViewportDetails } from './viewport-details.acceptance.mjs';
 import { verifyTour } from './tour.acceptance.mjs';
 import { verifySteadyDesk } from './steady-desk.acceptance.mjs';
+import { verifyNotesPlace } from './notes-place.acceptance.mjs';
 import { verifyLongChain } from './long-chain.acceptance.mjs';
 import { verifyTwoTabs } from './two-tabs.acceptance.mjs';
 import { verifyIntroduction } from './introduction.acceptance.mjs';
@@ -227,6 +228,7 @@ try {
   for (const result of await verifyMovements(browser, baseURL)) console.log(`WebKit: ${result}`);
   await verifyLabMotion(browser, baseURL, screenshots);
   for (const result of await verifySteadyDesk(browser, baseURL)) console.log(`WebKit: ${result}`);
+  for (const result of await verifyNotesPlace(browser, baseURL)) console.log(`WebKit: ${result}`);
   for (const result of await verifyLongChain(browser, baseURL, screenshots)) console.log(`WebKit: ${result}`);
   for (const result of await verifyTwoTabs(browser, baseURL)) console.log(`WebKit: ${result}`);
   for (const result of await verifyMissionInView(browser, baseURL)) console.log(`WebKit: ${result}`);

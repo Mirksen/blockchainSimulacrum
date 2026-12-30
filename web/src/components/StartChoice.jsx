@@ -61,7 +61,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
       <div className="stage">
         <StageHead id={titleId} title={<span className="start-choice-heading">{t('Where do you want to start?')}</span>}
           lead={t('To choose again, open Starting point in the menu.')} />
-        {resume && <button type="button" className="start-choice-option is-primary start-resume" {...hint('lesson.resume')} onClick={() => {
+        {resume && <button type="button" className="start-choice-option is-primary start-resume" {...startHint('lesson.resume')} onClick={() => {
           void telemetry.track('start_chosen', { choice: 'resume' });
           onResume();
         }}>
@@ -86,7 +86,7 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
         </ul>
       </div>
       <section className="stage-card start-questions" aria-labelledby={`${titleId}-questions`}>
-        <h3 id={`${titleId}-questions`}><span {...hint('lesson.questions')}>{t('Try a question without changing your starting point')}</span></h3>
+        <h3 id={`${titleId}-questions`}><span {...startHint('lesson.questions')}>{t('Try a question without changing your starting point')}</span></h3>
         <ul>
           {QUESTIONS.map(([view, lesson, title]) => <li key={lesson}><a className="btn btn-default" href={`#/${view}/${lesson}`} {...startHint(`start.${lesson}`)}
             onClick={() => { void telemetry.track('start_chosen', { choice: 'question', view, lesson }); }}>{title()}</a></li>)}

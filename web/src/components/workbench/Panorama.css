@@ -68,9 +68,11 @@
 }
 .pan-identity { color: var(--blue); border-color: var(--blue-line); margin-right: 8px; min-width: 0; max-width: 18ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pan-identity:hover, .pan-buttons button:hover, .pan-target-trigger:hover { background: var(--panel-3); color: var(--text); }
+/* The share of the first column below, without the gaps: ChangeNotes.css begins after it. */
+.wb-main { --race: calc(1.2 / 3.22); --desk-gap: clamp(10px,1.3vw,22px); }
 .is-panorama .wb-main .wb-grid {
   display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1.2fr) minmax(0,1.17fr) minmax(0,.85fr);
-  grid-template-rows: auto; gap: clamp(10px,1.3vw,22px); padding: 18px var(--page-x);
+  grid-template-rows: auto; gap: var(--desk-gap); padding: 18px var(--page-x);
   align-items: stretch; overflow: visible;
 }
 .is-panorama .wb-grid > :is(.wb-next,.wb-mempool,.wb-wallets) { grid-row: 1; grid-column: auto; height: auto; max-height: none; }
@@ -179,6 +181,7 @@
   box-shadow: 0 -1px 3px var(--lamp-halo);
 }
 @media (max-width: 1399px) {
+  .wb-main { --race: calc(1.32 / 3.22); }
   .is-panorama .wb-main .wb-grid { grid-template-columns: minmax(0,1.32fr) minmax(0,1.05fr) minmax(0,.85fr); }
 }
 @media (max-width: 1259px) {

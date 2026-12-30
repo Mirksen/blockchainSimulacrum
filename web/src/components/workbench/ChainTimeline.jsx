@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from 'react';
 import { BlockModel } from './BlockModel';
 import { locale, t } from '../../i18n.js';
-import { hint, term } from '../../lib/hints';
+import { term } from '../../lib/hints';
+import { hint } from '../../lib/hints/stepped';
 import { CoachMark } from './CoachMark';
 import {
   Age, BlockFacts, CandidateStart, ChevronIcon, CopyButton, DownIcon, HashText, HealthLine, MinerMark, ShortHash
