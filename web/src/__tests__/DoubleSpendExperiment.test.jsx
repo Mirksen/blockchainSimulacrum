@@ -59,9 +59,27 @@ describe('DoubleSpendExperiment', () => {
     expect(button('25%').getAttribute('aria-pressed')).toBe('false');
     expect(button('6 confirmations').getAttribute('aria-pressed')).toBe('true');
     expect(button('0 confirmations').getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByRole('status').textContent).toBe('Choose the settings, then run one attempt.');
+    expect(screen.getByRole('status').textContent).toBe('For six confirmations, wait for the block containing the payment and five more blocks.');
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('counts the payment block as the first confirmation and keeps the last batch tied to its settings', () => {
+    render(<DoubleSpendExperiment random={sequence([])} />);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toContain('not in a block yet');
+    for (const [choice, explanation] of [
+      ['1 confirmation', 'counts as the first confirmation.'],
+      ['2 confirmations', 'and one more block.'],
+      ['3 confirmations', 'and two more blocks.'],
+      ['6 confirmations', 'and five more blocks.']
+    ]) {
+      fireEvent.click(button(choice));
+      expect(status.textContent).toContain(explanation);
+    }
+    fireEvent.click(button('Run 100 attempts'));
+    fireEvent.click(button('0 confirmations'));
+    expect(status.textContent).toBe('100 attempts at 25% and 6 confirmations: 0 reversed.');
   });
 
   it('draws a reversed attempt with the ship marker at broadcast', () => {

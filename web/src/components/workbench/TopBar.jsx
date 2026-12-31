@@ -11,8 +11,8 @@ import { canMove } from './motion';
 import './TopBar.css';
 
 // Top bar of the rebuilt shell (web/DESIGN.md, "Information architecture"):
-// brand, the Basics course and the four views, and the overflow menu (Starting point reopens
-// the first-visit question, Tour of the simulator starts the workbench tour; its last lines name the virtual coin and whether this browser
+// brand, the Basics course and the four views, and the overflow menu (Choose a starting point reopens
+// the first-visit question, Find your way around starts the workbench tour; its last lines name the virtual coin and whether this browser
 // keeps the chain: `saveState` of the workbench session).
 // The chain status lives once, on the chain itself.
 // Presentational: the parent owns the view (and the URL hash), theme, sound and
@@ -214,14 +214,14 @@ export function TopBar({
             )}
             {(onWelcome || onIntroduction || onToggleSteps) && <div className="top-bar-menu-section">
               {onWelcome && <button className="top-bar-item" onClick={() => { close(); onWelcome(); }}>
-                <Logo />{t('Welcome to Panorama')}
+                <Logo />{t('Open the welcome')}
               </button>}
               {onIntroduction && <button className="top-bar-item" {...hint('menu.introduction')} onClick={() => { close(); onIntroduction(); }}>
-                {Icon.introduction}{t('Watch the introduction')}
+                {Icon.introduction}{t('Follow two blocks')}
               </button>}
               {onToggleSteps && <button className="top-bar-item" aria-pressed={steps} {...hint('menu.steps')}
                 onClick={() => { close(); onToggleSteps(); }}>
-                {Icon.tour}{t('Step by step')}<span className="top-bar-item-state">{steps ? t('on') : t('off')}</span>
+                {Icon.tour}{t('One block at a time')}<span className="top-bar-item-state">{steps ? t('on') : t('off')}</span>
               </button>}
             </div>}
             <div className="top-bar-menu-section">
@@ -229,13 +229,13 @@ export function TopBar({
                 {Icon.settings}<span>{t('Settings')}</span>
               </button>
               <button type="button" className="top-bar-item" {...hint('menu.start')} onClick={() => { close(); onOpenStart?.(); }}>
-                {Icon.start}<span>{t('Starting point')}</span>
+                {Icon.start}<span>{t('Choose a starting point')}</span>
               </button>
               <button type="button" className="top-bar-item" {...hint('menu.tour')} onClick={() => { close(); onOpenTour?.(); }}>
-                {Icon.tour}<span>{t('Tour of the simulator')}</span>
+                {Icon.tour}<span>{t('Find your way around')}</span>
               </button>
               <a className="top-bar-item" href={locale() === 'de' ? '/de/lessons/' : '/lessons/'} {...hint('lesson.labs')}>
-                {Icon.start}<span>{t('Experiments · EN / DE')}</span>
+                {Icon.start}<span>{t('Explore Bitcoin questions')}</span>
               </a>
             </div>
             <div className="top-bar-menu-section">

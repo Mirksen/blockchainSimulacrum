@@ -32,7 +32,7 @@ try {
   })).violations.map(v => ({ id: v.id, targets: v.nodes.map(node => node.target) }))));
   await verifyLessons(browser, base, auditPage);
   await verifyPaymentJourney(browser, base, auditPage);
-  // A first visit: Panorama welcome, Starting point, then the first Basics scene after
+  // A first visit: Panorama welcome, Choose a starting point, then the first Basics scene after
   // "I know what a hash is" (the live site is never answered with "Bitcoin is new to me").
   for (const [width, height] of [[360, 860], [1512, 860]]) {
     const context = await openContext(browser, 'introduced', { viewport: { width, height }, reducedMotion: 'reduce' });
@@ -50,7 +50,7 @@ try {
       await eventually(async () => assert.deepEqual(await auditPage(page), [], `Welcome ${theme} ${width}px`));
     }
     await welcome.getByRole('button', { name: 'Close', exact: true }).click();
-    await menu(page, 'Starting point');
+    await menu(page, 'Choose a starting point');
     const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
     const notice = page.getByRole('region', { name: 'This site counts usage', exact: true });
     await question.waitFor();

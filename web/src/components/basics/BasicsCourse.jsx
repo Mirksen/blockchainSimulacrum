@@ -4,7 +4,7 @@ import { MISSIONS, activeMission, activeStep, initialProgress, missionStatus, re
 import { telemetry } from '../../lib/telemetry';
 import { onResize } from '../../lib/onResize';
 import { hint } from '../../lib/hints/basics';
-import { ResetButton, StageHead } from '../Stage';
+import { ResetButton, StageHead, StagePill } from '../Stage';
 import { CopyProblemScene } from './scenes/CopyProblemScene';
 import { FingerprintScene } from './scenes/FingerprintScene';
 import { OneLetterScene } from './scenes/OneLetterScene';
@@ -29,7 +29,7 @@ const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
 
 /**
  * @import { ReactNode } from 'react'
- * @import { LessonEvent, MissionId, Progress, Tone } from '../../lib/missions'
+ * @import { LessonEvent, Mission, MissionId, Progress, Tone } from '../../lib/missions'
  * @import { SceneId } from '../../lib/learningLinks'
  * @import { Coach } from '../workbench/CoachMark'
  */
@@ -38,9 +38,9 @@ const SCENES = MISSIONS.filter(mission => mission.view === 'basics');
  * The scene for a mission id; the Bridge for anything else.
  * @param {{ id: SceneId, onEvent?: (event: LessonEvent) => void, onPractice?: (event: LessonEvent) => void, tone: Tone,
  *   coach: Coach | null, head: (pill?: ReactNode) => ReactNode,
- *   comparisons: number, step: number, done: boolean }} props
+ *   comparisons: number, step: number, done: boolean, bridge: { block: number, welcomePending: boolean, nextMission?: Mission } }} props
  */
-function SceneView({ id, onEvent, onPractice, ...sceneProps }) {
+function SceneView({ id, onEvent, onPractice, bridge, ...sceneProps }) {
   // Free practice follows the same success rules in a disposable, scene-local model.
   // Never save it or forward the supplied evidence (hashes, text, etc.) to analytics.
   const practice = useRef(null);
@@ -68,7 +68,7 @@ function SceneView({ id, onEvent, onPractice, ...sceneProps }) {
     case 'change-fingerprint': return <GuessScene {...props} />;
     case 'why-guess': return <WhyGuessScene {...props} />;
     case 'sealed-pages': return <SealedPagesScene {...props} />;
-    default: return <Bridge head={sceneProps.head} />;
+    default: return <Bridge head={sceneProps.head} tone={sceneProps.tone} {...bridge} />;
   }
 }
 
@@ -116,9 +116,10 @@ function firstShown(progress, scenes) {
 /**
  * @param {{ scene: SceneId | null, onSceneChange: (id: SceneId | null) => void, onVisible: (mission: { id: string }, step: { id: string }) => void,
  *   onBridge: () => Promise<unknown>, progress: Progress | null, tone?: Tone, coach?: Coach | null, onLessonEvent: (event: LessonEvent) => void,
- *   onContinue: () => void }} props
+ *   saved?: boolean, destination?: string, nextMission?: Mission, block?: number, welcomePending?: boolean, onContinue: () => void }} props
  */
-export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, tone = 'plain', coach = null, onLessonEvent, onContinue }) {
+export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progress, saved = true, tone = 'plain', coach = null,
+  onLessonEvent, onContinue, destination = t('Panorama'), nextMission, block = 0, welcomePending = false }) {
   const scenes = SCENES;
   const current = progress ?? initialProgress();
   const headingId = useId();
@@ -175,7 +176,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
   const mission = scenes[index] ?? null;
   const free = !onLessonEvent;
   const own = free && mission ? practice[shown] ?? practiceOf(shown) : null;
-  const statusOf = id => practice[id]?.completed.includes(id) ? 'done'
+  const statusOf = id => free && practice[id]?.completed.includes(id) ? 'done'
     : free && missionStatus(current, id) !== 'done' ? (id === shown ? 'active' : 'locked') : missionStatus(current, id);
   const done = mission ? statusOf(shown) === 'done' : false;
   const following = SCENES.slice(index + 1).find(candidate => free || missionStatus(current, candidate.id) !== 'skipped');
@@ -190,14 +191,24 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
   if (opened.shown !== shown) setOpened({ shown, done });
   const arriving = done && opened.shown === shown && !opened.done;
 
-  const head = pill => <StageHead id={headingId} headingRef={heading} pill={pill || null}
+  const practiceId = free && mission ? `${headingId}-practice` : undefined;
+  const modeId = `${headingId}-mode`;
+  const head = pill => <StageHead id={headingId} headingRef={heading}
+    pill={pill || (practiceId && <StagePill id={modeId}>{t('Free practice')}</StagePill>)}
     title={mission ? textOf(mission.title, tone) : t('Your words, Bitcoin\'s words')}
-    lead={mission && LEDES[mission.id](tone === 'technical')} link={{ view: 'basics', id: shown }}>
+    lead={mission && <>
+      {LEDES[mission.id](tone === 'technical')}
+      {practiceId && <strong className="basics-practice">
+        {pill && <span id={modeId}>{t('Free practice')} · </span>}
+        <span id={practiceId}>{saved ? t('This exercise is not saved. Open Missions to follow the course.')
+          : t('Only for this visit. Your browser couldn’t save mission progress.')}</span>
+      </strong>}
+    </>} link={{ view: 'basics', id: shown }}>
     {mission && <ResetButton label={t('Reset scene')} {...hint('basics.reset')} onClick={reset} />}
   </StageHead>;
 
   return (
-    <section className="basics stage-view" aria-labelledby={headingId}>
+    <section className="basics stage-view" aria-labelledby={headingId} aria-describedby={practiceId && `${modeId} ${practiceId}`}>
       <nav className="basics-stepper" aria-label={t('Basics scenes')}>
         <ol>
           {scenes.map((scene, at) => {
@@ -219,6 +230,7 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
       </nav>
 
       <SceneView key={`${shown}-${generation}`} id={shown} tone={tone} coach={coach} head={head}
+        bridge={{ nextMission, block, welcomePending }}
         comparisons={(own ?? (visible ? current : null))?.data?.seen?.length} step={own ? own.step : visible ? current.step : 0}
         onEvent={visible ? onLessonEvent : undefined} onPractice={free ? observePractice : undefined}
         done={done || Boolean(mission && !free && current.review === mission.id)} />
@@ -248,7 +260,8 @@ export function BasicsCourse({ scene, onSceneChange, onVisible, onBridge, progre
         </button>
       </section>}
       {!mission && <div className="basics-next is-ready">
-        <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue')} onClick={() => onContinue?.()}>{free ? t('Next: {title}', { title: t('Panorama') }) : t('Continue')}<Arrow /></button>
+        <button type="button" className="btn btn-emphasized" {...hint('basics.bridge.continue', destination)}
+          onClick={() => onContinue?.()}>{t('Next: {title}', { title: destination })}<Arrow /></button>
       </div>}
     </section>
   );

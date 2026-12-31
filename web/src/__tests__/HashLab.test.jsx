@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MAX_NONCE } from '../lib/blockHeader';
 import { BlockHeaderLab as HashLab } from '../components/HashLab';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -22,8 +23,20 @@ describe('HashLab independent interaction', () => {
     expect(fingerprint()).toBe(original);
     fireEvent.change(screen.getByLabelText(/Nonce/), { target: { value: '0' } });
     expect(screen.queryByRole('alert')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Next nonce' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nonce +1' }));
     expect(screen.getByLabelText(/Nonce/).value).toBe('1');
+  });
+  it('stops the single step at the highest valid nonce', () => {
+    render(<HashLab />);
+    const input = screen.getByLabelText('Nonce');
+    const next = screen.getByRole('button', { name: 'Nonce +1' });
+    fireEvent.change(input, { target: { value: String(MAX_NONCE - 1) } });
+    fireEvent.click(next);
+    expect(input.value).toBe(String(MAX_NONCE));
+    expect(next.disabled).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(input, { target: { value: '1.5' } });
+    expect(next.disabled).toBe(true);
   });
   it('keeps the print and all 64 characters together on edits and invalid input', async () => {
     render(<HashLab />);
@@ -69,12 +82,14 @@ describe('HashLab independent interaction', () => {
     expect(screen.getByLabelText(/Nonce/).value).toBe('99');
     if (action === 'edit') fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'New experiment' } });
     if (action === 'reset') fireEvent.click(screen.getByRole('button', { name: 'Reset lab' }));
-    if (action === 'next nonce') fireEvent.click(screen.getByRole('button', { name: 'Next nonce' }));
+    if (action === 'next nonce') fireEvent.click(screen.getByRole('button', { name: 'Nonce +1' }));
     if (action === 'difficulty') target(2);
     const updated = fingerprint();
     await act(async () => { await vi.runAllTimersAsync(); });
     expect(fingerprint()).toBe(updated);
-    expect(screen.getByRole('status').textContent).toBe('Change one letter or the nonce. See how much of the fingerprint changes.');
+    expect(screen.getByRole('status').textContent).toBe(action === 'reset'
+      ? 'What changes when you press “Nonce +1”?'
+      : 'Change one letter or the nonce. See how much of the fingerprint changes.');
     expect(screen.queryByRole('button', { name: 'Stop search' })).toBeNull();
   });
   it('aborts its work when it leaves the page', async () => {

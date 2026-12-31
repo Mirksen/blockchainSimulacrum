@@ -132,9 +132,19 @@ export async function walk(browser, base, output, { width, height, name = `${wid
     if (stop === 'balance') await expect(page.locator('.intro-gain .is-here')).toHaveCount(1);
     await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], name), { timeout: 5000 });
     if (output) await page.screenshot({ path: join(output, `introduction-${name}-${STOPS.indexOf(stop) + 1}-${stop}.png`) });
-    await intro.next();
+    if (stop !== STOPS.at(-1)) await intro.next();
   }
+  // An arrow advances the explanation. Only an explicit choice starts another search.
+  await page.keyboard.press('ArrowRight');
+  const last = page.locator('.intro-foot');
+  await last.getByRole('button', { name: /^(Keep mining|Weiterminen)$/ }).waitFor();
+  await last.getByRole('button', { name: /^(Stay paused|Pausiert bleiben)$/ }).press('Enter');
   await isOver(page, `${name}, after the last stop`);
+  await atOnce(async () => {
+    assert.equal(await page.locator('.chain-band-tile-face').count(), 3, 'Genesis and two explained blocks');
+    assert.equal(await page.locator('.next-block-lane.is-live').count(), 0, 'No third search');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'workbench');
+  }, { page, after: 1000 });
   assert.deepEqual(errors, [], name);
   await page.context().close();
 }
@@ -231,17 +241,21 @@ async function again(browser, base) {
   await expect(auto, 'A new chain mines on by itself').toHaveAttribute('aria-pressed', 'true');
   await page.locator('.next-block .btn-primary').click();
   await eventually(async () => assert.ok(await tiles().count() > 3), { timeout: 60_000 });
-  await menu(page, 'Watch the introduction');
+  await menu(page, 'Follow two blocks');
+  const blockCount = () => page.locator('.chain-band-tile-face').count();
+  let walked = 0;
   for (const stop of STOPS) {
     await intro.at(stop);
     await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], 'again, on a longer chain'), { timeout: 5000 });
+    if (stop === STOPS.at(-1)) walked = await blockCount();
     await intro.next();
   }
   await isOver(page, 'watched again');
+  await eventually(async () => assert.ok(await blockCount() > walked, 'Keep mining starts another search'), { timeout: 60_000 });
   await expect(auto, 'Mining goes on by itself as before').toHaveAttribute('aria-pressed', 'true');
 
   await auto.click();
-  await menu(page, 'Watch the introduction');
+  await menu(page, 'Follow two blocks');
   await intro.at('miners');
   await page.evaluate(() => { location.hash = '#/hash-lab'; });
   await gone(page.locator('.intro'));

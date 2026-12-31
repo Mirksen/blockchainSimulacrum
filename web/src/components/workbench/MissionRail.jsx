@@ -44,7 +44,7 @@ const STATUS_WORD = {
   done: () => t('done'),
   skipped: () => t('skipped'),
   active: () => t('in progress'),
-  locked: () => t('locked')
+  locked: () => t('later in the course')
 };
 
 function rewardText({ xp, badge }, tone) {
@@ -76,18 +76,31 @@ function finishedText({ done, skipped }) {
 
 function Stats({ info }) {
   return (
-    <div className="mission-rail-xp">
-      <span><b>{info.xp}</b> XP</span>
-      <span><b>{info.badges}</b> {info.badges === 1 ? t('badge') : t('badges')}</span>
-      <span>{t('{done} of {total} done', { done: <b>{info.done}</b>, total: TOTAL })}</span>
-    </div>
+    <>
+      <div className="mission-rail-xp">
+        <span><b>{info.xp}</b> XP</span>
+        <span><b>{info.badges}</b> {info.badges === 1 ? t('badge') : t('badges')}</span>
+        <span>{t('{done} of {total} done', { done: <b>{info.done}</b>, total: TOTAL })}</span>
+      </div>
+      {info.warning && <p className="mission-rail-warning" id={info.warning}>
+        {t('Switch to the course? You’ll lose your text in Hash lab.')}
+      </p>}
+    </>
   );
 }
+
+const DESTINATION = {
+  basics: () => t('Go to Basics'),
+  'hash-lab': () => t('Go to Hash lab'),
+  'chain-lab': () => t('Go to Chain lab'),
+  workbench: () => t('Go to Panorama')
+};
 
 function ActiveBody({ info, tone, onShowMe }) {
   const { current, stepsDone, stepCount } = info;
   const mission = current.mission;
   const stepTextId = useId();
+  const describedBy = info.warning ? `${info.warning} ${stepTextId}` : stepTextId;
   const progressLabel = t('{p0} of {p1} steps', { p0: stepsDone, p1: stepCount });
   return (
     <>
@@ -106,8 +119,9 @@ function ActiveBody({ info, tone, onShowMe }) {
                 <span id={state === 'current' ? stepTextId : undefined}>{textOf(state === 'current' && current.instruction ? current.instruction : step.text, tone)}</span>
                 {state === 'done' && <span className="mission-rail-sr"> {t('(done)')}</span>}
                 {state === 'current' && (
-                  <button type="button" className="mission-rail-show" aria-describedby={stepTextId} {...hint('mission.show-me')} onClick={() => onShowMe?.(current)}>
-                    {Icon.arrow}{t('Show me')}
+                  <button type="button" className="mission-rail-show" aria-describedby={describedBy}
+                    {...(info.preview ? hint('mission.enter') : hint('mission.show-me'))} onClick={() => onShowMe?.(current)}>
+                    {Icon.arrow}{info.preview ? DESTINATION[current.view]() : t('Show me')}
                   </button>
                 )}
               </span>
@@ -135,7 +149,7 @@ function MissionItem({ mission, index, progress, info, tone, onShowMe, onSelectM
       <div className="mission-rail-body">
         <div className="mission-rail-n">{t('Mission {number} · {status}', { number: index + 1, status: STATUS_WORD[status]() })}</div>
         {title}
-        {status === 'active' && <Thinking info={info} />}
+        {status === 'active' && (!info.preview || progress.review) && <Thinking info={info} />}
         {status === 'active' && !progress.review && <ActiveBody info={info} tone={tone} onShowMe={onShowMe} />}
         {status === 'done' && <div className="mission-rail-earned">{rewardText(mission.reward)}</div>}
         {status === 'done' && <details>
@@ -324,8 +338,11 @@ function Bar({ progress, info, tone, onShowMe, onSelectMission, collapsed, onTog
   </>);
 }
 
-export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, onToggle, onShowMe, onSelectMission = undefined, variant = 'rail', touring = false }) {
-  const info = summarize(progress, guide, report, saved);
+export function MissionRail({ progress, saved = true, report, guide = activeStep(progress), tone = 'technical', collapsed = false, preview = false, hasHashText = false, onToggle, onShowMe, onSelectMission = undefined, variant = 'rail', touring = false }) {
+  const browsing = preview || (variant === 'bar' && collapsed);
+  const warningId = useId();
+  const info = { ...summarize(progress, guide, report, saved), preview: browsing,
+    warning: browsing && hasHashText && guide && !progress.review ? warningId : null };
   const button = useRef(null);
   const restore = useRef(null);
   const toggle = () => {

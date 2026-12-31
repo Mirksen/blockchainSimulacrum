@@ -20,10 +20,10 @@ export const BASICS_HINTS = {
     title: t('Continue'),
     text: t('Open the next scene of the Basics course.')
   }; },
-  get 'basics.bridge.continue'() { return {
+  'basics.bridge.continue': (/** @type {string} */ destination) => ({
     title: t('Continue'),
-    text: t('Leave the Basics course and go on to the next part of the mission track.')
-  }; },
+    text: t('Go from the recap to {destination}.', { destination })
+  }),
 
   // ---------- the copy problem ----------
   get 'basics.copy.photo'() { return {

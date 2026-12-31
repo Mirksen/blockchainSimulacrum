@@ -45,7 +45,7 @@ const leave = (reason = 'skip') => act(() => hooks.intro.onEnd(reason, 'miners')
 const rest = () => act(async () => { await vi.dynamicImportSettled(); });
 const watchAgain = () => {
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Watch the introduction' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Follow two blocks' }));
 };
 const settings = () => hooks.session.session.getSnapshot().settings;
 
@@ -60,6 +60,47 @@ beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; } });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe('explicit free play on a fresh starting link', () => {
+  const choosePlay = async () => {
+    localStorage.removeItem(START_KEY);
+    history.replaceState(null, '', '/#/start');
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: /^Just let me play/ }));
+    await screen.findByRole('button', { name: 'Go straight to free play' });
+  };
+
+  it.each(['.welcome-explore', '.welcome-mine', '.pan-welcome .pan-x'])('skips the automatic introduction after %s', async button => {
+    await choosePlay();
+    await press(button);
+    await rest();
+    expect(intro()).toBeNull();
+    expect(seen()).toBe('1');
+    expect(hooks.session.session.getSnapshot().run.kind !== 'idle').toBe(button === '.welcome-mine');
+    expect(telemetry.track).not.toHaveBeenCalledWith('introduction_started', expect.anything());
+  });
+
+  it('can still start the explanation from the welcome without mining', async () => {
+    await choosePlay();
+    await press('.welcome-course');
+    await waitFor(() => expect(intro()?.textContent).toBe('look'));
+    expect(hooks.session.session.getSnapshot().run.kind).toBe('idle');
+    leave();
+  });
+
+  it('remembers the explicit skip for this visit even with blocked writes', async () => {
+    await choosePlay();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    await press('.welcome-explore');
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the welcome' }));
+    expect(await screen.findByRole('button', { name: 'Explore first' })).toBeTruthy();
+    await press('.welcome-explore');
+    await rest();
+    expect(intro()).toBeNull();
+    expect(seen()).toBeNull();
+  });
+});
 
 describe('the introduction begins by itself', () => {
   it.each([['.welcome-mine', 'mine'], ['.welcome-explore', 'look'], ['.pan-welcome .pan-x', 'look']])('after %s on a new chain', async (button, start) => {
@@ -88,7 +129,7 @@ describe('the introduction begins by itself', () => {
     await waitFor(() => expect(intro()).not.toBeNull());
     leave();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Welcome to Panorama' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the welcome' }));
     await press('.welcome-explore');
     await rest();
     expect(intro()).toBeNull();
@@ -101,7 +142,7 @@ describe('the introduction begins by itself', () => {
     act(() => { close.click(); screen.getByRole('button', { name: 'More' }).click(); });
     await rest();
     expect(intro()).toBeNull();
-    expect(screen.getByRole('button', { name: 'Watch the introduction' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Follow two blocks' })).toBeTruthy();
     expect(seen()).toBeNull();
     expect(settings().slowMotion).toBeFalsy();
   });

@@ -281,7 +281,7 @@ export async function verifyBasics(browser, baseURL, output) {
     // "I know what a hash is" from the menu marks the two fingerprint scenes as skipped.
     await page.setViewportSize({ width: 390, height: 844 });
     await settle(page);
-    await menu(page, 'Starting point');
+    await menu(page, 'Choose a starting point');
     await page.getByRole('button', { name: /^I know what a hash is/ }).click();
     await page.waitForURL(/#\/basics$/);
     await page.getByRole('heading', { level: 2, name: SCENES[0].title, exact: true }).waitFor();

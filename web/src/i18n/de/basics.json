@@ -237,5 +237,11 @@
   "No.": "Nein.",
   "Every computer keeps its own copy, checks it for itself and stays with the valid chain that holds the most work.": "Jeder Computer hat seine eigene Kopie, prüft selbst und bleibt bei der gültigen Kette, in der die meiste Arbeit steckt.",
   "Nobody repairs old pages in Bitcoin. Only a forger would re-seal them: the changed page and every later one, while overtaking everyone who keeps adding new pages.": "In Bitcoin repariert niemand alte Seiten. Nur ein Fälscher würde sie neu versiegeln: die geänderte und alle späteren. Dabei müsste er alle überholen, die währenddessen neue Seiten anhängen.",
-  "Re-sealed: {p0} in total. Your copy matches everyone else’s again.": "Neu versiegelt: insgesamt {p0}. Deine Kopie stimmt wieder mit allen anderen überein."
+  "Re-sealed: {p0} in total. Your copy matches everyone else’s again.": "Neu versiegelt: insgesamt {p0}. Deine Kopie stimmt wieder mit allen anderen überein.",
+  "Free practice": "Freies Üben",
+  "This exercise is not saved. Open Missions to follow the course.": "Diese Übung wird nicht gespeichert. Für den Kurs öffne „Missionen“.",
+  "Continue with “{mission}”.": "Mach mit „{mission}“ weiter.",
+  "In Panorama, the notebook becomes a chain. Open the first block, number 0. Can you spot its seal? It’s called a hash.": "Im Panorama siehst du das Notizbuch als Kette. Öffne dort den ersten Block mit der Nummer 0. Findest du sein Siegel wieder? Es heißt jetzt Hash.",
+  "In Panorama, the notebook becomes a chain. Open block {number}. Can you spot its seal? It’s called a hash.": "Im Panorama siehst du das Notizbuch als Kette. Öffne dort Block {number}. Findest du sein Siegel wieder? Es heißt jetzt Hash.",
+  "Close the welcome first. If the introduction starts, you can skip it.": "Schließe zuerst die Begrüßung. Falls die Einführung startet, kannst du sie überspringen."
 }

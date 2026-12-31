@@ -10,6 +10,20 @@ const show = (values, props = {}) => render(<MinerName identity={identity(values
 afterEach(cleanup);
 
 describe('MinerName', () => {
+  it('only offers to keep a ready generated name, leaving problems visible on the welcome', () => {
+    const generated = identity({ name: 'Not-Satoshi-4', generated: true });
+    const { rerender } = render(<MinerName identity={generated} welcome />);
+    expect(screen.getByLabelText('Public miner name').getAttribute('aria-describedby')).toBe('miner-name-status');
+    expect(status().textContent).toBe('You can keep this name. It appears with your finds on the public leaderboard.');
+    rerender(<MinerName identity={identity()} welcome />);
+    expect(status().textContent).toBe('Your miner name and verified work appear on the public leaderboard.');
+    for (const pool of ['refused', 'offline']) {
+      rerender(<MinerName identity={{ ...generated, pool }} welcome />);
+      expect(status().classList.contains('is-problem')).toBe(true);
+      expect(status().textContent).not.toContain('keep this name');
+    }
+  });
+
   it('invites a name while it is generated and says what it does', () => {
     const { container } = show({ name: 'Not-Satoshi-4', generated: true });
     expect(screen.getByLabelText('Enter your name').value).toBe('Not-Satoshi-4');

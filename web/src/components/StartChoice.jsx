@@ -2,6 +2,8 @@ import { hint } from '../lib/hints';
 import { hint as startHint } from '../lib/hints/start';
 import { telemetry } from '../lib/telemetry';
 import { useId } from 'react';
+import { activeMission, initialProgress, MISSIONS, setSkipped } from '../lib/missions';
+import { skipsOf } from '../lib/startChoice';
 import { BlockModel } from './workbench/BlockModel';
 import { locale, t } from '../i18n.js';
 import SealDisc from './SealDisc';
@@ -13,7 +15,7 @@ const HELLO = '185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969'
 
 // The Starting point question (lib/startChoice.js). Rendered as the main content of the
 // `start` view, not as a dialog: it takes no focus and traps nothing, so the top bar
-// and the missions stay usable. The menu item Starting point opens it again.
+// and the missions stay usable. The menu can open it again.
 /** @type {[view: 'basics' | 'chain-lab', lesson: 'copy-problem' | 'repair' | 'nodes' | 'confirmations', title: () => string][]} */
 const QUESTIONS = [
   ['basics', 'copy-problem', () => t('Can I spend the same coin twice?')],
@@ -39,7 +41,23 @@ function CoinCopies() {
   </svg>;
 }
 
-export function StartChoice({ current = null, onChoose, resume, onResume }) {
+// Preview exactly the change made by useMissionProgress.choose, including prior completions.
+function playText(progress) {
+  const skips = skipsOf('play');
+  const next = setSkipped(progress, skips);
+  const mission = activeMission(next);
+  const count = next.skipped?.length ?? 0;
+  const start = mission
+    ? t('Your course starts at mission {number}.', { number: MISSIONS.indexOf(mission) + 1 })
+    : count ? t('You’ve finished all the missions you didn’t skip.') : t('You’ve finished the course.');
+  const back = count === 0 ? '' : count === 1
+    ? t('Return to the skipped mission via “Choose a starting point”.')
+    : count === skips.length ? t('Return to the first {count} missions via “Choose a starting point”.', { count })
+    : t('Return to {count} skipped missions via “Choose a starting point”.', { count });
+  return [t('Play freely in Panorama.'), start, back].filter(Boolean).join(' ');
+}
+
+export function StartChoice({ current = null, progress = initialProgress(), onChoose, resume, onResume }) {
   const titleId = useId();
   /** @type {{ id: import('../lib/startChoice').Choice, title: string, picture: import('react').ReactNode, text: string }[]} */
   const choices = [
@@ -53,14 +71,19 @@ export function StartChoice({ current = null, onChoose, resume, onResume }) {
     },
     {
       id: 'play', title: t('Just let me play'), picture: <span className="start-choice-model"><BlockModel /></span>,
-      text: t('Mine blocks and send coins in Panorama without mission guidance.')
+      text: playText(progress)
     }
   ];
   return (
     <section className="start-choice stage-view" aria-labelledby={titleId}>
       <div className="stage">
         <StageHead id={titleId} title={<span className="start-choice-heading">{t('Where do you want to start?')}</span>}
-          lead={t('To choose again, open Starting point in the menu.')} />
+          lead={<>
+            {!resume && <a className="start-fees" href={locale() === 'de' ? '/de/lessons/fees/' : '/lessons/fees/'} {...startHint('start.fees')}>
+              {t('Why is my Bitcoin payment still waiting?')} <span aria-hidden="true">→</span>
+            </a>}
+            <span>{t('You can change your choice under “Choose a starting point” in the menu.')}</span>
+          </>} />
         {resume && <button type="button" className="start-choice-option is-primary start-resume" {...startHint('lesson.resume')} onClick={() => {
           void telemetry.track('start_chosen', { choice: 'resume' });
           onResume();

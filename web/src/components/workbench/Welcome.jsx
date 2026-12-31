@@ -10,7 +10,7 @@ import { shortHash } from '../../lib/shortHash';
 import { prepareLanding } from './genesisLanding';
 import './Welcome.css';
 
-export default function Welcome({ snapshot, identity, boardRows, canMine, onClose, theme, onTheme, skip, onSkip, prepareExit }) {
+export default function Welcome({ snapshot, identity, boardRows, canMine, introDue = false, direct = false, onClose, theme, onTheme, skip, onSkip, prepareExit }) {
   const { blocks, participants, difficulty, settings, blockTemplate } = snapshot;
   const index = blocks.length - 1;
   const art = useRef(null);
@@ -26,6 +26,7 @@ export default function Welcome({ snapshot, identity, boardRows, canMine, onClos
   const minerName = index ? participants.find(person => person.scriptPubKey === script)?.name ?? t('Unknown miner') : 'Genesis';
   const payments = blockTemplate.included.length;
   const sample = shortHash(storedHash, 12);
+  const target = <b>{'0'.repeat(difficulty)}</b>;
   const zeros = sample.match(/^0*/)[0];
   return <>
     <div className="welcome-tools">
@@ -38,17 +39,25 @@ export default function Welcome({ snapshot, identity, boardRows, canMine, onClos
       <p className="welcome-story">{canMine ? <>
         {index > 0 && <>{t('{minerName} mined block #{index}.', { minerName, index })}{' '}</>}
         {payments > 0 && <>{payments === 1 ? t('1 payment is ready.') : t('{payments} payments are ready.', { payments })}{' '}</>}
-        {t('Your miners look for a hash starting with at least {zeros}. The winner earns virtual coins.', { zeros: <b>{'0'.repeat(difficulty)}</b> })}{' '}
-        {settings.autoMine ? t('Mining continues until you pause.') : t('Mine one block at a time.')}
+        {direct ? t('You play with virtual coins. Choose “Go straight to free play” to explore without the introduction.')
+          : index === 0 ? t('Miners in your browser look for a fingerprint (hash) starting with {zeros}. They race for virtual coins.', { zeros: target })
+          : t('Your miners look for a hash starting with at least {zeros}. The winner earns virtual coins.', { zeros: target })}{' '}
+        {!settings.autoMine ? t('Mine one block at a time.')
+          : direct ? t('When you mine, your browser keeps working until you pause.')
+          : index === 0 ? t('The race runs until you pause.') : t('Mining continues until you pause.')}
       </> : t('The chain must be valid before you mine the next block. The seal shows the stored hash.')}</p>
       <MinerName identity={identity} rows={boardRows} welcome />
       <div className="welcome-actions">
         {canMine && <button className="welcome-mine" disabled={!identity.valid} onClick={() => onClose('mine')}>
           <span aria-hidden="true">▶</span> {t('Mine block #{p0}', { p0: index + 1 })}
         </button>}
-        <button type="button" className="welcome-explore" onClick={() => onClose()}>{t('Explore first')}</button>
+        <button type="button" className="welcome-explore" onClick={() => onClose()}>
+          {direct ? t('Go straight to free play') : introDue ? t('See the introduction') : t('Explore first')}
+        </button>
       </div>
-      <button type="button" className="welcome-course" onClick={() => onClose('course')}>{t('New to Bitcoin? Take the course')}<span className="welcome-course-time">{t(', about five minutes')}</span> <span aria-hidden="true">→</span></button>
+      <button type="button" className="welcome-course" onClick={() => onClose(direct ? 'intro' : 'course')}>
+        {direct ? t('Show me the introduction instead') : <>{t('New to Bitcoin? Take the course')}<span className="welcome-course-time">{t(', about five minutes')}</span></>} <span aria-hidden="true">→</span>
+      </button>
       <div className="welcome-options">
         <label><input type="checkbox" checked={skip} onChange={event => onSkip(event.target.checked)} /> {t('Don’t show again')}</label>
       </div>

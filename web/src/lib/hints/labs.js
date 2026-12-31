@@ -30,6 +30,9 @@ export const LAB_HINTS = {
   'lab.fork.invalid': { get text() { return t('Make a payment in B fail its spending rules. See whether more work can rescue that branch.'); } },
   'lab.chain.confirmations': { get title() { return t('Double spend'); }, get text() { return t('Race an attacker who secretly mines a history without your payment. Choose how many confirmations the merchant waits and see how often the payment is reversed.'); } },
   'lab.chain.keys': { get title() { return t('Sign a payment'); }, get text() { return t('Sign a payment with a private key and check it with a public key. See why a changed amount or another person’s key fails the check.'); } },
+  get 'lab.text.next'() { return {
+    text: t('Try one new number at the end of your text. Each different text counts once, even if you only add one letter.')
+  }; },
   get 'lab.text.input'() { return {
     title: t('Your text'),
     text: t('Exactly this text goes into SHA-256. Letters, spaces and numbers all count. Try adding or changing a number until the hash begins with 0.')
@@ -99,7 +102,7 @@ export const LAB_HINTS = {
       : t('The header’s 32-bit counter. Change it to try a new hash. Mining repeats these attempts until a hash meets the target.')
   }),
   get 'lab.hash.next-nonce'() { return {
-    title: t('Next nonce'),
+    title: t('Increase the nonce by one'),
     text: t('Add 1 to the nonce and hash again. Each nonce gives an unrelated fingerprint, so you cannot aim for zeros, only try. This is mining by hand; a search does the same much faster.')
   }; },
   get 'lab.hash.fingerprint'() { return {

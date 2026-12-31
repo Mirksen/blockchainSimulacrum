@@ -11,8 +11,17 @@
 .hash-lab-hash-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin-top: 8px; }
 .hash-lab-comparison { color: var(--text-2); }
 .hash-lab-comparison strong { color: var(--text); font: 600 16px/1 var(--mono); }
-.hash-lab-fingerprint { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 4px 2px; font: 500 clamp(17px, 1.75cqi, 26px)/1.5 var(--mono); }
-.hash-lab-fingerprint span { border-bottom: 2px solid transparent; text-align: center; color: var(--text-2); }
+/* At large text sizes, wrap before two adjacent digits would overlap. */
+.hash-lab-fingerprint {
+  --digits: 32;
+  --digit-gap: 2px;
+  display: flex; flex-wrap: wrap; gap: 4px var(--digit-gap);
+  font: 500 clamp(17px, 1.75cqi, 26px)/1.5 var(--mono);
+}
+.hash-lab-fingerprint span {
+  width: calc((100% + var(--digit-gap)) / var(--digits) - var(--digit-gap)); min-width: 1ch;
+  border-bottom: 2px solid transparent; text-align: center; color: var(--text-2);
+}
 .hash-lab-fingerprint .hash-lab-changed { background: var(--panel-3); color: var(--text); }
 .text-hash-target { font-size: var(--type-meta); font-weight: 600; }
 .text-hash-lab .stage-seg { width: min(100%, 360px); }
@@ -25,9 +34,12 @@
 .hash-lab .is-zeros { color: var(--proof-color); font: 700 18px/1 var(--mono); }
 .hash-lab-inputs { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
 .hash-lab-inputs > .is-negative { grid-column: 1 / -1; margin: 0; }
-.hash-lab-nonce-row { display: flex; align-items: center; gap: 8px; }
+.hash-lab-nonce-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.hash-lab-nonce-row :is(input, textarea) { min-width: 0; flex: 1 1 6em; }
+.hash-lab-nonce-row .hint-wrap { max-width: 100%; }
 .stage-view .hash-lab-nonce-row input { font-family: var(--mono); }
-.hash-lab-nonce-row .btn { white-space: nowrap; }
+.hash-lab-nonce-row .btn { white-space: normal; overflow-wrap: anywhere; }
+.text-hash-average { font-weight: 400; }
 .stage-view textarea.stage-input[rows="1"] { field-sizing: content; }
 .hash-lab-results table { width: 100%; border-collapse: collapse; }
 .hash-lab-results caption { margin-bottom: 4px; color: var(--text-2); text-align: left; }
@@ -40,7 +52,11 @@
 @container stage-view (max-width: 900px) {
   .hash-lab-readout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .hash-lab-block { width: min(46%, 220px); margin: auto; }
-  .hash-lab-fingerprint { grid-template-columns: repeat(16, minmax(0, 1fr)); font-size: 18px; column-gap: 1px; }
+  .hash-lab-fingerprint {
+    --digits: 16;
+    --digit-gap: 1px;
+    font-size: 18px;
+  }
 }
 @container stage-view (max-width: 560px) {
   .hash-lab-readout:has(.hash-lab-inputs) { grid-template-columns: 74px minmax(0, 1fr); align-items: end; gap: 12px; }

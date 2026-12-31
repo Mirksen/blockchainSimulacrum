@@ -4,6 +4,7 @@ import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HintLayer } from '../components/HintLayer';
 import { StartChoice } from '../components/StartChoice';
+import { initialProgress, MISSIONS } from '../lib/missions';
 import { setHelpMode } from '../lib/hints/helpMode';
 
 afterEach(cleanup);
@@ -19,6 +20,28 @@ describe('StartChoice', () => {
     await waitFor(() => expect(play.querySelector('.block-assembly .block-lid')).toBeTruthy());
     expect(play.querySelector('.block-stamp, .block-display')).toBeNull();
     expect([...document.querySelectorAll('.start-choice-picture')].every(picture => picture.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
+  it('links straight to the fee experiment unless Resume has priority', () => {
+    const { rerender } = render(<StartChoice />);
+    const fees = () => screen.queryByRole('link', { name: 'Why is my Bitcoin payment still waiting?' });
+    expect(fees().getAttribute('href')).toBe('/lessons/fees/');
+    expect(fees().getAttribute('data-hint')).toContain('fees experiment');
+    rerender(<StartChoice resume="Guess a fingerprint" />);
+    expect(fees()).toBeNull();
+  });
+
+  it('previews the next open mission and counts only unfinished skips without changing progress', () => {
+    const progress = { ...initialProgress(), completed: ['copy-problem', 'send-first-coin'] };
+    const { rerender } = render(<StartChoice progress={progress} />);
+    expect(options()[2].textContent).toContain('mission 10. Return to 7 skipped missions');
+    expect(progress.skipped).toEqual([]);
+    rerender(<StartChoice progress={{ ...progress, completed: MISSIONS.map(item => item.id).filter(id => id !== 'copy-problem') }} />);
+    expect(options()[2].textContent).toContain('Return to the skipped mission');
+    expect(options()[2].textContent).not.toContain('start at');
+    rerender(<StartChoice progress={{ ...progress, completed: MISSIONS.map(item => item.id) }} />);
+    expect(options()[2].textContent).toContain('You’ve finished the course.');
+    expect(options()[2].textContent).not.toContain('skipped');
   });
 
   it('lists the questions as plain links', () => {
@@ -41,7 +64,7 @@ describe('StartChoice', () => {
       return screen.getByRole('tooltip').querySelector('.hint-layer-text').textContent;
     });
     expect(new Set(texts).size).toBe(8);
-    for (const text of texts.slice(0, 3)) expect(text).toMatch(/stay completed.*Change this any time under Starting point/);
+    for (const text of texts.slice(0, 3)) expect(text).toMatch(/stay completed.*Change this any time under “Choose a starting point”/);
     for (const text of texts.slice(3, 7)) expect(text).toContain('Your starting point and completed missions stay as they are.');
     expect([onChoose.mock.calls.length, follow.mock.calls.length]).toEqual([0, 0]);
     act(() => setHelpMode(false));
@@ -56,9 +79,9 @@ describe('StartChoice', () => {
     expect(options().map(button => ['.start-choice-title', '.start-choice-text'].map(part => button.querySelector(part).textContent))).toEqual([
       ['Bitcoin is new to me', 'Start with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.'],
       ['I know what a hash is', 'Start with the copy problem, then skip the two fingerprint exercises.'],
-      ['Just let me play', 'Mine blocks and send coins in Panorama without mission guidance.']
+      ['Just let me play', 'Play freely in Panorama. Your course starts at mission 9. Return to the first 8 missions via “Choose a starting point”.']
     ]);
-    expect(screen.getByText('To choose again, open Starting point in the menu.')).toBeTruthy();
+    expect(screen.getByText('You can change your choice under “Choose a starting point” in the menu.')).toBeTruthy();
   });
 
   it('fills only the beginner choice and takes no focus', () => {

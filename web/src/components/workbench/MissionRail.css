@@ -77,11 +77,12 @@
 .mission-rail-step.is-current .mission-rail-step-ck { border: 2px solid var(--coach); box-shadow: 0 0 0 3px var(--coach-ring); }
 .mission-rail-step.is-next .mission-rail-step-ck { border: 1.5px solid var(--line-3); }
 .mission-rail-step.is-next .mission-rail-step-txt { color: var(--text-3); }
-.mission-rail .mission-rail-show {
+.mission-rail .mission-rail-show, .mission-rail-sheet .mission-rail-show {
   display: flex; align-items: center; gap: var(--s-1); margin-top: 6px; padding: 6px 10px;
   border: 1px solid var(--blue-line); border-radius: 20px; background: var(--panel); color: var(--coach); cursor: pointer;
 }
 .mission-rail-show:hover { text-decoration: underline; }
+.mission-rail-warning { flex: none; margin: 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--blue-bg); color: var(--text); font-size: 14px; line-height: 1.4; }
 .mission-rail-hint {
   margin-top: var(--s-2); font-size: 12px; line-height: 17px; color: var(--text-2);
 }

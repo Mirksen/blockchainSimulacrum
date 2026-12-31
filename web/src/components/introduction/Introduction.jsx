@@ -130,7 +130,7 @@ export default function Introduction({ session, start, height, onEnd }) {
     button.click();
     void await until(() => !dialog.isConnected || !(/** @type {HTMLDialogElement} */ (dialog)).open, 3000);
   };
-  const end = async (/** @type {EndReason} */ reason) => {
+  const end = async (/** @type {EndReason} */ reason, stayPaused = false) => {
     if (over.current) return;
     over.current = true;
     actions.setSlowMotion(false, AUTO);
@@ -141,7 +141,7 @@ export default function Introduction({ session, start, height, onEnd }) {
     actions.followPayment(before.followed);
     toTop();
     actions.setAutoMine(before.autoMine, AUTO);
-    if ((reason === 'done' || (reason === 'skip' && before.going)) && idle()) void actions.mine();
+    if (!stayPaused && (reason === 'done' || (reason === 'skip' && before.going)) && idle()) void actions.mine();
     onEnd(reason, reached.current);
   };
   // Until block `index` is there; false when somebody left meanwhile or nobody searches.
@@ -329,7 +329,7 @@ export default function Introduction({ session, start, height, onEnd }) {
     if (event.key === 'Escape') {
       event.preventDefault();
       void end('skip');
-    } else if (event.key === 'ArrowRight' && !quiet && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) {
+    } else if (event.key === 'ArrowRight' && stop !== last && !quiet && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) {
       event.preventDefault();
       void next();
     }
@@ -395,7 +395,9 @@ export default function Introduction({ session, start, height, onEnd }) {
       </div>
       <div className="intro-words" key={place}><h2 id="intro-title" ref={heading} tabIndex={-1}>{words.title}</h2><div id="intro-text">{words.text}</div></div>
       <div className="intro-foot">
-        {stop !== last && <button type="button" className="card-kit-btn is-ghost" onClick={() => void end('skip')}>{t('Skip')}</button>}
+        {stop === last
+          ? <button type="button" className="card-kit-btn is-ghost" onClick={() => void end('done', true)}>{t('Stay paused')}</button>
+          : <button type="button" className="card-kit-btn is-ghost" onClick={() => void end('skip')}>{t('Skip')}</button>}
         <button type="button" className="btn-primary" onClick={() => void next()}>{actionAt(stop, { racing: snapshot.run.kind !== 'idle' || Boolean(first), last: stop === last, height })}</button>
       </div>
     </section>}

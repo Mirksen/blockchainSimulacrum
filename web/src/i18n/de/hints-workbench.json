@@ -158,5 +158,6 @@
   "At each multiple of this interval the new coins per block halve, not the fees. Bitcoin’s interval is 210,000 blocks.": "An jedem Vielfachen dieses Intervalls halbiert sich die Zahl der neuen Coins pro Block, nicht die Gebühren. Bei Bitcoin beträgt das Intervall 210.000 Blöcke.",
   "After this block the target changes to fit the miners’ speed: smaller if blocks came too fast, larger if too slow, by at most 16 times. Bitcoin does this every 2,016 blocks, by at most 4 times.": "Nach diesem Block passt sich der Zielwert dem Tempo der Miner an: kleiner, wenn Blöcke zu schnell kamen, größer, wenn zu langsam, höchstens um das 16-Fache. Bitcoin macht das alle 2.016 Blöcke, höchstens um das 4-Fache.",
   "How many hashes all miners together need on average to find one block. A smaller target means more attempts.": "So viele Hashes brauchen alle Miner zusammen im Schnitt für einen Block. Ein kleinerer Zielwert bedeutet mehr Versuche.",
-  "Average attempts": "Ø Versuche"
+  "Average attempts": "Ø Versuche",
+  "Start guidance at the current mission and highlight the control you need.": "Wechsle zur aktuellen Kursmission. Dort wird der nächste Schritt hervorgehoben."
 }

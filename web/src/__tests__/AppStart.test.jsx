@@ -85,7 +85,7 @@ describe('Panorama home', () => {
     expect(close.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     fireEvent.click(close);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a starting point' }));
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(location.hash).toBe('#/start');
   });
@@ -142,7 +142,7 @@ describe('Panorama home', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Welcome to Panorama' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the welcome' }));
     expect(await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD)).toBeTruthy();
   });
 });
@@ -162,7 +162,7 @@ describe('Welcome dialog counts', () => {
     expect(counted('settings_changed')).toEqual([]);
   });
   it.each([['Close', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }))],
-    ['Explore first', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'Explore first' }))],
+    ['See the introduction', welcome => fireEvent.click(within(welcome).getByRole('button', { name: 'See the introduction' }))],
     ['Escape', welcome => fireEvent(welcome, new Event('cancel', { cancelable: true }))]])('reports %s as closed', async (_, leave) => {
     const { welcome } = await openWelcome();
     leave(welcome);
@@ -171,7 +171,7 @@ describe('Welcome dialog counts', () => {
   });
 });
 
-describe('Starting point link', () => {
+describe('Choose a starting point link', () => {
   beforeEach(() => history.replaceState(null, '', '/#/start'));
   it.each(['Just let me play', 'Bitcoin is new to me', 'I know what a hash is'])('starts %s at the top without scrolling on history navigation', async title => {
     localStorage.setItem('proofofwork-panorama-intro', 'hide');
@@ -285,7 +285,7 @@ describe('returning visitors land on the workbench', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialProgress(), completed: BASICS.slice(0, BASICS.indexOf('change-fingerprint')) }));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a starting point' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Resume Basics · Guess a fingerprint' }, LOAD));
     expect(counted('start_chosen')).toEqual([{ choice: 'resume' }]);
     await findCourse();
@@ -320,12 +320,12 @@ describe('returning visitors land on the workbench', () => {
   });
 });
 
-describe('Starting point', () => {
+describe('Choose a starting point', () => {
   it('reopens the question from the menu, marks the current answer and applies a new one', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a starting point' }));
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     expect(location.hash).toBe('#/start');
     expect(main().getAttribute('aria-label')).toBe('Start');
@@ -346,7 +346,7 @@ describe('Starting point', () => {
     render(<App />);
     const answer = async title => {
       fireEvent.click(screen.getByRole('button', { name: 'More' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Choose a starting point' }));
       await choose(title);
     };
     await answer('Just let me play');
@@ -460,13 +460,13 @@ describe('the Basics view', () => {
 });
 
 describe('opening the missions', () => {
-  it('opens the course only when Show me is chosen for a Basics scene', async () => {
+  it('opens the course only when Go to Basics is chosen for a Basics scene', async () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);
     fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(location.hash).toBe('');
     expect(localStorage.getItem(RAIL)).toBeNull();
-    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Go to Basics' }));
     await findCourse();
     expect(location.hash).toBe('#/basics');
     expect(course.props.coach.target).toBe('basics.copy-photo');
@@ -502,7 +502,7 @@ describe('counting the start and the missions', () => {
     render(<App />);
     expect(counted('start_chosen')).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a starting point' }));
     await choose('I know what a hash is');
     expect(counted('start_chosen')).toEqual([{ choice: 'hash' }]);
     await findCourse();

@@ -19,6 +19,16 @@ const ROW_HEAD = 6; // Covers the ship marker, which comes after at most 6 hones
 const ROW_TAIL = 8;
 
 const blocksText = count => `${count} ${count === 1 ? t('block') : t('blocks')}`;
+function waitingFor(count) {
+  switch (count) {
+    case 0: return t('With zero confirmations, the payment has been sent but is not in a block yet.');
+    case 1: return t('The block containing the payment counts as the first confirmation.');
+    case 2: return t('For two confirmations, wait for the block containing the payment and one more block.');
+    case 3: return t('For three confirmations, wait for the block containing the payment and two more blocks.');
+    case 6: return t('For six confirmations, wait for the block containing the payment and five more blocks.');
+  }
+}
+
 const confirmationsText = count => `${count} ${count === 1 ? t('confirmation') : t('confirmations')}`;
 const percent = value => percentText((value * 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
@@ -141,7 +151,8 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
   const [batchShown, setBatchShown] = useState(false);
   const { picture, replay, finish } = useLabReplay(batchShown ? null : last, showAttempt);
   const [results, setResults] = useState([]);
-  const [status, setStatus] = useState(() => () => t('Choose the settings, then run one attempt.'));
+  // Until the first run, explain the live selection. Results keep the settings of that run.
+  const [status, setStatus] = useState(() => waitingFor);
 
   function record(attempts, reversed) {
     setResults(rows => {
@@ -203,7 +214,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
           </strong>}
         </div>}
       </div>
-      <p className="stage-say" role="status">{status()}</p>
+      <p className="stage-say" role="status">{status(confirmations)}</p>
       <div className="double-spend-bar" role="group" aria-label={t('Try your own settings')}>
         <fieldset className="stage-field">
           <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>

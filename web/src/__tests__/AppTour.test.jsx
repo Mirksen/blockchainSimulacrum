@@ -56,7 +56,7 @@ const press = name => fireEvent.click(within(screen.getByRole('dialog')).getByRo
 const walk = () => { for (let stop = 0; stop < 4; stop++) press('Next'); press('Done'); };
 const openFromMenu = () => {
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Tour of the simulator' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Find your way around' }));
 };
 
 beforeEach(() => {
@@ -161,7 +161,7 @@ describe('the arrival tour opens by itself', () => {
   });
 });
 
-describe('Tour of the simulator in the menu', () => {
+describe('Find your way around in the menu', () => {
   it('starts the tour for a free player, in technical words, and ends on the workbench', () => {
     localStorage.setItem(START_KEY, 'play');
     render(<App />);

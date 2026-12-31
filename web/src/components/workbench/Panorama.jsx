@@ -68,11 +68,11 @@ export function RestartDialog({ onClose, onRestart }) {
  * What is not named here goes on to the Workbench.
  * @param {Omit<Parameters<typeof Workbench>[0], 'title' | 'panorama'> & { dock: Element | null, theme: string, onTheme: (theme: string) => void,
  *   muted: boolean, onMuted: (muted: boolean) => void, onSettings: () => void, onRestart: () => void,
- *   stepByStep: boolean, introducing: boolean, welcome: boolean, onWelcomeClose: (hide: boolean, choice?: string) => void, onCourse: () => void,
+ *   stepByStep: boolean, introducing: boolean, welcome: boolean, introDue?: boolean, direct?: boolean, onWelcomeClose: (hide: boolean, choice?: string) => void, onCourse: () => void,
  *   children: import('react').ReactNode }} props  children: what has to find the cards on the page, such as the focus on a step.
  */
 export default function Panorama({ session, dock, identity, boardRows, theme, onTheme, muted, onMuted, onSettings, onRestart,
-  stepByStep, introducing, welcome, onWelcomeClose, onCourse, children, ...props }) {
+  stepByStep, introducing, welcome, introDue, direct, onWelcomeClose, onCourse, children, ...props }) {
   const { actions } = session;
   const snapshot = useSessionSnapshot(session);
   const { blocks, run, repeating, chainValid } = snapshot;
@@ -172,7 +172,7 @@ export default function Panorama({ session, dock, identity, boardRows, theme, on
     {welcome && <Suspense fallback={<p role="status" data-loading className="card-kit-sr">{t('Loading Panorama…')}</p>}><Modal label={t('Welcome to Panorama')} onClose={dismiss}>
       <div className="pan-welcome">
         <CloseButton className="pan-x" aria-label={t('Close')} onClick={dismiss} />
-        <Welcome snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
+        <Welcome introDue={introDue} direct={direct} snapshot={snapshot} identity={identity} boardRows={boardRows} canMine={chainValid && !busy} prepareExit={prepareExit}
           onClose={dismiss} theme={theme} onTheme={onTheme} skip={skip} onSkip={setSkip} />
       </div>
     </Modal></Suspense>}

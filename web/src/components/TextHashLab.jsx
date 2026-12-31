@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { telemetry } from '../lib/telemetry';
 import { locale, t } from '../i18n.js';
 import { averageTries, searchText, textHash, textSearchLimit, textTargetMet } from '../lib/textHash';
@@ -39,8 +39,35 @@ export function TargetChoice({ value, options, hintProps, onChange }) {
 // so the first proof can say on which try it was found.
 const LUCKY_TRIES = 3;
 
-export function TextHashLab({ onHeaders, visible = true }) {
-  const [text, setText] = useState('');
+const TEXT_LIMIT = 1000;
+
+// No automatic search. Keep the prefix and padding even for numbers too long for Number.
+function nextText(text) {
+  if (!text) return { value: t('Hello 1'), label: t('Try Hello 1') };
+  if (!/\d$/.test(text)) return { value: text + (/\s$/.test(text) ? '1' : ' 1'), label: t('Append 1') };
+  return { value: text.replace(/\d+$/, digits => String(BigInt(digits) + 1n).padStart(digits.length, '0')), label: t('Number +1') };
+}
+
+function ManualFeedback({ tries, first }) {
+  const count = tries === 1 ? t('1 try') : t('{n} tries', { n: tries.toLocaleString(locale()) });
+  const result = t('The hash starts with {first}. You need 0.', { first });
+  const message = `${count} · ${result}`;
+  // Show every keystroke. Speak only the latest short result after a pause.
+  const [spoken, setSpoken] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSpoken(message), 400);
+    return () => clearTimeout(timer);
+  }, [message]);
+  return <p className="stage-say">
+    <span aria-hidden="true">{message}</span>
+    <span className="card-kit-sr" role="status">{spoken}</span>
+    <br />
+    <span className="text-hash-average">{t('It takes {n} tries on average. It can take longer.', { n: averageTries(1) })}</span>
+  </p>;
+}
+
+export function TextHashLab({ text, setText, onHeaders, visible = true }) {
+  const [tries, setTries] = useState(0);
   const [previous, setPrevious] = useState(null);
   const [zeros, setZeros] = useState(1);
   const [proof, setProof] = useState(null);
@@ -64,6 +91,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
   if (!visible) return null;
 
   const hash = textHash(text);
+  const next = nextText(text);
   const changed = changedPositions(hash, previous);
   const met = textTargetMet(hash, zeros);
   const searching = status === 'searching';
@@ -74,7 +102,10 @@ export function TextHashLab({ onHeaders, visible = true }) {
     setText(next);
     setStatus('idle');
     setAttempts(0);
-    if (next.length) tried.current.add(next);
+    if (next.length && !proof) {
+      tried.current.add(next);
+      setTries(tried.current.size);
+    }
     if (next.length && textTargetMet(textHash(next), 1) && !proof) {
       setProof({ text: next, hash: textHash(next), tries: tried.current.size });
       void telemetry.track('experiment_action', { view: 'hash-lab', experiment: 'text', action: 'manual_hash_found', attempt_count: tried.current.size });
@@ -83,6 +114,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
   function reset() {
     cancel();
     tried.current = new Set();
+    setTries(0);
     setText(''); setPrevious(null); setZeros(1); setProof(null); setStatus('idle'); setAttempts(0);
   }
   function changeTarget(next) {
@@ -148,14 +180,21 @@ export function TextHashLab({ onHeaders, visible = true }) {
         <HashReadout hash={hash} label={t('SHA-256 hash')} changed={changed} zeros={zeros}
           input={<div className="stage-field">
             <label htmlFor="text-hash-input">{t('Your text')}</label>
-            <textarea id="text-hash-input" className="stage-input" value={text} maxLength={1000} rows={1} placeholder={t('e.g. Hello')}
-              aria-describedby={proof ? undefined : 'text-hash-help'} {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
+            <div className="hash-lab-nonce-row">
+              <textarea id="text-hash-input" className="stage-input" value={text} maxLength={TEXT_LIMIT} rows={1} placeholder={t('e.g. Hello')}
+                aria-describedby={proof ? undefined : 'text-hash-help'} {...hint('lab.text.input')} onChange={event => edit(event.target.value)} />
+              <span className="hint-wrap is-fixed" {...hint('lab.text.next')}>
+                <button type="button" className="btn btn-default" disabled={searching || next.value.length > TEXT_LIMIT}
+                  onClick={() => edit(next.value)}>{next.label}</button>
+              </span>
+            </div>
           </div>}>
           <span className="stage-label" {...term('lab.text.hash')}>{t('SHA-256 hash')}</span>
           <span className="text-hash-target">{t('Target: start with {target}', { target })}</span>
         </HashReadout>
       </div>
-      <p className="stage-say" role="status">{feedback}</p>
+      {!proof && text.length > 0 ? <ManualFeedback tries={tries} first={hash[0]} />
+        : <p className="stage-say" role="status">{feedback}</p>}
     </div>
 
     <div className="stage-cards">
@@ -166,7 +205,7 @@ export function TextHashLab({ onHeaders, visible = true }) {
       </section> : <section className="stage-card" aria-labelledby="text-hash-challenge">
         <h3 id="text-hash-challenge">{t('Your challenge')}</h3>
         <p>{t('Make the hash start with {target}. Add a number and count up: Hello 1, Hello 2, Hello 3…', { target: digit })}</p>
-        <p id="text-hash-help">{t('Change one letter, then change it back. The original hash returns. Even spaces count.')}</p>
+        <p id="text-hash-help">{t('Every new text counts as a try, even one more letter.')} {t('Change one letter, then change it back. The original hash returns. Even spaces count.')}</p>
       </section>}
       {proof && <section className="stage-card" aria-labelledby="text-hash-auto">
         <h3 id="text-hash-auto">{t('Let the computer try')}</h3>

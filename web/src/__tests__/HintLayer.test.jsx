@@ -390,6 +390,6 @@ describe('HintLayer beside the folded menu', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
     act(() => setHelpMode(true));
     fireEvent.keyDown(tour(), { key: 'Enter' });
-    expect(screen.getByRole('tooltip').textContent).toContain('Tour of the simulator');
+    expect(screen.getByRole('tooltip').textContent).toContain('Find your way around');
   });
 });

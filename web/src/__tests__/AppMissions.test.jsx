@@ -42,7 +42,7 @@ vi.mock('../components/workbench/Workbench', async importOriginal => {
   return { Workbench: props => <><span data-testid="workbench-coach" hidden>{props.coach?.target ?? 'Free play'}</span><Workbench {...props} /></> };
 });
 vi.mock('../components/workbench/TopBar', () => ({ TopBar: ({ onNavigate, onOpenStart }) =>
-  <nav><button onClick={onOpenStart}>Starting point</button><button onClick={() => onNavigate('hash-lab')}>Hash lab</button>
+  <nav><button onClick={onOpenStart}>Choose a starting point</button><button onClick={() => onNavigate('hash-lab')}>Hash lab</button>
     <button onClick={() => onNavigate('workbench')}>Workbench</button></nav> }));
 vi.mock('../components/workbench/LeaderboardTicker', () => ({ LeaderboardTicker: () => null }));
 // The evidence a stubbed screen reports when the test presses its Send evidence button.
@@ -140,7 +140,7 @@ describe('optional missions in App', () => {
     fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(localStorage.getItem(RAIL)).toBeNull();
     expect(screen.getByTestId('workbench-coach').textContent).toBe('Free play');
-    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Go to Hash lab' }));
     expect(localStorage.getItem(RAIL)).toBe('0');
     expect(await screen.findByText('work', {}, LOAD)).toBeTruthy();
     reload();
@@ -163,7 +163,7 @@ describe('optional missions in App', () => {
     fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(collapsed()).toBe(false);
     expect(location.hash).toBe('');
-    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Go to Basics' }));
     await course();
     expect(location.hash).toBe('#/basics');
     expect(screen.getByText('basics.copy-photo')).toBeTruthy();
@@ -188,7 +188,7 @@ describe('optional missions in App', () => {
     fireEvent.click(mobile().getByRole('button', { name: 'Open missions' }));
     expect(collapsed()).toBe(true);
     const sheet = screen.getByRole('dialog', { name: 'Missions' });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Show me' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Go to Basics' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     await course();
     expect(screen.getByText('basics.copy-photo')).toBeTruthy();
@@ -245,7 +245,7 @@ describe('optional missions in App', () => {
     expect(rail().getByText(/^Only for this visit/)).toBeTruthy();
     fireEvent.click(mobile().getByRole('button', { name: 'Open missions' }));
     expect(mobile().getByText(/^Only for this visit/)).toBeTruthy();
-    fireEvent.click(mobile().getByRole('button', { name: 'Show me' }));
+    fireEvent.click(mobile().getByRole('button', { name: 'Go to Basics' }));
     await course();
     expect(localStorage.getItem(RAIL)).toBe('0');
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -292,7 +292,7 @@ describe('optional missions in App', () => {
     render(<App />);
     const welcome = await screen.findByRole('dialog', { name: 'Welcome to Panorama' }, LOAD);
     fireEvent.click(within(welcome).getByRole('button', { name: 'Close' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Starting point' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a starting point' }));
     expect(await screen.findByRole('region', { name: 'Where do you want to start?' }, LOAD)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Just let me play/ }));
     expect(startQuestion()).toBeNull();
@@ -300,7 +300,7 @@ describe('optional missions in App', () => {
     fireEvent.click(rail().getByRole('button', { name: 'Missions – expand' }));
     expect(collapsed()).toBe(false);
     expect(rail().getByText(/Only for this visit/)).toBeTruthy();
-    fireEvent.click(rail().getByRole('button', { name: 'Show me' }));
+    fireEvent.click(rail().getByRole('button', { name: 'Go to Panorama' }));
     // A player's track starts at the first workbench mission, so the workbench stays open.
     expect(screen.getByTestId('workbench-coach').textContent).toBe('workbench.start-demo');
     fireEvent.click(rail().getByRole('button', { name: 'Collapse mission rail' }));

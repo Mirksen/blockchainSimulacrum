@@ -27,7 +27,7 @@ export const WORKBENCH_HINTS = {
 
   'lesson.copy': { get text() { return t('Share the starting example. Answers and simulator data stay in this browser.'); } },
   'lesson.labs': { get text() { return t('Open {n} short experiments in English or German. The challenge asks for {q} predictions; share it with a class, without an account.', { n: EXPERIMENT_COUNT, q: PREDICTION_COUNT }); } },
-  'menu.steps': { get title() { return t('Step by step'); }, get text() { return t('Pause automatic mining and payments and keep block details below the race. Missions use this setting.'); } },
+  'menu.steps': { get title() { return t('One block at a time'); }, get text() { return t('Pause automatic mining and payments and keep block details below the race. Missions use this setting.'); } },
   get 'mission.fee-market'() { return {
     title: t('Child pays for parent'),
     text: t('A miner compares fees per byte for a payment and its pending ancestors together. Spend a waiting low-fee payment with a higher-fee child, then mine both. Creating a child alone does not complete the mission.')
@@ -76,11 +76,11 @@ export const WORKBENCH_HINTS = {
   'menu.more': { get title() { return t('More'); }, get text() { return t('Settings, tour, short experiments, starting point, usage sharing and restart.'); } },
   'menu.reset': { get title() { return t('Restart chain'); }, get text() { return t('Start over: a new chain with only the genesis block and an empty mempool; wallets and miners you added are removed. Difficulty, coin name, halving interval and block time stay as set; unfinished simulator steps restart, but an open question stays.'); } },
   get 'menu.start'() { return {
-    title: t('Starting point'),
+    title: t('Choose a starting point'),
     text: t('Answer the first question again: start with the Basics course, skip its fingerprint scenes, or just play with the simulator. Completed missions stay completed.')
   }; },
-  'menu.introduction': { get title() { return t('Watch the introduction'); }, get text() { return t('Two blocks from the search to the payout, one step at a time. The blocks are real and join your chain. You can leave at any point.'); } },
-  'menu.tour': { get title() { return t('Tour of the simulator'); }, get text() { return t('A five-stop tour of Panorama: the chain, the selected block, the next block, the mempool and the wallets. It uses the step-by-step view and pauses automatic mining. Your chain stays as it is.'); } },
+  'menu.introduction': { get title() { return t('Follow two blocks'); }, get text() { return t('Two blocks from the search to the payout, one step at a time. The blocks are real and join your chain. You can leave at any point.'); } },
+  'menu.tour': { get title() { return t('Find your way around'); }, get text() { return t('A five-stop tour of Panorama: the chain, the selected block, the next block, the mempool and the wallets. It uses the step-by-step view and pauses automatic mining. Your chain stays as it is.'); } },
   get 'menu.settings'() { return {
     title: t('Settings'),
     text: t('Coin name, target block time, halving interval, language and the M key. In the step-by-step view also the difficulty.')
@@ -103,6 +103,9 @@ export const WORKBENCH_HINTS = {
   get 'mission.collapse'() { return {
     title: t('Hide missions'),
     text: t('Fold the missions away and play freely. Your progress is kept.')
+  }; },
+  get 'mission.enter'() { return {
+    text: t('Start guidance at the current mission and highlight the control you need.')
   }; },
   get 'mission.show-me'() { return {
     title: t('Show me'),
