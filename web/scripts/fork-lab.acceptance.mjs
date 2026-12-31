@@ -151,7 +151,8 @@ export async function verifyForkMission(browser, baseURL, output) {
     await lab.getByText('0 / 12 new blocks', { exact: true }).waitFor();
     await page.clock.resume();
     await rail.getByRole('button', { name: 'Missions – expand' }).click();
-    await rail.getByRole('button', { name: 'Show me', exact: true }).click();
+    await rail.getByRole('button', { name: 'Go to Chain lab', exact: true }).click();
+    await rail.getByRole('button', { name: 'Show me', exact: true }).waitFor();
     await lab.getByRole('radio', { name: 'Rewrite history' }).check();
     await power.focus(); await power.press('End');
     for (let i = 1; i <= 3; i++) {
