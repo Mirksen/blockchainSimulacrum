@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BasicsCourse } from '../components/basics/BasicsCourse';
 import { BASICS_HINTS } from '../lib/hints/basics';
 import { PAGE_TEXTS } from '../lib/sealedPages';
-import { MISSIONS, initialProgress, missionStatus, reduce, textOf } from '../lib/missions';
+import { MISSIONS, activeMission, initialProgress, missionStatus, reduce, textOf } from '../lib/missions';
 
 const digest = text => createHash('sha256').update(text).digest('hex');
 const BASICS = MISSIONS.filter(mission => mission.view === 'basics').map(mission => mission.id);
@@ -23,7 +23,8 @@ function renderCourse({ progress = initialProgress(), tone = 'plain', coach = nu
   function Harness() {
     const [current, setCurrent] = useState(progress);
     useEffect(() => { state.progress = current; }, [current]);
-    return <BasicsCourse progress={current} tone={tone} coach={coach} onContinue={props.onContinue}
+    const next = activeMission(current);
+    return <BasicsCourse nextMission={next} destination={next?.view === 'hash-lab' ? 'Hash lab' : 'Basics'} progress={current} tone={tone} coach={coach} onContinue={props.onContinue}
       onLessonEvent={event => { events.push(event); setCurrent(previous => reduce(previous, event)); }} />;
   }
   const view = render(<Harness />);
@@ -109,7 +110,7 @@ describe('BasicsCourse host', () => {
       ['Guessing: 3 zeros', 'Difficulty'], ['Writer', 'Miner']]);
     expect(screen.getByText(/short summary \(the header\).*change the nonce.*one more zero/)).toBeTruthy();
     expect(onContinue).not.toHaveBeenCalled();
-    click('Continue');
+    click('Next: Hash lab');
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
@@ -411,6 +412,35 @@ describe('Basics in free play', () => {
   const free = (scene, props = {}) => render(<BasicsCourse scene={scene} progress={initialProgress()} onSceneChange={() => {}} {...props} />);
   const rings = () => [...document.querySelectorAll('.coach-mark.is-active')].map(node => node.dataset.coachTarget);
   const step = number => screen.getByText(`Step ${number} of 3`);
+
+  it('describes practice before each scene and gives storage problems priority', () => {
+    const view = free('copy-problem');
+    const description = () => view.container.querySelector('.basics').getAttribute('aria-describedby')
+      ?.split(' ').map(id => document.getElementById(id).textContent).join(' ');
+    for (const scene of BASICS) {
+      view.rerender(<BasicsCourse scene={scene} progress={initialProgress()} />);
+      expect(description()).toMatch(/^Free practice.*This exercise is not saved\. Open Missions/);
+    }
+    view.rerender(<BasicsCourse scene="copy-problem" progress={initialProgress()} saved={false} />);
+    expect(description()).toContain('Only for this visit. Your browser couldn’t save mission progress.');
+    expect(description()).not.toContain('Open Missions');
+    view.rerender(<BasicsCourse scene="copy-problem" progress={initialProgress()} onLessonEvent={vi.fn()} />);
+    expect(description()).toBeUndefined();
+    expect(screen.queryByText('Free practice')).toBeNull();
+  });
+
+  it('only suggests a block a free visitor can open and follows the current course destination', () => {
+    const view = free('bridge', { welcomePending: true });
+    expect(screen.getByText(/Close the welcome first/).textContent).toContain('Open the first block, number 0.');
+    expect(screen.getByRole('button', { name: 'Next: Panorama' })).toBeTruthy();
+    expect(screen.queryByText(/one more zero/)).toBeNull();
+    view.rerender(<BasicsCourse scene="bridge" block={140} />);
+    expect(screen.getByText(/Open block 140/).textContent).not.toContain('welcome');
+    const mission = MISSIONS.find(item => item.id === 'send-first-coin');
+    view.rerender(<BasicsCourse scene="bridge" nextMission={mission} onLessonEvent={vi.fn()} />);
+    expect(screen.getByText(`Continue with “${textOf(mission.title, 'plain')}”.`)).toBeTruthy();
+    expect(screen.queryByText(/Open block/)).toBeNull();
+  });
 
   it('says which step is next, then lights the way on as the only filled action', () => {
     const onSceneChange = vi.fn();

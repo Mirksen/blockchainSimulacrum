@@ -82,6 +82,11 @@ html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--lin
   .welcome-kicker { display: none; }
   .welcome-copy h2 { margin-top: 0; }
 }
+/* The two-column welcome has less room for the actions than a wide phone. */
+@media (max-width: 899px), (orientation: landscape) and (max-height: 600px) {
+  .welcome-actions { gap: 10px; }
+  .welcome-actions .welcome-mine { padding-inline: 12px; font-size: inherit; }
+}
 @media (max-width: 760px) {
   .modal-overlay .pan-welcome { display: flex; flex-direction: column; width: min(100%, 520px); padding: 14px 16px; }
   .pan-welcome { --tool-inset: 5px; }
@@ -97,8 +102,8 @@ html[data-theme="light"] .welcome-copy em { text-decoration: underline var(--lin
   .welcome-story { font-size: 15px; line-height: 1.35; }
   .welcome-copy .miner-name { margin-block: 8px; gap: 4px; }
   .welcome-copy .miner-name .miner-name-input { height: 44px; }
-  .welcome-actions { font-size: 14px; gap: 10px; }
-  .welcome-actions .welcome-mine { min-height: 44px; padding: 0 12px; font-size: 14px; }
+  .welcome-actions { font-size: 14px; }
+  .welcome-actions .welcome-mine { min-height: 44px; }
   .welcome-copy .welcome-course { margin-top: 0; font-size: 14px; }
   .welcome-options { margin-top: 0; font-size: 13px; gap: 0 12px; }
   .pan-welcome .usage-consent { margin-top: 6px; padding-top: 6px; gap: 6px; }

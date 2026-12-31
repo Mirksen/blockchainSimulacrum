@@ -151,7 +151,7 @@ export async function verifyMissions(page, output) {
   await scene("Your words, Bitcoin's words").waitFor();
   await expect(page.getByRole('row', { name: 'Lucky number Nonce' })).toHaveCount(1);
   await page.screenshot({ path: join(output, 'missions-basics-bridge-1440.png') });
-  await button('Continue').click();
+  await button('Next: Hash lab').click();
 
   // Earn a proof of work: Continue opens the Hash lab lesson, a fixed message and two searches from nonce 0.
   await page.waitForURL(/#\/hash-lab$/);

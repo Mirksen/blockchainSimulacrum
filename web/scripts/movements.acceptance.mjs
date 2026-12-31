@@ -157,7 +157,7 @@ async function verifyLab(page, base, reduced) {
 
 /** Ring and card of the tour travel to the next stop, and its words are there at once. */
 async function verifyTourRide(page, reduced) {
-  await menu(page, 'Tour of the simulator');
+  await menu(page, 'Find your way around');
   await expect(page.locator('.workbench-tour-count')).toHaveText(/^Stop 1 /);
   await eventually(async () => assert.equal(await page.locator('.workbench-tour-ring').evaluate(ring => ring.getAnimations().length), 0, 'The ring rests'));
   const title = await page.locator('.workbench-tour-title').textContent();

@@ -28,6 +28,29 @@ const stats = () => document.querySelector('.mission-rail-xp').textContent;
 const statuses = () => missionItems().map(item => item.className.match(/is-(done|skipped|active|locked)/)[1]);
 
 describe('open rail', () => {
+  it.each([
+    ['copy-problem', 'Basics'],
+    ['earn-proof-of-work', 'Hash lab'],
+    ['change-the-past', 'Chain lab'],
+    ['send-first-coin', 'Panorama']
+  ])('names the destination and describes the affected draft when previewing %s', (id, name) => {
+    const progress = at(MISSIONS.findIndex(mission => mission.id === id) + 1);
+    const onShowMe = vi.fn();
+    const props = { progress, onShowMe, onToggle: vi.fn() };
+    const { rerender } = render(<MissionRail {...props} preview hasHashText />);
+    const go = screen.getByRole('button', { name: `Go to ${name}` });
+    const details = go.getAttribute('aria-describedby').split(' ').map(key => document.getElementById(key).textContent);
+    expect(details).toEqual(['Switch to the course? You’ll lose your text in Hash lab.', expect.any(String)]);
+    expect(onShowMe).not.toHaveBeenCalled();
+    fireEvent.click(go);
+    expect(onShowMe).toHaveBeenCalledWith(expect.objectContaining({ mission: expect.objectContaining({ id }) }));
+    rerender(<MissionRail {...props} preview />);
+    expect(screen.queryByText(/lose your text/)).toBeNull();
+    rerender(<MissionRail {...props} hasHashText />);
+    expect(screen.queryByText(/lose your text/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show me' })).toBeTruthy();
+  });
+
   it('coalesces resize deliveries outside layout and cancels pending reveals on unmount', () => {
     const frames = new Map();
     let notify, id = 0;
@@ -77,7 +100,7 @@ describe('open rail', () => {
     expect(stats()).toBe('240 XP3 badges9 of 20 done');
     expect(statuses()).toEqual([...Array(9).fill('done'), 'active', ...Array(MISSIONS.length - 10).fill('locked')]);
     expect(screen.getByText('Mission 9 · done')).toBeTruthy();
-    expect(screen.getByText('Mission 11 · locked')).toBeTruthy();
+    expect(screen.getByText('Mission 11 · later in the course')).toBeTruthy();
     const steps = [...rail.querySelectorAll('.mission-rail-step')];
     expect(steps.map(step => step.className.match(/is-(done|current|next)/)[1])).toEqual(['done', 'current', 'next']);
     expect(steps[1].getAttribute('aria-current')).toBe('step');
@@ -130,9 +153,9 @@ describe('chapters', () => {
     expect(chapters.map(chapter => within(chapter).getAllByRole('listitem')
       .filter(item => item.classList.contains('mission-rail-mission')).length)).toEqual([6, 2, 5, 7]);
     // Numbering runs on: the first mission of "Proof of work" is Mission 7, the last of the track Mission 20.
-    expect(within(chapters[1]).getByText('Mission 7 · locked')).toBeTruthy();
+    expect(within(chapters[1]).getByText('Mission 7 · later in the course')).toBeTruthy();
     expect(within(chapters[1]).getByText('Earn a proof of work')).toBeTruthy();
-    expect(within(chapters[3]).getByText('Mission 20 · locked')).toBeTruthy();
+    expect(within(chapters[3]).getByText('Mission 20 · later in the course')).toBeTruthy();
     expect(missionItems()).toHaveLength(20);
   });
 });

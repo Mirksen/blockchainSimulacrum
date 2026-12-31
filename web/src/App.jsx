@@ -118,7 +118,7 @@ function App() {
   useLanguage();
   const [theme, setTheme] = useState(() => readFlag(LIGHT_KEY) ? 'light' : 'dark');
   const [steps, setSteps] = useState(() => readFlag(STEPS_KEY));
-  const [welcome, setWelcome] = useState(() => {
+  const [welcome, setWelcome] = useState(/** @returns {boolean | 'play'} */ () => {
     try { return browserStorage()?.getItem('proofofwork-panorama-intro') !== 'hide'; } catch { return true; }
   });
   const [muted, setMuted] = useState(false);
@@ -152,6 +152,7 @@ function App() {
   // The miner (by public key, so a rename keeps it) whose drawer is open beside the
   // workbench (web/DESIGN.md, "Miner details").
   const [minerKey, setMinerKey] = useState(null);
+  const [hasHashText, setHasHashText] = useState(false);
   const [workComparison, setWorkComparison] = useState(null);
   // Whether the learner explicitly started or hid guidance (the rail flag is stored).
   const [railChosen, setRailChosen] = useState(() => hasFlag(RAIL_KEY));
@@ -421,6 +422,8 @@ function App() {
     void telemetry.track('start_chosen', { choice: next });
     choose(next);
     if (next === 'play') {
+      // Only this choice changes a pending welcome. Stored choices do not bypass a first introduction.
+      if (welcome) setWelcome('play');
       if (!railCollapsed) hideRail();
       navigate('workbench');
     } else {
@@ -431,9 +434,10 @@ function App() {
     setFocusRequest({ start: true });
   };
   // Continue in the course: on to the step that is active now, or back to free play.
+  const afterBasics = railCollapsed ? null : guide;
   const continueFromBasics = () => {
-    if (railCollapsed || !guide) return navigate('workbench');
-    showMe();
+    if (afterBasics) showMe();
+    else navigate('workbench');
     // A new mission starts at its title, not at its button.
     setFocusRequest({ start: true });
   };
@@ -487,8 +491,12 @@ function App() {
     requestAnimationFrame(() => showFailure.current?.());
   } : null;
   const stepByStep = steps || !railCollapsed || touring;
-  const showWelcome = atDesk && !stepByStep && welcome && !busy && !snapshot.repeating;
-  const { introduction, introducing, isDue, begin } = useIntroduction(session, { free: atDesk && !stepByStep, welcome: showWelcome });
+  const welcomePending = Boolean(welcome && !stepByStep && !busy && !snapshot.repeating);
+  const showWelcome = atDesk && welcomePending;
+  const { introduction, introducing, due, begin, skip } = useIntroduction(session, {
+    free: atDesk && !stepByStep, welcome: showWelcome, newChain: chainValid && blocks.length === 1
+  });
+  const direct = welcome === 'play' && due;
   // A record found during the introduction waits: two explanations at once explain nothing.
   const celebrated = introducing ? null : record;
   useEffect(() => { if (celebrated) void playRecordSound(soundEnabled.current); }, [celebrated]);
@@ -519,29 +527,34 @@ function App() {
       {touring && <Suspense fallback={null}><WorkbenchTour key={tourRun} tone={tone} onEnd={endTour} /></Suspense>}
       <div className="wb-shell">
         <div className="wb-rail">
-          <MissionRail progress={progress} saved={saved} report={report} guide={guide} tone={tone}
+          <MissionRail hasHashText={view === 'hash-lab' && hasHashText} progress={progress} saved={saved} report={report} guide={guide} tone={tone}
             collapsed={desktopCollapsed} preview={previewRail} onToggle={railCollapsed ? togglePreview : hideRail} onShowMe={showMe} />
         </div>
         <main id="workbench" tabIndex={-1} className="wb-main" aria-label={VIEW_LABELS[view]}>
           {/* Free play keeps a repair quiet: the block itself shows it. */}
           <FindNotice find={atDesk && !stepByStep && !find?.mined ? null : find} identity={identity} boardRows={boardRows} />
           <h1 className="card-kit-sr">{[VIEW_LABELS[view], profile ?? pageName].filter(Boolean).join(' · ')}</h1>
-          <div className="wb-mbar"><MissionRail progress={progress} saved={saved} report={report} guide={guide} tone={tone} variant="bar" touring={touring}
+          <div className="wb-mbar"><MissionRail hasHashText={view === 'hash-lab' && hasHashText} progress={progress} saved={saved} report={report} guide={guide} tone={tone} variant="bar" touring={touring}
             collapsed={railCollapsed} onToggle={hideRail} onShowMe={showMe} /></div>
           {atDesk && <Panorama showFailure={showFailure} showPayment={showPayment} openMinerName={drawerMiner?.name} session={session} dock={panControls} coinName={coinName} identity={identity} boardRows={boardRows}
               stepByStep={stepByStep} coach={touring ? null : coach} suggestion={suggestion}
-              introducing={introducing} onCourse={() => chooseStart('new')} welcome={showWelcome} onWelcomeClose={(hide, choice) => {
+              introducing={introducing} onCourse={() => chooseStart('new')} welcome={showWelcome} introDue={due} direct={direct} onWelcomeClose={(hide, choice) => {
                 if (hide) try { browserStorage()?.setItem('proofofwork-panorama-intro', 'hide'); } catch { /* Optional. */ }
                 setWelcome(false);
-                if (choice !== 'course' && isDue()) begin(choice === 'mine' ? 'mine' : 'look');
+                if (direct && choice !== 'intro') {
+                  skip();
+                  setFocusRequest({ start: true });
+                } else if (choice !== 'course' && due) begin(choice === 'mine' ? 'mine' : 'look');
               }}
               onOpen={open} onNavigate={navigate} onRestart={() => setRestarting(true)} onSettings={() => setShowSettings(true)}
               theme={theme} onTheme={changeTheme} muted={muted} onMuted={changeMuted}><StepFocus request={focusRequest} /></Panorama>}
           <Suspense fallback={<p role="status" data-loading>{t('Loading')} {VIEW_LABELS[view]}…</p>}>
-          {view === 'start' && <div className="wb-view"><StartChoice current={choice} onChoose={chooseStart}
+          {view === 'start' && <div className="wb-view"><StartChoice current={choice} progress={progress} onChoose={chooseStart}
             resume={resume ? missions.textOf(activeMission.title, tone) : null} onResume={showMe} /></div>}
           {view === 'basics' && <div className="wb-view">
-            <BasicsCourse scene={scene} onSceneChange={id => navigate('basics', id)}
+            <BasicsCourse key={railCollapsed ? 'free' : 'guided'} scene={scene} saved={saved}
+              destination={VIEW_LABELS[afterBasics?.view ?? 'workbench']} nextMission={afterBasics?.mission}
+              block={blocks.length - 1} welcomePending={welcomePending} onSceneChange={id => navigate('basics', id)}
               onVisible={usageSharing && visibleMission ? seen : undefined}
               onBridge={hashLesson ? loadHashLab : undefined}
               progress={progress} tone={startChoice.courseToneOf(choice)} coach={coach} onLessonEvent={railCollapsed ? undefined : report}
@@ -550,7 +563,7 @@ function App() {
           {view === 'page-challenge' && <div className="wb-view"><PageChallenge /></div>}
           {view === 'hash-lab' && <div className="wb-view">
             {/* eslint-disable-next-line pow/identity-key -- the lesson opens with its own first step; what was found stays in workComparison */}
-            <HashLab key={hashLesson ?? 'free'} lesson={hashLesson} onLessonEvent={hashLesson ? report : undefined}
+            <HashLab key={hashLesson ?? 'free'} lesson={hashLesson} onTextDraft={setHasHashText} onLessonEvent={hashLesson ? report : undefined}
               coach={hashLesson ? coach : null} onClose={() => navigate('workbench')}
               workComparison={workComparison} onWorkComparison={setWorkComparison} />
           </div>}

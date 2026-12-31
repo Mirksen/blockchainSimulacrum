@@ -16,7 +16,7 @@ function manualMatch() {
   edit(text);
   return text;
 }
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('plain text hashing and manual mining', () => {
   it('hashes exactly the visible text with single SHA-256, including whitespace and Unicode', () => {
@@ -74,11 +74,12 @@ describe('plain text hashing and manual mining', () => {
     edit('abc');
     expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByText(digest(text))).toBeTruthy();
-    const stage = screen.getByRole('navigation', { name: 'Hash lab experiment' }).closest('.stage-view');
-    stage.scrollIntoView = vi.fn();
+    const scroll = vi.fn();
+    vi.stubGlobal('scrollY', 900);
+    vi.stubGlobal('scrollTo', scroll);
     click('Continue to block mining');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Which nonce meets the target?' }));
-    expect(stage.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Which number gives you two leading zeros?' }));
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
     expect(screen.getByText('Double SHA-256 fingerprint')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'You mined by hand' })).toBeNull();
   });
@@ -125,6 +126,64 @@ describe('plain text hashing and manual mining', () => {
     expect(screen.getByLabelText('Nonce').value).toBe('99');
     expect(screen.getByRole('status').textContent).toContain('Stopped after 100 attempts');
     expect(screen.getByRole('button', { name: 'Find a nonce' })).toBeTruthy();
+  });
+
+  it('counts new texts immediately, announces the latest miss after a pause and resets both', () => {
+    vi.useFakeTimers();
+    render(<HashLab />);
+    const latest = `2 tries · The hash starts with ${digest('Hallo 1')[0]}. You need 0.`;
+    edit('Hallo 1');
+    expect(screen.getByText(/^1 try ·/)).toBeTruthy();
+    click('Number +1');
+    expect(screen.getByLabelText('Your text').value).toBe('Hallo 2');
+    expect(fingerprint()).toBe(digest('Hallo 2'));
+    act(() => vi.advanceTimersByTime(300));
+    edit('Hallo 1');
+    expect(screen.getByText(latest)).toBeTruthy();
+    expect(screen.getByText(/16 tries on average. It can take longer/)).toBeTruthy();
+    act(() => vi.advanceTimersByTime(300));
+    expect(screen.getByRole('status').textContent).toBe('');
+    act(() => vi.advanceTimersByTime(100));
+    expect(screen.getByRole('status').textContent).toBe(latest);
+    edit('');
+    edit('Hallo 2');
+    expect(screen.getByText(/^2 tries ·/)).toBeTruthy();
+    click('Reset text experiment');
+    click('Try Hello 1');
+    expect(screen.getByLabelText('Your text').value).toBe('Hello 1');
+    expect(screen.getByText(/^1 try ·/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try automatically' })).toBeNull();
+  });
+
+  it('keeps the prefix and padding, avoiding lost digits or an overlong input', () => {
+    render(<HashLab />);
+    const input = screen.getByLabelText('Your text');
+    edit('hello ');
+    click('Append 1');
+    expect(input.value).toBe('hello 1');
+    edit('copy 009');
+    click('Number +1');
+    expect(input.value).toBe('copy 010');
+    edit('copy 999999999999999999');
+    click('Number +1');
+    expect(input.value).toBe('copy 1000000000000000000');
+    edit('9'.repeat(input.maxLength));
+    expect(screen.getByRole('button', { name: 'Number +1' }).disabled).toBe(true);
+  });
+
+  it('connects the two examples without inserting the text or its number in the header', () => {
+    render(<HashLab />);
+    edit('Hallo 16');
+    click('Block header');
+    expect(screen.getByText(/The number at the end of the text has its own field/)).toBeTruthy();
+    expect(screen.getByLabelText('Message').value).toBe('Hello, block.');
+    expect(screen.getByLabelText('Nonce').value).toBe('0');
+    click('0 · One zero');
+    expect(screen.getByRole('heading', { name: 'Which number gives you one leading zero?' })).toBeTruthy();
+    click('000 · Three zeros');
+    expect(screen.getByRole('heading', { name: 'Which number gives you three leading zeros?' })).toBeTruthy();
+    click('Text');
+    expect(screen.getByLabelText('Your text').value).toBe('Hallo 16');
   });
 
   it('counts the distinct texts hashed by hand and names the try that found the proof', () => {

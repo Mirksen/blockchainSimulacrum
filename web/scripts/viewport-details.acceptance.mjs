@@ -186,6 +186,15 @@ async function verifyEnlargedText(browser, base) {
           assert.ok(header.controls.every(({ left, right, top, bottom }) => left >= 0 && right <= width && top >= 0 && bottom <= header.bottom), `${path} at ${width}px: ${JSON.stringify(header)}`);
           assert.ok(header.next >= header.bottom - 0.5, 'The page starts below the header');
           assert.ok(await sideways() <= 0, `${path} stays within ${width}px`);
+          if (path === 'hash-lab') {
+            const digits = page.locator('.hash-lab-fingerprint span');
+            assert.equal(await digits.count(), 64);
+            assert.ok(await digits.evaluateAll(items => items.every(item => {
+              const glyph = document.createRange();
+              glyph.selectNodeContents(item);
+              return glyph.getBoundingClientRect().width <= item.getBoundingClientRect().width + 1;
+            })), 'Each enlarged hash digit has room of its own');
+          }
         });
       }
     }

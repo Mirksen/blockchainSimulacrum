@@ -36,15 +36,29 @@ After changing a network trace or its visible text, regenerate the silent walk-t
 
 ## Optional missions and storage
 
-The site opens Panorama. Close its welcome to explore without mining, or choose **Mine block** to begin. After the first closing in free play an introduction explains two blocks, one lit part of the page at a time; it can be skipped at every point. The menu can show it again, reopen the welcome and switch to **Step by step** with automatic repeats off and block details below the cards.
+The site opens Panorama. On a new chain, **See the introduction** starts a
+walk through two blocks. The first card waits until you choose to mine.
+**Mine block** starts the search immediately. On the final card choose
+**Stay paused** or **Keep mining**. The introduction preserves your Auto-mine
+setting. Replay it from **Follow two blocks** in the menu. **Find your way
+around** shows the parts of the simulator. **One block at a time** turns
+automatic repeats off and shows block details below the cards.
 
-**Starting point** (`#/start`) asks "Where do you want to start?". "Bitcoin is new to
-me" and "I know what a hash is" open the Basics course with the missions; "Just let me
-play" opens the simulator with the missions hidden behind the Missions entry. The
-question stays available from the menu; the welcome links newcomers straight to the course. Collapse the desktop rail or use Hide missions
-on smaller screens to explore without coach marks. In free play, **Missions**
-opens a preview beside the current activity. **Show me** switches to the
-guided task. Closing the preview keeps your current experiment and preference.
+**Choose a starting point** (`#/start`) offers three ways in. **Bitcoin is new
+to me** and **I know what a hash is** open Basics with missions. **Just let
+me play** opens Panorama with missions collapsed. If the first welcome is
+still due, **Go straight to free play** skips the introduction. Its link
+lets you opt in instead. The card previews which mission you would start
+with. You can change your answer later and keep completed missions. The fee
+question opens a standalone experiment in the current language. **Resume
+Basics** takes precedence when a course is in progress.
+
+Collapse the desktop rail or use **Hide missions** on smaller screens to
+practice without earning course credit. In free play, **Missions** previews
+the course. Its action names the destination, for example **Go to Basics**.
+If you have text in Hash lab, the preview warns that switching will discard
+it. Close the preview to keep the draft. Once in the course, **Show me**
+points to the relevant control.
 
 The browser stores the visibility choice (`proofofwork-rail-collapsed`), the starting
 point (`proofofwork-start`), welcome dismissal (`proofofwork-panorama-intro`), the introduction already seen (`proofofwork-introduction-seen`), light theme (`proofofwork-light`), step preference (`proofofwork-step-by-step`), a coin name chosen in Settings (`proofofwork-coin-name`) and mission progress (`proofofwork-missions`) in

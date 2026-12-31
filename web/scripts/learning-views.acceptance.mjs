@@ -66,7 +66,7 @@ try {
       await page.locator('.miner-profile').waitFor();
       await checkCurrent(page, 0);
       await check('missions', theme);
-      await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      await page.getByRole('button', { name: 'Go to Basics', exact: true }).click();
       await page.locator('.basics').waitFor();
       if (width >= 1024) {
         const photo = page.getByRole('button', { name: 'Send photo to Bob' });

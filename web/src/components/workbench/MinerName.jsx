@@ -43,6 +43,7 @@ function statusOf({ generated, valid, pool, entry }, rank, welcome) {
   if (!valid) return { text: nameRule(), problem: true };
   if (pool === 'refused') return { text: unavailableName(), problem: true };
   if (pool === 'offline') return { text: t('The leaderboard server is unavailable right now. Your blocks stay in your chain.'), problem: true };
+  if (welcome && !entry && generated && pool === 'ready') return { text: t('You can keep this name. It appears with your finds on the public leaderboard.') };
   if (welcome && !entry) return { text: t('Your miner name and verified work appear on the public leaderboard.') };
   const local = entry?.state === 'local' ? t('Block #{height} stays local.', { height: entry.height }) + ' ' : '';
   if (pool !== 'ready') return { text: local + t('Connecting to the leaderboard… A start now counts only locally.') };

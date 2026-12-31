@@ -252,7 +252,7 @@ export async function verifyTour(browser, baseURL, output) {
       const page = await visit({ choice: 'play' });
       await page.locator(DEMO_COACH).waitFor();
       await atOnce(async () => assert.equal(await page.locator('[data-tour-stop]').count(), 0, 'No tour for "Just let me play"'));
-      await menu(page, 'Tour of the simulator');
+      await menu(page, 'Find your way around');
       await expectStop(page, TECHNICAL, 1, 'Stop 1 from the menu');
       await page.keyboard.press('Escape');
       await gone(card(page));
@@ -260,7 +260,7 @@ export async function verifyTour(browser, baseURL, output) {
       await eventually(async () => assert.equal(await seen(page), '1'));
       await page.context().close();
     }
-    results.push('Tour: never by itself for "Just let me play"; Tour of the simulator in the menu starts it, Escape skips it');
+    results.push('Tour: never by itself for "Just let me play"; Find your way around in the menu starts it, Escape skips it');
     assert.deepEqual(errors, [], 'Tour without page errors');
   } finally {
     await Promise.all(contexts.map(context => context.close().catch(() => {})));

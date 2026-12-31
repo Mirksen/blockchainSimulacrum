@@ -1,5 +1,4 @@
 {
-  "Watch the introduction": "Einführung ansehen",
   "Two blocks from the search to the payout, one step at a time. The blocks are real and join your chain. You can leave at any point.": "Zwei Blöcke von der Suche bis zur Auszahlung, Schritt für Schritt. Die Blöcke sind echt und kommen in deine Kette. Du kannst jederzeit aufhören.",
   "{name} searches right here in your browser.": "{name} rechnet hier in deinem Browser.",
   "{count} miners race right here in your browser.": "{count} Miner rechnen hier in deinem Browser um die Wette.",
@@ -55,10 +54,6 @@
   "The pace adjusts itself": "Das Tempo passt sich an",
   "last {time}": "zuletzt {time}",
   "goal {time}": "Ziel {time}",
-  "A block should take 1 second on average.": "Ein Block soll im Schnitt 1 Sekunde dauern.",
-  "A block should take {seconds} seconds on average.": "Ein Block soll im Schnitt {seconds} Sekunden dauern.",
-  "If it goes faster, the difficulty rises after block #{height}, otherwise it falls. Then again every {blocks} blocks. And now: have fun!": "Geht es schneller, steigt nach Block #{height} die Schwierigkeit, sonst sinkt sie. Danach alle {blocks} Blöcke wieder. Und jetzt: viel Spaß!",
-  "Let’s go": "Los geht’s",
   "Full speed": "Volles Tempo",
   "Open block": "Block öffnen",
   "Open payment": "Zahlung öffnen",
@@ -72,5 +67,10 @@
   "Open block #{height}": "Block #{height} öffnen",
   "Open the first payment": "Erste Zahlung öffnen",
   "{n} of {total}": "{n} von {total}",
-  "And then": "Weiter"
+  "And then": "Weiter",
+  "Here we aim for one block every second.": "Unser Ziel ist eine Sekunde je Block.",
+  "Here we aim for one block every {seconds} seconds.": "Unser Ziel sind {seconds} Sekunden je Block.",
+  "Every {blocks} blocks the search gets harder or easier to keep that pace. Bitcoin aims for 10 minutes and adjusts every 2,016 blocks.": "Alle {blocks} Blöcke wird die Suche schwerer oder leichter, damit das Tempo stimmt. Bitcoin zielt auf 10 Minuten und passt alle 2.016 Blöcke an.",
+  "Stay paused": "Pausiert bleiben",
+  "Follow two blocks": "Zwei Blöcke mit Erklärung"
 }

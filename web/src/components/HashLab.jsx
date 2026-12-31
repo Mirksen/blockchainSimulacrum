@@ -75,7 +75,13 @@ function SearchComparison({ comparison }) {
   </section>;
 }
 
-export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workComparison = null, onWorkComparison, visible = true, headingRef }) {
+function headerQuestion(difficulty) {
+  if (difficulty === 1) return t('Which number gives you one leading zero?');
+  if (difficulty === 2) return t('Which number gives you two leading zeros?');
+  return t('Which number gives you three leading zeros?');
+}
+
+export function BlockHeaderLab({ fromText = false, lesson, onLessonEvent, coach = null, workComparison = null, onWorkComparison, visible = true, headingRef }) {
   const [state, dispatch] = useReducer(reducer, { difficulty: lesson === 'work' ? 1 : 2, comparison: workComparison }, initialState);
   const activeSearch = useRef(null);
   function invalidateSearch() {
@@ -138,6 +144,7 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
 
   const n = attempts.toLocaleString(locale());
   let feedback = targetMet ? t('Match: this hash starts with {target}.', { target: '0'.repeat(difficulty) })
+    : !lesson && !previousHash ? t('What changes when you press “Nonce +1”?')
     : t('Change one letter or the nonce. See how much of the fingerprint changes.');
   if (status === 'searching') feedback = attempts === 1 ? t('Searching… 1 candidate checked.') : t('Searching… {n} candidates checked.', { n });
   if (status === 'stopping') feedback = t('Stopping search…');
@@ -152,8 +159,10 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
   const work = lesson === 'work';
   return <section className="hash-lab" aria-labelledby="hash-lab-title">
     <div className="stage">
-      <StageHead id="hash-lab-title" headingRef={headingRef} title={work ? t('Same message. A stricter target.') : t('Which nonce meets the target?')}
-        lead={work ? t('Compare two searches, each beginning at nonce 0.') : t('A block header holds a hash of the message, the target and a number you may change freely: the nonce.')}
+      <StageHead id="hash-lab-title" headingRef={headingRef} title={work ? t('Same message. A stricter target.') : headerQuestion(difficulty)}
+        lead={work ? t('Compare two searches, each beginning at nonce 0.')
+          : fromText ? t('New example, same idea. The number at the end of the text has its own field in the block header. It’s called the nonce.')
+          : t('A block header holds a hash of the message, the target and a number you may change freely: the nonce.')}
         pill={<StagePill tone={error ? 'warn' : targetMet ? 'ok' : 'quiet'} {...term('lab.hash.target', targetMet, difficulty, !!error)}>{error ? t('Waiting for valid input') : targetMet ? t('Target met') : t('Looking for {target}', { target: '0'.repeat(difficulty) })}</StagePill>}>
         <ResetButton label={t('Reset lab')} {...hint('lab.hash.reset')} onClick={reset} />
       </StageHead>
@@ -172,8 +181,8 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
               <div className="hash-lab-nonce-row">
                 <input id="hash-lab-nonce" className="stage-input" inputMode="numeric" value={nonce} readOnly={work} onChange={work ? undefined : event => edit({ nonce: event.target.value })}
                   aria-invalid={!!error} aria-describedby={error ? 'hash-lab-error' : undefined} {...hint('lab.hash.nonce', work)} />
-                {!work && <span className="hint-wrap is-fixed" {...hint('lab.hash.next-nonce')}><button type="button" className="btn btn-default" disabled={!!error || Number(nonce) >= Number.MAX_SAFE_INTEGER}
-                  onClick={() => edit({ nonce: String(parseNonce(nonce) + 1) })}>{t('Next nonce')}</button></span>}
+                {!work && <span className="hint-wrap is-fixed" {...hint('lab.hash.next-nonce')}><button type="button" className="btn btn-default" disabled={!!error || Number(nonce) >= MAX_NONCE}
+                  onClick={() => edit({ nonce: String(parseNonce(nonce) + 1) })}>{t('Nonce +1')}</button></span>}
               </div>
             </div>
             {error && <p id="hash-lab-error" className="is-negative" role="alert">{trialError(error)} {t('The hash below keeps the last valid input.')}</p>}
@@ -221,6 +230,14 @@ export function BlockHeaderLab({ lesson, onLessonEvent, coach = null, workCompar
 
 // Text comes first; Bitcoin's header is the next experiment.
 export function HashLab(props) {
+  const { onTextDraft } = props;
+  const [text, setText] = useState('');
+  const hasText = text.length > 0;
+  // The rail only needs to know whether switching into guidance would discard a draft.
+  useLayoutEffect(() => {
+    onTextDraft?.(hasText);
+    return () => onTextDraft?.(false);
+  }, [hasText, onTextDraft]);
   const [headers, setHeaders] = useState(Boolean(props.workComparison));
   const heading = useRef(null);
   const continuing = useRef(false);
@@ -229,7 +246,8 @@ export function HashLab(props) {
     if (!headers || !continuing.current) return;
     continuing.current = false;
     heading.current.focus({ preventScroll: true });
-    heading.current.closest('.stage-view').scrollIntoView?.({ block: 'start' });
+    // On phones the Missions button sits above the tabs. Starting at the tabs hides it under the ticker.
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [headers]);
   useTrackedScreen('hash-lab', props.lesson || headers ? 'header' : 'text');
   // Only the work lesson guides this lab; text hashing is free play (the Basics course
@@ -241,7 +259,7 @@ export function HashLab(props) {
       <button type="button" aria-pressed={headers} {...hint('lab.text.headers')} onClick={() => setHeaders(true)}>{t('Block header')}</button>
     </nav>
     {/* Keep both drafts in this visit, but only render and run the selected experiment. */}
-    <TextHashLab visible={!headers} onHeaders={() => { continuing.current = true; setHeaders(true); }} />
-    <BlockHeaderLab {...props} visible={headers} headingRef={heading} />
+    <TextHashLab text={text} setText={setText} visible={!headers} onHeaders={() => { continuing.current = true; setHeaders(true); }} />
+    <BlockHeaderLab {...props} fromText={/\d$/.test(text)} visible={headers} headingRef={heading} />
   </div>;
 }

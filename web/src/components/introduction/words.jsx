@@ -1,5 +1,5 @@
 import { locale, t } from '../../i18n.js';
-import { CHECK_EVERY, nextCheckAfter } from '../../lib/difficulty';
+import { CHECK_EVERY } from '../../lib/difficulty';
 import { formatAmount, formatInterval, formatSeconds, personName } from '../workbench/blockView';
 import { Gain, Zeros } from './parts';
 import { cardMode, isShort, isStill, isTight } from './places';
@@ -109,14 +109,14 @@ export function wordsAt(stop, { snapshot, height, first, second, payment, spent,
     case 'pace': return { title: t('The pace adjusts itself'), text: <>
       {second?.ms ? <p className="intro-gain intro-pace"><span>{t('last {time}', { time: <b>{formatSeconds(second.ms / 1000)}</b> })}</span>
         <span>{t('goal {time}', { time: <b>{formatInterval(targetSeconds)}</b> })}</span></p> : null}
-      <p>{targetSeconds === 1 ? t('A block should take 1 second on average.') : t('A block should take {seconds} seconds on average.', { seconds: count(targetSeconds) })}{' '}
-        {t('If it goes faster, the difficulty rises after block #{height}, otherwise it falls. Then again every {blocks} blocks. And now: have fun!', { height: nextCheckAfter(height + 1), blocks: CHECK_EVERY })}</p></> };
+      <p>{targetSeconds === 1 ? t('Here we aim for one block every second.') : t('Here we aim for one block every {seconds} seconds.', { seconds: count(targetSeconds) })}{' '}
+        {t('Every {blocks} blocks the search gets harder or easier to keep that pace. Bitcoin aims for 10 minutes and adjusts every 2,016 blocks.', { blocks: CHECK_EVERY })}</p></> };
   }
 }
 
 /** What the button of a stop does. @type {(stop: import('../../lib/introduction').Stop, state: { racing: boolean, last: boolean, height: number }) => string} */
 export function actionAt(stop, { racing, last, height }) {
-  if (last) return t('Let’s go');
+  if (last) return t('Keep mining');
   switch (stop) {
     case 'miners': return racing ? t('Next') : t('Mine block');
     case 'tries': return t('Full speed');

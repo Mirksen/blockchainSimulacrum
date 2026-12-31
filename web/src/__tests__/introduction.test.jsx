@@ -42,6 +42,15 @@ describe('the words', () => {
     return said;
   };
 
+  it('names the final choice with or without a time target', () => {
+    for (const fixed of [true, false]) {
+      const last = chaptersOf({ fixed }).flat().at(-1);
+      expect(actionAt(last, { last: true, height: 1, racing: false })).toBe('Keep mining');
+    }
+    expect(text('pace', facts({}, { seconds: 17 }))).toContain('every 17 seconds');
+    expect(text('pace', facts())).toContain('Bitcoin aims for 10 minutes and adjusts every 2,016 blocks.');
+  });
+
   // Watched again later, any two blocks of any chain can stand in the light.
   const cases = {
     'the first two blocks': facts(),

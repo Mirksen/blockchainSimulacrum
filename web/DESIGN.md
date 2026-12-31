@@ -179,9 +179,11 @@ heading visible. ARIA references must resolve in the current state
 `scripts/languages.acceptance.mjs` and `ChainBand.test.jsx`).
 
 - **Top bar:** the logo and wordmark link home to Panorama (`#/`) without resetting the chain. Navigation follows with **Basics · Panorama · Hash lab · Chain lab ·
-  Leaderboard**, folded into the menu on phones. Free players can reopen
-  Welcome to Panorama, watch the [introduction](#introduction) or select Step by step from the menu. Settings, Starting point and the tour form one
-  group, sound, theme and usage sharing another. Restart chain sits beside the virtual
+  Leaderboard**, folded into the menu on phones. Free players can **Open the welcome**,
+  **[Follow two blocks](#introduction)** or toggle **One block at a time** (Step by step)
+  with its on/off state visible. **Settings**, **Choose a starting point**,
+  **Find your way around** and **Explore Bitcoin questions** form one group.
+  Sound, theme and usage sharing form another. Restart chain sits beside the virtual
   coin and save note, never at initial focus (`TopBar.jsx`, `TopBar.test.jsx`);
   the leaderboard ticker runs directly below it, except on the start question
   and in Basics, where nothing competes with the one idea on screen. The chain
@@ -198,14 +200,14 @@ heading visible. ARIA references must resolve in the current state
   in, never level labels: "Bitcoin is new to me" (the Basics course from its
   first scene, plain words), "I know what a hash is" (the two fingerprint
   scenes count as skipped, technical words) and "Just let me play" (the
-  workbench; every mission before the first workbench mission, "Send your
-  first coin", counts as skipped). It is the main content, not a dialog; the
-  top bar stays usable and a deep link is never redirected. The answer sets
-  where the track starts and the tone of its texts, not a separate interface,
-  and can be changed any time under Starting point: a new answer replaces the
-  skips of the earlier one, completed missions stay done. With guided Basics partially completed,
-  **Resume Basics** and the next scene title appear above the starting choices and carry the filled
-  action. Each choice shows a picture of what it opens: a copied coin, a fingerprint, the open
+  workbench, skipping unfinished missions before "Send your first coin").
+  The free play card previews the next open mission and the number skipped
+  using the same progress rules as the choice. The question fills the main
+  view. The top bar stays usable and a deep link is never redirected.
+  **Choose a starting point** replaces the earlier skips and keeps completed
+  missions. When guided Basics is partially complete, **Resume Basics** and
+  the next scene title appear above the choices and carry the filled action.
+  Otherwise a link here opens the fees experiment in the current language. Each choice shows a picture of what it opens: a copied coin, a fingerprint, the open
   housing. **Try a question without changing your starting point** below offers direct links
   to questions and the experiment catalog without changing the learner’s choice or skips. Every choice and question has its own hint (`lib/hints/start.js`). It has to hold for a returning visitor with progress too. The page has no Panorama entry of its own; tab and logo lead there
   (`StartChoice.test.jsx`, `missions-visibility.acceptance.mjs`).
@@ -941,7 +943,12 @@ uses fixtures for populated records.
   neutral bar on smaller screens both say **Missions**. Opening either one
   previews the list in place. Escape returns focus to the entry and keeps
   the lab draft, browser history and guidance preference intact.
-  **Show me** starts guidance and takes the learner to the selected step.
+  The action names the next view and starts guidance. With a nonempty Hash
+  lab draft, mention the loss beside the progress counts and in the action's
+  accessible description, even when the Block header tab is selected.
+  Optional predictions wait until guidance opens. Keep a pending review
+  reachable. In the course **Show me** still points at the current control.
+  Upcoming missions retain the lock and say **later in the course**.
   Closing a task sheet keeps the current guidance setting. Collapse the
   guided rail or use **Hide missions** to return to free play. Free play
   hides coach marks, tasks and XP outside the preview. Basics marks its
@@ -1083,8 +1090,11 @@ pages") as the filled action.
   control after the scene loads. Step labels occupy space alongside the ring.
   **Continue** after the last scene opens the next mission at its title, not at its button
   (Mirko, 2026-12-29; `AppStart.test.jsx`).
-  In guided mode the way on passes over skipped scenes. The recap may warm the
-  next guided Hash lab when data saving is off.
+  In guided mode the way on passes over skipped scenes. Use the same
+  destination for the recap and its action. Free play asks for the seal of
+  a visible block in Panorama. The course points to the active mission,
+  describing the two searches only when Hash lab is next. The recap may
+  warm the next guided Hash lab when data saving is off.
 - **One bar says how it goes on** (Mirko, 2026-12-22). It sits at the foot of every
   scene. During the task it stays in the page flow and covers no control. Once the way on is open
   it sticks to the lower edge. With large text it takes at most 60% of the window and starts at its top
@@ -1096,7 +1106,10 @@ pages") as the filled action.
   motion. Finished task buttons turn quiet, so it is the only filled action.
 - **Free play shows the way too.** The scene follows the mission steps for this visit
   only: a coach ring marks a next control that is not a filled button, and the stepper
-  ticks finished scenes. Nothing is saved and no XP is awarded (`BasicsCourse.jsx`).
+  ticks finished scenes. Name **Free practice** and the saving rule in each
+  scene's heading area and accessible description. A storage problem takes
+  priority. Starting guidance begins at the saved course step. A practice
+  result awards no XP and never completes a mission (`BasicsCourse.jsx`).
 - In the copy exercise the ledger rejects the second payment. The learner sees
   this as a successful prevention and can continue immediately. In the next
   scene the live hash changes with every edit. **Use this text** saves the
@@ -1106,7 +1119,10 @@ pages") as the filled action.
   The links omit local inputs and captured workbench proofs. **Double spend**
   opens with a shipping decision in free play. Two independent samples use
   100 attempts each, a fixed 25% share and zero or six confirmations. They
-  leave the manual experiment and mission evidence alone.
+  leave the manual experiment and mission evidence alone. The manual
+  experiment explains the selected number of confirmations before the first
+  run. The payment's block is the first. Later changes leave the last
+  result attached to the settings that produced it.
 - The course itself speaks plainly to everyone except a visitor who said
   they know hashes; a scene about pages and seals never opens with "each
   block commits to the hash of its predecessor" for someone who just came
@@ -1114,7 +1130,11 @@ pages") as the filled action.
 
 ### Introduction
 
-The first time somebody closes the welcome in free play, the page goes dark and
+The first welcome on a new chain names the browser simulation, its virtual
+coins and the public name. A generated name can stay. Name and server
+problems take priority. **See the introduction** waits for an explicit
+start on the first card. **Mine block** starts the search immediately.
+During the introduction the page goes dark and
 one part of it is lit at a time (Mirko, 2026-12-29). The introduction follows two
 real blocks from the search to the payout, in twelve stops: who searches, where the
 attempts add up, the reward in the wallet, the link to the block before and what a
@@ -1125,7 +1145,7 @@ pace changes.
 - **Only the card answers.** Unlike the [arrival tour](#arrival-tour) it leads:
   the page behind it is `inert`, its keys wait, and a filled button names what
   happens next (Full speed, Open block, Open payment, Mine block #2). Skip is on
-  every card, Escape works at every moment, also while something moves. A search
+  each card until the final choice. Escape works even during motion. A search
   that takes longer than 8 s says so and offers Skip as well.
 - **Everything lit is the page itself.** Only the dark, a ring, the card and the
   numbers are drawn over it, in the top layer (`light.js`). The rest loses light
@@ -1145,11 +1165,18 @@ pace changes.
   zeros, a single miner, a block without payments and a fixed number of zeros each
   have their own sentence. Name what stands on the page, never a colour or a position.
 - **It leaves nothing behind.** However it ends, repeats, speed and the followed
-  payment are as before, nothing stays dark or out of reach. After the last card, or
-  after Skip when the visitor had started mining, the search goes on.
-- **Once by itself**, on a chain without a mined block and never for somebody who
-  takes the course. The menu item Watch the introduction shows it again on the next
-  two blocks. Going to another view ends it.
+  payment are as before, nothing stays dark or out of reach. On the last card
+  **Keep mining** starts the next search and **Stay paused** ends without one.
+  Right Arrow cannot start that search. With automatic difficulty the pace
+  card compares the configured target time with Bitcoin's ten minutes.
+  With fixed difficulty the choice appears on the preceding card. Skipping
+  resumes a search only if the visitor had already started mining.
+- **Once by itself**, on a chain without a mined block and never in the
+  course. An explicit **Just let me play** choice makes it optional in the
+  pending welcome. Choosing to go straight in records a skip. A previously
+  saved starting preference alone does not. Other visits say **Explore first**
+  when no introduction is due. **Follow two blocks** replays it on demand.
+  Going to another view ends it.
 - **One explanation at a time.** The usage notice, a record and its sound wait for
   its end.
 - It loads on demand while the welcome is read. If its code does not arrive, the
@@ -1180,7 +1207,7 @@ know hashes gets the same stops in the product's terms.
   768 px the card docks to the bottom edge.
 - It opens by itself once, only with the missions open and no dialog in the
   way; Done, Skip, Escape or leaving the workbench end it for good. The menu
-  item Tour of the simulator starts it again for anyone.
+  item **Find your way around** starts it again for anyone.
 - Two pointers never compete: the mission's coach mark waits until the tour
   has ended, then takes the focus.
 - **Send your first coin** points to Start demo while the fresh chain has no
@@ -1196,7 +1223,11 @@ Hash lab opens with a plain UTF-8 text input and its single SHA-256 hash. The
 visible input is the entire preimage, matching ordinary SHA-256 text tools.
 The first challenge asks for one leading zero. Type any text (the examples say Hello, never the
 learner's name, which belongs to the public leaderboard), then append or
-change a number by hand. A successful edit reveals the first proof, says on
+change a number by hand. Offer one example or a single increment beside
+the text. Count each distinct nonempty text until the first hit. Show the
+first digit, the target and the average on a miss, announcing the latest
+result after a typing pause. At large text sizes, wrap the action and hash
+digits before they overlap. A successful edit reveals the first proof, says on
 which try it came and calls an early hit a lucky roll, explains nonce and
 difficulty, and offers automatic attempts with one to five leading zeros.
 Show all five choices in one row, outline the required digits and give the
@@ -1207,10 +1238,13 @@ Changing the target leaves the hash and first proof intact. The Basics scene
 
 In free play, switching tabs stops the active search and keeps the text,
 first proof, block message, nonce and each target for this visit. Reset
-clears only the current experiment. **Continue to block mining** scrolls to
-the start of the stage and focuses the **Block header** question
+clears only the current experiment. **Continue to block mining** returns to
+the top with Missions in view and focuses the **Block header** question
 (`HashLab.jsx`, `TextHashLab.jsx`, `TextHashLab.test.jsx`). Explain the
-Bitcoin-format double hash separately. On phones pair the block with its
+Bitcoin-format double hash separately. The question follows the selected
+target. Relate a numeric suffix to **Nonce +1** without carrying the text
+into the block example. The guided comparison keeps its own instructions.
+On phones pair the block with its
 message and give the nonce row the full width. Review both entry paths
 on a phone. Opening the header directly keeps completed missions intact.
 

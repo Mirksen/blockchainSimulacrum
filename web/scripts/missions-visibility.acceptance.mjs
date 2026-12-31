@@ -55,7 +55,7 @@ async function expectCourseStart(page, skipped) {
   await expect(page.getByTestId('leaderboard-ticker'), 'No ticker in the course').toHaveCount(0);
   const { tasks, done } = await missionList(page);
   for (const number of [2, 3]) {
-    await tasks.getByText(`Mission ${number} · ${skipped ? 'skipped' : 'locked'}`, { exact: true }).waitFor();
+    await tasks.getByText(`Mission ${number} · ${skipped ? 'skipped' : 'later in the course'}`, { exact: true }).waitFor();
   }
   await done();
 }
@@ -129,7 +129,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     return page;
   };
   try {
-    // Starting point: at five widths in both themes, without focus theft,
+    // Choose a starting point: at five widths in both themes, without focus theft,
     // overflow, ticker or simulator; leaving the page on the question asks again next time.
     for (const theme of ['dark', 'light']) {
       for (const width of [320, 390, 768, 1200, 1440]) {
@@ -159,7 +159,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
         await page.context().close();
       }
     }
-    results.push('Starting point: direct visits at five widths in both themes, collapsed rail, no ticker, focus theft or overflow; unanswered it returns after a reload');
+    results.push('Choose a starting point: direct visits at five widths in both themes, collapsed rail, no ticker, focus theft or overflow; unanswered it returns after a reload');
 
     // Each answer: stored, its skips applied, and the learner lands on the course or the workbench.
     const courseChoices = local ? ['hash', 'new'] : ['hash'];
@@ -177,8 +177,8 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       await page.reload();
       await expectCourseStart(page, id === 'hash');
       if (id === 'hash') {
-        // Starting point reopens the question with the current answer marked; a new answer applies.
-        await menu(page, 'Starting point');
+        // Choose a starting point reopens the question with the current answer marked; a new answer applies.
+        await menu(page, 'Choose a starting point');
         await page.waitForURL(/#\/start$/);
         await question(page).waitFor();
         await expect(choice(page, 'hash')).toHaveAttribute('aria-current', 'true');
@@ -192,7 +192,35 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       }
       await page.context().close();
     }
-    results.push(`Start question: ${local ? '"Bitcoin is new to me" and ' : ''}"I know what a hash is" store the answer, open the missions and the first Basics scene with its coach mark and tone${local ? '' : ' (the beginner answer is checked against a local preview only)'}; the second skips scenes 2 and 3; Starting point reopens the question with the answer marked`);
+    results.push(`Start question: ${local ? '"Bitcoin is new to me" and ' : ''}"I know what a hash is" store the answer, open the missions and the first Basics scene with its coach mark and tone${local ? '' : ' (the beginner answer is checked against a local preview only)'}; the second skips scenes 2 and 3; Choose a starting point reopens the question with the answer marked`);
+
+    // A pending review still loads its question in preview. A quick Escape can beat its
+    // stylesheet on a cold phone. WebKit used to leave the focus on the document.
+    const review = await visit({ width: 390, path: '/#/chain-lab/keys' });
+    await review.evaluate(([key, data]) => localStorage.setItem(key, data),
+      [PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), review: 'copy-problem' })]);
+    await review.reload();
+    const draft = review.getByRole('textbox', { name: 'Payment', exact: true });
+    await draft.fill('Keep this draft');
+    let resume;
+    const ready = new Promise(resolve => { resume = resolve; });
+    const css = '**/assets/MissionQuestion-*.css';
+    await review.route(css, async route => {
+      await ready;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      const requested = review.waitForRequest(css);
+      await access(review).press('Enter');
+      await requested;
+      await review.keyboard.press('Escape');
+      await gone(review.locator('.mission-rail-sheet'));
+    } finally { resume(); }
+    await expect(access(review)).toBeFocused();
+    await expect(draft).toHaveValue('Keep this draft');
+    await access(review).press('Enter');
+    await review.locator('.mission-rail-sheet .mission-question.is-current').waitFor();
+    await review.context().close();
 
     // A long starting page must not donate its scroll position to Panorama.
     const short = await visit({ width: 320 });
@@ -214,23 +242,11 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       const field = page.getByRole('textbox', { name: 'Payment', exact: true });
       await field.fill('Keep this draft');
       const before = await page.evaluate(() => history.length);
-      // A quick Escape on a cold phone can beat the question stylesheet. In
-      // WebKit the sheet closed but the keyboard was left on the document.
-      let resume;
-      const ready = new Promise(resolve => { resume = resolve; });
-      const css = '**/assets/MissionQuestion-*.css';
-      if (width === 390) await page.route(css, async route => {
-        await ready;
-        await route.continue();
-      }, { times: 1 });
-      try {
-        const requested = width === 390 ? page.waitForRequest(css) : null;
-        await access(page).press('Enter');
-        await requested;
-        await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
-        await page.keyboard.press('Escape');
-        await gone(page.locator('.mission-rail-sheet'));
-      } finally { resume(); }
+      await access(page).press('Enter');
+      await page.getByRole('button', { name: 'Go to Basics', exact: true }).waitFor();
+      await expect(page.locator('.mission-question:visible'), 'Predictions wait until the learner enters the course').toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await gone(page.locator('.mission-rail-sheet'));
       await expectCollapsed(page);
       await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));
       await expect(access(page)).toBeFocused();
@@ -238,7 +254,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       await atOnce(async () => assert.equal(await stored(page, RAIL), null));
       await atOnce(async () => assert.equal(await page.evaluate(() => history.length), before));
       await access(page).press('Enter');
-      await page.getByRole('button', { name: 'Show me', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Go to Basics', exact: true }).waitFor();
       await page.setViewportSize({ width: width === 390 ? 1440 : 390, height: 844 });
       await expectCollapsed(page);
       await page.waitForFunction(() => document.activeElement.matches('.mission-rail-bar, .mission-rail-access'));
@@ -246,11 +262,39 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       await expect(page.locator('dialog[open]')).toHaveCount(0);
       await expect(field).toHaveValue('Keep this draft');
       await access(page).press('Enter');
-      await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      await page.getByRole('button', { name: 'Go to Basics', exact: true }).click();
       await expectCourseStart(page, false);
       await page.context().close();
     }
-    results.push('A fresh start focuses Panorama at the top. Back restores the starting page. Browsing missions preserves the lab draft, focus, history and guidance until Show me.');
+    results.push('A fresh start focuses Panorama at the top. Back restores the starting page. Browsing missions preserves the lab draft, focus, history and guidance until Go to Basics.');
+
+    for (const width of [1440, 390]) {
+      const page = await visit({ width, path: '/#/hash-lab' });
+      const field = page.getByRole('textbox', { name: 'Your text' });
+      const enter = page.getByRole('button', { name: 'Go to Basics', exact: true });
+      await field.fill('Hallo 16');
+      await page.getByRole('button', { name: 'Continue to block mining' }).click();
+      await expect(page.locator('#hash-lab-title')).toBeFocused();
+      if (width < 1024) await eventually(async () => {
+        assert.ok(await access(page).evaluate(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }), 'The ticker leaves Missions reachable without scrolling back');
+      });
+      await access(page).press('Enter');
+      await expect(enter).toHaveAccessibleDescription(/lose your text in Hash lab\..*Send the photo to Bob\./);
+      await page.keyboard.press('Escape');
+      await expect(access(page)).toBeFocused();
+      await page.getByRole('button', { name: 'Text', exact: true }).click();
+      await expect(field).toHaveValue('Hallo 16');
+      await field.clear();
+      await access(page).press('Enter');
+      await expect(enter).toHaveAccessibleDescription('Send the photo to Bob.');
+      await enter.click();
+      await expectCourseStart(page, false);
+      await page.context().close();
+    }
+    results.push('A course preview warns about unsaved text, even from the header tab. Escape preserves both drafts and clearing the text removes the warning.');
 
     // "Just let me play": the workbench in free play, its track starting at the first workbench mission.
     // After block #1 a quiet line suggests that mission once; it opens the missions beside the simulator.
@@ -261,7 +305,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       const welcome = page.getByRole('dialog', { name: 'Welcome to Panorama' });
       await welcome.getByRole('checkbox').check();
       await welcome.getByRole('button', { name: 'Close', exact: true }).click();
-      await menu(page, 'Step by step');
+      await menu(page, 'One block at a time');
       await page.getByRole('button', { name: 'Start demo', exact: true }).waitFor();
       await eventually(async () => assert.equal(await stored(page, START), 'play'));
       await eventually(async () => assert.deepEqual(await storedProgress(page), progressBefore('copy-problem', { skipped: PLAY_SKIPS }),
@@ -298,7 +342,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
       }
       await access(page).click();
       await eventually(async () => assert.equal(await stored(page, RAIL), '1', 'Looking at missions preserves free play'));
-      await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      await page.getByRole('button', { name: 'Go to Panorama', exact: true }).click();
       await page.locator('[data-coach-target="workbench.new-transaction"].is-active').waitFor();
       await expect(page).toHaveURL(/#\/$/);
       await page.reload();
@@ -345,7 +389,16 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     // Blocked storage: every answer still works for this visit, and nothing can be remembered.
     const blocked = await visit({ width: 390, storageBlocked: true });
     await choice(blocked, 'play').click();
-    await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
+    const greeting = blocked.getByRole('dialog', { name: 'Welcome to Panorama' });
+    await greeting.getByRole('button', { name: 'Go straight to free play' }).click();
+    await expect(blocked.getByRole('main')).toBeFocused();
+    await atOnce(async () => {
+      assert.equal(await blocked.locator('.intro').count(), 0, 'Free play skips the introduction even without storage');
+      assert.equal(await blocked.locator('.next-block-lane.is-live').count(), 0);
+    }, { page: blocked, after: 1000 });
+    await menu(blocked, 'Open the welcome');
+    await greeting.getByRole('button', { name: 'Explore first', exact: true }).click();
+    await menu(blocked, 'Follow two blocks');
     await blocked.locator('.intro-card').getByRole('button', { name: 'Skip', exact: true }).click();
     await gone(blocked.locator('.intro'));
     await access(blocked).click();
@@ -357,7 +410,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await expectCollapsed(blocked);
     await expect(question(blocked)).toHaveCount(0);
     for (const id of courseChoices) {
-      await menu(blocked, 'Starting point');
+      await menu(blocked, 'Choose a starting point');
       await question(blocked).waitFor();
       await choice(blocked, id).click();
       // Each answer replaces the skips of the earlier one: only "I know what a hash is" skips scenes.
@@ -365,7 +418,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     }
     await blocked.goto('about:blank');
     await blocked.goto(baseURL);
-    await blocked.getByRole('dialog', { name: 'Welcome to Panorama' }).waitFor();
+    await greeting.getByRole('button', { name: 'See the introduction' }).waitFor();
     await blocked.context().close();
     assert.deepEqual(errors, []);
     results.push('Start question: blocked storage lets "Just let me play" and the course answers work for the visit; the next visit asks again');

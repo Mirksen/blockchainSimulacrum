@@ -89,7 +89,7 @@ const firstVisit = async (context, label) => {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(baseURL);
   await page.getByRole('dialog', { name: 'Welcome to Panorama' }).getByRole('button', { name: 'Close', exact: true }).click();
-  await menu(page, 'Starting point');
+  await menu(page, 'Choose a starting point');
   const question = page.getByRole('region', { name: 'Where do you want to start?', exact: true });
   await question.waitFor();
   await optOut(page);

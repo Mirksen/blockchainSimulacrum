@@ -8,9 +8,10 @@ import { createHints } from './index';
 export const START_HINTS = {
   'lesson.resume': { get text() { return t('Open your next Basics scene with guidance and keep the starting point you chose.'); } },
   'lesson.questions': { get text() { return t('Open an experiment directly. The links keep your starting choice and completed missions.'); } },
-  'start.new': { get text() { return t('Open the Basics course in plain words. Completed scenes stay completed. Change this any time under Starting point in the menu.'); } },
-  'start.hash': { get text() { return t('Open Basics without the two fingerprint exercises. Completed scenes stay completed. Change this any time under Starting point in the menu.'); } },
-  'start.play': { get text() { return t('Open Panorama and fold the missions away. Completed ones stay completed. Change this any time under Starting point in the menu.'); } },
+  'start.new': { get text() { return t('Open the Basics course in plain words. Completed scenes stay completed. Change this any time under “Choose a starting point” in the menu.'); } },
+  'start.hash': { get text() { return t('Open Basics without the two fingerprint exercises. Completed scenes stay completed. Change this any time under “Choose a starting point” in the menu.'); } },
+  'start.play': { get text() { return t('Open Panorama and fold the missions away. Completed ones stay completed. Change this any time under “Choose a starting point” in the menu.'); } },
+  'start.fees': { get text() { return t('Compare two waiting payments in the fees experiment. Use Back to return with your course unchanged.'); } },
   'start.copy-problem': { get text() { return t('Open the first Basics scene. Try to spend one coin twice and see how a shared list prevents it. Your starting point and completed missions stay as they are.'); } },
   'start.repair': { get text() { return t('Open an experiment with three linked blocks. Change an old one and see which checks fail. Your starting point and completed missions stay as they are.'); } },
   'start.nodes': { get text() { return t('Open an experiment with two simulated computers. Predict which chain each one follows when the same blocks arrive in a different order. Your starting point and completed missions stay as they are.'); } },

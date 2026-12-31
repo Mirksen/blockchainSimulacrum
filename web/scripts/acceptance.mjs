@@ -157,7 +157,7 @@ try {
  // Home is Panorama, not the course chooser. The chooser lives in the menu.
  const welcome = page.getByRole('dialog',{name:'Welcome to Panorama'});
  await welcome.getByRole('button',{name:'Close',exact:true}).click();
- await menu(page, 'Starting point');
+ await menu(page, 'Choose a starting point');
  const question = page.getByRole('region',{name:'Where do you want to start?'});
  await question.waitFor();
  await expect(question.getByRole('heading',{name:'Where do you want to start?',exact:true})).toHaveCount(1);
@@ -178,12 +178,12 @@ try {
  await eventually(async () => assert.equal(await page.evaluate(() => localStorage.getItem('proofofwork-start')), 'play'));
  await expect(page.getByRole('main')).toHaveAttribute('aria-label', 'Panorama');
  await expect(page.locator('.repeat-toggle[aria-pressed=true]')).toHaveCount(2);
- await menu(page, 'Step by step');
+ await menu(page, 'One block at a time');
  await page.reload();
  await wb.tile(0).waitFor();
  await expect(question, 'The answered question stays away after a reload').toHaveCount(0);
  await expect(page.locator('.mission-rail.is-collapsed')).toHaveCount(1);
- results.push('Panorama welcome → Starting point → Just let me play returns to Panorama; step-by-step preference survives a reload');
+ results.push('Panorama welcome → Choose a starting point → Just let me play returns to Panorama; step-by-step preference survives a reload');
 
  // Fresh start: only Genesis and the candidate; the single primary is Start demo.
  await wb.tile(0).waitFor();
@@ -839,11 +839,11 @@ try {
  results.push(...await verifyForkLab(page, output, before));
  results.push(...await verifyPool(page, output, before));
  // A player who answered before the play track started at the workbench kept fresh progress:
- // Show me then starts the guided track on the first Basics scene.
+ // Go to Basics starts the guided track on the first Basics scene.
  await page.evaluate(() => localStorage.setItem('proofofwork-missions', JSON.stringify({ version: 2, completed: [], skipped: [], step: 0, data: {} })));
  await page.reload();
  await page.getByRole('button',{name:'Missions – expand'}).click();
- await page.getByRole('button',{name:'Show me',exact:true}).click();
+ await page.getByRole('button',{name:'Go to Basics',exact:true}).click();
  const beforeMissionTelemetry=telemetryRequests.length;
  results.push(...await verifyMissions(page, output));
  assert.equal(telemetryRequests.length,beforeMissionTelemetry,'Missions add no telemetry while sharing is off');
