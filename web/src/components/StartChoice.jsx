@@ -67,7 +67,7 @@ export function StartChoice({ current = null, progress = initialProgress(), onCh
     },
     {
       id: 'hash', title: t('I know what a hash is'), picture: <SealDisc hash={HELLO} />,
-      text: t('Start with the copy problem, then skip the two fingerprint exercises.')
+      text: t('Know why a small change usually gives a very different hash? Start with the copy problem, use technical terms and skip two hash exercises.')
     },
     {
       id: 'play', title: t('Just let me play'), picture: <span className="start-choice-model"><BlockModel /></span>,

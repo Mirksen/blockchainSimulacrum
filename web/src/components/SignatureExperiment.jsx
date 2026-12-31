@@ -14,10 +14,18 @@ const PEOPLE = Object.freeze([['alice', 'Alice'], ['bob', 'Bob']]);
 const NAMES = Object.freeze(Object.fromEntries(PEOPLE));
 const DEFAULT_TEXT = 'Alice pays Bob 5 coins';
 
+// Recognize the example for the explanation only. The check always uses the entire text.
+function demoAmount(text) {
+  const match = /^Alice pays Bob ([1-9]\d{0,8}) coins?$/.exec(text);
+  if (!match) return null;
+  const count = Number(match[1]);
+  return count === 1 ? t('1 coin') : t('{count} coins', { count });
+}
+
 const { hint, term } = createHints({
   'public-key': name => ({ title: t('Public key'), text: t('{p0}’s public key is made from the private key and can be shared with everyone. Anyone can use it to check what {p1} signed, but not to sign.', { p0: name, p1: name }) }),
   'private-key': name => ({ title: t('Private key'), text: t('Show {p0}’s private key. Only {p1} should ever see it: whoever has it can sign as {p2}. It is shown here so you can see it is just a large secret number.', { p0: name, p1: name, p2: name }) }),
-  payment: signed => ({ title: t('Payment'), text: signed
+  payment: signed => ({ title: t('Demo payment text'), text: signed
     ? t('The signature fits only the text that was signed. Change it, for example the amount, and the check fails.')
     : t('The payment text the signer agrees to. Signing covers exactly this text: every letter and space counts.') }),
   signer: name => ({ title: t('Signer: {p0}', { p0: name }), text: t('Choose {p0} as the signer. The button below then signs with {p1}’s private key.', { p0: name, p1: name }) }),
@@ -80,17 +88,40 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
     checkSignature !== last.signature && t('the signature was edited')
   ].filter(Boolean);
 
+  const checked = NAMES[checkWith];
+  const textOnly = causes.length === 1 && text !== last.text;
+  const keyOnly = causes.length === 1 && last.signer !== checkWith;
+  const verdict = !last ? t('Not signed yet') : valid ? t('Matches {name}', { name: checked })
+    : textOnly ? t('Text changed') : keyOnly ? t('Does not match {name}', { name: checked }) : t('Signature invalid');
+
+  function feedback() {
+    if (!last) return t('Sign a payment first.');
+    if (valid) return checkWith === 'bob' && demoAmount(text)
+      ? t('Bob signed this text. Naming Alice in it does not mean she authorized a payment.')
+      : t('{name} signed this exact text. The signature matches the public key you chose.', { name: checked });
+    const name = NAMES[last.signer];
+    if (keyOnly) return t('You are checking with {checked}’s key. {name} signed the text. Select {name} to check it.', { checked, name });
+    if (textOnly) {
+      const before = demoAmount(last.text);
+      const after = demoAmount(text);
+      return before && after && before !== after
+        ? t('{name} signed the sentence with {before}. The signature does not fit the new sentence with {after}.', { name, before, after })
+        : t('{name} signed the original text. The signature no longer fits the edited text.', { name });
+    }
+    return <>{t('Signature does not fit this key and text.')}{causes.length > 0 && <> {t('Why:')} {listOf(causes)}.</>}</>;
+  }
+
   return <section className="signature-lab stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Who signed this payment?')} link={link}
         lead={t('A private key signs. The matching public key checks the signature, which fits only this exact text.')}
-        pill={<StagePill tone={valid === null ? 'quiet' : valid ? 'ok' : 'bad'}>{valid === null ? t('Not signed yet') : valid ? t('Signature valid') : t('Signature invalid')}</StagePill>} />
+        pill={<StagePill tone={valid === null ? 'quiet' : valid ? 'ok' : 'bad'}>{verdict}</StagePill>} />
       {!last && !coach && <StageJump target={signRef}>{t('Go to signing')}</StageJump>}
       <div className="stage-body">
         <CoachMark target="chain-lab.keys-check" coach={coach}>
           <div className="signature-lab-payment">
             <div className="stage-field">
-              <label htmlFor={`${id}-text`}>{t('Payment')}</label>
+              <label htmlFor={`${id}-text`}>{t('Demo payment text')}</label>
               <textarea id={`${id}-text`} className="stage-input" rows={2} maxLength={300} value={text} {...hint('payment', !!last)}
                 onChange={event => editText(event.target.value)} />
               <label htmlFor={`${id}-signature`}>{t('Signature')}</label>
@@ -111,8 +142,7 @@ export function SignatureExperiment({ link, onLessonEvent, coach = null, keys })
         </CoachMark>
       </div>
       <p className={`stage-say${valid === false ? ' is-error' : ''}`} role="status">
-        {valid === null ? t('Sign a payment first.') : valid ? t('Signature valid: the matching private key signed exactly this text.')
-          : <>{t('Signature does not fit this key and text.')}{causes.length > 0 && <> {t('Why:')} {listOf(causes)}.</>}</>}
+        {feedback()}
       </p>
     </div>
 

@@ -278,10 +278,16 @@ describe('Basics scenes complete their missions', () => {
     expect(input.value).toBe('Learner A 3');
     expect(digest('Learner A 3').startsWith('0')).toBe(true);
     expect(screen.getByText('Rolls: 3 · 16 on average')).toBeTruthy();
-    expect(screen.getByText('Found after 3 rolls. Hash the text once and check the leading zero.')).toBeTruthy();
+    expect(screen.getByText('“Learner A 3” is a hit after 3 rolls. Watch the first character as you edit.')).toBeTruthy();
     expect(screen.getByText('Your first proof')).toBeTruthy();
     expect(document.querySelector('.basics-proof').textContent).toContain('The changing number is called a nonce. Computers that search for valid block hashes are called miners.');
     expect(events).toEqual([{ type: 'manual_hash_found', hash: digest('Learner A 3') }]);
+    expect(missionStatus(state.progress, 'change-fingerprint')).toBe('done');
+    fireEvent.change(input, { target: { value: 'Learner A' } });
+    expect(screen.getByText('No hit')).toBeTruthy();
+    expect(screen.getByText(`The hash now starts with “${digest('Learner A')[0]}”. Your first hit for “Learner A 3” is below for comparison.`)).toBeTruthy();
+    fireEvent.change(input, { target: { value: 'Learner A 3' } });
+    expect(screen.getByText('Back to “Learner A 3”, back to the same zero. The same input gives the same hash.')).toBeTruthy();
     expect(missionStatus(state.progress, 'change-fingerprint')).toBe('done');
     // Further rolls never report a second find.
     click('Roll');
@@ -301,7 +307,7 @@ describe('Basics scenes complete their missions', () => {
     let text;
     do { click('Roll'); rolls++; text = input.value; } while (!digest(text).startsWith('0'));
     expect(text).toBe(`Learner ${rolls}`);
-    expect(screen.getByText(`Found after ${rolls} rolls. Hash the text once and check the leading zero.`)).toBeTruthy();
+    expect(screen.getByText(`“${text}” is a hit after ${rolls} rolls. Watch the first character as you edit.`)).toBeTruthy();
     expect(events).toEqual([{ type: 'manual_hash_found', hash: digest(text) }]);
     expect(missionStatus(state.progress, 'change-fingerprint')).toBe('done');
   });
@@ -317,6 +323,10 @@ describe('Basics scenes complete their missions', () => {
     const value = screen.getByLabelText('Your text').value;
     expect(value).toMatch(/^Learner A \d+$/);
     expect(digest(value).startsWith('00')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Your text'), { target: { value: 'Learner A' } });
+    expect(screen.queryByText(/^Found 00 after/)).toBeNull();
+    expect(screen.getByText('No hit')).toBeTruthy();
+    expect(document.querySelector('.basics-proof pre').textContent).toBe('Learner A 3');
   });
 
   it('5 why guess: three draws, each won by the first fingerprint starting with 00', () => {

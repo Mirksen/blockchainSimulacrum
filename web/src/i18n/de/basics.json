@@ -3,7 +3,7 @@
   "You can send a photo and still keep it. Great for photos, a disaster for money.": "Du kannst ein Foto verschicken und es trotzdem behalten. Für Fotos ist das toll, für Geld eine Katastrophe.",
   "A hash is a fingerprint of data. Type anything and watch.": "Ein Hash ist der Fingerabdruck von Daten. Tipp etwas ein und schau, was passiert.",
   "Two almost identical texts. How similar are their fingerprints?": "Zwei fast gleiche Texte. Wie ähnlich sind ihre Fingerabdrücke?",
-  "Find a text whose SHA-256 hash starts with 0. Try different inputs until you find a match.": "Finde einen Text, dessen SHA-256-Hash mit 0 beginnt. Probiere verschiedene Eingaben aus, bis eine passt.",
+  "Aim for a 0 at the start of the SHA-256 hash. Enter some text. Press “Roll” to change the number at the end.": "Dein Ziel ist eine 0 am Anfang des SHA-256-Hashs. Gib einen Text ein. Mit „Würfeln“ änderst du die Zahl am Ende.",
   "Can you find a text whose fingerprint starts with 0? Try different texts, like rolling a die.": "Findest du einen Text, dessen Fingerabdruck mit 0 beginnt? Probiere verschiedene Texte aus. Das ist wie Würfeln.",
   "Who appends the next block when there is no leader?": "Wer hängt den nächsten Block an, wenn niemand das Sagen hat?",
   "The shared list is a notebook everyone may copy. Who writes the next page when nobody is in charge?": "Die gemeinsame Liste ist ein Notizbuch, das alle kopieren dürfen. Wer schreibt die nächste Seite, wenn niemand das Sagen hat?",
@@ -146,7 +146,6 @@
   "Die shows {face}": "Würfel zeigt {face}",
   "Die not rolled yet": "Noch nicht gewürfelt",
   "16-sided die": "16-seitiger Würfel",
-  "Found after {n} rolls. Hash the text once and check the leading zero.": "Nach {n} Würfen gefunden. Berechne den Hash des Textes einmal und prüfe die Null am Anfang.",
   "Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.": "Glückstreffer! Bei einem von 16 Texten beginnt der Fingerabdruck mit 0. Würfle weiter und finde noch einen.",
   "Starts with “{first}”, not “0”. Roll again.": "Beginnt mit „{first}“ statt mit „0“. Würfle noch mal.",
   "Roll until the fingerprint starts with 0.": "Würfle, bis der Fingerabdruck mit 0 beginnt.",
@@ -243,5 +242,11 @@
   "Continue with “{mission}”.": "Mach mit „{mission}“ weiter.",
   "In Panorama, the notebook becomes a chain. Open the first block, number 0. Can you spot its seal? It’s called a hash.": "Im Panorama siehst du das Notizbuch als Kette. Öffne dort den ersten Block mit der Nummer 0. Findest du sein Siegel wieder? Es heißt jetzt Hash.",
   "In Panorama, the notebook becomes a chain. Open block {number}. Can you spot its seal? It’s called a hash.": "Im Panorama siehst du das Notizbuch als Kette. Öffne dort Block {number}. Findest du sein Siegel wieder? Es heißt jetzt Hash.",
-  "Close the welcome first. If the introduction starts, you can skip it.": "Schließe zuerst die Begrüßung. Falls die Einführung startet, kannst du sie überspringen."
+  "Close the welcome first. If the introduction starts, you can skip it.": "Schließe zuerst die Begrüßung. Falls die Einführung startet, kannst du sie überspringen.",
+  "Hit": "Treffer",
+  "No hit": "Kein Treffer",
+  "The hash now starts with “{first}”. Your first hit for “{text}” is below for comparison.": "Jetzt beginnt der Hash mit „{first}“. Der erste Treffer für „{text}“ bleibt unten zum Vergleich.",
+  "This text also gives a leading zero. Compare its hash with your first hit below.": "Auch dieser Text ergibt eine Null am Anfang. Vergleiche den Hash mit deinem ersten Treffer unten.",
+  "Back to “{text}”, back to the same zero. The same input gives the same hash.": "Wieder „{text}“, wieder dieselbe Null. Dieselbe Eingabe ergibt denselben Hash.",
+  "“{text}” is a hit after {n} rolls. Watch the first character as you edit.": "„{text}“ trifft nach {n} Würfen. Achte beim Ändern auf die erste Stelle."
 }

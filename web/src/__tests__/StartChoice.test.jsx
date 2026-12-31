@@ -78,7 +78,7 @@ describe('StartChoice', () => {
     expect(screen.getByRole('heading', { name: 'Where do you want to start?' })).toBeTruthy();
     expect(options().map(button => ['.start-choice-title', '.start-choice-text'].map(part => button.querySelector(part).textContent))).toEqual([
       ['Bitcoin is new to me', 'Start with a coin Alice can copy. In six short scenes, discover how a blockchain keeps track of who spent it. About five minutes.'],
-      ['I know what a hash is', 'Start with the copy problem, then skip the two fingerprint exercises.'],
+      ['I know what a hash is', 'Know why a small change usually gives a very different hash? Start with the copy problem, use technical terms and skip two hash exercises.'],
       ['Just let me play', 'Play freely in Panorama. Your course starts at mission 9. Return to the first 8 missions via “Choose a starting point”.']
     ]);
     expect(screen.getByText('You can change your choice under “Choose a starting point” in the menu.')).toBeTruthy();

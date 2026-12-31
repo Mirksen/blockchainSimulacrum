@@ -63,7 +63,7 @@ describe('ChainLab interaction', () => {
     change('Run one attempt');
     const result = screen.getByRole('status').textContent;
     change('Sign a payment');
-    write('Payment', 'my payment');
+    write('Demo payment text', 'my payment');
     change('Sign as Alice');
     const signature = screen.getByLabelText('Signature').value;
     expect(signature).not.toBe('');
@@ -83,12 +83,12 @@ describe('ChainLab interaction', () => {
     expect(screen.getByRole('status').textContent).toBe(result);
     expect(screen.getByRole('button', { name: 'Clear results' })).toBeTruthy();
     change('Sign a payment');
-    expect(screen.getByLabelText('Payment').value).toBe('my payment');
+    expect(screen.getByLabelText('Demo payment text').value).toBe('my payment');
     expect(screen.getByLabelText('Signature').value).toBe(signature);
     expect(screen.queryByRole('slider')).toBeNull();
     unmount();
     render(<ChainLab experiment="keys" freePlay />);
-    expect(screen.getByLabelText('Payment').value).not.toBe('my payment');
+    expect(screen.getByLabelText('Demo payment text').value).not.toBe('my payment');
     expect(screen.getByLabelText('Signature').value).toBe('');
   });
 
@@ -116,7 +116,7 @@ describe('ChainLab interaction', () => {
     expect(first.querySelector('[data-lifted="true"] .block-stamp')).toBeTruthy();
     expect(within(first).getByText('Hash mismatch')).toBeTruthy();
     for (const descendant of [second, third]) {
-      expect(within(descendant).getByText('Built on a broken block')).toBeTruthy();
+      expect(within(descendant).getByText('Invalid due to #1')).toBeTruthy();
       expect(descendant.querySelector('[data-lifted="false"] .block-stamp')).toBeTruthy();
       expect(descendant.querySelector('.stage-link').dataset.broken).toBe('false');
     }
@@ -165,19 +165,22 @@ describe('ChainLab interaction', () => {
     expect(checksOf(1)).toContain('Hash does not match input');
     expect(checksOf(2)).toEqual(['Hash matches input', 'Stored hash meets target', 'Previous link matches', 'Earlier block invalid']);
     await mine(1);
-    expect(within(trace()[0]).getByText('Sealed')).toBeTruthy();
+    expect(within(trace()[0]).getByText('Re-sealed')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Block 2 still stores the old hash.');
     expect(checksOf(2)).toContain('Previous link does not match');
-    expect(within(trace()[1]).getByText('Broken link')).toBeTruthy();
+    expect(within(trace()[1]).getByText('Outdated link')).toBeTruthy();
     expect(trace()[1].querySelector('.stage-link').dataset.broken).toBe('true');
     expect(trace()[1].querySelector('.stage-block').dataset.lifted).toBe('false');
-    expect(within(trace()[2]).getByText('Built on a broken block')).toBeTruthy();
+    expect(within(trace()[2]).getByText('Previous block invalid')).toBeTruthy();
     expect(Array.from(document.querySelectorAll('.btn-emphasized'))).toEqual([within(card(2)).getByRole('button', { name: 'Re-mine Block 2' })]);
     expect(checksOf(3)).toContain('Previous link matches');
     await mine(2);
+    expect(screen.getByRole('status').textContent).toContain('Block 3 still points to the old version of Block 2.');
+    expect(within(trace()[2]).getByText('Outdated link')).toBeTruthy();
     expect(checksOf(3)).toContain('Previous link does not match');
     await mine(3);
     expect(screen.getByText('Chain valid')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/Block 3 re-mined in \d+ attempts?\. Your chain is valid again\. But other computers still have the original/);
+    expect(screen.getByRole('status').textContent).toMatch(/Block 3 re-mined in \d+ attempts?\. Your copy fits together again\. Other computers keep the valid original/);
   });
 
   it('says when a reverted edit brings the original chain back', () => {
@@ -185,10 +188,26 @@ describe('ChainLab interaction', () => {
     const input = screen.getByLabelText('Block 1 data');
     const original = input.value;
     fireEvent.change(input, { target: { value: `${original}!` } });
-    expect(screen.getByRole('status').textContent).toContain('Input changed.');
+    expect(screen.getByRole('status').textContent).toContain('Only the text in Block 1 changed.');
     fireEvent.change(input, { target: { value: original } });
     expect(screen.getByText('Chain valid')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('The original input is back, so every check passes again.');
+  });
+
+  it('does not describe multiple edits or an out-of-order repair as a single stale link', async () => {
+    vi.useFakeTimers();
+    vi.mocked(remineBlock).mockImplementation((await vi.importActual('../lib/chainLab')).remineBlock);
+    render(<ChainLab />);
+    fireEvent.change(screen.getByLabelText('Block 2 data'), { target: { value: 'Second' } });
+    expect(screen.getByRole('status').textContent).toContain('Only the text in Block 2 changed.');
+    expect(within(trace()[2]).getByText('Invalid due to #2')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Block 1 data'), { target: { value: 'First' } });
+    expect(screen.getByRole('status').textContent).toContain('Input changed.');
+    await mine(2);
+    expect(screen.getByRole('status').textContent).toContain('Check Block 1 next.');
+    expect(within(trace()[2]).getByText('Outdated link')).toBeTruthy();
+    await mine(3);
+    expect(screen.getByRole('status').textContent).toContain('An earlier block is still broken.');
   });
 
   it('explains invalid nonce input and restores the deterministic sample', () => {

@@ -79,7 +79,7 @@ const LEDES = {
   'see-a-fingerprint': () => t('A hash is a fingerprint of data. Type anything and watch.'),
   'change-one-letter': () => t('Two almost identical texts. How similar are their fingerprints?'),
   'change-fingerprint': technical => technical
-    ? t('Find a text whose SHA-256 hash starts with 0. Try different inputs until you find a match.')
+    ? t('Aim for a 0 at the start of the SHA-256 hash. Enter some text. Press “Roll” to change the number at the end.')
     : t('Can you find a text whose fingerprint starts with 0? Try different texts, like rolling a die.'),
   'why-guess': technical => technical
     ? t('Who appends the next block when there is no leader?')

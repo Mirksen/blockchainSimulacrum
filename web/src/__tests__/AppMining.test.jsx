@@ -98,15 +98,15 @@ describe('mining controls and sound in App', () => {
     await wait(400);
     const dialog = screen.getByRole('dialog', { name: 'Transaction details' });
     const details = within(dialog);
-    expect(details.getByText('Proposed for block #2')).toBeTruthy();
+    expect(details.getByText('Proposed for block #2 · still unconfirmed')).toBeTruthy();
     fireEvent.click(details.getByRole('button', { name: 'In the block' }));
     const summary = dialog.querySelector('.details-modal-more > summary');
     fireEvent.click(summary);
     summary.focus();
     await release(1);
-    expect(details.getByText('Confirmed in block #2')).toBeTruthy();
+    expect(details.getByText('First confirmation in block #2')).toBeTruthy();
     expect(details.getByText('1 confirmation')).toBeTruthy();
-    expect(details.getByText('Correct')).toBeTruthy();
+    expect(details.getByText('Your prediction for #2 was correct. The payment made it into the block.')).toBeTruthy();
     expect(details.getByText(id)).toBeTruthy();
     expect(summary.parentElement.open).toBe(true);
     expect(document.activeElement).toBe(summary);
@@ -118,7 +118,7 @@ describe('mining controls and sound in App', () => {
     try {
       await act(async () => { await setLanguage('de'); });
       expect(details.getByText(id)).toBeTruthy();
-      expect(details.getByText('In Block #2 bestätigt')).toBeTruthy();
+      expect(details.getByText('Erste Bestätigung in Block #2')).toBeTruthy();
       expect(details.getByRole('link', { name: /Gebühren ausprobieren/ }).getAttribute('href')).toBe('/de/lessons/fee-boost/');
     } finally { await act(async () => { await setLanguage('en'); }); }
     fireEvent.click(details.getByRole('button', { name: 'Show in block #2' }));

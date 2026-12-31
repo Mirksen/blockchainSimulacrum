@@ -19,9 +19,9 @@ import { cardMode, isShort, isStill, isTight } from './places';
 const count = (/** @type {number} */ value) => value.toLocaleString(locale());
 
 function minersText(names) {
-  if (names.length === 1) return t('{name} searches right here in your browser.', { name: names[0] });
-  if (names.length > 4) return t('{count} miners race right here in your browser.', { count: names.length });
-  return t('{names} race right here in your browser.', { names: t('{others} and {last}', { others: names.slice(0, -1).join(', '), last: names.at(-1) }) });
+  if (names.length === 1) return t('{name} works for you.', { name: names[0] });
+  if (names.length > 4) return t('{count} miners work for you.', { count: names.length });
+  return t('{names} work for you.', { names: t('{others} and {last}', { others: names.slice(0, -1).join(', '), last: names.at(-1) }) });
 }
 
 /** @type {(block: Found) => string} */
@@ -52,9 +52,9 @@ export function wordsAt(stop, { snapshot, height, first, second, payment, spent,
   switch (stop) {
     case 'miners': return { title: t('These are the miners'), text: <p>
       {minersText(participants.filter(person => person.isMiner && person.minerEnabled).map(person => person.name))}{' '}
-      {exact ? t('The first to find a hash that starts with at least {zeros} wins the block.', { zeros: <Zeros n={difficulty} /> })
-        : t('The first to find a hash below the target wins the block. It has to start with at least {zeros}.', { zeros: <Zeros n={difficulty} /> })}</p> };
-    case 'tries': return { title: t('Every attempt counts here'), text: <p>{t('The new block adds up the attempts of all miners until one of them hits. This is still slow motion. In a moment it will be thousands per second.')}</p> };
+      {exact ? t('The first to find a hash starting with {zeros} gets to add the next block.', { zeros: <Zeros n={difficulty} /> })
+        : t('The first to find a hash at or below the target gets to add the next block. It must start with at least {zeros}.', { zeros: <Zeros n={difficulty} /> })}</p> };
+    case 'tries': return { title: t('What is an attempt?'), text: <p>{t('On each attempt, a miner changes a number in the block header (the nonce) and computes the hash again. Here you see all attempts in slow motion.')}</p> };
     case 'balance': {
       const person = participants.find(({ name }) => name === winner);
       const only = balances.find(({ name }) => name === winner)?.balance === first?.reward;

@@ -22,7 +22,8 @@ function withTrial(state, trial) {
 function reducer(state, action) {
   switch (action.type) {
     case 'edit': {
-      const next = { ...state, ...action.patch, status: 'idle', attempts: 0 };
+      const targetChanged = action.patch.difficulty != null && action.patch.difficulty !== state.difficulty;
+      const next = { ...state, ...action.patch, status: targetChanged ? 'target' : 'idle', attempts: 0 };
       try {
         return withTrial({ ...next, error: '' }, createTrial(next.message, next.nonce, next.difficulty));
       } catch (error) {
@@ -144,8 +145,13 @@ export function BlockHeaderLab({ fromText = false, lesson, onLessonEvent, coach 
 
   const n = attempts.toLocaleString(locale());
   let feedback = targetMet ? t('Match: this hash starts with {target}.', { target: '0'.repeat(difficulty) })
-    : !lesson && !previousHash ? t('What changes when you press “Nonce +1”?')
+    : !lesson && !error && !previousHash ? t('The target is part of the block header. Keep the message and nonce the same. Switch from 00 to 0 below.')
     : t('Change one letter or the nonce. See how much of the fingerprint changes.');
+  if (!lesson && !error && status === 'target') {
+    feedback = difficulty === 2 && message === INITIAL_MESSAGE && trial.nonce === 0
+      ? t('Two zeros again. The block header is the same as at the start, and the first hash is back.')
+      : t('Only the target changed. It belongs to the block header, so the computer hashed different data.');
+  }
   if (status === 'searching') feedback = attempts === 1 ? t('Searching… 1 candidate checked.') : t('Searching… {n} candidates checked.', { n });
   if (status === 'stopping') feedback = t('Stopping search…');
   if (status === 'found') feedback = attempts === 1

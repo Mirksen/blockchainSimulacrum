@@ -11,6 +11,8 @@ import { hint, term } from '../lib/hints/labs';
 import { percentText } from '../lib/percentText';
 import './ForkExperiment.css';
 
+const workUnits = n => n === 1 ? t('1 work unit') : t('{n} work units', { n });
+const blockCount = n => n === 1 ? t('1 block') : t('{n} blocks', { n });
 const nameOf = branch => branch === 'alternative' ? t('Alternative') : t('Original');
 
 /**
@@ -22,7 +24,7 @@ const nameOf = branch => branch === 'alternative' ? t('Alternative') : t('Origin
  */
 
 /** @param {ForkFeedback} feedback */
-function feedbackText({ type, round, winner, attempts, selected, reorganized }) {
+function feedbackText({ type, round, winner, attempts, selected, reorganized }, check, experiment) {
   switch (type) {
     case 'power': return t('Hash power changed. Completed blocks stay; the next search uses the new split.');
     case 'stop': return t('Experiment stopped. Completed blocks stay; unfinished work was discarded.');
@@ -37,9 +39,14 @@ function feedbackText({ type, round, winner, attempts, selected, reorganized }) 
       const selection = reorganized
         ? t('Selection switched to {branch}.', { branch: nameOf(selected) })
         : t('{branch} stays selected.', { branch: nameOf(selected) });
-      return <>{proof} {selection}{round >= ROUND_LIMIT && <> {t('Experiment complete: {n} new blocks mined.', { n: ROUND_LIMIT })}</>}</>;
+      const after = check.branches[winner].work;
+      const gain = t('The new block raises work on this branch from {before} to {after}.', { before: after - BLOCK_WORK, after });
+      return <>{proof} {selection} {gain}{round >= ROUND_LIMIT && <> {t('Experiment complete: {n} new blocks mined.', { n: ROUND_LIMIT })}</>}</>;
     }
-    default: return t('Mine a block and see which valid branch has more work.');
+    default: return check.tied
+      ? t('Each branch has {blocks} worth {work} in total. The original stays selected on a tie.', {
+        blocks: blockCount(experiment.branches.original.length), work: workUnits(check.branches.original.work) })
+      : t('Mine a block and see which valid branch has more work.');
   }
 }
 
@@ -176,7 +183,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
       <StageHead id={`${id}-title`} title={t('Which history wins?')} link={link}
         lead={rewrite
           ? t('The original has three blocks. The alternative changes the payment in block 1, so it has to start over.')
-          : t('Both branches share two blocks, then record different histories with equal starting work.')}
+          : t('The branches share their first two blocks. Here each valid block adds {work} units of work, however many attempts it took.', { work: BLOCK_WORK })}
         pill={<StagePill {...term('lab.fork.rounds')}>{t('{n} / {limit} new blocks', { n: experiment.rounds, limit: ROUND_LIMIT })}</StagePill>}>
         <ResetButton label={t('Reset fork experiment')} {...hint('lab.fork.reset')} onClick={() => reset()} />
       </StageHead>
@@ -185,7 +192,7 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
         <ForkPicture branches={experiment.branches} shared={shared} check={check}
           names={[nameOf('original'), nameOf('alternative')]} arrivals={found && new Map([[experiment.branches[found.winner].at(-1).hash, 0]])} />
       </div>
-      <p className={`stage-say${error ? ' is-error' : ''}`} role="status">{feedbackText(feedback)}</p>
+      <p className={`stage-say${error ? ' is-error' : ''}`} role="status">{feedbackText(feedback, check, experiment)}</p>
     </div>
 
     <div className="stage-cards">
@@ -230,9 +237,8 @@ export function ForkExperiment({ link, onLessonEvent, coach = null }) {
           : t('Rewrite not observed yet. Catching up to equal work is not enough to replace the original history.')}</p>}
         {['original', 'alternative'].map(branch => <article key={branch} aria-labelledby={`${id}-${branch}`} className={`fork-experiment-branch${check.selected === branch ? ' is-selected' : ''}`}>
           <h4 id={`${id}-${branch}`} {...term('lab.fork.selected', check.selected === branch)}>{nameOf(branch)}</h4>
-          {/* eslint-disable-next-line pow/plural-by-count -- every block adds 16 units */}
-          <span {...term('lab.fork.work')}><strong>{t('{n} work units', { n: check.branches[branch].work })}</strong></span>
-          <span>{experiment.branches[branch].length === 1 ? t('1 block') : t('{n} blocks', { n: experiment.branches[branch].length })} · {check.branches[branch].valid ? t('All blocks valid') : t('Invalid branch')}</span>
+          <span {...term('lab.fork.work')}><strong>{workUnits(check.branches[branch].work)}</strong></span>
+          <span>{blockCount(experiment.branches[branch].length)} · {check.branches[branch].valid ? t('All blocks valid') : t('Invalid branch')}</span>
         </article>)}
         <p className="fork-experiment-attempts" {...term('lab.fork.attempts')}>{running ? t('Current or last search') : t('Last search')}: {attempts === 1 ? t('{n} observed attempt', { n: 1 }) : t('{n} observed attempts', { n: attempts.toLocaleString(locale()) })} · {experiment.reorganizations === 1 ? t('1 selection switch') : t('{n} selection switches', { n: experiment.reorganizations })}</p>
       </section>

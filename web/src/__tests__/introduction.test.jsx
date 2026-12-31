@@ -73,10 +73,17 @@ describe('the words', () => {
   }
 
   it('promise a win for zeros only while zeros alone decide', () => {
-    expect(text('miners', facts())).toContain('The first to find a hash that starts with at least 0000 wins the block.');
-    expect(text('miners', facts({ exact: false }))).toContain('The first to find a hash below the target wins the block. It has to start with at least 0000.');
+    expect(text('miners', facts())).toContain('The first to find a hash starting with 0000 gets to add the next block.');
+    expect(text('miners', facts({ exact: false }))).toContain('The first to find a hash at or below the target gets to add the next block. It must start with at least 0000.');
     expect(text('again', facts({ second: found({ zeros: 6 }) }))).toContain('4 would have been enough.');
     expect(text('again', facts({ second: found({ zeros: 6, exact: false }) }))).toContain('That puts it below the target.');
+  });
+
+  it('introduces the changing number at the slow counter', () => {
+    expect(text('miners', facts({}, { miners: 1 }))).toContain('Hal works for you.');
+    expect(text('miners', facts())).toContain('Hal, Dorian and Laszlo work for you.');
+    expect(text('miners', facts({}, { miners: 5 }))).toContain('5 miners work for you.');
+    expect(text('tries', facts())).toContain('changes a number in the block header (the nonce) and computes the hash again');
   });
 
   it('name the second winner, and the first again', () => {

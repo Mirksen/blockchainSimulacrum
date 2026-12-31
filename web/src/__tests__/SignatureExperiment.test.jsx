@@ -47,7 +47,7 @@ describe('SignatureExperiment', () => {
     const { view } = renderExperiment();
     expect(view.container.querySelectorAll('.btn-emphasized')).toHaveLength(1);
     expect(button('Sign as Alice').className).toContain('btn-emphasized');
-    expect(screen.getByLabelText('Payment').value).toBe(TEXT);
+    expect(screen.getByLabelText('Demo payment text').value).toBe(TEXT);
     expect(signatureField().value).toBe('');
     expect(signatureField().readOnly).toBe(true);
     expect(group('Signer').getByRole('button', { name: 'Alice' }).getAttribute('aria-pressed')).toBe('true');
@@ -65,26 +65,26 @@ describe('SignatureExperiment', () => {
   it('walks the three mission steps to completion', () => {
     const { view, events, follow, progress } = renderExperiment();
     // Editing the payment before anyone signed it is no check.
-    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: 'Draft' } });
-    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: TEXT } });
+    fireEvent.change(screen.getByLabelText('Demo payment text'), { target: { value: 'Draft' } });
+    fireEvent.change(screen.getByLabelText('Demo payment text'), { target: { value: TEXT } });
     expect(events).toEqual([]);
 
     // 1. Sign as Alice and check with Alice's public key.
     fireEvent.click(button('Sign as Alice'));
     const aliceSignature = signatureField().value;
     expect(verifyMessage(KEYS.alice.publicKey, TEXT, aliceSignature)).toBe(true);
-    expect(screen.getByLabelText('Payment').value).toBe(TEXT);
+    expect(screen.getByLabelText('Demo payment text').value).toBe(TEXT);
     expect(events.at(-1)).toEqual({ type: 'signature_checked', valid: true, signer: 'alice', checkedWith: 'alice',
       messageChanged: false, signatureChanged: false });
-    expect(status()).toBe('Signature valid: the matching private key signed exactly this text.');
+    expect(status()).toBe('Alice signed this exact text. The signature matches the public key you chose.');
     expect(progress().step).toBe(1);
     follow();
     expect(view.container.querySelector('[data-coach-target="chain-lab.keys-check"].is-active')).toBeTruthy();
 
     // 2. Change the amount in the checked payment.
-    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: 'Alice pays Bob 50 coins' } });
+    fireEvent.change(screen.getByLabelText('Demo payment text'), { target: { value: 'Alice pays Bob 50 coins' } });
     expect(events.at(-1)).toMatchObject({ valid: false, signer: 'alice', checkedWith: 'alice', messageChanged: true, signatureChanged: false });
-    expect(status()).toBe('Signature does not fit this key and text. Why: the text differs from the signed one.');
+    expect(status()).toBe('Alice signed the sentence with 5 coins. The signature does not fit the new sentence with 50 coins.');
     expect(progress().step).toBe(2);
     follow();
     expect(view.container.querySelector('[data-coach-target="chain-lab.keys-sign"].is-active')).toBeTruthy();
@@ -93,11 +93,11 @@ describe('SignatureExperiment', () => {
     fireEvent.click(group('Signer').getByRole('button', { name: 'Bob' }));
     fireEvent.click(button('Sign as Bob'));
     // Bob signs the payment as it stands on the stage: the edited one.
-    expect(screen.getByLabelText('Payment').value).toBe('Alice pays Bob 50 coins');
+    expect(screen.getByLabelText('Demo payment text').value).toBe('Alice pays Bob 50 coins');
     expect(signatureField().value).not.toBe(aliceSignature);
     expect(events.at(-1)).toEqual({ type: 'signature_checked', valid: false, signer: 'bob', checkedWith: 'alice',
       messageChanged: false, signatureChanged: false });
-    expect(status()).toBe('Signature does not fit this key and text. Why: Bob signed it with Bob’s private key, not Alice’s.');
+    expect(status()).toBe('You are checking with Alice’s key. Bob signed the text. Select Bob to check it.');
     expect(progress().completed).toContain('sign-a-payment');
     expect(activeMission(progress())?.id).not.toBe('sign-a-payment');
     follow();
@@ -106,7 +106,32 @@ describe('SignatureExperiment', () => {
     // Bob's own public key accepts Bob's signature.
     fireEvent.click(group('Check with the public key of').getByRole('button', { name: 'Bob’s public key' }));
     expect(events.at(-1)).toMatchObject({ valid: true, signer: 'bob', checkedWith: 'bob' });
-    expect(status()).toBe('Signature valid: the matching private key signed exactly this text.');
+    expect(status()).toBe('Bob signed this text. Naming Alice in it does not mean she authorized a payment.');
+  });
+
+  it('uses the key being checked, even if the signer selection or more than one field changes', () => {
+    renderExperiment();
+    fireEvent.click(button('Bob'));
+    fireEvent.click(button('Sign as Bob'));
+    expect(screen.getByText('Does not match Alice')).toBeTruthy();
+    fireEvent.click(button('Bob’s public key'));
+    fireEvent.click(button('Alice'));
+    expect(screen.getByText('Matches Bob')).toBeTruthy();
+    expect(status()).toContain('Bob signed this text.');
+    const input = screen.getByLabelText('Demo payment text');
+    fireEvent.change(input, { target: { value: 'A different message' } });
+    expect(screen.getByText('Text changed')).toBeTruthy();
+    expect(status()).toContain('Bob signed the original text.');
+    fireEvent.click(button('Alice’s public key'));
+    expect(status()).toContain('the text differs');
+    expect(status()).toContain('Bob signed it');
+    fireEvent.click(button('Sign as Alice'));
+    expect(status()).toContain('Alice signed this exact text.');
+    fireEvent.click(button('Bob'));
+    fireEvent.click(button('Sign as Bob'));
+    fireEvent.click(button('Bob’s public key'));
+    expect(status()).toContain('Bob signed this exact text.');
+    expect(status()).not.toContain('Alice');
   });
 
   it('names an edited signature as the cause', () => {
@@ -123,6 +148,6 @@ describe('SignatureExperiment', () => {
   it('creates its own key pairs when none are injected', () => {
     render(<SignatureExperiment />);
     fireEvent.click(button('Sign as Alice'));
-    expect(status()).toBe('Signature valid: the matching private key signed exactly this text.');
+    expect(status()).toBe('Alice signed this exact text. The signature matches the public key you chose.');
   });
 });

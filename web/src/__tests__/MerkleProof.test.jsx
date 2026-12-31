@@ -34,7 +34,8 @@ describe('MerkleProof', () => {
   it('proves the chosen payment of the 16-transaction example with 4 hashes', () => {
     render(<MerkleProof />);
     const block = sampleBlock(16);
-    expect(saving()).toContain('4 hashes instead of 16 transactions');
+    expect(verdict().textContent).toContain('the entry is in the example block. This check does not verify a signature.');
+    expect(saving()).toContain('4 neighbor hashes. The result is the Merkle root, the shared fingerprint of all 16 transactions');
     expect(screen.getAllByRole('button', { name: /^Tx \d+/ })).toHaveLength(16);
     expect(screen.getByRole('button', { name: /^Tx 5 / }).getAttribute('aria-pressed')).toBe('true');
     proven();
@@ -54,11 +55,14 @@ describe('MerkleProof', () => {
     render(<MerkleProof />);
     fireEvent.change(screen.getByLabelText('Payment text of transaction 5'), { target: { value: 'Payment 5: demo wallet F pays shop 36 600 virtual coins.' } });
     notProven();
-    expect(verdict().textContent).toMatch(/fails at level 0/);
+    expect(verdict().textContent).toContain('The change starts at entry 5 on level 0.');
     expect(within(level('Level 0 · transaction')).getByText('Differs from the block’s tree here')).toBeTruthy();
     expect(screen.getAllByText('Differs from the block’s tree here')).toHaveLength(1);
     expect(level('Level 0 · transaction').className).toContain('is-failed');
     expect(level('Level 1').className).not.toContain('is-failed');
+    fireEvent.click(screen.getByRole('button', { name: /^Tx 12 / }));
+    fireEvent.change(screen.getByLabelText('Payment text of transaction 12'), { target: { value: 'New text' } });
+    expect(verdict().textContent).toContain('The change starts at entry 12 on level 0.');
   });
 
   it('fails at the level above an edited sibling hash', () => {
@@ -78,12 +82,12 @@ describe('MerkleProof', () => {
   it('changes block size: larger blocks show only the chosen payment and its path', () => {
     render(<MerkleProof />);
     fireEvent.click(screen.getByLabelText('4 transactions'));
-    expect(saving()).toContain('2 hashes instead of 4 transactions');
+    expect(saving()).toContain('2 neighbor hashes. The result is the Merkle root, the shared fingerprint of all 4 transactions');
     expect(screen.getAllByRole('button', { name: /^Tx \d+/ })).toHaveLength(4);
     proven();
 
     fireEvent.click(screen.getByLabelText('4,096 transactions'));
-    expect(saving()).toContain('12 hashes instead of 4,096 transactions');
+    expect(saving()).toContain('12 neighbor hashes. The result is the Merkle root, the shared fingerprint of all 4,096 transactions');
     expect(screen.queryAllByRole('button', { name: /^Tx \d+/ })).toHaveLength(0);
     const pick = screen.getByLabelText('Transaction number (0–4,095)');
     fireEvent.change(pick, { target: { value: '4000' } });
