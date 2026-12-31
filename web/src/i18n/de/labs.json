@@ -511,7 +511,7 @@
   "Both roots match. This proves that the entry is in the example block. This check does not verify a signature.": "Beide Wurzeln stimmen überein. Das belegt, dass dieser Eintrag im Beispielblock steckt. Eine Signatur wird hier nicht geprüft.",
   "The change starts at entry {index} on level 0. The new fingerprint at the top no longer matches the stored value. The block is unchanged.": "Die Änderung beginnt unten bei Eintrag {index} auf Ebene 0. Der neue Fingerabdruck passt oben nicht mehr zum gespeicherten Wert. Der Block bleibt unverändert.",
   "The new block raises work on this branch from {before} to {after}.": "Der neue Block erhöht die Arbeit auf diesem Zweig von {before} auf {after}.",
-  "The branches share their first two blocks. Here each valid block adds {work} units of work, however many attempts it took.": "Beide Zweige teilen sich die ersten zwei Blöcke. Hier zählt jeder gültige Block {work} Einheiten Arbeit, egal wie viele Versuche er gebraucht hat.",
+  "The branches share their first two blocks. Here each valid block adds {work} units of work, however many attempts it took.": "Die Zweige teilen zwei Blöcke. Hier zählt jeder gültige Block {work} Einheiten Arbeit, ob nach einem Versuch oder vielen.",
   "1 work unit": "1 Arbeitseinheit",
   "Each branch has {blocks} worth {work} in total. The original stays selected on a tie.": "Je Zweig ergeben {blocks} zusammen {work}. Bei Gleichstand bleibt das Original ausgewählt.",
   "New setting · {wait} Run one attempt to try this choice.": "Neu gewählt · {wait} Starte einen Versuch mit dieser Auswahl."
