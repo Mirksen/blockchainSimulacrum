@@ -38,6 +38,22 @@ describe('TransactionDetailsModal', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Show in block #3' }));
   });
 
+  it('separates the tentative byte fee, an earlier prediction and the first confirmation', () => {
+    const transaction = chain.describer()(transfer);
+    const selection = { size: 250, rate: 1, count: 1, free: 1 };
+    const payment = { transaction, txid: transaction.txid, blockIndex: null, nextIndex: 4, valid: true, selection };
+    const view = record => <TransactionDetailsModal height={6} transaction={transaction} followed={record}
+      blockIndex={record.blockIndex} chainValid onShowBlock={vi.fn()} onPredict={vi.fn()} />;
+    const { rerender } = render(view(payment));
+    expect(screen.getByRole('group', { name: 'What do you expect for block #4?' })).toBeTruthy();
+    expect(screen.getByText(/This payment takes 250 bytes/).textContent).toContain('1 satoshi (sat/B). The block has 1 byte left.');
+    rerender(view({ ...payment, blockIndex: 5, nextIndex: 7, prediction: { height: 4, included: true } }));
+    expect(screen.getByText('First confirmation in block #5')).toBeTruthy();
+    expect(screen.getByText(/This payment took 250 bytes/).textContent).toContain('adds a confirmation');
+    expect(screen.getByText('You expected the payment in block #4. It was still waiting after that block.')).toBeTruthy();
+    expect(screen.queryByText(/The block has .* left/)).toBeNull();
+  });
+
   it('distinguishes a selected package from a full block, an edit and an unexplained outcome', () => {
     const transaction = chain.describer()(transfer);
     const selection = { size: 226, rate: 1, count: 2, groupRate: 10.52, related: ['ddaaf00d1234'], free: 174 };
@@ -50,7 +66,7 @@ describe('TransactionDetailsModal', () => {
       blockIndex={record.blockIndex} chainValid={record.valid} onShowBlock={show} onPredict={predict} />;
     const { rerender } = render(view(payment));
     const status = () => document.querySelector('.payment-status [role=status]').textContent;
-    expect(status()).toContain('Proposed for block #4');
+    expect(status()).toContain('Proposed for block #4 · still unconfirmed');
     expect(status()).toContain('2 linked payments');
     screen.getByText('Which payments belong together?').click();
     expect(screen.getByText('ddaaf00d1234').parentElement.textContent).toContain('Bob → Alice');
@@ -62,7 +78,7 @@ describe('TransactionDetailsModal', () => {
     rerender(view({ ...payment, group: [], selection: waiting }));
     expect(status()).toContain('The group does not fit in the remaining 320 B');
     rerender(view({ ...payment, lastWait: { height: 3, selection: waiting } }));
-    expect(status()).toContain('174 B remain');
+    expect(status()).toContain('174 bytes');
     expect(status()).toContain('Left out of #3. It needs coins from another waiting payment. The group does not fit in the remaining 320 B');
     rerender(view({ ...payment, valid: false }));
     expect(status()).toContain('Confirmations paused');
@@ -70,8 +86,8 @@ describe('TransactionDetailsModal', () => {
     expect(screen.queryByRole('button', { name: 'Still waiting' })).toBeNull();
     rerender(view({ ...payment, blockIndex: 4, nextIndex: 5, selection: null, group: [], lastWait: null,
       prediction: { included: false, height: 4 } }));
-    expect(status()).toBe('Confirmed in block #4');
-    expect(screen.getByText('Not quite')).toBeTruthy();
+    expect(status()).toBe('First confirmation in block #4');
+    expect(screen.getByText('You expected the payment to wait. It made it into block #4.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'In the block' })).toBeNull();
     expect(predict).toHaveBeenCalledTimes(1);
     screen.getByRole('button', { name: 'Show in block #4' }).click();

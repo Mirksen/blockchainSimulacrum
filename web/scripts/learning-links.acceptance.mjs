@@ -46,7 +46,7 @@ export async function verifyLearningLinks(browser, baseURL, output) {
       assert.deepEqual(starts(), []);
       await direct('chain-lab/keys');
       await button('Sign as Alice').click();
-      const field = page.getByLabel('Payment', { exact: true });
+      const field = page.getByLabel('Demo payment text', { exact: true });
       await field.pressSequentially('123456');
       await direct('chain-lab/merkle');
       await page.getByRole('button', { name: /^Tx 0 / }).click();

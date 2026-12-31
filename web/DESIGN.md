@@ -235,7 +235,9 @@ heading visible. ARIA references must resolve in the current state
   different experiment (`SelectedBlockCard.jsx`, `ChainTimeline.jsx`,
   `Workbench.jsx`, `App.jsx`).
 - **Change the past** shows three housings joined by their links. Each caption
-  names the state: sealed, hash mismatch, broken link, or built on a broken block.
+  distinguishes a mismatched seal from an outdated link and a failure inherited
+  from an earlier block. Editing text leaves the stored hashes in place. After
+  re-mining, identify the changed seal and the next link that needs updating.
   A press opens the block in the inspector with its checks, nonce, stored hash and
   80 header bytes. One card per block holds the data and **Re-mine Block N**; the
   first broken block has the filled action. Re-mining starts at nonce 0, so an
@@ -261,7 +263,7 @@ heading visible. ARIA references must resolve in the current state
   submission or a mission event. Chain repair buttons keep their size as
   emphasis moves. A new signature seats the seal once.
 - **Prove a payment** draws the block's tree. The learner chooses a block of 4, 16,
-  256 or 4,096 toy payments ("12 hashes" instead of "4,096 transactions") and one
+  256 or 4,096 toy payments (12 neighbor hashes for 4,096 transactions) and one
   transaction. With 4 or 16 transactions the whole tree is drawn and each leaf is
   a button. Choosing one traces the path upwards. Typing updates the verdict
   without restarting the trace. Replay stops at the first mismatch, also named
@@ -271,6 +273,8 @@ heading visible. ARIA references must resolve in the current state
   Below, the path runs level by level from the txid to the computed root, each
   sibling with its side, next to the header's full 64-character Merkle root. The
   pill says "Inclusion proven" or "Inclusion not proven" and the status line why.
+  Explain the root as a fingerprint shared by the transactions. A match proves
+  inclusion under that root. Signature verification is a separate check.
   An edited payment text or sibling hash marks only the first diverging level, with
   its level named in text. The verdict is live, so the experiment adds no filled
   action; "Reset example" restores the 16-transaction example.
@@ -295,7 +299,9 @@ heading visible. ARIA references must resolve in the current state
 - **Sign a payment** keeps one payment, its signature and the seal drawn from it on
   the stage. **Sign as …** signs the text as it stands; every later edit of text or
   signature, and the choice of public key, is checked live. The status line names
-  the cause the lab knows (changed text, other key, edited signature). Alice's and
+  the cause the lab knows (changed text, other key, edited signature). A match
+  identifies the key used to check the text. Bob can sign the example about
+  Alice without authorizing any transfer on her behalf. Alice's and
   Bob's keys have a card each, private keys only behind a disclosure. Keys are
   created per visit and never leave the browser.
 
@@ -1122,7 +1128,9 @@ pages") as the filled action.
   leave the manual experiment and mission evidence alone. The manual
   experiment explains the selected number of confirmations before the first
   run. The payment's block is the first. Later changes leave the last
-  result attached to the settings that produced it.
+  result attached to the settings that produced it. A changed setting invites
+  another run. Compare the latest batches at the same share. The table keeps
+  totals, including single attempts.
 - The course itself speaks plainly to everyone except a visitor who said
   they know hashes; a scene about pages and seals never opens with "each
   block commits to the hash of its predecessor" for someone who just came
@@ -1234,7 +1242,9 @@ Show all five choices in one row, outline the required digits and give the
 average number of tries (`TextHashLab.jsx`, `HashLab.css`, checked by
 `scripts/text-hash.acceptance.mjs` and `TextHashLab.test.jsx`).
 Changing the target leaves the hash and first proof intact. The Basics scene
-**Guess a fingerprint** is the guided version of the text experiment.
+**Guess a fingerprint** is the guided version of the text experiment. Keep
+the first proof on its own card. The die, verdict and status follow the
+current text, even after the learner completes the scene.
 
 In free play, switching tabs stops the active search and keeps the text,
 first proof, block message, nonce and each target for this visit. Reset
@@ -1242,7 +1252,8 @@ clears only the current experiment. **Continue to block mining** returns to
 the top with Missions in view and focuses the **Block header** question
 (`HashLab.jsx`, `TextHashLab.jsx`, `TextHashLab.test.jsx`). Explain the
 Bitcoin-format double hash separately. The question follows the selected
-target. Relate a numeric suffix to **Nonce +1** without carrying the text
+target. A target change also changes the header being hashed. Explain this
+when the text and nonce stay the same. Relate a numeric suffix to **Nonce +1** without carrying the text
 into the block example. The guided comparison keeps its own instructions.
 On phones pair the block with its
 message and give the nonce row the full width. Review both entry paths

@@ -8,6 +8,7 @@
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
+import { GuessScene } from '../../components/basics/scenes/GuessScene';
 import { ChainLab } from '../../components/ChainLab';
 import { DoubleSpendExperiment } from '../../components/DoubleSpendExperiment';
 import { MerkleProof } from '../../components/MerkleProof';
@@ -361,6 +362,31 @@ describe('the labs', () => {
       fireEvent.change(field, { target: { value } });
       expect(marked(), id).toEqual([]);
     }
+  });
+
+  it('keeps the first proof but judges each new input by the face shown now', () => {
+    const events = [];
+    const { container } = render(<GuessScene head={pill => pill} onEvent={event => events.push(event)} />);
+    const input = container.querySelector('input');
+    const edit = value => fireEvent.change(input, { target: { value } });
+    edit('Learner A');
+    for (let i = 0; i < 3; i++) fireEvent.click(labelled('button', /^Roll$/));
+    const first = input.value;
+    const random = seeded(41);
+    const cases = [first, '', ...Array.from({ length: 24 }, () => String(random.int(0, 100000))), 'Learner', first];
+    const seen = new Set();
+    for (const [index, value] of cases.entries()) {
+      edit(value);
+      const steps = cases.slice(0, index + 1).join(' → ');
+      const face = container.querySelector('.basics-die text').textContent;
+      const hit = face === '0';
+      seen.add(!value ? 'empty' : hit ? value === first ? 'first' : 'other' : 'miss');
+      expect(container.querySelector('.stage-say').classList.contains('is-positive'), steps).toBe(hit);
+      expect(container.querySelector('.stage-pill')?.dataset.tone === 'ok', steps).toBe(hit);
+      expect(container.querySelector('.basics-proof pre').textContent, steps).toBe(first);
+      expect(events, steps).toHaveLength(1);
+    }
+    expect(seen).toEqual(new Set(['empty', 'first', 'other', 'miss']));
   });
 
   it('draw both chains of a double spend from one shared block', async () => {

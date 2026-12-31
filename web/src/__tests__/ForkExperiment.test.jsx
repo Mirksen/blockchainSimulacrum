@@ -54,6 +54,8 @@ describe('ForkExperiment', () => {
     const onLessonEvent = vi.fn();
     render(<ForkExperiment onLessonEvent={onLessonEvent} coach={{ target: 'chain-lab.fork-scenario', label: 'Choose the scenario' }} />);
     expect(screen.getByText('Shared ancestor')).toBeTruthy();
+    expect(screen.getByText(/each valid block adds 16 units of work/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('3 blocks worth 48 work units in total. The original stays selected on a tie.');
     expect(screen.getByText(/Work is tied/)).toBeTruthy();
     expect(screen.getByText(/Attempts vary with luck/)).toBeTruthy();
     expect(screen.getByText(/Your simulator and wallets stay unchanged/)).toBeTruthy();
@@ -97,6 +99,7 @@ describe('ForkExperiment', () => {
     expect(within(branch('Alternative')).getByText('64 work units')).toBeTruthy();
     expect(screen.getByText('Alternative is selected.')).toBeTruthy();
     expect(screen.getByText(/Last search: 1 observed attempt/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('raises work on this branch from 48 to 64.');
     expect(screen.getByText('1 / 12 new blocks')).toBeTruthy();
     expect(onLessonEvent).toHaveBeenCalledExactlyOnceWith({ type: 'fork_round', scenario: 'competition', rounds: 1,
       originalWork: 48, alternativeWork: 64, selected: 'alternative', reorganized: true });
@@ -135,10 +138,12 @@ describe('ForkExperiment', () => {
     const picture = screen.getByRole('group', { name: /^Shared start/ });
     expect(within(picture).getByText('start')).toBeTruthy();
     expect(within(picture).getAllByText('#1')).toHaveLength(2);
+    expect(screen.getByRole('status').textContent).not.toContain('on a tie');
     expect(within(branch('Alternative')).getByText('16 work units')).toBeTruthy();
     expect(onLessonEvent).toHaveBeenCalledExactlyOnceWith({ type: 'fork_reset' });
     onLessonEvent.mockClear();
     await step();
+    expect(screen.getByRole('status').textContent).toContain('raises work on this branch from 16 to 32.');
     await step();
     expect(screen.getByText('Original is selected.')).toBeTruthy();
     expect(screen.getByText(/Work is tied/)).toBeTruthy();

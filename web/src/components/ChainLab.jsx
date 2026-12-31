@@ -31,13 +31,13 @@ function showTab(button) {
 
 // A stale link breaks this block, not its stored seal. A descendant can
 // still have both an intact seal and a matching link.
-function repairDisplay(check) {
-  if (check.valid) return { tone: 'intact', caption: t('Sealed') };
+function repairDisplay(check, changed, cause) {
+  if (check.valid) return { tone: 'intact', caption: changed ? t('Re-sealed') : t('Sealed') };
   if (check.error) return { tone: 'broken', caption: t('Invalid nonce') };
   if (!check.hashMatches) return { tone: 'broken', caption: t('Hash mismatch'), lifted: true };
-  if (!check.linkMatches) return { tone: 'broken', caption: t('Broken link') };
+  if (!check.linkMatches) return { tone: 'broken', caption: t('Outdated link') };
   if (!check.workValid) return { tone: 'broken', caption: t('Target missed') };
-  return { tone: 'dependent', caption: t('Built on a broken block') };
+  return { tone: 'dependent', caption: cause ? t('Invalid due to #{block}', { block: cause }) : t('Previous block invalid') };
 }
 
 /**
@@ -49,22 +49,35 @@ function repairDisplay(check) {
  */
 
 /** @param {RepairFeedback} feedback */
-function feedbackText({ type, block, attempts }) {
+function feedbackText({ type, block, attempts }, blocks, original, checks, firstBroken) {
   const n = attempts?.toLocaleString(locale());
+  const mined = () => attempts === 1 ? t('Block {block} re-mined in 1 attempt.', { block }) : t('Block {block} re-mined in {n} attempts.', { block, n });
   switch (type) {
     case 'original': return t('The original input is back, so every check passes again.');
-    case 'rewritten': return (attempts ? `${attempts === 1 ? t('Block {block} re-mined in 1 attempt.', { block }) : t('Block {block} re-mined in {n} attempts.', { block, n })} ` : '')
-      + t('Your chain is valid again. But other computers still have the original and keep it, unless your chain has more work.');
-    case 'edit': return t('Input changed. Re-mine the block to update its stored hash and link.');
+    case 'rewritten': return (attempts ? mined() + ' ' : '')
+      + t('Your copy fits together again. Other computers keep the valid original unless your version proves more work.');
+    case 'edit': {
+      const onlyText = blocks.every((item, index) => item.hash === original[index].hash && String(item.nonce) === String(original[index].nonce)
+        && (index === firstBroken || item.data === original[index].data));
+      if (onlyText) return t('Only the text in Block {number} changed. Its stored hash no longer matches. The links still point to the old values.', { number: firstBroken + 1 });
+      return t('Input changed. Re-mine the block to update its stored hash and link.');
+    }
     case 'reset': return t('Example restored. Change the first block to start again.');
     case 'search': return attempts === 1
       ? t('Re-mining Block {block}… 1 candidate checked.', { block })
       : t('Re-mining Block {block}… {n} candidates checked.', { block, n });
-    case 'found': return attempts === 1
-      ? t('Block {block} re-mined in 1 attempt. Other blocks are unchanged; check the next link.', { block })
-      : t('Block {block} re-mined in {n} attempts. Other blocks are unchanged; check the next link.', { block, n });
+    case 'found': {
+      // Block numbers start at one, so the successor has index "block".
+      const next = block + 1;
+      if (block === firstBroken && !checks[block].linkMatches && checks[block].hashMatches) {
+        return mined() + ' ' + (block === 1
+          ? t('Block {next} still stores the old hash. Re-mine Block {next} to pick up the new one.', { next })
+          : t('The link in Block {block} now matches. Block {next} still points to the old version of Block {block}. Re-mine Block {next} too.', { block, next }));
+      }
+      return mined() + ' ' + t('Check Block {number} next. It is the first block that still fails a check.', { number: firstBroken + 1 });
+    }
     // The last block has no next link, and the chain is still broken before it.
-    case 'found-last': return `${attempts === 1 ? t('Block {block} re-mined in 1 attempt.', { block }) : t('Block {block} re-mined in {n} attempts.', { block, n })} ${t('An earlier block is still broken.')}`;
+    case 'found-last': return mined() + ' ' + t('An earlier block is still broken.');
     case 'stopped': return attempts === 1
       ? t('Stopped after 1 attempt. No stored block was changed.')
       : t('Stopped after {n} attempts. No stored block was changed.', { n });
@@ -134,8 +147,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   }, [shownExperiment, onLessonEvent, lessonEvent]);
   const [blocks, setBlocks] = useState(sampleChain);
   const [searching, setSearching] = useState(null);
-  const initialData = useRef(blocks[0].data);
-  const original = useRef(blocks);
+  const [original] = useState(blocks);
   const [feedback, setFeedback] = useState(/** @type {RepairFeedback} */ ({ type: 'initial' }));
   const [opened, setOpened] = useState(null); // { index, origin } of the block in the inspector.
   if (shownExperiment !== 'repair' && opened) setOpened(null);
@@ -149,7 +161,8 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   const checks = inspectChain(blocks);
   const consistent = checks.every(check => check.valid);
   const firstBroken = checks.findIndex(check => !check.valid);
-  const displays = checks.map(repairDisplay);
+  const cause = checks[firstBroken]?.linkMatches ? firstBroken + 1 : null;
+  const displays = checks.map((check, index) => repairDisplay(check, blocks[index].hash !== original[index].hash, cause));
   const { trace, cards } = useChainWave(displays);
   const tabs = useSlidingChoice(EXPERIMENTS.findIndex(({ id }) => id === shownExperiment));
 
@@ -157,7 +170,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
   /** @returns {RepairFeedback} */
   function outcome(next, /** @type {RepairFeedback} */ otherwise) {
     if (!inspectChain(next).every(check => check.valid)) return otherwise;
-    const same = next.every((block, index) => block.data === original.current[index].data && block.hash === original.current[index].hash);
+    const same = next.every((block, index) => block.data === original[index].data && block.hash === original[index].hash);
     return same ? { type: 'original' } : { ...otherwise, type: 'rewritten' };
   }
 
@@ -171,7 +184,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
     const next = blocks.map((block, position) => position === index ? { ...block, ...patch } : block);
     setBlocks(next);
     lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
-      changedFirstBlock: next[0].data !== initialData.current });
+      changedFirstBlock: next[0].data !== original[0].data });
     setFeedback(outcome(next, { type: 'edit' }));
   }
   function reset() {
@@ -198,7 +211,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
       void telemetry.track('experiment_action', { view: 'chain-lab', experiment: 'repair', action: 'chain_remined',
         attempt_count: result.attempts });
       lessonEvent?.({ type: 'chain_checked', consistent: inspectChain(next).every(check => check.valid),
-        changedFirstBlock: next[0].data !== initialData.current });
+        changedFirstBlock: next[0].data !== original[0].data });
       setFeedback(outcome(next, { type: index === next.length - 1 ? 'found-last' : 'found', block: index + 1, attempts: result.attempts }));
     } else {
       setFeedback({ type: result.status === 'stopped' || controller.signal.aborted ? 'stopped' : 'miss', attempts: result.attempts });
@@ -258,7 +271,7 @@ export function ChainLab({ onClose, onLessonEvent, coach = null, freePlay = !onL
           })}
         </ol>
       </div>
-      <p className="stage-say" role="status">{feedbackText(feedback)}</p>
+      <p className="stage-say" role="status">{feedbackText(feedback, blocks, original, checks, firstBroken)}</p>
     </div>
     <ol ref={cards} className="stage-cards is-linked chain-lab-blocks">
       {blocks.map((block, index) => <li key={block.number}>

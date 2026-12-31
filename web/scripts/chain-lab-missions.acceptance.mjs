@@ -100,7 +100,7 @@ const resultRows = lab => lab.locator('.double-spend-results tbody tr')
 export async function verifyConfirmationsMission(browser, baseURL, output) {
   const { context, page, errors, events } = await missionPage(browser, baseURL, 'wait-for-confirmations');
   try {
-    const lab = await showMe(page, 'When is it safe to ship?', 'Double spend');
+    const lab = await showMe(page, 'What difference does waiting make?', 'Double spend');
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
     await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Navigation cannot advance the mission'));
     // Compare matched batches without conditioning progress on a rare outcome.
@@ -109,13 +109,14 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
     await expect(lab.getByRole('button', { name: '0 confirmations', exact: true }), 'The merchant starts at 0 confirmations').toHaveAttribute('aria-pressed', 'true');
     const status = lab.getByRole('status');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
-    await status.filter({ hasText: /^100 attempts at 40% and 0 confirmations: \d+ reversed\.$/ }).waitFor();
+    await status.filter({ hasText: /^Shipped immediately · At 40% hash power, the model reversed \d+ of 100 payments\.$/ }).waitFor();
     await stepIs(page, 1);
     await coach(page, 'chain-lab.confirmations-batch').waitFor();
     await lab.getByRole('button', { name: '6 confirmations', exact: true }).click();
+    await status.filter({ hasText: 'New setting · The payment block plus five more.' }).waitFor();
     await expect(lab.getByRole('button', { name: '6 confirmations', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await lab.getByRole('button', { name: 'Run 100 attempts', exact: true }).click();
-    await status.filter({ hasText: /^100 attempts at 40% and 6 confirmations: \d+ reversed\.$/ }).waitFor();
+    await status.filter({ hasText: /^At 40% hash power and 6 confirmations, the model reversed \d+ of 100 payments, compared with \d+ of 100 with immediate shipping\. One sample gives no guarantee\.$/ }).waitFor();
     await completed(page, 'wait-for-confirmations');
     await verifyMissionEvents(events, 'wait-for-confirmations');
     await eventually(async () => {
@@ -124,6 +125,7 @@ export async function verifyConfirmationsMission(browser, baseURL, output) {
       assert.deepEqual(rows[0].slice(0, 3), ['40%', '0', '100'], `0 confirmations row: ${JSON.stringify(rows)}`);
       assert.deepEqual(rows[1].slice(0, 3), ['40%', '6', '100'], `6 confirmations row: ${JSON.stringify(rows)}`);
       for (const row of rows) assert.ok(Number(row[3]) >= 0 && Number(row[3]) <= 100);
+      assert.ok((await status.textContent()).includes('reversed ' + rows[1][3] + ' of 100 payments, compared with ' + rows[0][3] + ' of 100'));
     });
     await page.screenshot({ path: join(output, 'mission-confirmations-complete.png'), fullPage: true });
     assert.deepEqual(errors, []);
@@ -140,7 +142,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
     const verdict = text => lab.getByRole('status').filter({ hasText: text }).waitFor();
     const signAsAlice = async () => {
       await lab.getByRole('button', { name: 'Sign as Alice', exact: true }).click();
-      await verdict('Signature valid: the matching private key signed exactly this text.');
+      await verdict('Alice signed this exact text. The signature matches the public key you chose.');
       await stepIs(page, 1);
       await coach(page, 'chain-lab.keys-check').waitFor();
     };
@@ -155,7 +157,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
     await atOnce(async () => assert.equal((await progress(page)).step, 0, 'Switching back does not restore the step'));
     await coach(page, 'chain-lab.keys-sign').waitFor();
     await signAsAlice();
-    const payment = lab.getByLabel('Payment', { exact: true });
+    const payment = lab.getByLabel('Demo payment text', { exact: true });
     const changed = await eventually(async () => {
       const signed = await payment.inputValue();
       const changed = signed.replace(/\d+/, amount => String(Number(amount) + 2));
@@ -163,7 +165,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
       return changed;
     });
     await payment.fill(changed);
-    await verdict('Signature does not fit this key and text. Why: the text differs from the signed one.');
+    await verdict('Alice signed the sentence with 5 coins. The signature does not fit the new sentence with 7 coins.');
     await stepIs(page, 2);
     await coach(page, 'chain-lab.keys-sign').waitFor();
     await lab.getByRole('group', { name: 'Signer', exact: true }).getByRole('button', { name: 'Bob', exact: true }).click();
@@ -171,7 +173,7 @@ export async function verifySignPaymentMission(browser, baseURL, output) {
     await expect(checkWith.getByRole('button', { name: 'Alice’s public key', exact: true }), 'The check keeps Alice’s key').toHaveAttribute('aria-pressed', 'true');
     await lab.getByRole('button', { name: 'Sign as Bob', exact: true }).click();
     await expect(payment, 'Bob signs the payment as it stands').toHaveValue(changed);
-    await verdict('Why: Bob signed it with Bob’s private key, not Alice’s.');
+    await verdict('You are checking with Alice’s key. Bob signed the text. Select Bob to check it.');
     await completed(page, 'sign-a-payment');
     await verifyMissionEvents(events, 'sign-a-payment');
     await page.screenshot({ path: join(output, 'mission-sign-payment-complete.png'), fullPage: true });

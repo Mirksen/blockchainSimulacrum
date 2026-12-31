@@ -44,7 +44,7 @@ export async function verifyPaymentJourney(browser, base, audit) {
           await page.clock.runFor(32);
         }
       }
-      await dialog.getByText(waits ? 'Outside the proposal for #2' : 'Proposed for block #2', { exact: true }).waitFor();
+      await dialog.getByText(waits ? 'Outside the proposal for #2' : 'Proposed for block #2 · still unconfirmed', { exact: true }).waitFor();
       // eslint-disable-next-line no-restricted-properties -- this very element has to stay
       const original = await dialog.elementHandle();
       await expect(page.locator('.mempool-card-tx:has([aria-current=true])')).toHaveAttribute('data-txid', id);
@@ -54,8 +54,9 @@ export async function verifyPaymentJourney(browser, base, audit) {
       const before = await scripts.evaluate(el => el.getBoundingClientRect().top);
       await page.clock.fastForward(800);
       await block(2);
-      await dialog.getByText(waits ? 'Proposed for block #3' : 'Confirmed in block #2', { exact: true }).waitFor();
-      await expect(dialog.getByText('Correct', { exact: true })).toHaveCount(1);
+      await dialog.getByText(waits ? 'Proposed for block #3 · still unconfirmed' : 'First confirmation in block #2', { exact: true }).waitFor();
+      await expect(dialog.getByText(waits ? 'Your prediction for #2 was correct. The payment was still waiting after that block.'
+        : 'Your prediction for #2 was correct. The payment made it into the block.', { exact: true })).toHaveCount(1);
       await atOnce(async () => assert.equal(await original.evaluate((/** @type {HTMLDialogElement} */ el) => el.open && el.isConnected), true));
       await atOnce(async () => assert.ok(await scripts.evaluate(el => el === document.activeElement && /** @type {HTMLDetailsElement} */ (el.parentElement).open)), { page, after: 100 });
       await atOnce(async () => assert.ok(Math.abs(await scripts.evaluate(el => el.getBoundingClientRect().top) - before) < 3, 'Keep the focused line in place'));

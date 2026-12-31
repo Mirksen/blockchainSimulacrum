@@ -73,9 +73,9 @@ describe('A change in the Chain lab', () => {
     render(<ChainLab freePlay />);
     write('Edited');
     expect(tones()).toEqual(['broken', 'dependent', 'dependent']);
-    expect(captions()).toEqual(['Hash mismatch', 'Built on a broken block', 'Built on a broken block']);
+    expect(captions()).toEqual(['Hash mismatch', 'Invalid due to #1', 'Invalid due to #1']);
     expect(screen.getByText('Chain invalid')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toContain('Input changed.');
+    expect(screen.getByRole('status').textContent).toContain('Only the text in Block 1 changed.');
     expect(glows()).toEqual([[1, 90, 'red'], [2, 320, 'amber'], [3, 550, 'amber']]);
     expect(jolts()).toEqual([[2, 320], [3, 550]]);
     expect(lights()).toEqual([[2, 130, 270], [3, 360, 270]]);

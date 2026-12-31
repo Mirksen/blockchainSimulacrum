@@ -66,6 +66,15 @@ describe('Lab diagram playback', () => {
     expect(draws).toHaveLength(0);
     expect(screen.getByText('101')).toBeTruthy();
     expect(report).toHaveBeenCalledTimes(2);
+    const sampled = random.mock.calls.length;
+    click('6 confirmations');
+    expect(screen.getByRole('status').textContent).toContain('New setting');
+    click('Clear results');
+    expect(random).toHaveBeenCalledTimes(sampled);
+    expect(report).toHaveBeenLastCalledWith({ type: 'lesson_reset' });
+    expect(draws).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toContain('New setting');
+    expect(screen.getByText(/Last single attempt/)).toBeTruthy();
   });
 
   it('ships first at zero confirmations and bounds the duration of a long race', () => {

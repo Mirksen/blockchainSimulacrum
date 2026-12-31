@@ -26,6 +26,26 @@ describe('HashLab independent interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nonce +1' }));
     expect(screen.getByLabelText(/Nonce/).value).toBe('1');
   });
+  it('explains the target as input and only announces a return for the original header', () => {
+    render(<HashLab />);
+    const original = fingerprint();
+    const status = () => screen.getByRole('status').textContent;
+    target(1);
+    expect(fingerprint()).not.toBe(original);
+    expect(status()).toContain('Only the target changed');
+    target(2);
+    expect(fingerprint()).toBe(original);
+    expect(status()).toContain('first hash is back');
+    fireEvent.click(screen.getByRole('button', { name: 'Nonce +1' }));
+    target(1);
+    target(2);
+    expect(fingerprint()).not.toBe(original);
+    expect(status()).toContain('Only the target changed');
+    fireEvent.change(screen.getByLabelText('Nonce'), { target: { value: '?' } });
+    target(1);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(status()).not.toMatch(/Only the target|first hash/);
+  });
   it('stops the single step at the highest valid nonce', () => {
     render(<HashLab />);
     const input = screen.getByLabelText('Nonce');
@@ -88,7 +108,8 @@ describe('HashLab independent interaction', () => {
     await act(async () => { await vi.runAllTimersAsync(); });
     expect(fingerprint()).toBe(updated);
     expect(screen.getByRole('status').textContent).toBe(action === 'reset'
-      ? 'What changes when you press “Nonce +1”?'
+      ? 'The target is part of the block header. Keep the message and nonce the same. Switch from 00 to 0 below.'
+      : action === 'difficulty' ? 'Only the target changed. It belongs to the block header, so the computer hashed different data.'
       : 'Change one letter or the nonce. See how much of the fingerprint changes.');
     expect(screen.queryByRole('button', { name: 'Stop search' })).toBeNull();
   });

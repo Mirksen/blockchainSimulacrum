@@ -17,7 +17,7 @@ import './MerkleProof.css';
 const DEFAULT_SIZE = 16;
 const defaultIndex = size => Math.min(5, size - 1);
 const transactions = n => n === 1 ? t('1 transaction') : t('{n} transactions', { n: n.toLocaleString(locale()) });
-const hashes = n => n === 1 ? t('1 hash') : t('{n} hashes', { n: n.toLocaleString(locale()) });
+const neighbors = n => n === 1 ? t('1 neighbor hash') : t('{n} neighbor hashes', { n: n.toLocaleString(locale()) });
 
 // Only the summary is translated. The editable payment text is the exact hash input.
 function paymentSummary(payment) {
@@ -134,13 +134,17 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
     return level === top ? t('Level {level} · root', { level }) : t('Level {level}', { level });
   }
   let verdict;
-  if (result.valid && !top) verdict = t('The TXID is the header’s Merkle root.');
-  else if (result.valid) verdict = t('The computed root matches the header’s Merkle root using {hashes} from the proof.', { hashes: hashes(top) });
+  if (result.valid && !top) verdict = t('The TXID matches the Merkle root in the header. This check does not verify a signature.');
+  else if (result.valid) verdict = source
+    ? t('The computed Merkle root matches the copied header. This proves inclusion. This check does not verify a signature.')
+    : t('Both roots match. This proves that the entry is in the example block. This check does not verify a signature.');
   else if (result.malformed) {
     verdict = result.malformed.what === 'txid' ? t('The transaction ID must contain 64 hexadecimal characters.')
       : t('The sibling at level {level} is not a 64-character hash, so level {failed} cannot be computed.', { level: result.malformed.level, failed: result.failedAt });
   } else if (source && result.computedRoot === source.treeRoot && source.treeRoot !== source.root) {
     verdict = t('The copied transactions produce a different root from the mined header. Reset proof cannot undo an edit made in the Panorama.');
+  } else if (!source && result.failedAt === 0) {
+    verdict = t('The change starts at entry {index} on level 0. The new fingerprint at the top no longer matches the stored value. The block is unchanged.', { index });
   } else verdict = t('The proof fails at level {level}. From there the computed hashes differ from the block’s tree, and the computed root does not match the header’s Merkle root.', { level: result.failedAt });
 
   const review = <LabReplay onShow={replay}>{result.valid
@@ -152,9 +156,9 @@ export function MerkleProof({ link, onLessonEvent, coach = null, source = null, 
   return <section onChangeCapture={finish} className="merkle-proof stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
       <StageHead id={`${id}-title`} title={t('Is this payment in the block?')} link={link}
-        lead={size === 1 && result.valid ? t('Only the coinbase is in this block. Its TXID is already the Merkle root, so no sibling hashes are needed.')
-          : t('A light wallet stores no full blocks. It checks this with {hashes} instead of {transactions}.', {
-          hashes: <strong {...term('lab.merkle.saving')}>{hashes(top)}</strong>, transactions: transactions(size) })}
+        lead={size === 1 ? t('Only the coinbase is in this block. Its TXID is already the Merkle root, so no sibling hashes are needed.')
+          : t('The wallet combines the transaction hash with only {hashes}. The result is the Merkle root, the shared fingerprint of all {transactions}.', {
+          hashes: <strong {...term('lab.merkle.saving')}>{neighbors(top)}</strong>, transactions: transactions(size) })}
         pill={<StagePill tone={result.valid ? 'ok' : 'bad'}>{result.valid ? t('Inclusion proven') : t('Inclusion not proven')}</StagePill>}>
         <ResetButton label={source ? t('Reset proof') : t('Reset example')} {...hint(source ? 'lab.merkle.reset-proof' : 'lab.merkle.reset')} onClick={reset} />
       </StageHead>

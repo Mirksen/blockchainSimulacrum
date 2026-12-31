@@ -200,7 +200,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
     await review.evaluate(([key, data]) => localStorage.setItem(key, data),
       [PROGRESS, JSON.stringify({ ...progressBefore('copy-problem'), review: 'copy-problem' })]);
     await review.reload();
-    const draft = review.getByRole('textbox', { name: 'Payment', exact: true });
+    const draft = review.getByRole('textbox', { name: 'Demo payment text', exact: true });
     await draft.fill('Keep this draft');
     let resume;
     const ready = new Promise(resolve => { resume = resolve; });
@@ -239,7 +239,7 @@ export async function verifyMissionVisibility(browser, baseURL, output) {
 
     for (const width of [1440, 390]) {
       const page = await visit({ width, path: '/#/chain-lab/keys' });
-      const field = page.getByRole('textbox', { name: 'Payment', exact: true });
+      const field = page.getByRole('textbox', { name: 'Demo payment text', exact: true });
       await field.fill('Keep this draft');
       const before = await page.evaluate(() => history.length);
       await access(page).press('Enter');

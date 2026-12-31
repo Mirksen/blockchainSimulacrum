@@ -92,7 +92,7 @@ export async function verifyMissions(page, output) {
   await status.filter({ hasText: 'Lucky roll: 1 in 16 texts starts with 0.' }).waitFor();
   await expect(done(3), 'A lucky first roll does not count').toHaveCount(1);
   for (let roll = 1; roll <= 8; roll++) await button('Roll').click();
-  await status.filter({ hasText: 'Found after 8 rolls. Hash the text once and check the leading zero.' }).waitFor();
+  await status.filter({ hasText: '“Learner 8” is a hit after 8 rolls. Watch the first character as you edit.' }).waitFor();
   await expect(page.getByLabel('Your text', { exact: true })).toHaveValue('Learner 8');
   await eventually(async () => assert.equal(await page.locator('.basics-proof pre').textContent(), 'Learner 8'));
   await eventually(async () => assert.equal(await page.locator('.basics-proof code').textContent(), createHash('sha256').update('Learner 8').digest('hex')));

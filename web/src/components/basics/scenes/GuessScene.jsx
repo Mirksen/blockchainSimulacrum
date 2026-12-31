@@ -58,15 +58,19 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
     running?.abort();
     if (running) setAuto(current => ({ ...current, status: 'stopped' }));
   }
-  function type(next) {
+  function manualInput() {
     cancel();
+    if (auto.status !== 'idle') setAuto({ status: 'idle', attempts: 0 });
+  }
+  function type(next) {
+    manualInput();
     setText(next);
     setRolls(0);
     setTrail([]);
     setLucky(false);
   }
   function roll() {
-    cancel();
+    manualInput();
     const next = nextRoll(text);
     setText(next);
     const count = rolls + 1;
@@ -104,11 +108,21 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
   }
 
   const countRolls = n => locale() === 'de' ? n.toLocaleString('de') : n;
-  const status = // eslint-disable-next-line pow/plural-by-count -- a first roll is luck and never counts as the find
-    found ? t('Found after {n} rolls. Hash the text once and check the leading zero.', { n: countRolls(found.rolls) })
-    : (lucky && rolls === 1) || (!rolls && hash?.startsWith('0')) ? t('Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.')
-    : hash && rolls ? t('Starts with “{first}”, not “0”. Roll again.', { first: hash[0] })
-    : t('Roll until the fingerprint starts with 0.');
+  // The card remembers the first proof. The verdict belongs to the text on the die now.
+  const hit = hash?.startsWith('0');
+  function feedback() {
+    if (!hash) return t('Roll until the fingerprint starts with 0.');
+    if (found) {
+      if (!hit) return t('The hash now starts with “{first}”. Your first hit for “{text}” is below for comparison.', { first: hash[0], text: found.text });
+      if (text !== found.text) return t('This text also gives a leading zero. Compare its hash with your first hit below.');
+      if (rolls !== found.rolls) return t('Back to “{text}”, back to the same zero. The same input gives the same hash.', { text });
+      // eslint-disable-next-line pow/plural-by-count -- a first roll is luck and never counts as the find
+      return t('“{text}” is a hit after {n} rolls. Watch the first character as you edit.', { text, n: countRolls(rolls) });
+    }
+    if ((lucky && rolls === 1) || (!rolls && hit)) return t('Lucky roll: 1 in 16 texts starts with 0. Roll again and find another one.');
+    return rolls ? t('Starts with “{first}”, not “0”. Roll again.', { first: hash[0] })
+      : t('Roll until the fingerprint starts with 0.');
+  }
   const attempts = auto.attempts.toLocaleString(locale());
   const autoStatus = {
     idle: '',
@@ -121,7 +135,7 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
 
   return <>
     <div className="stage">
-      {head(found && <StagePill tone="ok">{t('Found')}</StagePill>)}
+      {head(found && hash && <StagePill tone={hit ? 'ok' : 'quiet'}>{hit ? t('Hit') : t('No hit')}</StagePill>)}
       <section className="stage-card basics-entry">
         <label className="stage-label" htmlFor={inputId}>{t('Your text')}</label>
         <input id={inputId} className="stage-input" type="text" value={text} maxLength={200} placeholder={t('e.g. Hello')}
@@ -145,7 +159,7 @@ export function GuessScene({ head, coach, onEvent, done = false }) {
           </div>
         </div>
       </div>
-      <p className={`stage-say${found ? ' is-positive' : ''}`} role="status">{status}</p>
+      <p className={`stage-say${found && hit ? ' is-positive' : ''}`} role="status">{feedback()}</p>
     </div>
     <div className="stage-cards">
       {found ? <section className="stage-card basics-proof" aria-label={t('Your first proof')}>

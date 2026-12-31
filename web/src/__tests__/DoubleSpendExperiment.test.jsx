@@ -79,7 +79,32 @@ describe('DoubleSpendExperiment', () => {
     }
     fireEvent.click(button('Run 100 attempts'));
     fireEvent.click(button('0 confirmations'));
-    expect(status.textContent).toBe('100 attempts at 25% and 6 confirmations: 0 reversed.');
+    expect(status.textContent).toBe('New setting · 25% and 0 confirmations. The last batch used 25% and 6 confirmations. Run 100 attempts again.');
+  });
+
+  it('compares only the latest batches at the same share, never totals or unrun settings', () => {
+    const events = [];
+    render(<DoubleSpendExperiment random={sequence([A, A])} onLessonEvent={event => events.push(event)} />);
+    const run = () => fireEvent.click(button('Run 100 attempts'));
+    const status = () => screen.getByRole('status').textContent;
+    run();
+    expect(status()).toContain('2 of 100');
+    run();
+    expect(status()).toContain('0 of 100');
+    fireEvent.click(button('6 confirmations'));
+    expect(status()).toContain('New setting');
+    expect(events).toHaveLength(2);
+    run();
+    expect(status()).toContain('0 of 100 with immediate shipping');
+    fireEvent.click(button('10%'));
+    expect(status()).toContain('New setting');
+    run();
+    expect(status()).not.toContain('with immediate shipping');
+    fireEvent.click(button('Clear results'));
+    expect(status()).not.toContain('of 100');
+    fireEvent.click(button('25%'));
+    run();
+    expect(status()).not.toContain('with immediate shipping');
   });
 
   it('draws a reversed attempt with the ship marker at broadcast', () => {
@@ -124,7 +149,7 @@ describe('DoubleSpendExperiment', () => {
   it('adds a results row for each setting and clears them', () => {
     render(<DoubleSpendExperiment random={sequence([], H)} />);
     fireEvent.click(button('Run 100 attempts'));
-    expect(screen.getByRole('status').textContent).toBe('100 attempts at 25% and 0 confirmations: 0 reversed.');
+    expect(screen.getByRole('status').textContent).toBe('Shipped immediately · At 25% hash power, the model reversed 0 of 100 payments.');
     const table = screen.getByRole('table', { name: 'Results this visit' });
     expect(within(table).getAllByRole('columnheader').map(cell => cell.textContent))
       .toEqual(['Attacker hash share', 'Confirmations', 'Attempts', 'Reversed', 'Observed', 'Model estimate']);

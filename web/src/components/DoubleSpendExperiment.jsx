@@ -148,19 +148,45 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
   const [share, setShare] = useState(25);
   const [confirmations, setConfirmations] = useState(0);
   const [last, setLast] = useState(null);
-  const [batchShown, setBatchShown] = useState(false);
-  const { picture, replay, finish } = useLabReplay(batchShown ? null : last, showAttempt);
+  const [batch, setBatch] = useState(null);
+  const batchShown = batch !== null;
+  // Clearing a later batch must not play the old single attempt again.
+  const { picture, replay, finish } = useLabReplay(last, showAttempt);
   const [results, setResults] = useState([]);
-  // Until the first run, explain the live selection. Results keep the settings of that run.
-  const [status, setStatus] = useState(() => waitingFor);
+  // Keep the most recent batch separate from the totals (which include single attempts).
+  function feedback() {
+    const shown = batch ?? last;
+    if (!shown) return waitingFor(confirmations);
+    if (shown.share !== share || shown.confirmations !== confirmations) {
+      if (!batch) return t('New setting · {wait} Run one attempt to try this choice.', { wait: waitingFor(confirmations) });
+      if (share === batch.share && confirmations === 6 && batch.confirmations === 0) {
+        return t('New setting · The payment block plus five more. The last batch used immediate shipping. Run {count} attempts again.', { count: BATCH });
+      }
+      return t('New setting · {share}% and {wait}. The last batch used {previous}% and {before}. Run {count} attempts again.',
+        { share, wait: confirmationsText(confirmations), previous: batch.share, before: confirmationsText(batch.confirmations), count: BATCH });
+    }
+    if (!batch) return last.reversed
+      ? t('Payment reversed: the secret chain had more work after the merchant shipped.')
+      : t('The attacker gave up {p0} blocks behind. The payment stays.', { p0: GIVE_UP_BEHIND });
+    const { reversed } = batch;
+    if (confirmations === 0) {
+      return t('Shipped immediately · At {share}% hash power, the model reversed {reversed} of {count} payments.', { share, reversed, count: BATCH });
+    }
+    const immediate = results.find(row => row.share === share && row.confirmations === 0)?.latestBatch;
+    const wait = confirmationsText(confirmations);
+    return immediate == null
+      ? t('At {share}% hash power and {wait}, the model reversed {reversed} of {count} payments. One sample gives no guarantee.', { share, reversed, count: BATCH, wait })
+      : t('At {share}% hash power and {wait}, the model reversed {reversed} of {count} payments, compared with {immediate} of {count} with immediate shipping. One sample gives no guarantee.', { share, reversed, count: BATCH, wait, immediate });
+  }
 
   function record(attempts, reversed) {
     setResults(rows => {
+      const latest = attempts === BATCH ? { latestBatch: reversed } : {};
       const known = rows.some(row => row.share === share && row.confirmations === confirmations);
       const next = known
         ? rows.map(row => row.share === share && row.confirmations === confirmations
-          ? { ...row, attempts: row.attempts + attempts, reversed: row.reversed + reversed } : row)
-        : [...rows, { share, confirmations, attempts, reversed }];
+          ? { ...row, ...latest, attempts: row.attempts + attempts, reversed: row.reversed + reversed } : row)
+        : [...rows, { share, confirmations, attempts, reversed, ...latest }];
       return [...next].sort((a, b) => a.share - b.share || a.confirmations - b.confirmations);
     });
     onLessonEvent?.({ type: 'double_spend_run', share, confirmations, attempts, reversed });
@@ -168,20 +194,16 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
 
   function runOne() {
     const attempt = runAttempt({ share, confirmations, random });
-    setBatchShown(false);
+    setBatch(null);
     setLast({ ...attempt, share, confirmations, at: timing(attempt) });
-    setStatus(() => () => attempt.reversed
-      ? t('Payment reversed: the secret chain had more work after the merchant shipped.')
-      : t('The attacker gave up {p0} blocks behind. The payment stays.', { p0: GIVE_UP_BEHIND }));
     record(1, attempt.reversed ? 1 : 0);
   }
 
   function runMany() {
     finish();
-    setBatchShown(true);
-    const batch = runBatch({ share, confirmations, count: BATCH, random });
-    setStatus(() => () => t('{p0} attempts at {p1}% and {p2}: {p3} reversed.', { p0: BATCH, p1: share, p2: confirmationsText(confirmations), p3: batch.reversed }));
-    record(batch.attempts, batch.reversed);
+    const sample = runBatch({ share, confirmations, count: BATCH, random });
+    setBatch({ share, confirmations, reversed: sample.reversed });
+    record(sample.attempts, sample.reversed);
   }
 
   const atShip = last ? last.blocks.slice(0, last.shippedAfter).filter(block => block === 'attacker').length : 0;
@@ -193,7 +215,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
 
   return <section className="double-spend stage-view" aria-labelledby={`${id}-title`}>
     <div className="stage">
-      <StageHead id={`${id}-title`} title={t('When is it safe to ship?')} link={link}
+      <StageHead id={`${id}-title`} title={t('What difference does waiting make?')} link={link}
         lead={t('An attacker pays the merchant, then secretly mines a second chain from the same start that pays the coin back. If it gets more work than the honest chain, the payment disappears.')}
         pill={last && <StagePill tone={last.reversed ? 'bad' : 'ok'}>{last.reversed ? t('Payment reversed') : t('Payment stays')}</StagePill>} />
       {!coach && !last && !batchShown && <StageJump target={runRef}>{t('Go to first attempt')}</StageJump>}
@@ -214,7 +236,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
           </strong>}
         </div>}
       </div>
-      <p className="stage-say" role="status">{status(confirmations)}</p>
+      <p className="stage-say" role="status">{feedback()}</p>
       <div className="double-spend-bar" role="group" aria-label={t('Try your own settings')}>
         <fieldset className="stage-field">
           <legend><span {...term('share')}>{t('Attacker hash share')}</span></legend>
@@ -269,7 +291,7 @@ export function DoubleSpendExperiment({ link, onLessonEvent, coach = null, rando
             </tr>)}</tbody>
           </table>
         </div>
-        <button type="button" className="btn btn-default double-spend-clear" {...hint('clear')} onClick={() => { setResults([]); onLessonEvent?.({ type: 'lesson_reset' }); }}>{t('Clear results')}</button>
+        <button type="button" className="btn btn-default double-spend-clear" {...hint('clear')} onClick={() => { setResults([]); setBatch(null); onLessonEvent?.({ type: 'lesson_reset' }); }}>{t('Clear results')}</button>
       </section>}
 
     <details className="stage-notes"><summary>{t('How this model works')}</summary>
