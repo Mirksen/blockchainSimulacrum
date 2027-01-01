@@ -8,6 +8,7 @@
   "Show fewer": "Weniger zeigen",
   "It needs coins from another waiting payment. The group does not fit in the remaining {free} B.": "Diese Zahlung braucht Münzen aus einer anderen wartenden Zahlung. Die übrigen {free} B reichen für die Gruppe nicht aus.",
   "An edit made the coins this payment needs unavailable.": "Seit einer Änderung fehlen die Münzen für diese Zahlung.",
+  "The search was already running when this payment came.": "Die Suche lief schon, als diese Zahlung kam.",
   "It needs {size} B. Only {free} B remain after the other payments.": "Sie braucht {size} B. Nach den anderen Zahlungen bleiben nur {free} B frei.",
   "Which payments belong together?": "Welche Zahlungen gehören zusammen?",
   "This payment": "Diese Zahlung",

@@ -137,6 +137,29 @@ const INVARIANTS = {
     }
   },
 
+  'a running search keeps its payments, and later ones say that they wait for its end'(world, step) {
+    let { run } = step.before.snapshot;
+    for (const { snapshot } of step.published) {
+      const { memPool, blockTemplate: { included, reasons } } = snapshot;
+      const late = memPool.map(idOf).filter((_, index) => reasons[index] === 'late');
+      if (snapshot.run !== run || snapshot.run.kind !== 'mining') world.chosen = null;
+      run = snapshot.run;
+      if (run.kind !== 'mining') { expect(late).toEqual([]); continue; }
+      const chosen = included.map(index => idOf(memPool[index]));
+      expect(chosen).toEqual(world.chosen ??= chosen);
+      if (late.length) world.count('payments during a search');
+    }
+  },
+
+  'the note about a difficulty check gives the time that led to the change'(world, step) {
+    for (const { event } of accepted(step)) {
+      if (!event.retarget) continue;
+      const { expected, targetSeconds, fromBits, toBits } = event.retarget;
+      // Rounded to a thousandth. Closer than that the two are the same.
+      if (Math.abs(expected - targetSeconds) > 0.002) expect(expected < targetSeconds, `${expected} s for ${targetSeconds} s`).toBe(toBits < fromBits);
+    }
+  },
+
   'the reward halves at the interval on the screen'(world, step) {
     if (step.name === 'reset') { world.halvings = 0; return; }
     for (const { event, before } of accepted(step)) {
@@ -215,7 +238,9 @@ const INVARIANTS = {
 
   'a reload brings back the same chain'(world, step) {
     if (step.name !== 'reload') return;
-    const visit = { followedPayment: null, restored: null, saveState: null, run: null, settings: null, repeating: null, progress: null, raceWinner: null, backedMiner: null, luck: null, lastRound: null, error: null };
+    // It ends a search, so what came during that one has its chance at once.
+    const late = Object.values(step.before.snapshot.blockTemplate.reasons).includes('late');
+    const visit = { followedPayment: null, restored: null, saveState: null, run: null, settings: null, repeating: null, progress: null, raceWinner: null, backedMiner: null, luck: null, lastRound: null, error: null, ...(late && { blockTemplate: null }) };
     expect(plain({ ...saying(step.after.snapshot), ...visit })).toEqual(plain({ ...saying(step.before.snapshot), ...visit }));
   },
 
@@ -333,7 +358,7 @@ describe('a session of random steps', () => {
   });
 
   // A walk that did nothing would pass every invariant. About half of what it does today.
-  const FLOORS = { 'block-accepted': 130, 'block-remined': 90, 'block-tampered': 20, 'edit-undone': 12, 'transaction-created': 50, 'payments confirmed': 30,
+  const FLOORS = { 'block-accepted': 130, 'block-remined': 90, 'block-tampered': 20, 'edit-undone': 12, 'transaction-created': 50, 'payments confirmed': 30, 'payments during a search': 10,
     halvings: 25, adjustments: 5, refused: 400, 'mine aborted': 8, 'remine aborted': 12, 'invalid chains': 100, reload: 25, 'payments followed to the end': 6 };
   it('really did all of this', () => {
     const counts = {};

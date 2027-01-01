@@ -228,7 +228,7 @@ export function SelectedBlockCard({ checks, evidence, block, status, txHeading, 
   );
 
   const nonceRow = kind === 'hash-mismatch' ? null : (
-    <div className="card-kit-kv"><dt tabIndex={0} {...term('block.nonce')}>Nonce</dt><dd {...hint('block.nonce')}>
+    <div className="card-kit-kv is-nonce"><dt tabIndex={0} {...term('block.nonce')}>Nonce</dt><dd {...hint('block.nonce')}>
       <span>{Number(block.nonce ?? 0).toLocaleString(numberLocale)}</span>
       <span className="card-kit-t3">{t('· with this number the block’s hash starts with {target}', { target })}</span>
     </dd></div>

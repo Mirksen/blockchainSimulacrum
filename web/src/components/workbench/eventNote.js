@@ -9,10 +9,19 @@ import { attemptsText, formatReward, paceTitle, whole } from './keyFigureText';
 
 const percent = factor => percentText(Math.round(factor * 100));
 
+// What a live check compared. The average of the last ten blocks would not explain it: luck alone makes them quick or
+// slow. A save from before `expected` was recorded knows only that average, so its note goes without a time.
+function measuredText({ expected }, target) {
+  if (expected === undefined) return null;
+  const [time, goal] = [formatSeconds(expected), formatSeconds(target)];
+  return time === goal ? t('At the measured speed a block is only just off the target of {goal}.', { goal: whole(target) })
+    : t('At the measured speed a block would take {time} on average. The target is {goal} per block.', { time, goal: whole(target) });
+}
+
 /**
  * The note for a chain event, or null when the event needs none (a learner's own setting).
- * A past check is explained with the pace and target block time it used (`event.window.seconds`,
- * `event.targetSeconds`); `targetSeconds` is only the fallback for a check saved without them.
+ * A past check is explained with what it compared (`event.expected` or, before the finer targets,
+ * `event.window.seconds`, with `event.targetSeconds`); `targetSeconds` is only the fallback for a check saved without them.
  */
 export function eventNote(event, { halvingInterval, targetSeconds, coinName = DEFAULT_COIN_NAME }) {
   if (event.kind === 'halving') {
@@ -36,7 +45,7 @@ export function eventNote(event, { halvingInterval, targetSeconds, coinName = DE
   return {
     key: `difficulty-${event.index}`, kind: up ? 'up' : 'down', icon: up ? '↑' : '↓',
     title: sameZeros ? paceTitle(event) : t('Difficulty {p0} from {p1} to {p2} after #{p3}.', { p0: up ? t('rose') : t('fell'), p1: event.from, p2: event.to, p3: event.checked }),
-    lead: event.measured ? t('Average block time: {time}', { time: formatSeconds(seconds) }) : t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
+    lead: event.measured ? measuredText(event, target) : t(' Blocks #{p0}–#{p1} took {p2} on average, {p3} of the {p4} target).', { p0: first, p1: last, p2: formatSeconds(seconds), p3: limit, p4: whole(target) }),
     text: event.toBits ? `${attemptsText(event)}${sameZeros ? ` ${t('The count of leading zeros stays {n}.', { n: event.to })}` : ''}` : event.measured ? t('The target adjusts to the measured mining rate.') : t('From #{p0} a hash needs one leading zero {p1}. Next check after #{p2}.', { p0: event.index, p1: up ? t('more: about 16 times the tries') : t('less: about 16 times fewer tries'), p2: event.checked + CHECK_EVERY })
   };
 }

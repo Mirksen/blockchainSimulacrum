@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { candidateHash, createBlockchain } from '../lib/blockchain';
 import { deserializeChain, serializeChain } from '../lib/chainStore';
 import { bitsOfZeros, meetsTarget } from '../../../shared/bitcoin-block.mjs';
-import { nextTarget } from '../lib/miningTarget';
+import { expectedSeconds, meanSeconds, nextTarget } from '../lib/miningTarget';
 import { chainEventsOf, keyFiguresOf } from '../components/workbench/workbenchModel';
 import { eventNote } from '../components/workbench/eventNote';
 import { epochMark, upcomingOf } from '../components/workbench/keyFigureText';
@@ -101,12 +101,12 @@ describe('the note for a past difficulty check', () => {
 
 describe('an adjustment that keeps the count of leading zeros', () => {
   const event = { kind: 'difficulty', index: 11, from: 4, to: 4, source: 'check', checked: 10, measured: true,
-    window: { first: 1, last: 10, seconds: 1.5 }, targetSeconds: 10 };
+    expected: 1.2, window: { first: 1, last: 10, seconds: 1.5 }, targetSeconds: 10 };
   const work = 16 ** 4, finer = nextTarget(bitsOfZeros(4), [{ attempts: work, ms: 1000, pause: 0 }], 10);
 
   it('says that mining got harder and how many attempts a block takes now', () => {
     const harder = { ...event, fromBits: bitsOfZeros(4), toBits: finer };
-    expect(eventNote(harder, {})).toMatchObject({ kind: 'up', icon: '↑', title: 'Mining got harder after #10.', lead: 'Average block time: 1.5\u00a0s' });
+    expect(eventNote(harder, {})).toMatchObject({ kind: 'up', icon: '↑', title: 'Mining got harder after #10.', lead: 'At the measured speed a block would take 1.2\u00a0s on average. The target is 10\u00a0s per block.' });
     expect(eventNote(harder, {}).text).toMatch(/^About 655,3\d\d attempts per block instead of 65,53\d\. The count of leading zeros stays 4\.$/);
     expect(epochMark(harder)).toMatchObject({ kind: 'up', text: '↑ harder' });
     expect(epochMark(harder).title).toMatch(/^Mining got harder after #10\. About 655,/);
@@ -118,16 +118,41 @@ describe('an adjustment that keeps the count of leading zeros', () => {
     expect(epochMark(easier).text).toBe('↓ easier');
   });
 
+  // The last ten blocks came quickly by luck alone: 7.8 s on average, although the target was too hard.
+  it('never gives a time that speaks against the change', () => {
+    const samples = [7800, 7800].map(ms => ({ attempts: Math.round(work * ms / 12_400), ms, pause: 0 }));
+    const bits = bitsOfZeros(4), toBits = nextTarget(bits, samples, 10);
+    const lucky = { ...event, fromBits: bits, toBits, expected: expectedSeconds(bits, samples, 10), window: { ...event.window, seconds: meanSeconds(samples) } };
+    expect(lucky.window.seconds).toBe(7.8);
+    expect(eventNote(lucky, {})).toMatchObject({ title: 'Mining got easier after #10.',
+      lead: 'At the measured speed a block would take 12.4\u00a0s on average. The target is 10\u00a0s per block.' });
+    expect(epochMark({ ...lucky, to: 3 }).title).toContain('the check after #10 measured 12.4\u00a0s per block');
+  });
+
+  it('says so when the speed was nearly right, and leaves the time out when an older save does not know it', () => {
+    expect(eventNote({ ...event, expected: 10.02, fromBits: finer, toBits: bitsOfZeros(4) }, {}).lead).toBe('At the measured speed a block is only just off the target of 10\u00a0s.');
+    const { expected: _, ...old } = { ...event, fromBits: finer, toBits: bitsOfZeros(4) };
+    expect(eventNote(old, {})).toMatchObject({ title: 'Mining got easier after #10.', lead: null });
+    expect(epochMark({ ...old, to: 3 }).title).toContain('the check after #10');
+    expect(epochMark({ ...old, to: 3 }).title).not.toContain('1.5');
+  });
+
+  it('counts the pause before each block, as the check does', () => {
+    const samples = [{ attempts: work, ms: 8700, pause: 1500 }];
+    expect(expectedSeconds(bitsOfZeros(4), samples, 10)).toBeCloseTo(10.2, 3);
+    expect(nextTarget(bitsOfZeros(4), samples, 10)).toBeGreaterThan(bitsOfZeros(4));
+  });
+
   it('shows on the first block it applies to, next to a halving there', () => {
     const block = (index, extra = {}) => ({ index, time: T0 + index, difficulty: 4, halved: false, subsidy: 4e8, retarget: null, ...extra });
     const blocks = Array.from({ length: 12 }, (_, index) => block(index));
-    blocks[10].retarget = { from: 4, to: 4, fromBits: bitsOfZeros(4), toBits: finer, targetSeconds: 10, seconds: 1.5, measured: true };
+    blocks[10].retarget = { from: 4, to: 4, fromBits: bitsOfZeros(4), toBits: finer, targetSeconds: 10, seconds: 1.5, measured: true, expected: 1.2 };
     blocks[11] = block(11, { halved: true, subsidy: 2e8 });
     blocks[5] = block(5, { halved: true });
     const events = chainEventsOf({ blocks, difficulty: 4 });
     expect(Object.keys(events)).toEqual(['5', '11']);
     expect(events[11].map(item => item.kind)).toEqual(['difficulty', 'halving']);
-    expect(events[11][0]).toMatchObject({ from: 4, to: 4, source: 'check', checked: 10, toBits: finer });
+    expect(events[11][0]).toMatchObject({ from: 4, to: 4, source: 'check', checked: 10, toBits: finer, expected: 1.2 });
   });
 });
 

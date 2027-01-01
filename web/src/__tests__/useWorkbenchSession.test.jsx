@@ -97,12 +97,12 @@ describe('simulation lifecycle', () => {
     expect(snap(result).blocks).toHaveLength(2);
     expect(snap(result).run.kind).toBe('idle');
   });
-  it('rejects transactions and setting changes during an active run', async () => {
+  it('rejects setting changes during an active run, and a payment nobody can fund', async () => {
     const { result } = renderHook(() => useWorkbenchSession(config));
     let pending;
     act(() => {
       pending = actionsOf(result).mine();
-      expect(actionsOf(result).createTransaction('Miner One', 'Wallet Two', 1, '', 1).ok).toBe(false);
+      expect(actionsOf(result).createTransaction('Miner One', 'Wallet Two', 1, '', 1)).toMatchObject({ ok: false, error: 'Insufficient funds. Balance: 0, Required: 1.00000226' });
       actionsOf(result).setDifficulty(5);
       actionsOf(result).setHalvingInterval(9);
     });

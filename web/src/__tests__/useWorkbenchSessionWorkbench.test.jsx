@@ -343,7 +343,8 @@ describe('halving and difficulty events', () => {
     expect(published.filter(event => event.type === 'difficulty-changed')).toEqual([]);
     const tenth = await mine(result);
     // Zero elapsed time is floored at one millisecond, not the header's one-second resolution.
-    expect(accepted(tenth).retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), measured: true, targetSeconds: 10, seconds: 0.001 });
+    expect(accepted(tenth).retarget).toEqual({ from: 1, to: 2, fromBits: bitsOfZeros(1), toBits: bitsOfZeros(2), measured: true, targetSeconds: 10, seconds: 0.001, expected: expect.any(Number) });
+    expect(accepted(tenth).retarget.expected).toBeLessThan(0.1);
     expect(accepted(tenth).block.retarget).toEqual(accepted(tenth).retarget);
     expect(snap(result).difficulty).toBe(2);
     expect(tenth.events.map(event => event.type)).toEqual(['block-accepted', 'difficulty-changed']);

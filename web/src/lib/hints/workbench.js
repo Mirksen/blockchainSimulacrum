@@ -311,10 +311,11 @@ export const WORKBENCH_HINTS = {
     title: t('Add to mempool'),
     text: t('Sign the payment and put it in the mempool. It is confirmed once a mined block includes it.')
   }; },
-  'mempool.wait': (/** @type {import('../blockTemplate').WaitReason} */ reason) => ({ title: { full: t('Block full'), parent: t('Waits for another payment'), invalid: t('Invalid after an edit') }[reason], text: {
+  'mempool.wait': (/** @type {import('../blockTemplate').WaitReason} */ reason) => ({ title: { full: t('Block full'), parent: t('Waits for another payment'), invalid: t('Invalid after an edit'), late: t('The search was already running') }[reason], text: {
     full: t('No room left for this payment. The miner takes higher fees per byte first. If a payment depends on another waiting one, both count together.'),
     parent: t('This payment spends coins from another payment that is still waiting (its parent). The parent must be included first.'),
-    invalid: t('Your edit changed a coin this payment depends on. Undo the edit to make the payment valid again.')
+    invalid: t('Your edit changed a coin this payment depends on. Undo the edit to make the payment valid again.'),
+    late: t('The miners chose the payments for this block when their search began. This one has its chance in the next block. Bitcoin miners also renew their choice while they search.')
   }[reason] }),
   'next.start-mission': (/** @type {string} */ title) => ({
     title: t('Start mission'),

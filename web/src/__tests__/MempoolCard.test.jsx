@@ -331,6 +331,26 @@ describe('MempoolCard', () => {
     expect(screen.getAllByText('waits · block full')).toHaveLength(1);
   });
 
+  it('a payment that came during the search waits for its end, and says why', async () => {
+    const queued = [
+      { id: 'a', from: 'Alice', to: 'Bob', amount: 0.25, size: 250, rate: 5 },
+      { id: 'b', from: 'Bob', to: 'Chris', amount: 0.1, size: 226, rate: 20, waits: 'late' }
+    ];
+    const view = () => <MempoolCard transactions={queued} nextIndex={7} mining participants={participants} space={{ bytes: 250, capacity: 1300, included: 1, total: 2 }} />;
+    const { rerender } = render(view());
+    expect(screen.getAllByText('being mined into #7')).toHaveLength(1);
+    expect(card().textContent).toContain('1 in #7');
+    expect(card().textContent).toContain('2 pending · 1 waiting');
+    const state = screen.getByText('waits until #7 is found');
+    expect(state.className).toContain('is-late');
+    expect(state.getAttribute('data-hint')).toContain('has its chance in the next block');
+    try {
+      await act(async () => { await setLanguage('de'); });
+      rerender(view());
+      expect(screen.getByText('wartet, bis #7 gefunden ist')).toBeTruthy();
+    } finally { await act(async () => { await setLanguage('en'); }); }
+  });
+
   describe('on a phone in free play', () => {
     const queue = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, tx: { id: i }, from: 'Alice', to: 'Bob', amount: (i + 1) / 10, waits: i > 4 ? 'full' : null }));
     const space = { bytes: 1130, capacity: 1300, included: 5, total: 8 };

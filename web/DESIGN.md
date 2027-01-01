@@ -676,7 +676,9 @@ decision, 2026-10-27):
     Limit changes to 16× either way. Leading zeros are a necessary condition, not
     the entire target (`lib/miningTarget.js`, `KeyFigures.jsx`, `chainRules.test.js`).
     Every adjustment leaves a note and a mark, also when the count of zeros stays: it
-    names the average attempts per block before and after (Mirko, 2026-12-22).
+    names the average attempts per block before and after (Mirko, 2026-12-22). The note gives the block time the
+    check compared with the target, at the measured speed (`expectedSeconds`), not the average of the last ten
+    blocks (Mirko, 2027-01-01): luck alone can make those quick although mining gets easier.
   - **Reward:** exact to the satoshi without trailing zeros, with the next halving as a
     countdown: "reward 1.5625 → 0.78125 in 3 blocks".
   - **On the detailed chain:** each measured tile ends in a thin pace bar (its time against the target,
@@ -873,7 +875,10 @@ decision, 2026-10-27):
   (`scripts/viewport-details.acceptance.mjs`). A transfer without room steps back (secondary text) and names why with an amber
   dot: "waits · block full" or "waits for another payment"; one orphaned by an edit says so in red. While
   mining, only the rows that fit read "being mined into #N", and every row keeps its height
-  (`MempoolCard.css`). Before the first reward,
+  (`MempoolCard.css`). A payment can also be sent during a search (Mirko, 2027-01-01). The block keeps the payments
+  its search began with; the new one reads "waits until #N is found" and has its chance in the next block, or at once
+  after Pause. Its hint names the difference to Bitcoin, where miners also renew their choice while they search
+  (`scripts/payment-journey.acceptance.mjs`). Before the first reward,
   explain the empty wallets above the form and disable submission. Go to mining,
   a row of its own at least 44 px high, focuses the action without starting it or clearing the draft.
   Keep both wallet selections tied to their keys across name changes. Validate
@@ -1160,7 +1165,8 @@ pace changes.
   and colour (`--intro-dark`), so that no other filled button calls. The card never
   covers what it explains: beside it on wide windows, at the lower edge of a
   phone, over the whole height at the free side of a phone on its side. An open
-  window makes room for it there.
+  window makes room for it there. On a low phone the block details leave out the nonce while the card explains the
+  previous hash and the miner, so that both stand above it (Mirko, 2027-01-01).
 - **It follows a turned phone** and a dragged window at every stop: the page, the row
   of blocks and an open window go to what is lit, at once and without gliding. The
   bars of a phone browser that come and go with the scrolling change nothing.
@@ -1389,7 +1395,7 @@ Every flow covers its states, not only the success path.
 | State | Pattern |
 |---|---|
 | Idle | Mine block is the primary action; New transaction glows as the second invitation. |
-| Mining | The Next block card becomes the live race: per miner the current nonce and hash, leading characters checked against the target, attempts and elapsed time against the target time. The Play primary becomes Pause in the same place; the header says "Mining block #N…". The adjacent Repeat toggle stays available as a setting, and Pause also stays available between the blocks of a run that Auto-mine continues. The candidate display counts attempts. In free play the summary and timing are under Details. Mempool rows read "being mined into #N". New transaction stays available without glow. |
+| Mining | The Next block card becomes the live race: per miner the current nonce and hash, leading characters checked against the target, attempts and elapsed time against the target time. The Play primary becomes Pause in the same place; the header says "Mining block #N…". The adjacent Repeat toggle stays available as a setting, and Pause also stays available between the blocks of a run that Auto-mine continues. The candidate display counts attempts. In free play the summary and timing are under Details. Mempool rows read "being mined into #N". New transaction stays available without glow; what it sends waits until the block is found. |
 | Block found | The new tile appears on the right with a short calm highlight; the race line becomes "Last round". For the latest manually queued payment in this session, the round shows whether its TXID is in this block or still in the mempool. View transaction opens the included payment. No confetti. |
 | Tampered | The changed block turns red with "Hash mismatch" and its new hash (the stored one struck through). Descendants turn amber with "Built on a broken block"; their own links are intact and say so. The chain pill says "Chain invalid", the checks open, Mine pauses with "Paused while the chain is invalid", and the single primary becomes "Re-mine block #2". When the edit breaks a ledger rule (a signature, a spent coin, a coinbase claiming too much) re-mining cannot help, so the primary is "Undo edit in block #2" with the reason beside it. Red only for the broken block and its direct status. |
 | Empty | A sentence that says what is recorded ("No transactions waiting.") and the next step under it. |

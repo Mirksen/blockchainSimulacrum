@@ -14,6 +14,11 @@ const SHOWN = {
   miners: '.next-block-lane', tries: '.chain-band-cand .block-assembly', balance: '.wallets-card-row', link: '.intro-tag', inside: '.pan-inspector [data-fact]',
   pool: '.intro-touch', pay: '.details-modal .value-flow', again: '.next-block-lane.is-winner', flow: '.wallets-card-row', after: '.wallets-card-row', loop: '.chain-band-cand .block-assembly', pace: '.pan-target-trigger',
 };
+/**
+ * On a low phone three miners or six wallets do not fit above the card. What the card names is still there: every
+ * miner by name, the lit wallet and the first of them all.
+ */
+const SHOWN_LOW = { ...SHOWN, miners: '.next-block-lane .next-block-nm', balance: '.intro-ring:not([hidden])', flow: 'li:nth-child(-n + 4) > .wallets-card-row', after: 'li:nth-child(-n + 4) > .wallets-card-row' };
 
 /** What is wrong with the picture of a stop. Runs in the page. */
 const flaws = (/** @type {string} */ shown) => {
@@ -119,9 +124,9 @@ export async function arrive(browser, base, viewport, { storage = {}, errors = [
  * @param {import('playwright').Browser} browser
  * @param {string} base
  * @param {string} output
- * @param {Size & { name?: string }} size
+ * @param {Size & { name?: string, shown?: typeof SHOWN }} size
  */
-export async function walk(browser, base, output, { width, height, name = `${width}x${height}` }, options = {}) {
+export async function walk(browser, base, output, { width, height, name = `${width}x${height}`, shown = SHOWN }, options = {}) {
   const errors = [];
   const page = await arrive(browser, base, { width, height }, { errors, ...options });
   const intro = introduction(page);
@@ -130,7 +135,7 @@ export async function walk(browser, base, output, { width, height, name = `${wid
     await intro.at(stop);
     // The wallets light up together first, then the light closes in on the winner.
     if (stop === 'balance') await expect(page.locator('.intro-gain .is-here')).toHaveCount(1);
-    await eventually(async () => assert.deepEqual(await page.evaluate(flaws, SHOWN[stop]), [], name), { timeout: 5000 });
+    await eventually(async () => assert.deepEqual(await page.evaluate(flaws, shown[stop]), [], name), { timeout: 5000 });
     if (output) await page.screenshot({ path: join(output, `introduction-${name}-${STOPS.indexOf(stop) + 1}-${stop}.png`) });
     if (stop !== STOPS.at(-1)) await intro.next();
   }
@@ -298,8 +303,10 @@ export async function verifyIntroduction(browser, base, output) {
     () => walk(browser, base, output, { width: 1280, height: 720 }, { locale: 'de-DE' }),
     () => walk(browser, base, output, { width: 390, height: 844 }, { ...phone, storage: { 'proofofwork-light': '1' } }),
     () => walk(browser, base, output, { width: 844, height: 390 }, phone),
+    // The least room above the card: the smallest iPhone, with the bars of Safari.
+    () => walk(browser, base, output, { width: 375, height: 549, shown: SHOWN_LOW }, phone),
     () => walk(browser, base, output, { width: 768, height: 1024 }, { ...phone, reducedMotion: 'reduce' }),
     ...leave(browser, base)
   ], 6);
-  return ['Introduction: twelve stops on five screens and on a turned phone, ten ways out, once by itself, again from the menu, and a visit without its code'];
+  return ['Introduction: twelve stops on six screens and on a turned phone, ten ways out, once by itself, again from the menu, and a visit without its code'];
 }

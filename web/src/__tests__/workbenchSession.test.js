@@ -98,6 +98,82 @@ describe('following a payment', () => {
   });
 });
 
+describe('a payment sent while a block is searched', () => {
+  const payments = block => block.transactions.slice(1).map(tx => tx.createHash());
+  async function searching() {
+    const world = start();
+    const winner = (await finish(world.clock, world.actions.mine())).events[0].winner;
+    const early = world.actions.createTransaction(winner, 'Wallet Three', 0.1, 'early', 1).tx.createHash();
+    const race = world.actions.mine();
+    // It pays much more, and still comes too late for this block.
+    const late = world.actions.createTransaction(winner, 'Wallet Three', 0.1, 'late', 20).tx.createHash();
+    return { ...world, winner, early, race, late };
+  }
+  const reasonOf = ({ memPool, blockTemplate }, id) => blockTemplate.reasons[memPool.findIndex(tx => tx.createHash() === id)];
+
+  it('leaves that block as it is and goes into the next one', async () => {
+    const { clock, actions, now, early, race, late, store } = await searching();
+    expect(now().run.kind).toBe('mining');
+    expect(now().blockTemplate.included.map(index => now().memPool[index].createHash())).toEqual([early]);
+    expect(reasonOf(now(), late)).toBe('late');
+    expect(store.load().memPool.map(tx => tx.createHash())).toEqual([early, late]);
+    expect(actions.followPayment(late).ok).toBe(true);
+    await finish(clock, race);
+    expect(payments(now().blocks[2])).toEqual([early]);
+    expect(now().followedPayment).toMatchObject({ blockIndex: null, selection: { reason: null }, lastWait: { height: 2, selection: { reason: 'late' } } });
+    expect(now().lastRound).toMatchObject({ index: 2, manualTxid: late });
+    await finish(clock, actions.mine());
+    expect(payments(now().blocks[3])).toEqual([late]);
+    expect(now().chainValid).toBe(true);
+  });
+
+  it('has its chance at once when the search is paused', async () => {
+    const { clock, actions, now, race, early, late } = await searching();
+    expect(actions.pause().snapshot.blockTemplate.reasons).toEqual({});
+    await finish(clock, race);
+    await finish(clock, actions.mine());
+    // It spends the change of the early one, so its fee takes both along.
+    expect(payments(now().blocks[2])).toEqual([early, late]);
+    expect(now().memPool).toEqual([]);
+  });
+
+  it('stays out of it also when every nonce was tried and the search begins anew', async () => {
+    const clock = createTestClock(1_000);
+    const headers = [];
+    const search = options => {
+      headers.push(options.entrants[0].header);
+      if (headers.length !== 2) return inlineSearch(clock)(options);
+      return new Promise(resolve => clock.setTimeout(() => resolve({ status: 'exhausted', attempts: 1, entrants: {} }), 10));
+    };
+    const session = createWorkbenchSession({ config, clock, store: memoryStore(), search });
+    sessions.push(session);
+    const { winner } = (await finish(clock, session.actions.mine())).events[0];
+    const race = session.actions.mine();
+    session.actions.createTransaction(winner, 'Wallet Three', 0.1, 'late', 20);
+    await clock.advance(20);
+    expect((await race).ok).toBe(true);
+    expect(headers).toHaveLength(3);
+    expect(headers[2]).not.toBe(headers[1]);
+    expect(payments(session.getSnapshot().blocks[2])).toEqual([]);
+    expect(session.getSnapshot().memPool).toHaveLength(1);
+  });
+
+  it('waits for the next block like any other while an old block is mined again', async () => {
+    const { clock, actions, now } = start();
+    const { winner } = (await finish(clock, actions.mine())).events[0];
+    expect(actions.tamper(1, 0, 1).ok).toBe(true);
+    const race = actions.remine(1);
+    expect(now().run.kind).toBe('remining');
+    expect(actions.createTransaction(winner, 'Wallet Three', 0.1).ok).toBe(true);
+    expect(now().blockTemplate.reasons).toEqual({});
+    await finish(clock, race);
+    expect(now().chainValid).toBe(true);
+    expect(now().memPool).toHaveLength(1);
+    await finish(clock, actions.mine());
+    expect(payments(now().blocks[2])).toHaveLength(1);
+  });
+});
+
 it('changes miner shares without walking history, but refreshes names and edited blocks', async () => {
   const chain = createBlockchain(config);
   const { clock, actions, now } = start({ chain, store: null });

@@ -17,13 +17,15 @@ export const DEFAULT_FEE_RATE = 5;
  * `fee` in satoshis. An entry that is not valid has neither fee nor rate and never enters a block.
  * @typedef {{ size: number, fee: number | null, valid: boolean, parents: number[] }} Payment
  * @typedef {{ index: number, size: number, valid: boolean, parents: number[], fee: number | null, rate: number | null }} TemplateEntry
- * Why a payment waits: no room, its parent waits, or an edit orphaned it.
- * @typedef {'full' | 'parent' | 'invalid'} WaitReason
+ * Why a payment waits: no room, its parent waits, an edit orphaned it, or it came after the search had begun.
+ * @typedef {'full' | 'parent' | 'invalid' | 'late'} WaitReason
  * @typedef {{ indices: number[], size: number, rate: number }} Package
  * @typedef {ReturnType<typeof selectPayments>} BlockTemplate
  * @param {Payment[]} payments
+ * @param {number} [space]
+ * @param {number} [closed]  A running search took its payments from the first `closed` entries. Later ones wait for its block.
  */
-export function selectPayments(payments, space = BLOCK_SPACE) {
+export function selectPayments(payments, space = BLOCK_SPACE, closed = payments.length) {
   /** @type {TemplateEntry[]} */
   const entries = payments.map(({ size, fee, valid, parents }, index) =>
     ({ index, size, fee: valid ? fee : null, rate: valid && fee !== null ? fee / size : null, valid, parents }));
@@ -56,7 +58,7 @@ export function selectPayments(payments, space = BLOCK_SPACE) {
     /** @type {{ members: TemplateEntry[], size: number, rate: number } | null} */
     let best = null;
     for (const entry of entries) {
-      if (!entry.valid || taken.has(entry.index)) continue;
+      if (!entry.valid || entry.index >= closed || taken.has(entry.index)) continue;
       const candidate = packageOf(entry);
       if (!candidate) continue;
       const { members, size } = candidate;
@@ -72,7 +74,7 @@ export function selectPayments(payments, space = BLOCK_SPACE) {
     .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0) || a.index - b.index).map(entry => entry.index)
     .concat(entries.filter(entry => !entry.valid).map(entry => entry.index));
   /** @type {Record<number, WaitReason | undefined>} */
-  const reasons = Object.fromEntries(waiting.map(index => [index, !entries[index].valid ? 'invalid'
+  const reasons = Object.fromEntries(waiting.map(index => [index, !entries[index].valid ? 'invalid' : index >= closed ? 'late'
     : entries[index].parents.every(parent => taken.has(parent)) ? 'full' : 'parent']));
   const fees = included.reduce((sum, index) => sum + (entries[index].fee ?? 0), 0);
   return { included, waiting, reasons, entries, packages, bytes, space, fees };

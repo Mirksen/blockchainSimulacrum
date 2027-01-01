@@ -45,7 +45,7 @@ describe('measured mining', () => {
     expect(meetsTarget(block.hash, bits)).toBe(true);
     expect(loaded.isChainValid()).toBe(true);
     // The adjustment is on record although the zeros stay at one, also after a load.
-    const record = { from: 1, to: 1, fromBits: bitsOfZeros(1), toBits: bits, targetSeconds: 10, measured: true, seconds: 2.5 };
+    const record = { from: 1, to: 1, fromBits: bitsOfZeros(1), toBits: bits, targetSeconds: 10, measured: true, seconds: 2.5, expected: 2.3 };
     expect(chain.blockArray[10].retarget).toEqual(record);
     expect(loaded.blockArray[10].retarget).toEqual(record);
     loaded.setTargetSeconds(2);

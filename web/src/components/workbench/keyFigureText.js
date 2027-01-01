@@ -63,10 +63,11 @@ export function epochMark(event) {
   const up = isHarder(event);
   const arrow = up ? '↑' : '↓';
   if (event.from === event.to) return { kind: up ? 'up' : 'down', text: `${arrow} ${up ? t('harder') : t('easier')}`, title: `${paceTitle(event)} ${attemptsText(event)}` };
-  const why = event.source === 'check'
-    ? t('the check after #{checked} measured {time} per block',
-      { checked: event.checked, time: formatSeconds(event.window.seconds) })
-    : t('set by hand');
+  // What the check compared with the target block time (eventNote.js); an older save does not know it.
+  const seconds = event.source === 'check' ? event.measured ? event.expected : event.window.seconds : null;
+  const why = event.source !== 'check' ? t('set by hand')
+    : seconds === undefined ? t('the check after #{checked}', { checked: event.checked })
+      : t('the check after #{checked} measured {time} per block', { checked: event.checked, time: formatSeconds(seconds) });
   return { kind: up ? 'up' : 'down', text: t('{arrow} difficulty {to}', { arrow, to: event.to }),
     title: t('Difficulty {from} → {to} from #{index}: {why}',
       { from: event.from, to: event.to, index: event.index, why }) };
