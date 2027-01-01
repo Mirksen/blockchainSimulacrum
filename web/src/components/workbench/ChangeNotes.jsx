@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Component, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n.js';
 import { media } from '../../hooks/media';
 import { onResize } from '../../lib/onResize';
@@ -67,19 +67,26 @@ const onDesk = (/** @type {() => void} */ notify) => onResize(document.querySele
 
 /**
  * Whoever is about to press Pause finds it where it was: the page scrolls by the height that comes or goes.
- * @param {import('react').RefObject<HTMLElement | null>} box
- * @param {boolean} apart  Do the notes have a place of their own (ChangeNotes.css)?
- * @param {boolean} fresh
+ * It counts from where the page stood before the change, and only a class sees that. Afterwards the browser
+ * may have moved the page already: a shorter page ends earlier, and some correct the position by themselves.
+ * `apart`: do the notes have a place of their own (ChangeNotes.css)?
+ * @typedef {{ box: import('react').RefObject<HTMLElement | null>, apart: boolean, fresh: boolean }} SteadyProps
  */
-function useSteadyPage(box, apart, fresh) {
-  const held = useRef({ apart, height: 0 });
-  useLayoutEffect(() => {
+/** @augments {Component<SteadyProps>} */
+class SteadyPage extends Component {
+  held = { apart: this.props.apart, height: 0 };
+  getSnapshotBeforeUpdate() { return window.scrollY; }
+  componentDidMount() { this.hold(window.scrollY); }
+  componentDidUpdate(_props, _state, /** @type {number} */ top) { this.hold(top); }
+  hold(/** @type {number} */ top) {
+    const { box, apart, fresh } = this.props;
     const height = apart && fresh ? box.current?.offsetHeight ?? 0 : 0;
     // A turned phone or another view lays out the whole page again: nothing to hold on to.
-    const change = held.current.apart === apart ? height - held.current.height : 0;
-    held.current = { apart, height };
-    if (change) window.scrollBy({ top: change, behavior: 'instant' });
-  });
+    const change = this.held.apart === apart ? height - this.held.height : 0;
+    this.held = { apart, height };
+    if (change) window.scrollTo({ top: top + change, behavior: 'instant' });
+  }
+  render() { return null; }
 }
 
 /**
@@ -100,6 +107,8 @@ export default function ChangeNotes({ events, known, blocks, halvingInterval, ta
   const upright = useSyncExternalStore(...UPRIGHT);
   const across = useSyncExternalStore(onDesk, isAcross);
   const apart = upright || across;
-  useSteadyPage(box, apart, fresh);
-  return notes.length > 0 && <aside ref={box} className={`wb-notes${apart ? ' is-apart' : ''}${fresh ? ' is-fresh' : ''}`} aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>;
+  return <>
+    {notes.length > 0 && <aside ref={box} className={`wb-notes${apart ? ' is-apart' : ''}${fresh ? ' is-fresh' : ''}`} aria-label={t('What changed')}><ChainEventNotes notes={notes} onDismiss={onDismiss} /></aside>}
+    <SteadyPage box={box} apart={apart} fresh={fresh} />
+  </>;
 }

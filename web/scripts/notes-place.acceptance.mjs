@@ -24,6 +24,13 @@ const look = () => {
     covering: notes.filter(note => note.top < mine.bottom && note.bottom > mine.top && note.left < mine.right && note.right > mine.left).length
   };
 };
+/** Has the page the same height as at the last look? The chain takes on a new window size after the cards do. */
+const atRest = () => {
+  const { scrollHeight } = document.documentElement;
+  const last = document.body.dataset.lastHeight;
+  document.body.dataset.lastHeight = String(scrollHeight);
+  return last === String(scrollHeight);
+};
 const mineAt = () => Math.round(document.querySelector('.next-block-action').getBoundingClientRect().top);
 
 /** @param {import('playwright').Browser} browser @param {string} baseURL */
@@ -71,20 +78,26 @@ export async function verifyNotesPlace(browser, baseURL) {
       document.querySelector('.wb-notes').getBoundingClientRect().top >= document.querySelector('.wb-grid').getBoundingClientRect().bottom - 1),
     'At the end of the page the notes stand below the cards and cover none'));
 
-    // Where the race stands across the page, the newest note takes a place above everything else. Nothing below it moves when it goes.
-    for (const [width, height, top] of [[1024, 698, 120], [390, 664, 420], [390, 664, 200]]) {
+    // Where the race stands across the page, the newest note takes a place above everything else. Nothing below it moves when it goes,
+    // also at the end of the page, where a shorter page moves by itself, and when the last one goes in a wide window, where
+    // the browser corrects the position too.
+    const leaves = async (/** @type {[number, number, number | 'end']} */ [width, height, top]) => {
       await page.setViewportSize({ width, height });
       await settle(page);
       await expect(apart).toHaveCount(1);
-      await page.evaluate(top => scrollTo(0, top), top);
+      await page.waitForFunction(atRest, null, { polling: 100 });
+      await page.evaluate(top => scrollTo(0, top === 'end' ? document.documentElement.scrollHeight : top), top);
       await atOnce(async () => assert.equal(await page.evaluate(async () => {
         const at = () => Math.round(document.querySelector('.next-block-action').getBoundingClientRect().top);
         const before = at();
         /** @type {HTMLElement} */ (document.querySelector('.kf-note-ok')).click();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         return at() - before;
-      }), 0, `Mine block stays in place when a note goes at ${top} px in ${width} × ${height}`));
-    }
+      }), 0, `Mine block stays in place when a note goes at ${top} in ${width} × ${height}`));
+    };
+    await leaves([1024, 698, 120]);
+    await leaves([390, 664, 420]);
+    await leaves([390, 664, 'end']);
     await expect(notes).toHaveCount(0);
 
     // Nor when it comes, with the page at its top.
@@ -96,6 +109,9 @@ export async function verifyNotesPlace(browser, baseURL) {
     await mine(15, 15);
     await expect(notes).toHaveCount(1);
     await eventually(async () => assert.equal(await page.evaluate(mineAt), before, 'Mine block stays in place when a note comes'));
+    await leaves([1024, 698, 120]);
+    await mine(16, 20);
+    await leaves([1024, 698, 'end']);
     return [`Notes about a changed rule are in sight and leave Mine block free, in ${WINDOWS.length} windows`];
   } finally { await page.close(); }
 }

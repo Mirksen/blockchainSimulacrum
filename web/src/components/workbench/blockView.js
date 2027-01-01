@@ -46,6 +46,10 @@ export function localDecimal(/** @type {string} */ text) {
   return locale() === 'de' ? text.replace('.', ',') : text;
 }
 
+/** What somebody types into a field for coins, with a decimal point. The keypad of a phone follows its region and not
+ * the language of this page: it may have a comma alone. */
+export const typedDecimal = (/** @type {string} */ text) => text.replace(',', '.');
+
 // describeTransaction reports a lost sender or receiver as the English word.
 export const personName = (/** @type {string} */ name) => (name === 'Unknown' ? t('Unknown') : name);
 

@@ -10,7 +10,7 @@ import { MAX_MEMO_BYTES } from '../../lib/tx/script';
 import { CoachMark } from './CoachMark';
 import { RepeatToggle } from './RepeatToggle';
 import { ChevronIcon, ReplayIcon } from './blockParts';
-import { formatAmount, personName } from './blockView';
+import { formatAmount, personName, typedDecimal } from './blockView';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints';
 import './MempoolCard.css';
@@ -240,7 +240,7 @@ function NewTransactionForm({ wallets, coinName, onCreate, onPreview, onClose, b
         <div className="card-kit-field">
           <label htmlFor={`${id}-amount`} {...term('mempool.amount')}>{t('Amount ({coinName})', { coinName })}</label>
           <input {...input('amount')} className="card-kit-input is-mono" inputMode="decimal" placeholder={t('0.25')} value={decimal(amount)}
-            onChange={edit(text => setAmount(locale() === 'de' ? text.replace(',', '.') : text))} />
+            onChange={edit(text => setAmount(typedDecimal(text)))} />
           {feedback('amount')}
         </div>
         <div className="card-kit-field mempool-card-ref">

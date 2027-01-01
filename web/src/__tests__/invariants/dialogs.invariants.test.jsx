@@ -136,12 +136,13 @@ describe('window', () => {
       const out = controls(window, 'button').find(button => /^done\b/i.test(nameOf(button)));
       for (const field of typed(window)) {
         const first = field.value;
-        const limits = field.type === 'number' ? ['', String(Number(field.min) - 1), String(Number(field.max) + 1)] : ['', ' ', 'a', '%'];
+        const numeric = field.type === 'number' || field.inputMode === 'decimal'; // A field for fractions has no limits to read.
+        const limits = field.type === 'number' ? ['', String(Number(field.min) - 1), String(Number(field.max) + 1)] : numeric ? ['', '0', '1000000'] : ['', ' ', 'a', '%'];
         for (const value of limits) {
           await type(field, value);
           const refused = field.getAttribute('aria-invalid') === 'true';
           const say = problem => wrong.push(`"${nameOf(field) || field.id}" in "${title}" with "${value}" ${problem}`);
-          if (field.type === 'number') { numbers++; if (!refused) say('is not marked as wrong'); } else if (refused) texts++; else { await type(field, first); continue; }
+          if (numeric) { numbers++; if (!refused) say('is not marked as wrong'); } else if (refused) texts++; else { await type(field, first); continue; }
           fireEvent.blur(field);
           await wait(1000);
           if (field.value !== value || field.getAttribute('aria-invalid') !== 'true') say(`turned into "${field.value}" on leaving the field`);

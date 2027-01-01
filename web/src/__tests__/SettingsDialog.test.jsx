@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsDialog } from '../components/workbench/SettingsDialog';
+import { setLanguage } from '../i18n.js';
 
 beforeEach(() => {
   // jsdom has no native dialog methods; browser checks cover the real modal.
@@ -134,6 +135,26 @@ describe('SettingsDialog', () => {
     fireEvent.change(field, { target: { value: '601' } });
     fireEvent.blur(field);
     expect(handlers.onTargetBlockTime).toHaveBeenCalledTimes(1);
+  });
+
+  // The keypad of a phone follows its region, and Safari made 75 of 7,5 in its own number field.
+  it.each([['en', '7,5', '7.5'], ['en', '7.5', '7.5'], ['de', '7,5', '7,5'], ['de', '7.5', '7,5']])('takes a block time on the page in %s typed as %s', async (language, typed, shown) => {
+    const handlers = renderDialog({ stepByStep: false });
+    const field = /** @type {HTMLInputElement} */ (document.querySelector('#block-seconds'));
+    try {
+      await act(() => setLanguage(language, false));
+      expect([field.type, field.inputMode]).toEqual(['text', 'decimal']);
+      for (const refused of ['', '0', '601', '7.5.1', '1e2', '0x10', 'abc']) {
+        fireEvent.change(field, { target: { value: refused } });
+        fireEvent.blur(field);
+        expect(field.getAttribute('aria-invalid'), refused).toBe('true');
+      }
+      expect(handlers.onTargetBlockTime).not.toHaveBeenCalled();
+      fireEvent.change(field, { target: { value: typed } });
+      expect(field.value).toBe(shown);
+      fireEvent.blur(field);
+      expect(handlers.onTargetBlockTime).toHaveBeenCalledExactlyOnceWith(7.5);
+    } finally { await act(() => setLanguage('en', false)); }
   });
 
   it('offers fixed challenges beside the block time and returns to the adjustment with Auto', () => {

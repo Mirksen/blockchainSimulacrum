@@ -202,6 +202,25 @@ describe('MempoolCard', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('From'));
   });
 
+  // The keypad of a phone follows its region: with the page in English it may have a comma alone.
+  it.each([['en', '0,5', '0.5'], ['en', '0.5', '0.5'], ['de', '0,5', '0,5'], ['de', '0.5', '0,5']])('takes an amount on the page in %s typed as %s', async (language, typed, shown) => {
+    const create = vi.fn(() => ({ ok: true }));
+    try {
+      render(<MempoolCard nextIndex={2} participants={participants} onCreateTransaction={create} />);
+      fireEvent.click(newTx());
+      await act(() => setLanguage(language, false));
+      const form = document.querySelector('#mempool-card-form');
+      const [from, to] = form.querySelectorAll('select');
+      fireEvent.change(from, { target: { value: 'Alice' } });
+      fireEvent.change(to, { target: { value: 'Bob' } });
+      const amount = form.querySelector('[inputmode=decimal]');
+      fireEvent.change(amount, { target: { value: typed } });
+      expect(amount.value).toBe(shown);
+      fireEvent.submit(form);
+      expect(create).toHaveBeenCalledExactlyOnceWith('Alice', 'Bob', 0.5, '', expect.any(Number));
+    } finally { await act(() => setLanguage('en', false)); }
+  });
+
   it('explains only the first error at its field and never previews a rejected draft', () => {
     const create = vi.fn();
     const preview = vi.fn((_, amount) => amount > 1 ? { funded: false, balance: 100000000 }

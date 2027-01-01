@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import './fixtures/patience';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectedBlockCard } from '../components/workbench/SelectedBlockCard';
+import { setLanguage } from '../i18n.js';
 
 afterEach(() => {
   cleanup();
@@ -233,6 +234,22 @@ describe('SelectedBlockCard', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Change amount' }));
     expect(onTamper).toHaveBeenCalledWith(4, 1, 5);
     expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  // The keypad of a phone follows its region: with the page in English it may have a comma alone.
+  it.each([['en', '0,5', '0.5'], ['en', '0.5', '0.5'], ['de', '0,5', '0,5'], ['de', '0.5', '0,5']])('takes an amount on the page in %s typed as %s', async (language, typed, shown) => {
+    const onTamper = vi.fn();
+    try {
+      render(<SelectedBlockCard block={block()} prevHash={PREV} onTamper={onTamper} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Tamper with this block' }));
+      await act(() => setLanguage(language, false));
+      const form = document.querySelector('.selected-block-editor');
+      const amount = form.querySelector('[inputmode=decimal]');
+      fireEvent.change(amount, { target: { value: typed } });
+      expect(amount.value).toBe(shown);
+      fireEvent.submit(form);
+      expect(onTamper).toHaveBeenCalledExactlyOnceWith(4, 0, 0.5);
+    } finally { await act(() => setLanguage('en', false)); }
   });
 
   it('closes the editor on Cancel and disables Tamper for a block without transactions', () => {
