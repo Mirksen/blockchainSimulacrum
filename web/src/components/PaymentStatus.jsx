@@ -12,6 +12,7 @@ function reason(choice, confirmed = false) {
   const { reason, size, free, count, rate, groupRate } = choice;
   const number = value => value.toLocaleString(locale(), { maximumFractionDigits: 2 });
   if (reason === 'parent') return t('It needs coins from another waiting payment. The group does not fit in the remaining {free} B.', { free });
+  if (reason === 'late') return t('The search was already running when this payment came.');
   if (reason === 'invalid') return t('An edit made the coins this payment needs unavailable.');
   if (reason === 'full') return t('It needs {size} B. Only {free} B remain after the other payments.', { size, free });
   const fee = value => value === 1 ? t('1 satoshi') : t('{rate} satoshis', { rate: number(value) });
@@ -77,7 +78,7 @@ export function PaymentStatus({ payment, onShowBlock, onPredict }) {
     {valid && decided && <div ref={result} className="payment-verdict" role="status" tabIndex={-1}>
       {verdict(prediction, blockIndex)}
     </div>}
-    {valid && !decided && blockIndex == null && onPredict && <div className="payment-prediction" role="group" aria-label={title}>
+    {valid && !decided && blockIndex == null && selection?.reason !== 'late' && onPredict && <div className="payment-prediction" role="group" aria-label={title}>
       <span>{title}</span>
       <div className="payment-choices" onFocus={() => { choosing.current = true; }}>
         {[true, false].map(included => <button key={String(included)} type="button" className="card-kit-btn"

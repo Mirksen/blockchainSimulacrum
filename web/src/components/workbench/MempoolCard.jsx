@@ -29,7 +29,7 @@ const FollowedPayment = lazy(() => import('./FollowedPayment'));
  * @import { TxView } from '../../lib/tx/describe'
  * @import { Session, Snapshot } from '../../lib/workbenchSession'
  * A row, with names already resolved. `tx` is what opens its details. `waits` says why it has no room in the next
- * block: 'full', 'parent' (its parent waits) or 'invalid' (an edit orphaned it).
+ * block: 'full', 'parent' (its parent waits), 'invalid' (an edit orphaned it) or 'late' (the search had begun).
  * @typedef {{ id?: string, tx?: Transaction | TxView, from: string, to: string, amount: Coins, reference?: string, inputs?: number,
  *   change?: Coins, fee?: Coins, size?: number, rate?: number | null, waits?: WaitReason | null }} Row
  * A choice for From and To. A wallet is known by its public key: its name can change and then belong to another one.
@@ -71,7 +71,8 @@ function rateLabel(rate) {
   if (rate === FEE_RATES[1]) return t('normal');
   if (rate === FEE_RATES[2]) return t('high');
 }
-function waitLabel(reason) {
+function waitLabel(reason, nextIndex) {
+  if (reason === 'late') return t('waits until #{n} is found', { n: nextIndex });
   if (reason === 'full') return t('waits · block full');
   if (reason === 'parent') return t('waits for another payment');
   if (reason === 'invalid') return t('invalid after an edit');
@@ -137,8 +138,6 @@ function transactionError(error) {
       return t('Sender and recipient must be different wallets.');
     case 'amount': return t('Enter an amount greater than 0.');
     case 'failed': return t('The transaction could not be added. Try again.');
-    case 'Wait for mining to finish or stop it first.':
-      return t('Wait for mining to finish or stop it first.');
     case 'Amount must be greater than zero with up to 8 decimal places.':
       return t('Amount must be greater than zero with up to 8 decimal places.');
     case 'Fee must be zero or more with up to 8 decimal places.':
@@ -407,7 +406,7 @@ export function MempoolCard({ queue, settled, replay, paused, onExplain, followe
                 {tx.rate != null && <span className="tx-short">{coinCount(tx.inputs)} · {formatRate(tx.rate)}</span>}
               </small>}
             </span>
-            {tx.waits ? <span id={`${stateId}-${i}`} className={`mempool-card-state is-${tx.waits}`} {...hint('mempool.wait', tx.waits)}><i aria-hidden="true" />{waitLabel(tx.waits)}</span>
+            {tx.waits ? <span id={`${stateId}-${i}`} className={`mempool-card-state is-${tx.waits}`} {...hint('mempool.wait', tx.waits)}><i aria-hidden="true" />{waitLabel(tx.waits, nextIndex)}</span>
               : hasState && <span id={`${stateId}-${i}`} className={`mempool-card-state is-${selecting ? 'live' : 'next'}`}><i aria-hidden="true" />
                 {selecting ? t('being mined into #{n}', { n: nextIndex }) : t('goes into #{nextIndex}', { nextIndex })}</span>}
             <span className="mempool-card-amt">{formatAmount(tx.amount)}</span>

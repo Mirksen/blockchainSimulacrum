@@ -32,8 +32,8 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   either way (`lib/miningTarget.js`). The new target is rarely a whole number of zeros, so its zeros
   are necessary, not sufficient: texts say "starts with at least". The block records it as `block.retarget` (`{ from, to, fromBits, toBits, targetSeconds, seconds }`),
   even when the count of zeros stays, so views read the fact instead of recomputing it. The block records the check with the pace and
-  the target block time it used; a save from before these were recorded carries only
-  `{ from, to }`. It may lower without a restart.
+  the target block time it used, and as `expected` the average block time at the measured speed that it compared
+  with it; a save from before these were recorded carries only `{ from, to }`. It may lower without a restart.
 - **Target block time** — the pace the retarget steers towards (`chain.targetSeconds`, 10 s by
   default): a setting of the chain, saved with it and kept by a restart.
 - **extraNonce** — a counter in the coinbase. When all 2^32 nonces of a candidate are tried, the
@@ -61,8 +61,9 @@ Terms used in code, tests and docs of proofofwork.fyi. Decisions that shape them
   miner chooses them, like Bitcoin Core: a transaction only together with the pending ones it spends
   from (its **package**), the package with the highest fee per byte first, only while it fits. A
   child with a high fee so pulls its cheap parent along (**child pays for parent**). Every other
-  entry **waits** with a reason: `full`, `parent` (its parent has no room) or `invalid` (an edit of
-  history orphaned it). `prepareCandidate` builds the block from it, so the coinbase claims only the
+  entry **waits** with a reason: `full`, `parent` (its parent has no room), `invalid` (an edit of
+  history orphaned it) or `late` (it came after the running search had begun, which keeps the payments it
+  started with). `prepareCandidate` builds the block from it, so the coinbase claims only the
   fees of the included transactions. The simulator and the standalone fee exercise both use
   `selectPayments` in `web/src/lib/blockTemplate.js`. It records the packages chosen in order.
 - **Followed payment** — a single transaction ID selected for this visit. A manual payment is

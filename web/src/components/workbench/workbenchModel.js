@@ -28,7 +28,7 @@ const subsidyOf = block => (Number.isFinite(block?.subsidy) ? block.subsidy / 1e
 /**
  * @typedef {{ kind: 'difficulty', from: number, to: number, source: 'set' }
  *   | { kind: 'difficulty', from: number, to: number, source: 'check', checked: number, measured?: boolean, fromBits?: number, toBits?: number,
- *     window: { first: number, last: number, seconds: number | null }, targetSeconds?: number }
+ *     expected?: number, window: { first: number, last: number, seconds: number | null }, targetSeconds?: number }
  *   | { kind: 'halving', from: number | null, to: number | null }} RuleChange
  * @typedef {RuleChange & { index: number }} ChainEvent  `index` is the first block the change applies to.
  */
@@ -57,6 +57,7 @@ export function chainEventsOf({ blocks, difficulty }) {
       const seconds = recorded ? before.retarget.seconds : averagePace(blocks, start, checked);
       add(index, byCheck
         ? { kind: 'difficulty', from: before.difficulty, to, source: 'check', checked, ...(before.retarget.measured && { measured: true }),
+          ...(recorded && before.retarget.expected !== undefined && { expected: before.retarget.expected }),
           ...(before.retarget.toBits && { fromBits: before.retarget.fromBits, toBits: before.retarget.toBits }), window: { first: start + 1, last: checked, seconds },
           ...(recorded ? { targetSeconds: before.retarget.targetSeconds } : {}) }
         : { kind: 'difficulty', from: before.difficulty, to, source: 'set' });

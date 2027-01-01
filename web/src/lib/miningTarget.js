@@ -8,10 +8,10 @@ import { MAX_DIFFICULTY, MIN_DIFFICULTY } from './difficulty';
  * The average number of attempts until a hash meets a target. Only the target tells: a count of zeros
  * fits targets that are up to 16 times harder.
  * @typedef {number & { readonly unit: 'work' }} Work
- * A check that changed the target: zeros and target before and after, the pace it measured and the target
- * block time it used. Only `targetChange` and a checked save make one. A save from before the target was
- * recorded has only `from` and `to`.
- * @typedef {{ from: Zeros, to: Zeros, fromBits?: Bits, toBits?: Bits, targetSeconds?: number, seconds?: number | null, measured?: boolean,
+ * A check that changed the target: zeros and target before and after, the average block time it measured, the
+ * target block time it used and the `expected` one it compared with that (expectedSeconds). Only `targetChange`
+ * and a checked save make one. A save from before the target was recorded has only `from` and `to`.
+ * @typedef {{ from: Zeros, to: Zeros, fromBits?: Bits, toBits?: Bits, targetSeconds?: number, seconds?: number | null, measured?: boolean, expected?: number,
  *   readonly unit: 'retarget' }} Retarget
  */
 export const MIN_CHALLENGE = 6;
@@ -44,12 +44,28 @@ export function validBits(value) {
 
 // Use all miners' attempts divided by active search time. Don't count time spent
 // reading the UI. Reserve the automatic inter-block pause once, not per miner.
+/** @type {(samples: Sample[], seconds: number) => { attempts: number, ms: number, room: number }} */
+function measure(samples, seconds) {
+  return { attempts: samples.reduce((n, s) => n + s.attempts, 0), ms: samples.reduce((n, s) => n + s.ms, 0),
+    room: Math.max(100, seconds * 1000 - (samples.at(-1)?.pause ?? 0)) };
+}
+
+/**
+ * How long a block takes on average at the measured speed and with the target `bits`, in seconds. Luck is not in it:
+ * ten blocks can come quickly although the target is too hard. `nextTarget` makes mining harder exactly when this is
+ * below `seconds`, the target block time.
+ * @type {(bits: Bits, samples: Sample[], seconds: number) => number}
+ */
+export function expectedSeconds(bits, samples, seconds) {
+  const { attempts, ms, room } = measure(samples, seconds);
+  return Math.round(workOf(bits) * ms / attempts + seconds * 1000 - room) / 1000;
+}
+
 /** @type {(bits: Bits, samples: Sample[], seconds: number) => Bits} */
 export function nextTarget(bits, samples, seconds) {
-  const attempts = samples.reduce((n, s) => n + s.attempts, 0);
-  const ms = samples.reduce((n, s) => n + s.ms, 0);
+  const { attempts, ms, room } = measure(samples, seconds);
   if (!ms || !attempts) return bits;
-  const estimated = attempts / ms * Math.max(100, seconds * 1000 - samples[samples.length - 1].pause);
+  const estimated = attempts / ms * room;
   const work = workOf(bits);
   const next = Math.max(work / 16, Math.min(work * 16, estimated));
   if (next >= workOf(bitsOfZeros(MAX_DIFFICULTY))) return bitsOfZeros(MAX_DIFFICULTY);

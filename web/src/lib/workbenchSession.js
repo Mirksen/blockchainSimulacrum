@@ -213,8 +213,9 @@ function blockViewOf(/** @type {MinedBlock} */ block, /** @type {BlockCheck} */ 
 
 // Settings such as a miner's share leave the ledger alone. Reuse its views, but a
 // transaction description also names the wallets, which may have changed independently.
-/** @type {(chain: Blockchain, previous?: ChainView | null) => ChainView} */
-function chainViewOf(chain, previous) {
+// `closed`: from how many waiting payments a running search took those of its block.
+/** @type {(chain: Blockchain, previous?: ChainView | null, closed?: number) => ChainView} */
+function chainViewOf(chain, previous, closed) {
   const blockStatus = previous?.blockStatus ?? chain.inspectBlocks();
   const sameNames = previous && chain.participants.every((p, i) => previous.participants[i]?.name === p.name);
   return {
@@ -238,7 +239,7 @@ function chainViewOf(chain, previous) {
     // The coins, change, size and fee a transfer at `feeRate` would use, before it is created.
     previewTransaction: (sender, amount, feeRate = DEFAULT_FEE_RATE, reference = '') =>
       chain.planAtRate(sender, Number(amount), Number(feeRate), reference),
-    blockTemplate: chain.blockTemplate()
+    blockTemplate: chain.blockTemplate(BLOCK_SPACE, closed)
   };
 }
 
@@ -310,6 +311,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
   /** @type {Set<(events: SessionEvent[], snapshot: Snapshot) => void>} */
   const listeners = new Set();
   let viewedLedger = state.chain.ledger();
+  let viewedClosed = Infinity;
   let chainView = chainViewOf(state.chain);
   /** @type {FollowedPayment | null} */
   let followedPayment = null;
@@ -330,6 +332,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
 
   /** @returns {Snapshot} */
   function build() {
+    // A search that ended without a block lets the payments in that came meanwhile. After one with a block the
+    // ledger is ahead of the view, and mineNext still reads what the search began with.
+    if (viewedClosed !== closedAt() && state.chain.ledger() === viewedLedger) viewChain();
     return Object.freeze({
       ...chainView, followedPayment,
       restored: state.restored, saveState: state.saveState, run: state.run,
@@ -341,9 +346,16 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     });
   }
   const busy = () => Boolean(state.race || state.setup);
+  // The miners search with the payments that waited when they began. Infinity while every waiting payment has its
+  // chance in the next block: between searches, while an old block is mined again and until another payment comes.
+  function closedAt() {
+    const { race, chain } = state;
+    return race && race.mode !== 'remine' && race.transactionCount < chain.memPool.length ? race.transactionCount : Infinity;
+  }
   function viewChain() {
     const ledger = state.chain.ledger();
-    chainView = chainViewOf(state.chain, ledger === viewedLedger ? chainView : null);
+    viewedClosed = closedAt();
+    chainView = chainViewOf(state.chain, ledger === viewedLedger ? chainView : null, viewedClosed);
     followedPayment = paymentView(state.followed, chainView);
     viewedLedger = ledger;
   }
@@ -597,7 +609,7 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
     const time = chain.nextBlockTime();
     // Every miner here hashes in this browser, so every candidate carries its visitor's signature.
     const signature = state.signer?.current() ?? null;
-    const prepare = (/** @type {number} */ extraNonce) => new Map(miners.map(miner => [miner.name, chain.prepareCandidate(miner, { time, extraNonce, signature })]));
+    const prepare = (/** @type {number} */ extraNonce) => new Map(miners.map(miner => [miner.name, chain.prepareCandidate(miner, { time, extraNonce, closed: race.transactionCount, signature })]));
     // A block at a check height may retarget the difficulty (acceptBlock); it applies from the next block on.
     /** @type {Retarget | null} */
     let retarget = null;
@@ -880,13 +892,9 @@ export function createWorkbenchSession({ chain: startChain = null, search = brow
       followedPayment = paymentView(state.followed, chainView);
       return done({});
     },
-    // A transfer at `feeRate` satoshis per byte; it waits in the mempool.
+    // A transfer at `feeRate` satoshis per byte; it waits in the mempool, also for the end of a running search.
     /** @param {string} sender @param {string} recipient @param {number | string} amount @param {string} [reference] @param {number | string} [feeRate] */
     createTransaction(sender, recipient, amount, reference, feeRate = DEFAULT_FEE_RATE) {
-      if (busy()) {
-        void telemetry.track('transaction_rejected', { source: 'manual', reason: 'busy' });
-        return refused('busy', 'Wait for mining to finish or stop it first.');
-      }
       try {
         const tx = state.chain.createTransactionAtRate(sender, recipient, Number(amount), Number(feeRate), reference);
         state.manualTxid = tx.createHash();

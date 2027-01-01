@@ -4,7 +4,7 @@
  * Ported for modern React web application
  */
 
-import { meanSeconds, MIN_CHALLENGE, nextTarget, targetChange, validBits } from './miningTarget';
+import { expectedSeconds, meanSeconds, MIN_CHALLENGE, nextTarget, targetChange, validBits } from './miningTarget';
 import { BLOCK_SPACE, DEFAULT_FEE_RATE, selectPayments } from './blockTemplate';
 import { keyPairOf } from './secp256k1';
 import { deriveWallet } from './wallet';
@@ -221,7 +221,7 @@ const isDifficulty = (/** @type {number} */ n) => Number.isInteger(n) && n >= MI
 const isHalvingInterval = (/** @type {number} */ n) => Number.isInteger(n) && n >= MIN_HALVING_INTERVAL && n <= MAX_HALVING_INTERVAL;
 const isTargetSeconds = (/** @type {number | null | undefined} */ n) => typeof n === 'number' && Number.isFinite(n) && n >= MIN_TARGET_SECONDS && n <= MAX_TARGET_SECONDS;
 // A recorded retarget as saved: `{ from, to }`, with the targets before and after, and the target
-// block time and pace the check used, when plausible (an older save carries neither).
+// block time and pace the check used, when plausible (an older save carries neither, or not yet `expected`).
 /** @type {(record: Retarget | null) => Retarget | null} */
 const retargetOf = record => {
   if (!(record && isDifficulty(record.from) && isDifficulty(record.to))) return null;
@@ -230,7 +230,8 @@ const retargetOf = record => {
     && zerosOfTarget(fromBits) === from && zerosOfTarget(toBits) === to ? { fromBits, toBits } : null;
   if (from === to && !bits) return null;
   const facts = isTargetSeconds(record.targetSeconds) && typeof record.seconds === 'number' && Number.isFinite(record.seconds) && record.seconds >= 0
-    ? { targetSeconds: record.targetSeconds, seconds: record.seconds, ...(record.measured === true && { measured: true }) } : {};
+    ? { targetSeconds: record.targetSeconds, seconds: record.seconds, ...(record.measured === true && { measured: true }),
+      ...(typeof record.expected === 'number' && Number.isFinite(record.expected) && record.expected >= 0 && { expected: record.expected }) } : {};
   return /** @type {Retarget} of a save, checked above */ ({ from, to, ...bits, ...facts });
 };
 
@@ -559,9 +560,10 @@ export class Blockchain {
   // goes first. So a child with a high fee pulls its cheap parent along (child pays for
   // parent). `included` holds mempool indices in block order, parents before children;
   // `waiting` explains every other entry: `full` (no room left), `parent` (it spends a pending
-  // transaction that has no room) or `invalid` (an edit of history orphaned it). `rate` is a
+  // transaction that has no room), `invalid` (an edit of history orphaned it) or `late` (it is not
+  // among the first `closed` entries, from which a running search took its payments). `rate` is a
   // transaction's own fee per byte, in satoshis.
-  blockTemplate(space = BLOCK_SPACE) {
+  blockTemplate(space = BLOCK_SPACE, closed = this.memPool.length) {
     const ledger = this.ledger();
     const position = new Map(this.memPool.map((tx, index) => [tx.createHash(), index]));
     const payments = this.memPool.map((tx, index) => {
@@ -569,7 +571,7 @@ export class Blockchain {
       const parents = [...new Set(tx.inputs.map(input => position.get(input.txid)).filter(parent => parent !== undefined))];
       return { size: tx.size, fee, valid, parents };
     });
-    return selectPayments(payments, space);
+    return selectPayments(payments, space, closed);
   }
 
   // Mempool policy: the transaction must spend existing unspent coins with valid scripts and
@@ -712,17 +714,18 @@ export class Blockchain {
   // Freeze the work for one miner: everything except the nonce is fixed here, so a
   // search only varies the last four header bytes. A further extraNonce changes the
   // coinbase and with it the root, which opens a fresh nonce space. A `signature` writes
-  // the miner's name into the coinbase and commits it to a leaderboard round.
+  // the miner's name into the coinbase and commits it to a leaderboard round. `closed` keeps the
+  // payments of a search that goes on with a fresh nonce space: what came later stays out.
   /**
    * @param {Pick<Participant, 'scriptPubKey' | 'publicKey'>} miner
-   * @param {{ time?: number, extraNonce?: number, signature?: Pick<import('./poolProof').Signature, 'name' | 'commitment'> | null }} [options]
+   * @param {{ time?: number, extraNonce?: number, closed?: number, signature?: Pick<import('./poolProof').Signature, 'name' | 'commitment'> | null }} [options]
    */
-  prepareCandidate(miner, { time = this.nextBlockTime(), extraNonce = 0, signature = null } = {}) {
+  prepareCandidate(miner, { time = this.nextBlockTime(), extraNonce = 0, closed, signature = null } = {}) {
     const height = this.blockArray.length;
     const reward = rewardAt(this, height);
     // The block takes what fits, highest fee rate first (blockTemplate). An edit of history can
     // orphan a pending transaction; it stays for an undo but stays out of the block.
-    const template = this.blockTemplate();
+    const template = this.blockTemplate(BLOCK_SPACE, closed);
     const included = template.included.map(index => this.memPool[index]);
     const fees = template.fees;
     const subsidy = subsidyOf(reward);
@@ -804,7 +807,8 @@ export class Blockchain {
     const to = zerosOfTarget(this.currentBits);
     const toBits = this.currentBits;
     const retarget = targetChange(candidate.bits, toBits, { from, to, targetSeconds: this.targetSeconds,
-      ...(sample && { measured: true }), seconds: sample ? meanSeconds(this.samples) : checkPaceAt(this, candidate.height) });
+      ...(sample && { measured: true, expected: expectedSeconds(candidate.bits, this.samples, this.targetSeconds) }),
+      seconds: sample ? meanSeconds(this.samples) : checkPaceAt(this, candidate.height) });
     this.miningDifficulty = to;
     block.retarget = retarget;
     return { status: 'accepted', block, retarget };

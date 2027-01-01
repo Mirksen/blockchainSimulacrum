@@ -43,8 +43,8 @@
 /* Before and after a search the row says where the payment goes, on the same line as during it. */
 .mempool-card-state.is-next i { background: none; box-shadow: inset 0 0 0 1px; }
 /* A transfer without room in the next block: the state names why, the row steps back. */
-.mempool-card-state:is(.is-next, .is-full, .is-parent) { color: var(--text-2); }
-.mempool-card-state.is-full i, .mempool-card-state.is-parent i { background: var(--amber); }
+.mempool-card-state:is(.is-next, .is-full, .is-parent, .is-late) { color: var(--text-2); }
+.mempool-card-state:is(.is-full, .is-parent, .is-late) i { background: var(--amber); }
 .mempool-card-state.is-invalid { color: var(--red); }
 .mempool-card-state.is-invalid i { background: var(--red); }
 .mempool-card-tx.is-waiting .mempool-card-what b, .mempool-card-tx.is-waiting .mempool-card-amt { color: var(--text-2); }

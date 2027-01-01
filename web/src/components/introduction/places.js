@@ -84,7 +84,7 @@ export function frameWindow(place) {
     if (outer) outer.scrollTop = 0;
     const top = row?.getBoundingClientRect().top ?? 0;
     const foot = (find('.pan-inspector .block-tx-row') ?? paymentsHeading())?.getBoundingClientRect().bottom ?? 0;
-    if (small || foot > innerHeight - 20) scrollInside(row, top - (small ? mode === 'side' ? 24 : 44 : Math.max(20, innerHeight - 60 - (foot - top))));
+    if (small || foot > innerHeight - 20) scrollInside(row, top - (small ? isShort() ? 24 : 44 : Math.max(20, innerHeight - 60 - (foot - top))));
   } else if (small) {
     const flow = find('.details-modal .value-flow');
     scrollInside(flow, (flow?.getBoundingClientRect().bottom ?? 0) - (innerHeight - (mode === 'dock' ? 330 : 20)));

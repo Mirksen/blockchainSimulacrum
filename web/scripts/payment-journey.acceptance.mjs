@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { atOnce, eventually, expect, gone, openContext, pageIn } from './workbench.helpers.mjs';
+import { START_KEY } from '../src/lib/startChoice.js';
+import { savedLongChain } from './long-chain.acceptance.mjs';
+import { atOnce, eventually, expect, gone, openContext, openPage, pageIn } from './workbench.helpers.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -93,5 +95,57 @@ export async function verifyPaymentJourney(browser, base, audit) {
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
-  console.log('Payment journey: proposal, wait, confirmation, identity, keyboard return and exact block row passed');
+  await verifySendingDuringSearch(browser, base);
+  console.log('Payment journey: proposal, wait, confirmation, identity, keyboard return, exact block row and a payment sent during a search passed');
+}
+
+/**
+ * A payment can be sent while a block is searched. It says that it waits for the end of that search, the search goes
+ * on, and after Pause it is in line like any other. The chain asks for so many zeros that no block comes in between.
+ * @param {import('playwright').Browser} browser @param {string} base
+ */
+async function verifySendingDuringSearch(browser, base) {
+  const saved = JSON.stringify({ ...JSON.parse(await savedLongChain(3)), challenge: true, miningDifficulty: 9 });
+  await Promise.all(/** @type {const} */ ([[1440, 900, 'en-US'], [390, 664, 'en-US'], [320, 568, 'de-DE']]).map(async ([width, height, locale]) => {
+    const german = locale === 'de-DE', name = `${width} × ${height}`;
+    const page = await openPage(browser, 'introduced', { viewport: { width, height }, locale, reducedMotion: 'reduce', hasTouch: width < 600 });
+    try {
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(([key, chain]) => { localStorage.setItem(key, 'play'); localStorage.setItem('proofofwork-chain', chain); }, /** @type {const} */ ([START_KEY, saved]));
+      await page.goto(`${base}/`);
+      const close = page.locator('.pan-welcome .pan-x');
+      await close.click();
+      await gone(page.locator('.pan-welcome'));
+      const card = page.locator('.wb-mempool .mempool-card'), wallets = page.locator('.wb-wallets'), pill = card.locator('.card-kit-pill');
+      await expect(pill, `${name}: the sample payments`).toHaveText(german ? '8 offen' : '8 pending');
+      await page.locator('.next-block-action .btn-primary').click();
+      await page.locator('.next-block-lane.is-live').first().waitFor();
+      await expect(pill).toHaveText(/^\d in #4$/);
+      const chosen = await pill.textContent();
+      const walletsAt = () => wallets.evaluate(node => Math.round(node.getBoundingClientRect().top + scrollY));
+      const before = await walletsAt();
+      await card.locator('.mempool-card-action .btn-tinted').click();
+      const form = card.locator('.mempool-card-form');
+      const payer = await page.evaluate(() => [...document.querySelectorAll('.wallets-card-row')]
+        .map(row => /** @type {const} */ ([/** @type {HTMLElement} */ (row).dataset.wallet, parseFloat(row.querySelector('.wallets-card-bal').textContent.replace(',', '.'))]))
+        .sort((a, b) => b[1] - a[1])[0][0]);
+      await form.locator('select[name=from]').selectOption(payer);
+      const others = await form.locator('select[name=to] option').evaluateAll((options, from) => options.map(option => /** @type {HTMLOptionElement} */ (option).value).filter(value => value && value !== from), payer);
+      await form.locator('select[name=to]').selectOption(others[0]);
+      await form.locator('input[name=amount]').fill(german ? '0,5' : '0.5');
+      await form.locator('[type=submit]').click();
+      await gone(form);
+      const row = card.locator('.mempool-card-tx:has(.is-late)');
+      await expect(row.locator('.mempool-card-state'), name).toHaveText(german ? 'wartet, bis #4 gefunden ist' : 'waits until #4 is found');
+      await expect(pill, `${name}: the block keeps its payments`).toHaveText(chosen);
+      await expect(page.locator('.next-block-lane.is-live'), `${name}: the search goes on`).not.toHaveCount(0);
+      await eventually(async () => assert.deepEqual(await row.evaluate(node => [node.scrollWidth <= node.clientWidth + 1, node.scrollHeight <= node.clientHeight + 1]), [true, true], `${name}: the line fits its place`));
+      if (width < 600) await atOnce(async () => assert.ok(Math.abs(await walletsAt() - before) <= 60, `${name}: only the line about the followed payment is new above the wallets`), { page, after: 400 });
+      await page.locator('.next-block-action .btn-primary').click();
+      await expect(pill, `${name}: after Pause it is in line`).toHaveText(german ? '9 offen' : '9 pending');
+      await expect(card.locator('.mempool-card-state.is-late')).toHaveCount(0);
+      assert.deepEqual(errors, [], name);
+    } finally { await page.close(); }
+  }));
 }
