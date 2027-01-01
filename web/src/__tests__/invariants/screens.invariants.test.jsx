@@ -207,7 +207,7 @@ describe('the settings', () => {
   async function changeAll() {
     for (const [name, input] of Object.entries(controls())) {
       if (input.type === 'checkbox') { await click(input); continue; }
-      fireEvent.change(input, { target: { value: input.type === 'text' ? 'Testcoin' : name === 'Mining difficulty' ? '5' : '17' } });
+      fireEvent.change(input, { target: { value: name === 'Coin name' ? 'Testcoin' : name === 'Mining difficulty' ? '5' : '17' } });
       fireEvent.blur(input);
       await settled();
     }
