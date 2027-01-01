@@ -183,11 +183,18 @@ export default [
     why: 'Two fields took the comma only on the German page, and an iPhone from a country with a comma has no point on its keypad.',
   },
   {
-    what: 'A field for coins that takes the point alone',
+    what: 'A field for a fraction that takes the point alone',
     match: 'JSXOpeningElement:has(JSXAttribute[name.name="inputMode"][value.value="decimal"]):not(:has(CallExpression[callee.name="typedDecimal"]))',
     home: null,
     use: '`typedDecimal` from components/workbench/blockView.js on what was typed',
     why: 'The keypad of a phone follows its region and not the language of the page, so "0,5" was refused.',
+  },
+  {
+    what: 'A number field of the browser for a fraction',
+    match: 'JSXOpeningElement:has(JSXAttribute[name.name="type"][value.value="number"]):has(JSXAttribute[name.name="step"])',
+    home: null,
+    use: '`inputMode="decimal"` with `localDecimal` and `typedDecimal` from components/workbench/blockView.js',
+    why: 'Safari leaves out a comma it does not expect: 7,5 seconds became 75, without a word.',
   },
   {
     what: 'Scrolling the page by a distance',

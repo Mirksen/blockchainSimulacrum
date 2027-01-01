@@ -4,6 +4,7 @@ import { locale, t } from '../../i18n.js';
 import { CloseButton } from '../CloseButton';
 import { late } from './lateMotion';
 import { enterDialog } from './motion';
+import { localDecimal, typedDecimal } from './blockView';
 import './SettingsDialog.css';
 import { hint, term } from '../../lib/hints/settings';
 import { MIN_TARGET_SECONDS, MAX_TARGET_SECONDS, MIN_HALVING_INTERVAL, MAX_HALVING_INTERVAL } from '../../lib/blockchain';
@@ -24,7 +25,7 @@ function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
   const errorId = useId();
   const shown = busy || challenge ? seconds : draft ?? seconds;
   const value = Number(shown);
-  const valid = value >= MIN_TARGET_SECONDS && value <= MAX_TARGET_SECONDS;
+  const valid = /^[\d.]+$/.test(String(shown).trim()) && value >= MIN_TARGET_SECONDS && value <= MAX_TARGET_SECONDS;
   function commit(next) {
     setDraft(null);
     if (!busy && !challenge && next !== seconds) change?.(next);
@@ -32,9 +33,10 @@ function BlockTime({ seconds, change, busy, challenge, lockedBy }) {
   return <div className="settings-dialog-field">
     <label htmlFor="block-seconds" className="settings-dialog-label" {...term('settings.block-time')}>{label}</label>
     <span className="settings-dialog-control">
-      <input id="block-seconds" type="number" min={MIN_TARGET_SECONDS} max={MAX_TARGET_SECONDS} step="any" value={shown}
+      {/* No number field of the browser: Safari leaves out a comma it does not expect, and 7,5 became 75. */}
+      <input id="block-seconds" type="text" inputMode="decimal" autoComplete="off" value={localDecimal(String(shown))}
         disabled={busy || challenge} aria-describedby={valid ? lockedBy : errorId} aria-invalid={!valid} {...hint('settings.block-time')}
-        onChange={event => setDraft(event.target.value)} onBlur={() => { if (valid) commit(value); }}
+        onChange={event => setDraft(typedDecimal(event.target.value))} onBlur={() => { if (valid) commit(value); }}
         onKeyDown={event => {
           if (event.key === 'Enter' && valid) event.currentTarget.blur();
           if (event.key === 'Escape' && draft !== null) { event.preventDefault(); setDraft(null); }
@@ -59,7 +61,7 @@ function HalvingInterval({ interval, busy, lockedBy, change }) {
   return <label className="settings-dialog-field">
     <span className="settings-dialog-label" {...term('settings.halving')}>{t('Halving interval')}</span>
     <span className="settings-dialog-control">
-      <input aria-label={t('Halving interval')} type="number" min={MIN_HALVING_INTERVAL} max={MAX_HALVING_INTERVAL}
+      <input aria-label={t('Halving interval')} type="number" inputMode="numeric" min={MIN_HALVING_INTERVAL} max={MAX_HALVING_INTERVAL}
         disabled={busy} value={draft ?? interval} aria-invalid={!valid} aria-describedby={lockedBy ? `${help} ${lockedBy}` : help}
         onChange={event => setDraft(event.target.value)} onBlur={() => {
           if (busy || !valid) return;
