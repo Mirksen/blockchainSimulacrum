@@ -25,6 +25,10 @@ testRule('one-home', {
     at(card, 'const widest = rows.reduce((most, tx) => Math.max(most, tx.amount), 0);'),
     at('web/src/lib/blockTemplate.js', 'const fees = entries.reduce((sum, entry) => sum + entry.fee, 0);'),
     at(card, 'const pick = <button onClick={() => { actions.setDifficulty(value); }} />;'),
+    at('web/src/components/workbench/blockView.js', "export const typedDecimal = text => text.replace(',', '.');"),
+    at(card, "const grouped = value.replaceAll(',', '.');"),
+    at(card, 'const field = <input inputMode="decimal" onChange={event => setAmount(typedDecimal(event.target.value))} />;'),
+    at(card, "window.scrollTo({ top: top + change, behavior: 'instant' }); row.scrollBy({ top: way, behavior: 'instant' });"),
     inTests('Date.now.mockReturnValue((chain.blockArray.at(-1).time + 10) * 1000);'),
   ],
   bad: [
@@ -52,6 +56,9 @@ testRule('one-home', {
     at(card, "const timing = { duration: 390, direction: closing ? 'reverse' : 'normal' };"),
     at(card, "fetch(url, { method: 'POST', cache: 'no-store', keepalive: false, headers: {} });"),
     at(card, "const shown = node.matches(':focus-visible');"),
+    at(card, "const change = edit(text => setAmount(locale() === 'de' ? text.replace(',', '.') : text));"),
+    at(card, 'const field = <input inputMode="decimal" onChange={event => setAmount(event.target.value)} />;'),
+    at(card, "if (change) window.scrollBy({ top: change, behavior: 'instant' });"),
     inTests('Date.now.mockReturnValue(Date.now() + 10_000);'),
   ],
 });

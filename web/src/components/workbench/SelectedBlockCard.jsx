@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { locale, t } from '../../i18n.js';
 import { meetsTarget } from '../../../../shared/bitcoin-block.mjs';
 import { CoachMark } from './CoachMark';
-import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, personName, statusKind, statusLabel, zerosOf } from './blockView';
+import { formatAmount, formatInterval, isBrokenStatus, issueText, localDecimal, personName, statusKind, statusLabel, typedDecimal, zerosOf } from './blockView';
 import { Avatar, CheckIcon, CopyButton } from './blockParts';
 import './cardKit.css';
 import { hint, term } from '../../lib/hints/stepped';
@@ -121,8 +121,7 @@ function TamperEditor({ block, onSubmit, onCancel }) {
           <input className="card-kit-input is-mono" inputMode="decimal" value={localDecimal(amount)}
             aria-invalid={error ? 'true' : 'false'} aria-describedby={error ? errorId : undefined}
             onChange={event => {
-              const draft = event.target.value;
-              setAmount(locale() === 'de' ? draft.replace(',', '.') : draft);
+              setAmount(typedDecimal(event.target.value));
               setError('');
             }} />
         </label>
